@@ -5,10 +5,11 @@
  * Tier 6: what is remembered beyond one browser (ADR-0012). A person's choices are kept with
  * their account, so a second browser of the same person has them, except the ones that belong
  * to the device. A mailbox remembers the addresses it has written to and offers them while an
- * address is typed, whatever is on screen; mail that arrives teaches it nothing.
+ * address is typed, whatever is on screen; mail that arrives teaches it nothing. What is folded
+ * in the tree of labels belongs to the device (#37).
  */
 import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { choose, expect, SENT_WITHIN, test } from "./fixtures.ts";
+import { BASE, choose, expect, SENT_WITHIN, test } from "./fixtures.ts";
 
 const CHOICES = "/api/v1/me/choices";
 
@@ -236,4 +237,91 @@ test("an address a message was sent to is offered when writing later, whatever i
 	expect(await app.contacted()).toEqual([]);
 	expect(app.watch.errors).toEqual([]);
 	expect(app.watch.dialogs).toEqual([]);
+});
+
+test("a label with labels under it folds and unfolds by pointer and by keyboard, stays folded in this browser after a reload, and not in a second browser", async ({
+	page,
+	context,
+	browser,
+	baseURL,
+	app,
+}) => {
+	const stamp = Date.now();
+	const parent = `Clients ${stamp}`;
+	const child = `${parent}/Acme`;
+	const grandchild = `${child}/Invoices`;
+	const beside = `${parent} beside`;
+	const labels = `/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}/labels`;
+	const made: string[] = [];
+	for (const name of [parent, child, grandchild, beside]) {
+		const answer = await page.request.post(labels, {
+			data: { name, color: 0 },
+			headers: { origin: BASE },
+		});
+		expect(answer.status(), name).toBe(201);
+		made.push(((await answer.json()) as { id: string }).id);
+	}
+	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const rail = (on: Page) => on.getByRole("navigation", { name: "Folders" });
+	const link = (on: Page, name: string) => rail(on).getByRole("link", { name, exact: true });
+	const fold = (on: Page, name: string) =>
+		rail(on).getByRole("button", { name: `Fold ${name}`, exact: true });
+	const unfold = (on: Page, name: string) =>
+		rail(on).getByRole("button", { name: `Unfold ${name}`, exact: true });
+
+	await page.goto(inbox);
+	await expect(link(page, grandchild)).toBeVisible();
+	// Only a label with labels under it has a fold, and it says that it is open.
+	await expect(fold(page, parent)).toHaveAttribute("aria-expanded", "true");
+	await expect(fold(page, child)).toHaveAttribute("aria-expanded", "true");
+	for (const leaf of [grandchild, beside]) {
+		await expect(fold(page, leaf)).toHaveCount(0);
+		await expect(unfold(page, leaf)).toHaveCount(0);
+	}
+
+	// By pointer: folding the label hides every label under it, however deep, and nothing beside it.
+	await fold(page, parent).click();
+	await expect(unfold(page, parent)).toHaveAttribute("aria-expanded", "false");
+	await expect(link(page, child)).toHaveCount(0);
+	await expect(link(page, grandchild)).toHaveCount(0);
+	await expect(link(page, parent)).toBeVisible();
+	await expect(link(page, beside)).toBeVisible();
+
+	// It is still folded when the page loads again.
+	await page.reload();
+	await expect(link(page, beside)).toBeVisible();
+	await expect(unfold(page, parent)).toHaveAttribute("aria-expanded", "false");
+	await expect(link(page, child)).toHaveCount(0);
+
+	// By keyboard: the fold follows its label, Enter unfolds and Space folds, and the focus stays.
+	await link(page, parent).focus();
+	await page.keyboard.press("Tab");
+	await expect(unfold(page, parent)).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(link(page, grandchild)).toBeVisible();
+	await expect(fold(page, parent)).toBeFocused();
+	await expect(fold(page, parent)).toHaveAttribute("aria-expanded", "true");
+	// Enter pressed the fold and nothing else: the list is still on screen, no conversation opened.
+	expect(new URL(page.url()).searchParams.get("open")).toBeNull();
+	await page.keyboard.press("Space");
+	await expect(link(page, child)).toHaveCount(0);
+	await expect(unfold(page, parent)).toBeFocused();
+
+	// The fold belongs to this device: a second browser of the same person shows the whole tree.
+	const other = await secondBrowser(browser, context, baseURL);
+	await other.page.goto(inbox);
+	await expect(link(other.page, grandchild)).toBeVisible();
+	await expect(fold(other.page, parent)).toHaveAttribute("aria-expanded", "true");
+	await other.context.close();
+	await page.reload();
+	await expect(link(page, beside)).toBeVisible();
+	await expect(link(page, child)).toHaveCount(0);
+
+	// What the test made is taken back, so the rail of the next test is as it was.
+	for (const id of made.reverse()) {
+		const gone = await page.request.delete(`${labels}/${id}`, { headers: { origin: BASE } });
+		expect(gone.status()).toBe(204);
+	}
+	expect(await app.contacted()).toEqual([]);
+	expect(app.watch.errors).toEqual([]);
 });

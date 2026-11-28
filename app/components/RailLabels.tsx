@@ -2,14 +2,15 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Button, DropdownMenu, Tooltip } from "@cloudflare/kumo";
-import { DotsThreeIcon, PlusIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CaretRightIcon, DotsThreeIcon, PlusIcon } from "@phosphor-icons/react";
 import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { useConfirm } from "~/components/Confirm";
 import { useConversationActions } from "~/hooks/useConversationActions";
 import { useDropTarget } from "~/hooks/useDropTarget";
+import { useFoldedLabels } from "~/hooks/useFoldedLabels";
 import { plural, t } from "~/i18n";
-import { labelTree } from "~/lib/label-tree";
+import { labelTree, unfolded } from "~/lib/label-tree";
 import { labelDot, labelSearch } from "~/lib/labels";
 import { useDeleteLabel, useLabels } from "~/queries/labels";
 import type { Label } from "~/types";
@@ -17,7 +18,8 @@ import LabelDialog from "./LabelDialog";
 
 /**
  * The labels of the mailbox in the rail. A label's list is a search for it, as Starred is. Each
- * label can be renamed, recoloured and deleted here; deleting one deletes no mail.
+ * label can be renamed, recoloured and deleted here; deleting one deletes no mail. A label with
+ * labels under it folds them away, and stays folded in this browser.
  */
 export default function RailLabels({
 	mailboxId,
@@ -29,6 +31,10 @@ export default function RailLabels({
 	const { data: labels = [] } = useLabels(mailboxId);
 	const deleteLabel = useDeleteLabel();
 	const confirm = useConfirm();
+	const fold = useFoldedLabels(
+		mailboxId,
+		labels.map((label) => label.id),
+	);
 	/** `null` is closed, `"new"` makes a label, a label edits it. */
 	const [editing, setEditing] = useState<Label | "new" | null>(null);
 
@@ -65,18 +71,22 @@ export default function RailLabels({
 				</Tooltip>
 			</div>
 			<ul className="m-0 list-none space-y-0.5 p-0">
-				{labelTree(labels).map(({ item: label, depth, short }) => (
-					<RailLabel
-						key={label.id}
-						label={label}
-						depth={depth}
-						short={short}
-						mailboxId={mailboxId}
-						onNavigate={onNavigate}
-						onEdit={() => setEditing(label)}
-						onDelete={() => void remove(label)}
-					/>
-				))}
+				{unfolded(labelTree(labels), (label) => fold.isFolded(label.id)).map(
+					({ item: label, depth, short, branch }) => (
+						<RailLabel
+							key={label.id}
+							label={label}
+							depth={depth}
+							short={short}
+							folded={branch ? fold.isFolded(label.id) : undefined}
+							onFold={() => fold.toggle(label.id)}
+							mailboxId={mailboxId}
+							onNavigate={onNavigate}
+							onEdit={() => setEditing(label)}
+							onDelete={() => void remove(label)}
+						/>
+					),
+				)}
 			</ul>
 			<LabelDialog
 				open={editing !== null}
@@ -98,6 +108,8 @@ function RailLabel({
 	label,
 	depth,
 	short,
+	folded,
+	onFold,
 	mailboxId,
 	onNavigate,
 	onEdit,
@@ -107,6 +119,9 @@ function RailLabel({
 	/** How many labels it is under, and its name without what they already say. */
 	depth: number;
 	short: string;
+	/** Whether the labels under it are folded away; `undefined` when no label is under it. */
+	folded: boolean | undefined;
+	onFold: () => void;
 	mailboxId: string;
 	onNavigate: () => void;
 	onEdit: () => void;
@@ -135,6 +150,7 @@ function RailLabel({
 				<span className="flex-1 truncate">{short}</span>
 				{label.unread > 0 && <span className="text-xs font-semibold">{label.unread}</span>}
 			</Link>
+			{folded !== undefined && <FoldButton name={label.name} folded={folded} onFold={onFold} />}
 			<DropdownMenu>
 				<DropdownMenu.Trigger
 					render={
@@ -156,5 +172,36 @@ function RailLabel({
 				</DropdownMenu.Content>
 			</DropdownMenu>
 		</li>
+	);
+}
+
+/** Folds or unfolds the labels under a label. Its name says what pressing it does. */
+function FoldButton({
+	name,
+	folded,
+	onFold,
+}: {
+	name: string;
+	folded: boolean;
+	onFold: () => void;
+}) {
+	const words = folded ? t("Unfold {name}", { name }) : t("Fold {name}", { name });
+	return (
+		<Tooltip content={words} asChild>
+			<Button
+				variant="ghost"
+				shape="square"
+				size="sm"
+				icon={folded ? <CaretRightIcon size={16} /> : <CaretDownIcon size={16} />}
+				onClick={onFold}
+				// The list's shortcuts listen on the window, and Enter there opens the conversation
+				// under the cursor and keeps the key from the button. Enter on this button presses it.
+				onKeyDown={(event) => {
+					if (event.key === "Enter") event.stopPropagation();
+				}}
+				aria-label={words}
+				aria-expanded={!folded}
+			/>
+		</Tooltip>
 	);
 }
