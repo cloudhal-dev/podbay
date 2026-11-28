@@ -131,3 +131,24 @@ test("an attachment never opens as a page, whatever it contains and however it i
 	expect((await app.seen()).messages).toEqual([]);
 	expect(await app.contacted()).toEqual([]);
 });
+
+test("a line of the list is marked when its conversation carries files, and only then (#114)", async ({
+	page,
+	app,
+}) => {
+	await app.deliver(
+		mime({
+			subject: "Attachments: no file here",
+			to: app.account.mailbox,
+			html: "<p>Just words.</p>",
+		}),
+	);
+	await app.signIn();
+	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	const line = (subject: string) =>
+		page.locator("div.group").filter({ has: page.getByRole("button", { name: subject }) });
+	const mark = (subject: string) => line(subject).getByRole("img", { name: "Has an attachment" });
+	await expect(mark(SUBJECT)).toBeVisible();
+	await expect(line("Attachments: no file here")).toBeVisible();
+	await expect(mark("Attachments: no file here")).toHaveCount(0);
+});

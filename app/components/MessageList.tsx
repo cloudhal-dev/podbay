@@ -7,6 +7,7 @@ import {
 	ArrowBendUpLeftIcon,
 	EnvelopeOpenIcon,
 	EnvelopeSimpleIcon,
+	PaperclipIcon,
 	StarIcon,
 	TrashIcon,
 } from "@phosphor-icons/react";
@@ -430,6 +431,17 @@ export default function MessageList({
 									</span>
 								</button>
 
+								{/* A conversation that carries files, as a person scans for "the mail with the invoice" (#114). */}
+								{email.has_files && (
+									<span
+										role="img"
+										aria-label={t("Has an attachment")}
+										title={t("Has an attachment")}
+										className="shrink-0 text-kumo-subtle"
+									>
+										<PaperclipIcon size={14} aria-hidden="true" />
+									</span>
+								)}
 								{email.needs_reply && !email.has_draft && (
 									<Tooltip content={t("Needs a reply")} asChild>
 										<span className="shrink-0 text-kumo-warning">

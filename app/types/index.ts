@@ -86,6 +86,8 @@ export interface Email {
 	folder_id?: string | null;
 	/** The ids of the labels its conversation carries. */
 	labels?: string[];
+	/** Whether its conversation carries files, not counting pictures inside the text (#114). */
+	has_files?: boolean;
 	subject: string;
 	sender: string;
 	recipient: string;
