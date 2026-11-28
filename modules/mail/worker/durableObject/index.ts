@@ -19,6 +19,7 @@ import * as steps from "./deed-steps";
 import * as deeds from "./deeds";
 import * as drafts from "./drafts";
 import { type BatchToEmpty, batchToEmpty, type EmptiedBatch, emptyBatch } from "./emptying";
+import * as files from "./files";
 import * as known from "./known";
 import * as labels from "./labels";
 import * as live from "./live";
@@ -471,12 +472,13 @@ export class MailboxDO extends DurableObject<Env> {
 	// ── Labels (ADR-0007; the SQL is in ./labels) ─────────────────
 
 	/**
-	 * The same rows, each with the labels its conversation carries, and with what a message
-	 * says about its way out when it has a row in `submissions` (ADR-0016).
+	 * The same rows, each with the labels its conversation carries, whether it carries files
+	 * (#114), and with what a message says about its way out when it has a row in `submissions`
+	 * (ADR-0016).
 	 */
 	#shown<T extends object>(list: T[]) {
 		const { sql } = this.ctx.storage;
-		return submissions.withSubmissions(sql, labels.withLabels(sql, list));
+		return files.withFiles(sql, submissions.withSubmissions(sql, labels.withLabels(sql, list)));
 	}
 
 	async getLabels() {

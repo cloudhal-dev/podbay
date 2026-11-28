@@ -498,3 +498,102 @@ describe("a draft is never unread, and the number beside Drafts is how many ther
 		expect(await stored("received")).toBe(0);
 	});
 });
+
+describe("a line says whether its conversation carries files (#114)", () => {
+	interface Line {
+		id: string;
+		subject: string;
+		has_files?: boolean;
+	}
+	const at = (minutes: number) => new Date(Date.UTC(2026, 10, 1, 9, minutes)).toISOString();
+	/** A received message, with the files given, in a conversation of its own unless named. */
+	const store = (
+		id: string,
+		files: [string, string, string | null, string | null][],
+		thread: string | null = id,
+	) =>
+		inMailbox((sql) => {
+			sql.exec(
+				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body, thread_id)
+				VALUES (?1, 'archive', ?2, 'ada@sender.test', ?3, ?4, 'x', ?5)`,
+				id,
+				`Files: ${id}`,
+				MAILBOX,
+				at(Number(id.length)),
+				thread,
+			);
+			for (const [index, [filename, mimetype, disposition, contentId]] of files.entries()) {
+				sql.exec(
+					`INSERT INTO attachments (id, email_id, filename, mimetype, size, disposition, content_id)
+					VALUES (?1, ?2, ?3, ?4, 3, ?5, ?6)`,
+					`${id}-${index}`,
+					id,
+					filename,
+					mimetype,
+					disposition,
+					contentId,
+				);
+			}
+		});
+	const marks = (lines: Line[]) =>
+		Object.fromEntries(
+			lines
+				.filter((line) => line.subject.startsWith("Files: "))
+				.map((line) => [line.id, line.has_files]),
+		);
+	const lines = async (path: string) => {
+		const body = await json<{ emails: Line[] } | Line[]>(await as("owner").fetch(`${M}${path}`));
+		return Array.isArray(body) ? body : body.emails;
+	};
+
+	beforeAll(async () => {
+		await store("plain", []);
+		await store("pdf", [["invoice.pdf", "application/pdf", "attachment", null]]);
+		// A picture the text embeds is part of the text; one of a kind the app does not show is a file.
+		await store("inline", [["logo.png", "image/png", "inline", "<logo@sender.test>"]]);
+		await store("inlinesvg", [["logo.svg", "image/svg+xml", "inline", "<svg@sender.test>"]]);
+		// An answer without a file, in a conversation whose first message has one.
+		await store("first", [["notes.txt", "text/plain", "attachment", null]], "talk");
+		await store("answer", [], "talk");
+		// Mail from before threading was kept: no thread, found by its own id.
+		await store("nothread", [["old.zip", "application/zip", "attachment", null]], null);
+	});
+
+	it("in every list a line comes from: conversations, messages and a search", async () => {
+		const expected = {
+			plain: false,
+			pdf: true,
+			inline: false,
+			inlinesvg: true,
+			answer: true,
+			nothread: true,
+		};
+		expect(marks(await lines("/emails?folder=archive&threaded=true&limit=100"))).toEqual(expected);
+		expect(marks(await lines("/emails?folder=archive&limit=100"))).toEqual({
+			...expected,
+			first: true,
+		});
+		expect(marks(await lines("/search?query=Files&limit=100"))).toEqual({
+			...expected,
+			first: true,
+		});
+	});
+
+	it("a file of a draft whose bytes have not arrived is no file yet", async () => {
+		const id = await draft("Files: a declared file");
+		const declared = await declare("owner", id, {
+			filename: "later.txt",
+			type: "text/plain",
+			size: 4,
+		});
+		expect(declared.status).toBe(201);
+		const listed = await lines("/emails?folder=draft&threaded=true&limit=100");
+		expect(listed.find((line) => line.id === id)?.has_files).toBe(false);
+		const file = await json<Shown>(declared);
+		expect((await put("owner", `${M}/drafts/${id}/attachments/${file.id}`, "late")).status).toBe(
+			200,
+		);
+		const after = await lines("/emails?folder=draft&threaded=true&limit=100");
+		expect(after.find((line) => line.id === id)?.has_files).toBe(true);
+	});
+});
