@@ -406,6 +406,7 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	Underline: "Altı çizili",
 	Undo: "Geri al",
 	"Undo the last move, while its note is on screen": "Notu ekrandayken son taşımayı geri al",
+	"Unfold {name}": "{name} etiketini genişlet",
 	Unread: "Okunmamış",
 	"Unread first": "Önce okunmamışlar",
 	"Unread only": "Yalnızca okunmamış",

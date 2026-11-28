@@ -298,6 +298,7 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	Filters: "Filtreler",
 	"Filters and blocked senders": "Filtreler ve engellenen gönderenler",
 	"Find messages from this sender": "Bu gönderenin iletilerini bul",
+	"Fold {name}": "{name} etiketini daralt",
 	Folders: "Klasörler",
 	"For an hour you can take it back.": "Bir saat boyunca geri alabilirsiniz.",
 	"For example: laptop": "Örneğin: dizüstü bilgisayar",
