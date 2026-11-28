@@ -87,11 +87,11 @@
 			"kind": "config",
 			"relies": "A `send_email` entry with only a `name` gives the Worker the `EMAIL` send binding.",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
-			"pageUpdated": "2026-10-30",
-			"verifiedAt": "2026-11-17",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "Configure a `send_email` binding in your Wrangler configuration file to enable email sending:",
 			"code": ["wrangler.jsonc", "modules/mail/worker/email-sender.ts"],
-			"note": "The send bindings page describes an entry without a restriction attribute as able to send to any verified destination address. The pricing page says arbitrary recipients need Workers Paid."
+			"note": "The send bindings page (2026-11-24): \"**No restriction attribute**: The binding can send to any recipient.\" Which recipients the account may reach is a limit of its plan, apart from the binding: on Workers Free only its verified destination addresses (plan.email_sending.verified_destinations), refused otherwise with `E_RECIPIENT_PLAN_RESTRICTED`."
 		},
 		{
 			"id": "wrangler.r2_buckets",
@@ -219,8 +219,8 @@
 			"kind": "runtime",
 			"relies": "`env.EMAIL.send(message)` takes a structured message and resolves to a result. One function in the mailbox object is its only caller (ADR-0016, decision 4; `pnpm static sender`).",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
-			"pageUpdated": "2026-11-17",
-			"verifiedAt": "2026-11-18",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "send(message: EmailMessage | EmailMessageBuilder): Promise<EmailSendResult>;",
 			"code": [
 				"modules/mail/worker/email-sender.ts",
@@ -232,22 +232,22 @@
 			"kind": "runtime",
 			"relies": "The message takes `to`, `from`, `subject`, `html`, `text`, `cc`, `bcc` and `replyTo`. An address is a string or `{ email, name }`.",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
-			"pageUpdated": "2026-11-17",
-			"verifiedAt": "2026-11-18",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "to?: string | EmailAddress | (string | EmailAddress)[];",
 			"code": [
 				"modules/mail/worker/email-sender.ts",
 				"modules/mail/worker/lib/outgoing-message.ts"
 			],
-			"note": "On 2026-11-18 the page writes `to` as optional: at least one of `to`, `cc` or `bcc` is required, and the three together hold at most 50 addresses. Podbay always gives `to`."
+			"note": "On 2026-11-24 the page writes `to` as optional: at least one of `to`, `cc` or `bcc` is required, and the three together hold at most 50 addresses. Podbay always gives `to`."
 		},
 		{
 			"id": "runtime.send_email.attachments",
 			"kind": "runtime",
 			"relies": "An attachment is `{ content, filename, type, disposition, contentId? }`. Podbay passes `content` as a base64 string.",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
-			"pageUpdated": "2026-11-17",
-			"verifiedAt": "2026-11-18",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "content: string | ArrayBuffer | ArrayBufferView; // Base64 string or binary content",
 			"code": [
 				"modules/mail/worker/email-sender.ts",
@@ -259,8 +259,8 @@
 			"kind": "runtime",
 			"relies": "Custom headers are passed as a `headers` map of strings.",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
-			"pageUpdated": "2026-11-17",
-			"verifiedAt": "2026-11-18",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "headers?: { [key: string]: string };",
 			"code": ["modules/mail/worker/email-sender.ts", "modules/mail/worker/lib/outgoing-message.ts"]
 		},
@@ -269,8 +269,8 @@
 			"kind": "runtime",
 			"relies": "A successful send returns `{ messageId }`, which is kept as `service_id`. A failed send throws an `Error` with a `code` property, which decides what becomes of the message (ADR-0016, decision 6).",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
-			"pageUpdated": "2026-11-17",
-			"verifiedAt": "2026-11-18",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "// Errors are thrown as standard Error objects with a `code` property",
 			"code": [
 				"modules/mail/worker/email-sender.ts",
@@ -525,8 +525,8 @@
 			"kind": "limit",
 			"relies": "An inbound message is at most 25 MiB. Larger mail never reaches the Worker, and Podbay refuses a declared size above it all the same; an original is never larger.",
 			"source": "https://developers.cloudflare.com/email-service/platform/limits/",
-			"pageUpdated": "2026-10-30",
-			"verifiedAt": "2026-11-17",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "| **Inbound message size** | 25 MiB | Messages larger than this are rejected |",
 			"code": [
 				"docs/architecture.md",
@@ -539,8 +539,8 @@
 			"kind": "limit",
 			"relies": "A message being sent is at most 25 MiB in all, attachments included, and goes to at most 50 recipients. The Worker refuses more before it stores or sends anything, and the app says so while the message is written.",
 			"source": "https://developers.cloudflare.com/email-service/platform/limits/",
-			"pageUpdated": "2026-10-30",
-			"verifiedAt": "2026-11-17",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "| **Total message size** | 25 MiB | Including attachments |",
 			"code": [
 				"modules/mail/shared/sending-limits.ts",
@@ -651,9 +651,9 @@
 			"kind": "plan",
 			"relies": "Cloudflare documents Email Sending as a beta.",
 			"source": "https://developers.cloudflare.com/email-service/",
-			"pageUpdated": "2026-10-15",
-			"verifiedAt": "2026-11-17",
-			"evidence": "**Email Sending** Beta sends outbound transactional emails. Available on Workers Paid plan",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
+			"evidence": "- **Email Sending** Beta sends outbound transactional emails. Available on Free and Paid plans",
 			"code": ["docs/architecture.md"]
 		},
 		{
@@ -661,39 +661,41 @@
 			"kind": "plan",
 			"relies": "Sending to any recipient needs the Workers Paid plan.",
 			"source": "https://developers.cloudflare.com/email-service/platform/pricing/",
-			"pageUpdated": "2026-06-09",
-			"verifiedAt": "2026-11-17",
-			"evidence": "Sending to arbitrary recipients requires the Workers Paid plan.",
-			"code": ["docs/architecture.md"]
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
+			"evidence": "Sending to any other recipient requires the Workers Paid plan.",
+			"code": ["docs/architecture.md"],
+			"note": "The sentence before it: \"On the Workers Free plan, Email Sending sends only to verified destination addresses in your account.\" The limits page (2026-11-24) says the same per plan: \"**Workers Paid plan, with a sending domain**: Any recipient.\""
 		},
 		{
 			"id": "plan.email_sending.price",
 			"kind": "plan",
 			"relies": "Workers Paid includes 3,000 outbound mails a month. After that the price is $0.35 per 1,000.",
 			"source": "https://developers.cloudflare.com/email-service/platform/pricing/",
-			"pageUpdated": "2026-06-09",
-			"verifiedAt": "2026-11-17",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "3,000 included per month, then $0.35 per 1,000 emails",
 			"code": ["docs/architecture.md"]
 		},
 		{
 			"id": "plan.email_sending.verified_destinations",
 			"kind": "plan",
-			"relies": "On Workers Free, Podbay can still send to the account's verified destination addresses, at no charge.",
+			"relies": "On Workers Free, Podbay can send only to the account's verified destination addresses, at no charge. Since 2026-11-24 this is Email Sending on the Free plan; before, it was Email Routing's sending alone.",
 			"source": "https://developers.cloudflare.com/email-service/platform/pricing/",
-			"pageUpdated": "2026-06-09",
-			"verifiedAt": "2026-11-17",
-			"evidence": "Sends to verified destination addresses are free and do not count toward the included quota.",
-			"code": ["docs/architecture.md"]
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
+			"evidence": "Sends to verified destination addresses are free on every plan, including when only Email Routing is configured.",
+			"code": ["docs/architecture.md"],
+			"note": "Changelog, 2026-11-24 (https://developers.cloudflare.com/changelog/post/2026-11-24-email-sending-workers-free/): \"Email Sending is now available on the Workers Free plan for sending to the verified destination addresses in your account.\" A send to any other address on Free is refused with `E_RECIPIENT_PLAN_RESTRICTED`, which Podbay reads as final (runtime.send_email.error_codes)."
 		},
 		{
 			"id": "plan.email_routing.free",
 			"kind": "plan",
 			"relies": "Receiving mail works on Workers Free and on Workers Paid.",
 			"source": "https://developers.cloudflare.com/email-service/platform/pricing/",
-			"pageUpdated": "2026-06-09",
-			"verifiedAt": "2026-11-17",
-			"evidence": "Email Routing is available on both the Workers Free and Workers Paid plans.",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
+			"evidence": "Email Sending and Email Routing are available on both the Workers Free and Workers Paid plans.",
 			"code": ["docs/architecture.md"]
 		},
 		{
@@ -788,8 +790,8 @@
 			"kind": "limit",
 			"relies": "A message being sent carries at most 32 files; the request is refused before anything is stored, and the app says so while the person writes.",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
-			"pageUpdated": "2026-11-17",
-			"verifiedAt": "2026-11-17",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "`attachments` array exceeds 32 entries",
 			"code": [
 				"modules/mail/shared/sending-limits.ts",
@@ -876,8 +878,8 @@
 			"kind": "limit",
 			"relies": "On the Workers Free plan the handler can be stopped while it parses a costly message. The arrival's row and the stored original are there by then, so the next arrival finishes the message or files it as `interrupted`.",
 			"source": "https://developers.cloudflare.com/email-service/platform/limits/",
-			"pageUpdated": "2026-10-30",
-			"verifiedAt": "2026-11-17",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "On the Workers Free plan, complex handlers may exceed these limits and fail to process a message.",
 			"code": ["modules/mail/worker/arrival.ts", "modules/mail/worker/durableObject/originals.ts"]
 		},
@@ -1390,8 +1392,8 @@
 			"kind": "runtime",
 			"relies": "A refusal of the sending service carries one of 24 codes. Three read as \"not now\" and are tried again (`E_RATE_LIMIT_EXCEEDED`, `E_INTERNAL_SERVER_ERROR`, `E_EMAIL_SENDING_NOT_READY`); every other code is final (ADR-0016, decisions 6 and 8).",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
-			"pageUpdated": "2026-11-17",
-			"verifiedAt": "2026-11-18",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "Email Service errors have a `code` property. The following error codes may be returned when sending emails:",
 			"code": [
 				"modules/mail/shared/sending.ts",
@@ -1399,15 +1401,15 @@
 				"app/lib/sending-words.ts",
 				"test/unit/sending.test.ts"
 			],
-			"note": "The table's own words for the three: \"Sending rate or concurrent send limit reached\", \"Email Service temporarily unavailable\", \"Domain onboarding has not finished. Retry the send later\". The page says to retry of the third only; reading the first two as \"not now\" is ADR-0016's. `E_DAILY_LIMIT_EXCEEDED` (\"Daily sending quota reached\") is final. `E_DELIVERY_FAILED` does not say whether another recipient was reached."
+			"note": "The table's own words for the three: \"Sending rate or concurrent send limit reached\", \"Email Service temporarily unavailable\", \"Domain onboarding has not finished. Retry the send later\". The page says to retry of the third only; reading the first two as \"not now\" is ADR-0016's. `E_DAILY_LIMIT_EXCEEDED` (\"Daily sending quota reached\") is final. `E_DELIVERY_FAILED` does not say whether another recipient was reached. `E_RECIPIENT_PLAN_RESTRICTED` (\"Recipient not allowed by plan\") is what a Workers Free account is told for an address that is not one of its verified destination addresses; it is final."
 		},
 		{
 			"id": "runtime.send_email.type_error",
 			"kind": "runtime",
 			"relies": "An argument of the wrong shape is refused with a `TypeError` that has no code: the service did not take the message. Podbay records it as a message that does not fit (`limits`), never as `unknown`.",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
-			"pageUpdated": "2026-11-17",
-			"verifiedAt": "2026-11-18",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-29",
 			"evidence": "If the argument to `send()` does not match the [interface](#interface), `send()` throws a `TypeError` without a `code` property.",
 			"code": ["modules/mail/shared/sending.ts", "modules/mail/worker/durableObject/leaving.ts"]
 		},
