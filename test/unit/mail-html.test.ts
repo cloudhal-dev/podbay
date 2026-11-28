@@ -78,6 +78,24 @@ describe("sanitizeMailHtml removes active content", () => {
 	});
 });
 
+/**
+ * A remote picture in a style, written as the browser reads it and as a pattern on the text does
+ * not (#117): an escape in the function's name, a function that is not `url()`, a string that is
+ * an address, capitals, and a marker in a shorthand.
+ */
+const STYLED_REMOTE = [
+	["an escape in the function's name", "background-image:u\\72l(https://tracker.test/bg.png)"],
+	["image-set()", "background-image:image-set(&quot;https://tracker.test/bg.png&quot; 1x)"],
+	[
+		"a prefixed image-set()",
+		"background-image:-webkit-image-set(&quot;https://tracker.test/bg.png&quot; 1x)",
+	],
+	// A string that is an address, held by a function that is not url(): jsdom keeps it a string.
+	["image() with a string", "background-image:image(&quot;https://tracker.test/bg.png&quot;)"],
+	["capitals", "BACKGROUND-IMAGE:URL(HTTPS://tracker.test/bg.png)"],
+	["a list marker", "list-style:inside url(//tracker.test/dot.png)"],
+] as const;
+
 describe("sanitizeMailHtml and remote content", () => {
 	it("takes a remote image out and counts it", () => {
 		const result = blocked(
@@ -100,10 +118,44 @@ describe("sanitizeMailHtml and remote content", () => {
 			"a CSS background with quotes",
 			"<div style=\"background:url('//tracker.test/bg.png')\">x</div>",
 		],
+		...STYLED_REMOTE.map(([name, style]): [string, string] => [
+			name,
+			`<div style="${style}">x</div>`,
+		]),
 	])("blocks %s", (_name, body) => {
 		const result = blocked(body);
 		expect(result.blockedRemote).toBeGreaterThan(0);
 		expect(result.html).not.toContain("tracker.test");
+	});
+
+	it.each(STYLED_REMOTE)(
+		"a remote picture in a style (%s) is counted once and the rest of the style stays",
+		(_name, style) => {
+			const result = blocked(`<div style="color:red;${style}">x</div>`);
+			expect(result.blockedRemote, style).toBe(1);
+			expect(result.html, style).not.toContain("tracker.test");
+			expect(parse(result.html).querySelector("div")?.style.getPropertyValue("color")).toBe("red");
+		},
+	);
+
+	it.each(STYLED_REMOTE)(
+		"a remote picture in a style (%s) is kept once the reader allowed it",
+		(_name, style) => {
+			const result = allowed(`<div style="color:red;${style}">x</div>`);
+			expect(result.blockedRemote, style).toBe(0);
+			expect(result.html, style).toContain("tracker.test");
+		},
+	);
+
+	it("a remote picture in a style whose address holds the letters data: is counted, and kept when allowed", () => {
+		const body =
+			'<div style="background-image:url(https://pics.sender.test/bg.png?metadata:1)">x</div>';
+		const hidden = blocked(body);
+		expect(hidden.blockedRemote).toBe(1);
+		expect(hidden.html).not.toContain("pics.sender.test");
+		expect(
+			parse(allowed(body).html).querySelector("div")?.style.getPropertyValue("background-image"),
+		).toContain("https://pics.sender.test/bg.png?metadata:1");
 	});
 
 	it("keeps inline and attached images", () => {
@@ -163,6 +215,14 @@ describe("the ways a message is known to move by itself are taken out of its sty
 				names.filter((name) => /transition|animation/i.test(name)),
 				style,
 			).toEqual([]);
+		}
+	});
+
+	it("a custom property is taken out, whatever it holds: its text is kept as written", () => {
+		for (const sanitize of [blocked, allowed]) {
+			const html = sanitize('<div style="color:red;--t:height 1s 1s">x</div>').html;
+			expect(html).not.toContain("--t");
+			expect(parse(html).querySelector("div")?.style.getPropertyValue("color")).toBe("red");
 		}
 	});
 
@@ -309,6 +369,8 @@ describe("an embedded picture of a kind not in the list is taken out (an SVG mov
 			"an escaped address in a custom property",
 			"--picture:url(d\\61ta:image/svg+xml,x);content:var(--picture)",
 		],
+		["if()", `content:if(else:url(data:image/svg+xml;base64,${SVG}))`],
+		["a shorthand with if()", `list-style:if(else:inside url(data:image/svg+xml;base64,${SVG}))`],
 		["env()", `content:env(x,url(data:image/svg+xml;base64,${SVG}))`],
 		["attr()", `content:attr(data-x,url(data:image/svg+xml;base64,${SVG}))`],
 	])("a style that holds a value the parser has not decided (%s) goes whole", (_, style) => {
@@ -325,6 +387,45 @@ describe("an embedded picture of a kind not in the list is taken out (an SVG mov
 		expect(parse(html).querySelector("div")?.style.getPropertyValue("background-image")).toContain(
 			"data:image/png",
 		);
+	});
+});
+
+describe("a box stays in the message's own flow", () => {
+	it.each([
+		"position:fixed",
+		"position:absolute",
+		"POSITION:FIXED",
+		"position :fixed",
+		"position:  absolute",
+		"position:fixed !important",
+		"Position:Absolute",
+	])("%s becomes a box in the flow, and the rest of the style stays", (style) => {
+		for (const sanitize of [blocked, allowed]) {
+			const div = parse(
+				sanitize(`<div style="color:red;${style};top:0">x</div>`).html,
+			).querySelector("div");
+			expect(div?.style.getPropertyValue("position"), style).toBe("relative");
+			expect(div?.style.getPropertyPriority("position"), style).toBe("");
+			expect(div?.style.getPropertyValue("color"), style).toBe("red");
+		}
+	});
+
+	it.each(["position:relative", "position:sticky", "position:static"])(
+		"%s is left as it was written",
+		(style) => {
+			const div = parse(blocked(`<div style="${style}">x</div>`).html).querySelector("div");
+			expect(div?.getAttribute("style")).toBe(style);
+		},
+	);
+
+	it("the document's own style no longer guesses at a position from the text", () => {
+		const document = mailDocument({
+			sanitizedBody: "<p>x</p>",
+			autoSize: true,
+			allowRemote: false,
+			nonce: freshNonce(),
+		});
+		expect(document).not.toMatch(/\[style\*=/);
 	});
 });
 
@@ -424,6 +525,21 @@ describe("a resource address that is neither embedded nor remote", () => {
 		["an unresolved embedded image", '<img src="cid:logo@sender.test">'],
 		["a file address", '<img src="file:///etc/passwd">'],
 		["a set with one relative entry", `<img srcset="${DATA} 1x, big.png 2x">`],
+		["a relative picture in a style", '<div style="background-image:url(tracker.gif)">x</div>'],
+		[
+			"a picture at a path of the app in a style",
+			'<div style="content:url(/api/v1/mailboxes/a%40b.test/emails)">x</div>',
+		],
+		// The frame's base is the app's own https address, against which this is a path of the app.
+		["a scheme without its slashes", '<img src="https:tracker.test/p.gif">'],
+		[
+			"a scheme without its slashes in a style",
+			'<div style="background-image:url(https:tracker.test/bg.png)">x</div>',
+		],
+		[
+			"an unresolved embedded picture in a style",
+			'<div style="background:url(cid:logo@sender.test)">x</div>',
+		],
 	])(
 		"%s is taken out whatever the reader allowed, and is not offered to be allowed",
 		(_n, body) => {
@@ -432,6 +548,7 @@ describe("a resource address that is neither embedded nor remote", () => {
 				expect(document.querySelectorAll("[src], [srcset], [background], [poster]")).toHaveLength(
 					0,
 				);
+				expect(result.html).not.toMatch(/url\(/i);
 				expect(result.blockedRemote).toBe(0);
 			}
 		},
