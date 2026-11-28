@@ -186,9 +186,14 @@ function base32Decode(text: string): Bytes {
 	return Uint8Array.from(bytes, (b) => Number.parseInt(b, 2));
 }
 
-/** The six-digit code for the secret in an `otpauth://` link, at `at` (now by default). */
+/**
+ * The six-digit code for the secret in an `otpauth://` link, at `at` (now by default), in steps
+ * of the link's period (30 seconds when it names none).
+ */
 export async function totpCode(otpauthUri: string, at: number = Date.now()): Promise<string> {
-	const secret = new URL(otpauthUri).searchParams.get("secret") ?? "";
+	const params = new URL(otpauthUri).searchParams;
+	const secret = params.get("secret") ?? "";
+	const period = Number(params.get("period") ?? 30);
 	const key = await crypto.subtle.importKey(
 		"raw",
 		base32Decode(secret),
@@ -197,7 +202,7 @@ export async function totpCode(otpauthUri: string, at: number = Date.now()): Pro
 		["sign"],
 	);
 	const counter = new Uint8Array(8);
-	new DataView(counter.buffer).setUint32(4, Math.floor(at / 30_000));
+	new DataView(counter.buffer).setUint32(4, Math.floor(at / (period * 1000)));
 	const mac = new Uint8Array(await crypto.subtle.sign("HMAC", key, counter));
 	const offset = (mac[19] ?? 0) & 0x0f;
 	const value = new DataView(mac.buffer).getUint32(offset) & 0x7fffffff;

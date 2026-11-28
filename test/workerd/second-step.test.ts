@@ -11,7 +11,10 @@
  * The passkey and the authenticator app are software doubles (test/helpers/authenticator.ts);
  * the server's verification is the real one.
  */
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { authFor } from "../../workers/auth/instance.ts";
+import { authOptions } from "../../workers/auth/options.ts";
+import { CLAIM_FAILED_EVENT, USED_CODE_SECONDS } from "../../workers/auth/used-codes.ts";
 import { createPasskey, type SoftwarePasskey, totpCode } from "../helpers/authenticator.ts";
 import {
 	AUTH,
@@ -65,6 +68,9 @@ beforeAll(async () => {
 		"cached",
 		"replay",
 		"race",
+		"logged",
+		"window",
+		"swept",
 	]) {
 		ids[who] = await seedUser(`${who}@example.com`, "member");
 	}
@@ -269,6 +275,177 @@ describe("an authenticator code", () => {
 		const text = JSON.stringify(rows.results);
 		expect(text).not.toContain(turnedOn);
 		expect(text).not.toContain("000000");
+	});
+});
+
+/** The claims of used codes stored for a person, with when each runs out. */
+async function claimsOf(userId: string): Promise<{ id: string; expiresAt: string }[]> {
+	const rows = await testEnv.DB.prepare(
+		`select "id", "expiresAt" from "verification"
+		 where "identifier" like 'podbay-used-code-%' and "value" = ?1 order by "id"`,
+	)
+		.bind(userId)
+		.all<{ id: string; expiresAt: string }>();
+	return rows.results;
+}
+
+/** Every line written to the console while `run` runs. */
+async function linesDuring(run: () => Promise<void>): Promise<string[]> {
+	const lines: string[] = [];
+	const keep = (line: unknown) => {
+		lines.push(String(line));
+	};
+	const spies = [
+		vi.spyOn(console, "log").mockImplementation(keep),
+		vi.spyOn(console, "warn").mockImplementation(keep),
+		vi.spyOn(console, "error").mockImplementation(keep),
+	];
+	try {
+		await run();
+	} finally {
+		for (const spy of spies) spy.mockRestore();
+	}
+	return lines;
+}
+
+describe("a claim of a used code", () => {
+	const verify = (browser: Browser, code: string) =>
+		browser.post(`${AUTH}/two-factor/verify-totp`, { code });
+	async function passwordStep(email: string): Promise<Browser> {
+		const browser = new Browser();
+		const first = await browser.signIn(email);
+		expect((await json<{ twoFactorRedirect: boolean }>(first)).twoFactorRedirect).toBe(true);
+		return browser;
+	}
+	/** Another browser with the same cookies, and so the same session, from its own address. */
+	function sameSession(browser: Browser): Browser {
+		const other = new Browser();
+		for (const [name, value] of browser.jar) other.jar.set(name, value);
+		return other;
+	}
+
+	let loggedUri: string;
+	let wrongAnswer: { status: number; body: unknown };
+
+	beforeAll(async () => {
+		({ uri: loggedUri } = await enableApp(await signedIn("logged@example.com")));
+		const wrong = await verify(await passwordStep("logged@example.com"), "000000");
+		wrongAnswer = { status: wrong.status, body: await wrong.json() };
+		expect(wrongAnswer.status).toBe(401);
+	});
+
+	it("that cannot be written refuses the code as a wrong one, and is logged once without the code or the key", async () => {
+		const before = await claimsOf(ids.logged ?? "");
+		// The database refuses this one write, and quotes what it was given while refusing.
+		await testEnv.DB.prepare(
+			`create trigger "refuse_claims" before insert on "verification"
+			 when new."identifier" like 'podbay-used-code-%'
+			 begin select raise(abort, 'refused ' || new."id" || ' for ' || new."value"); end`,
+		).run();
+		const code = await nextCode(loggedUri);
+		const asked = await passwordStep("logged@example.com");
+		let answer: { status: number; body: unknown } = { status: 0, body: null };
+		let lines: string[] = [];
+		try {
+			lines = await linesDuring(async () => {
+				const res = await verify(asked, code);
+				answer = { status: res.status, body: await res.json() };
+			});
+		} finally {
+			await testEnv.DB.prepare(`drop trigger "refuse_claims"`).run();
+		}
+		expect(answer).toEqual(wrongAnswer);
+		expect((await asked.me()).status).toBe(401);
+		expect(await claimsOf(ids.logged ?? "")).toEqual(before);
+
+		const failed = lines.filter((line) => line.includes(`"event":"${CLAIM_FAILED_EVENT}"`));
+		expect(failed).toHaveLength(1);
+		const line = failed[0] ?? "";
+		// The operator is told what the database said, and nothing that could be used.
+		expect(line).toContain("refused");
+		expect(line).not.toContain(code);
+		expect(line).not.toContain("podbay-used-code-");
+		expect(line).not.toMatch(/[0-9a-f]{16,}/i);
+		expect(line).not.toContain("logged@example.com");
+
+		// The write works again: the code was never claimed, so it signs in now.
+		const again = await passwordStep("logged@example.com");
+		expect((await verify(again, code)).status).toBe(200);
+		expect((await again.me()).email).toBe("logged@example.com");
+	});
+
+	it("that is refused because the code was used is not logged", async () => {
+		const code = await nextCode(loggedUri);
+		expect((await verify(await passwordStep("logged@example.com"), code)).status).toBe(200);
+		const replayed = await passwordStep("logged@example.com");
+		const lines = await linesDuring(async () => {
+			const res = await verify(replayed, code);
+			expect({ status: res.status, body: await res.json() }).toEqual(wrongAnswer);
+		});
+		expect(lines.filter((line) => line.includes(CLAIM_FAILED_EVENT))).toEqual([]);
+	});
+
+	it("lasts as long as Better Auth accepts the code, by the period and window it is configured with", async () => {
+		const browser = await signedIn("window@example.com");
+		const enabled = await browser.post(`${AUTH}/two-factor/enable`, { password: PASSWORD });
+		expect(enabled.status).toBe(200);
+		const { totpURI: uri } = await json<{ totpURI: string }>(enabled);
+		// The period: what the options set, else Better Auth's own, which the link to the app says.
+		const plugin = authOptions({
+			database: testEnv.DB,
+			baseURL: ORIGIN,
+			secret: "x".repeat(32),
+		}).plugins?.find((p) => p.id === "two-factor") as
+			| { options?: { totpOptions?: { period?: number } } }
+			| undefined;
+		const period = Number(new URL(uri).searchParams.get("period"));
+		expect(period).toBeGreaterThan(0);
+		expect(plugin?.options?.totpOptions?.period ?? period).toBe(period);
+
+		// The window: Better Auth 1.7.25 has no option for it, so it is measured, as the steps
+		// before and after the present one the endpoint still takes. A probe counts only when the
+		// step did not change while it was asked. Each comes from an address of its own, so the
+		// endpoint's limit of three tries in ten seconds is not met; the cookies it is given back
+		// are kept, since the first code accepted turns the app on and replaces the session.
+		async function accepted(steps: number): Promise<boolean> {
+			for (;;) {
+				const step = Math.floor(Date.now() / (period * 1000));
+				const code = await totpCode(uri, Date.now() + steps * period * 1000);
+				const probe = sameSession(browser);
+				const status = (await verify(probe, code)).status;
+				browser.jar.clear();
+				for (const [name, value] of probe.jar) browser.jar.set(name, value);
+				if (Math.floor(Date.now() / (period * 1000)) === step) return status === 200;
+			}
+		}
+		let span = 0;
+		while (span < 10 && (await accepted(span + 1)) && (await accepted(-(span + 1)))) span += 1;
+		expect(span).toBeGreaterThan(0);
+
+		// A code is taken from the start of the earliest step that accepts it to the end of the
+		// latest; its claim must last at least that long.
+		expect((2 * span + 1) * period).toBeLessThanOrEqual(USED_CODE_SECONDS);
+	});
+
+	it("that ran out is removed by Better Auth's own clean-up when it next looks a row up", async () => {
+		const browser = await signedIn("swept@example.com");
+		const { uri } = await enableApp(browser);
+		expect((await verify(sameSession(browser), await nextCode(uri))).status).toBe(200);
+		const [old, current] = await claimsOf(ids.swept ?? "");
+		expect(old).toBeDefined();
+		expect(current).toBeDefined();
+		// One claim ran out a moment ago; the other has not.
+		await testEnv.DB.prepare(`update "verification" set "expiresAt" = ?1 where "id" = ?2`)
+			.bind(new Date(Date.now() - 1000).toISOString(), old?.id ?? "")
+			.run();
+
+		// Better Auth cleans at most once a minute for each instance. An instance made as the
+		// Worker makes its own, for an origin no request used yet, is due at its first look.
+		const auth = authFor(testEnv, new Request("https://clean-up.podbay.test/"));
+		const context = await auth.$context;
+		expect(await context.internalAdapter.findVerificationValue("nothing-by-this-name")).toBeNull();
+
+		expect((await claimsOf(ids.swept ?? "")).map((row) => row.id)).toEqual([current?.id]);
 	});
 });
 
