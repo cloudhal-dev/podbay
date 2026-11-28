@@ -5,7 +5,8 @@
  * Tier 6: one request acts on many conversations, and a list has an order a person chooses
  * (ADR-0014). The toolbar sends one request for a ticked page; after a whole page is ticked a
  * line offers everything in the place or the search, and the app then asks with the mailbox's
- * own count; every deed can be taken back from its note; a line is a whole conversation.
+ * own count; every deed can be taken back from its note; a line is a whole conversation. An open
+ * conversation steps to the newer and the older one across the pages of its list (#36).
  */
 import type { Page } from "@playwright/test";
 import { choose, expect, mime, test } from "./fixtures.ts";
@@ -183,6 +184,62 @@ test("archiving a conversation of several messages empties the inbox of it", asy
 	await undo(page, "Conversation archived");
 	await expect(row(page, "Re: Bulk: whole line")).toHaveCount(1);
 	expect(await inPlace("inbox")).toBe(3);
+	expect(app.watch.errors).toEqual([]);
+});
+
+test("Newer and Older step across the end of a page, and are offered after a reload", async ({
+	page,
+	app,
+}) => {
+	const tag = Date.now();
+	for (let n = 1; n <= 12; n++) {
+		const subject = `Bulk: step ${tag} ${String(n).padStart(2, "0")}`;
+		await app.deliver(mime({ subject, to: app.account.mailbox, text: "x" }));
+	}
+	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	await page.goto(`${base}/settings`);
+	await choose(page.getByRole("combobox", { name: "Conversations on a page" }), "10");
+	const lines = row(page, `Bulk: step ${tag}`);
+	const subjectOf = async (line: ReturnType<typeof row>) =>
+		(await line.textContent())?.match(new RegExp(`Bulk: step ${tag} \\d+`))?.[0] ?? "";
+	// The subject of the open conversation; the rail has a heading of its own.
+	const heading = page.getByRole("heading", { level: 2, name: /^Bulk: step / });
+	const step = (name: "Newer" | "Older") => page.getByRole("button", { name, exact: true });
+
+	// The inbox is newest first: the last line of page one and the first of page two are both ours.
+	await page.goto(`${base}/emails/inbox`);
+	await expect(lines).toHaveCount(10);
+	const lastOfOne = await subjectOf(lines.last());
+	await step("Older").click();
+	await expect(page.getByText(/^11–\d+ of \d+$/)).toBeVisible();
+	const firstOfTwo = await subjectOf(lines.first());
+	expect(lastOfOne).not.toBe("");
+	expect(firstOfTwo).not.toBe("");
+	await step("Newer").click();
+	await expect(page.getByText(/^1–10 of \d+$/)).toBeVisible();
+
+	// Older from the last line of page one opens the first line of page two.
+	await row(page, lastOfOne).click();
+	await expect(heading).toHaveText(lastOfOne);
+	await step("Older").click();
+	await expect(heading).toHaveText(firstOfTwo);
+	await expect(page).toHaveURL(/[?&]page=2(&|$)/);
+
+	// After a reload both are offered, and Newer goes back across the end of the page.
+	await page.reload();
+	await expect(heading).toHaveText(firstOfTwo);
+	await expect(step("Newer")).toBeEnabled();
+	await expect(step("Older")).toBeEnabled();
+	await step("Newer").click();
+	await expect(heading).toHaveText(lastOfOne);
+	await expect(page).not.toHaveURL(/[?&]page=/);
+
+	// The key does the same, and the list behind turns with it.
+	await page.keyboard.press("j");
+	await expect(heading).toHaveText(firstOfTwo);
+	await page.getByRole("button", { name: "Back to list" }).click();
+	await expect(page.getByText(/^11–\d+ of \d+$/)).toBeVisible();
+	await expect(row(page, firstOfTwo)).toBeVisible();
 	expect(app.watch.errors).toEqual([]);
 });
 

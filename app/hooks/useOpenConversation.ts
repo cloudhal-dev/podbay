@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { useNavigate } from "@tanstack/react-router";
 import { useUIStore } from "~/hooks/useUIStore";
 import { useMarkThreadRead, useUpdateEmail } from "~/queries/emails";
 import type { Email } from "~/types";
@@ -11,15 +12,30 @@ export const hasUnread = (email: Email): boolean =>
 
 /**
  * Opening a conversation from a list shows it and marks it read, the whole thread when it is one.
- * The list and the newer and older buttons of an open conversation open it the same way.
+ * The list and the newer and older buttons of an open conversation open it the same way. With a
+ * `page`, the conversation is on that page of the list, and the list behind it turns to the page
+ * in the same navigation, so the address names both at once.
  */
-export function useOpenConversation(mailboxId: string | undefined): (email: Email) => void {
+export function useOpenConversation(
+	mailboxId: string | undefined,
+): (email: Email, page?: number) => void {
 	const selectEmail = useUIStore((state) => state.selectEmail);
 	const updateEmail = useUpdateEmail();
 	const markThreadRead = useMarkThreadRead();
+	const navigate = useNavigate();
 
-	return (email) => {
-		selectEmail(email.id);
+	return (email, page) => {
+		if (page === undefined) selectEmail(email.id);
+		else {
+			void navigate({
+				to: ".",
+				search: ((previous: Record<string, unknown>) => ({
+					...previous,
+					page: page > 1 ? page : undefined,
+					open: email.id,
+				})) as never,
+			});
+		}
 		if (!mailboxId || !hasUnread(email)) return;
 		if (email.thread_id && (email.thread_count ?? 1) > 1) {
 			markThreadRead.mutate({ mailboxId, threadId: email.thread_id });

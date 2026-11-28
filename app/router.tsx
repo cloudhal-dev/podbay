@@ -258,10 +258,24 @@ function openConversation(search: Record<string, unknown>): { open?: string } {
 	return typeof search.open === "string" && search.open !== "" ? { open: search.open } : {};
 }
 
+/**
+ * `?page=<n>`: the page of the list, from the second on, so a reload of an open conversation
+ * still knows the page it was opened from and can step from it.
+ */
+function listPage(search: Record<string, unknown>): { page?: number } {
+	const page = Number(search.page);
+	return Number.isSafeInteger(page) && page > 1 ? { page } : {};
+}
+
+/** What a list keeps in the address: its page and the conversation open from it. */
+function listSearch(search: Record<string, unknown>): { page?: number; open?: string } {
+	return { ...listPage(search), ...openConversation(search) };
+}
+
 const emailListRoute = createRoute({
 	getParentRoute: () => mailboxRoute,
 	path: "emails/$folder",
-	validateSearch: openConversation,
+	validateSearch: listSearch,
 	component: EmailListRoute,
 });
 
@@ -277,9 +291,11 @@ const settingsRoute = createRoute({
 const searchRoute = createRoute({
 	getParentRoute: () => mailboxRoute,
 	path: "search",
-	validateSearch: (search: Record<string, unknown>): { q: string; open?: string } => ({
+	validateSearch: (
+		search: Record<string, unknown>,
+	): { q: string; page?: number; open?: string } => ({
 		q: typeof search.q === "string" ? search.q : "",
-		...openConversation(search),
+		...listSearch(search),
 	}),
 	component: SearchResultsRoute,
 });
