@@ -284,3 +284,15 @@ export async function passkeySignIn(
 		response: await passkey.assert(await json(options), how.origin ?? ORIGIN, how),
 	});
 }
+
+/**
+ * The `rev` a mailbox's settings are at, read from the index. A save of the settings names it
+ * (#32); a test that saves them reads it here, whatever session it holds.
+ */
+export async function settingsRev(address: string): Promise<number> {
+	const row = await testEnv.DB.prepare(`select "rev" from "mailboxes" where "address" = ?1`)
+		.bind(address)
+		.first<{ rev: number }>();
+	if (row === null) throw new Error(`no mailbox ${address}`);
+	return row.rev;
+}

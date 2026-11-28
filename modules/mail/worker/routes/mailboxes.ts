@@ -14,6 +14,7 @@ import {
 	updateMailboxSettings,
 } from "../../../../workers/auth/store";
 import { mailboxAddressFor } from "../../shared/inbound";
+import { SETTINGS_STALE } from "../../shared/mailbox-settings";
 import { deleteObjects } from "../lib/messages";
 import { settingsSaved } from "./live";
 
@@ -24,7 +25,17 @@ const CreateBody = z.object({
 	/** Who gets the mailbox. Defaults to the creator. */
 	ownerUserId: z.string().min(1).max(128).optional(),
 });
-const SettingsBody = z.object({ settings: z.record(z.string(), z.unknown()) });
+const SettingsBody = z.object({
+	settings: z.record(z.string(), z.unknown()),
+	/** The `rev` of the copy the change was made on. Without it a save is refused (#32). */
+	rev: z.number().int().positive(),
+});
+
+/** A save made on an older copy of the settings than the stored one: nothing was changed. */
+const STALE = {
+	error: "The settings were changed in the meantime. Read them again and save on top.",
+	code: SETTINGS_STALE,
+};
 
 const MAX_SETTINGS_BYTES = 16 * 1024;
 
@@ -35,6 +46,7 @@ function view(mailbox: MailboxRow, role?: string) {
 		email: mailbox.address,
 		name: mailbox.displayName,
 		settings: mailbox.settings,
+		rev: mailbox.rev,
 		...(role ? { role } : {}),
 	};
 }
@@ -118,6 +130,10 @@ mailboxes.put("/api/v1/mailboxes/:mailboxId", async (c) => {
 		return c.json({ error: "Settings are too large" }, 400);
 	}
 	const mailbox = c.var.mailbox;
+	// A save replaces the whole object, so one made on an older copy would undo what was saved
+	// since (#32). It must be made on the copy the guard read, so the forwarding compare below
+	// is against what is replaced; the write compares the same `rev` again, in one transaction.
+	if (parsed.data.rev !== mailbox.rev) return c.json(STALE, 409);
 	// Changing where a mailbox forwards its mail is how mail is quietly taken: it needs fresh
 	// proof. The other settings do not.
 	const before = forwardingOf(mailbox.settings);
@@ -127,11 +143,19 @@ mailboxes.put("/api/v1/mailboxes/:mailboxId", async (c) => {
 	}
 	// What is stored is what was compared: forwarding in its one shape, never the raw value.
 	const settings = { ...parsed.data.settings, forwarding: after };
-	await updateMailboxSettings(c.env.DB, mailbox.id, settings, c.var.user.id, mailbox.address);
+	const saved = await updateMailboxSettings(
+		c.env.DB,
+		mailbox.id,
+		settings,
+		mailbox.rev,
+		c.var.user.id,
+		mailbox.address,
+	);
+	if (!saved) return c.json(STALE, 409);
 	// The settings are in the index, so the mailbox object is told that they changed: it is
 	// the one change to a mailbox that is not made in it (ADR-0013, decision 6).
 	await settingsSaved(c.var.mailboxStub);
-	return c.json(view({ ...mailbox, settings }, mailbox.role));
+	return c.json(view({ ...mailbox, settings, rev: mailbox.rev + 1 }, mailbox.role));
 });
 
 /**

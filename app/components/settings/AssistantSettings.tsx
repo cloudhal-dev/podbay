@@ -29,7 +29,7 @@ export default function AssistantSettings({ mailbox }: { mailbox: Mailbox }) {
 		try {
 			await updateMailbox.mutateAsync({
 				mailboxId: mailbox.id,
-				settings: { ...mailbox.settings, agentSystemPrompt: prompt.trim() || undefined },
+				change: (settings) => ({ ...settings, agentSystemPrompt: prompt.trim() || undefined }),
 			});
 			toasts.add({ title: t("Prompt saved") });
 		} catch {

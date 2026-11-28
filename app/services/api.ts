@@ -228,8 +228,9 @@ const api = {
 	createMailbox: (email: string, name: string, settings?: unknown) =>
 		post<Mailbox>("/api/v1/mailboxes", { email, name, settings }),
 	getMailbox: (mailboxId: string) => get<Mailbox>(`/api/v1/mailboxes/${mailboxId}`),
-	updateMailbox: (mailboxId: string, settings: unknown) =>
-		put<Mailbox>(`/api/v1/mailboxes/${mailboxId}`, { settings }),
+	/** Refused with 409 when `rev` is not the stored one (`SETTINGS_STALE`, #32). */
+	updateMailbox: (mailboxId: string, settings: unknown, rev: number) =>
+		put<Mailbox>(`/api/v1/mailboxes/${mailboxId}`, { settings, rev }),
 	deleteMailbox: (mailboxId: string) => del<void>(`/api/v1/mailboxes/${mailboxId}`),
 
 	// Emails

@@ -4,9 +4,10 @@
 // Modified by the Podbay contributors.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { saveOnTop } from "~/lib/mailbox-settings";
 import { sessionKeys } from "~/lib/session";
 import api from "~/services/api";
-import type { Mailbox } from "~/types";
+import type { Mailbox, MailboxSettings } from "~/types";
 import { defined } from "./defined";
 import { queryKeys } from "./keys";
 
@@ -39,11 +40,27 @@ export function useCreateMailbox() {
 	});
 }
 
+/**
+ * Saves one change to a mailbox's settings. `change` is made on the app's copy; when another
+ * save came first, the Worker refuses it and the settings are read again with the change made
+ * on top (#32), so what the other person saved stays.
+ */
 export function useUpdateMailbox() {
 	const qc = useQueryClient();
 	return useMutation({
-		mutationFn: ({ mailboxId, settings }: { mailboxId: string; settings: unknown }) =>
-			api.updateMailbox(mailboxId, settings),
+		mutationFn: ({
+			mailboxId,
+			change,
+		}: {
+			mailboxId: string;
+			change: (settings: MailboxSettings) => MailboxSettings;
+		}) =>
+			saveOnTop({
+				first: qc.getQueryData<Mailbox>(queryKeys.mailboxes.detail(mailboxId)),
+				change,
+				read: () => api.getMailbox(mailboxId),
+				write: (settings, rev) => api.updateMailbox(mailboxId, settings, rev),
+			}),
 		// The save is over when the app holds what was saved: the two lists are read again before
 		// the caller is told. Told earlier, a person who saved a signature and wrote at once got a
 		// message without it.

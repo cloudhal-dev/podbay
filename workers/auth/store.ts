@@ -14,6 +14,8 @@ export interface MailboxRow {
 	readonly address: string;
 	readonly displayName: string;
 	readonly settings: Record<string, unknown>;
+	/** Raised by every save of the settings; a save names the one it was made on (#32). */
+	readonly rev: number;
 }
 
 export interface MailboxAccess extends MailboxRow {
@@ -33,6 +35,7 @@ interface RawMailbox {
 	address: string;
 	display_name: string;
 	settings: string;
+	rev: number;
 	role?: string;
 }
 
@@ -53,6 +56,7 @@ function toRow(raw: Omit<RawMailbox, "role">): MailboxRow {
 		address: raw.address,
 		displayName: raw.display_name,
 		settings: parseSettings(raw.settings),
+		rev: raw.rev,
 	};
 }
 
@@ -143,7 +147,7 @@ export async function mailboxAccess(
 ): Promise<MailboxAccess | null> {
 	const raw = await db
 		.prepare(
-			`select m."id", m."address", m."display_name", m."settings", s."role"
+			`select m."id", m."address", m."display_name", m."settings", m."rev", s."role"
 			 from "mailboxes" m join "memberships" s on s."mailbox_id" = m."id"
 			 where m."address" = ?1 and s."user_id" = ?2`,
 		)
@@ -165,7 +169,7 @@ export async function mailboxFor(
 ): Promise<{ readonly row: MailboxRow; readonly role: MailboxRole | null } | null> {
 	const raw = await db
 		.prepare(
-			`select m."id", m."address", m."display_name", m."settings", s."role"
+			`select m."id", m."address", m."display_name", m."settings", m."rev", s."role"
 			 from "mailboxes" m left join "memberships" s on s."mailbox_id" = m."id" and s."user_id" = ?2
 			 where m."address" = ?1`,
 		)
@@ -219,7 +223,7 @@ export async function listAllMailboxes(db: D1Database, userId: string): Promise<
 export async function mailboxesOf(db: D1Database, userId: string): Promise<MailboxAccess[]> {
 	const result = await db
 		.prepare(
-			`select m."id", m."address", m."display_name", m."settings", s."role"
+			`select m."id", m."address", m."display_name", m."settings", m."rev", s."role"
 			 from "mailboxes" m join "memberships" s on s."mailbox_id" = m."id"
 			 where s."user_id" = ?1 order by m."address"`,
 		)
@@ -297,27 +301,43 @@ export async function createMailbox(
 			address: input.address,
 			displayName: input.displayName,
 			settings: input.settings,
+			// The column's default: a new mailbox's settings are at their first `rev`.
+			rev: 1,
 		},
 	};
 }
 
+/**
+ * Replaces the settings of a mailbox, if they are still at `rev`, and raises `rev`. Answers
+ * whether they were replaced: false when another save came first (#32).
+ *
+ * The compare is in the write: both statements name `rev`, and a batch is one transaction, so
+ * two saves made on the same copy cannot both be taken, and the record is written only for the
+ * one that was. The record goes first, so that it is compared against what the update replaces.
+ */
 export async function updateMailboxSettings(
 	db: D1Database,
 	mailboxId: string,
 	settings: Record<string, unknown>,
+	rev: number,
 	actorUserId: string,
 	address: string,
-): Promise<void> {
-	await db.batch([
+): Promise<boolean> {
+	const [, updated] = await db.batch([
 		db
-			.prepare(`update "mailboxes" set "settings" = ?1, "rev" = "rev" + 1 where "id" = ?2`)
-			.bind(JSON.stringify(settings), mailboxId),
-		auditStatement(
-			db,
-			{ actorUserId, action: "mailbox.settings_updated", target: address },
-			new Date().toISOString(),
-		),
+			.prepare(
+				`insert into "audit" ("id", "at", "actor_user_id", "action", "target", "detail")
+				 select ?1, ?2, ?3, 'mailbox.settings_updated', ?4, null
+				 where exists (select 1 from "mailboxes" where "id" = ?5 and "rev" = ?6)`,
+			)
+			.bind(crypto.randomUUID(), new Date().toISOString(), actorUserId, address, mailboxId, rev),
+		db
+			.prepare(
+				`update "mailboxes" set "settings" = ?1, "rev" = "rev" + 1 where "id" = ?2 and "rev" = ?3`,
+			)
+			.bind(JSON.stringify(settings), mailboxId, rev),
 	]);
+	return (updated?.meta.changes ?? 0) === 1;
 }
 
 /** Remove the mailbox row; its memberships go with it (foreign key). */
