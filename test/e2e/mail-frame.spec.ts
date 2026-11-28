@@ -46,6 +46,44 @@ test("remote images stay out until the reader asks, and then only images load", 
 	expect(app.watch.referers.filter((r) => r !== "")).toEqual([]);
 });
 
+test("a remote picture in a style is offered however it is written, and a fixed box stays in the flow", async ({
+	page,
+	app,
+}) => {
+	const subject = "Frame: remote pictures in styles";
+	await app.deliver(
+		mime({
+			subject,
+			to: app.account.mailbox,
+			// The spellings of #117 that a pattern on the text missed, each on a host of its own, and
+			// a remote address that holds the letters data:, as the <img> case in frame-size.spec.ts.
+			html: [
+				"<p>The first line.</p>",
+				'<p style="background-image:u\\72l(https://escaped.images.test/a.png)">escaped</p>',
+				'<p style="background-image:image-set(&quot;https://set.images.test/b.png&quot; 1x)">set</p>',
+				'<p style="background-image:url(https://meta.images.test/c.png?metadata:1)">metadata</p>',
+				'<div class="box" style="POSITION:FIXED;top:0">box</div>',
+			].join(""),
+		}),
+	);
+	await app.signIn();
+	const frame = await app.openMessage(subject);
+	await expect(page.getByText("Remote images are hidden")).toBeVisible();
+	await page.waitForTimeout(1000);
+	expect(await app.contacted(), "before the reader asks").toEqual([]);
+	expect(
+		await frame.evaluate(
+			() => getComputedStyle(document.querySelector(".box") as Element).position,
+		),
+	).toBe("relative");
+
+	await page.getByRole("button", { name: "Show images" }).click();
+	await expect(page.getByText("Remote images are hidden")).toBeHidden();
+	await expect
+		.poll(() => app.contacted(), { timeout: 10_000 })
+		.toEqual(["escaped.images.test", "meta.images.test", "set.images.test"]);
+});
+
 test("a frame's mark is its own document's: a new document is unmarked until it stands at its size", async ({
 	page,
 	app,

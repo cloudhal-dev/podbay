@@ -11,7 +11,7 @@
  *    takes remote resources out unless the reader asked for them, and takes out every resource
  *    address that is neither embedded data nor remote: a relative address would resolve against
  *    the app itself. It takes out the ways a message is known to move by itself, which the sizing
- *    script would take for a message at rest (see `stillStyle`). It also folds the quoted text at
+ *    script would take for a message at rest (see `readStyle`). It also folds the quoted text at
  *    the end of a reply away behind one line.
  * 2. `mailDocument` wraps the result in a document whose content policy allows no script except
  *    the one sizing script (by nonce), no network load unless remote content was allowed, no
@@ -41,10 +41,6 @@ export interface SanitizedMail {
 	readonly blockedRemote: number;
 }
 
-const REMOTE_URL = /^\s*(?:https?:)?\/\//i;
-/** A resource that is in the message itself. Nothing is fetched for it. */
-const EMBEDDED_URL = /^\s*data:/i;
-const CSS_REMOTE_URL = /url\(\s*['"]?\s*(?:https?:)?\/\//i;
 const RESOURCE_ATTRIBUTES = ["src", "srcset", "poster", "background"];
 /** A property that makes the message move by itself: a transition or an animation, prefixed or not. */
 const MOTION_PROPERTY = /^(?:-[a-z]+-)?(?:transition|animation)(?:-|$)/i;
@@ -81,6 +77,37 @@ const SANITIZE_CONFIG = {
 const DROPPED_IN_ADDRESS = /[\t\n\r]/g;
 
 /**
+ * An address no message can name: a relative address is read against it, so that one which would
+ * resolve against the app (in a `srcdoc` frame it would) is told apart from a remote one.
+ */
+const RELATIVE_BASE = "https://relative.invalid/";
+
+/**
+ * What an address would load, read by the browser's own address parser: `embedded` data that is in
+ * the message, a `remote` address on the web, or `neither`. A relative address is neither: in the
+ * mail frame it would resolve against the app's own address, and a message has no business asking
+ * the app for anything. So is any other scheme (`cid:` that was not resolved, `file:`, `blob:`).
+ * Read as a browser reads it, `//host` and `\\host` are remote, and `https:host` is a path of the
+ * app (the frame's base is the app's own `https:` address).
+ */
+type AddressKind = "embedded" | "remote" | "neither";
+function addressKind(address: string): AddressKind {
+	let url: URL;
+	try {
+		url = new URL(address, RELATIVE_BASE);
+	} catch {
+		return "neither";
+	}
+	if (url.protocol === "data:") return "embedded";
+	if (
+		(url.protocol === "https:" || url.protocol === "http:") &&
+		url.origin !== new URL(RELATIVE_BASE).origin
+	)
+		return "remote";
+	return "neither";
+}
+
+/**
  * Whether a picture type may be embedded: a kind the app shows (`isShowableImage`: never SVG),
  * or `image/jpg`, a common misspelling of JPEG that browsers draw as one.
  */
@@ -97,7 +124,8 @@ function isEmbeddablePicture(type: string): boolean {
  * (so that nothing moves), and the type cut up to the first `,` and the first `;` of that same
  * text. Anything else in its place (no type, a type not in the list, a spelling this cannot read)
  * is refused. Pictures are told apart by their type: a browser does not take an SVG for a picture
- * of another type (`frame-size.spec.ts` holds that for Chrome).
+ * of another type (`frame-size.spec.ts` holds that for Chrome, for SVG bytes typed `image/png` and
+ * `image/jpg`).
  */
 function embedsOnlyPictures(text: string): boolean {
 	const plain = text
@@ -112,12 +140,50 @@ function embedsOnlyPictures(text: string): boolean {
 }
 
 /**
- * Whether a value is one the parser has not decided: it holds `var()`, `env()` or `attr()`, which
- * are decided only where the value is used, or it is the empty answer a longhand gives when its
- * shorthand holds one of them. Such a value is kept as written, and nothing in it can be checked.
+ * Whether a value is one the parser has not decided: it holds `var()`, `env()`, `attr()` or `if()`,
+ * which are decided only where the value is used, or it is the empty answer a longhand gives when
+ * its shorthand holds one of them. Such a value is kept as written, and nothing in it can be checked.
  */
 function isUndecided(value: string): boolean {
-	return value === "" || /\b(?:var|env|attr)\s*\(/i.test(value.replace(DROPPED_IN_ADDRESS, ""));
+	return value === "" || /\b(?:var|env|attr|if)\s*\(/i.test(value.replace(DROPPED_IN_ADDRESS, ""));
+}
+
+/**
+ * The addresses a declared value names, read from the value as the parser wrote it back: the
+ * argument of every `url()`, and every string that is itself an address (as in `image-set()`,
+ * whatever function holds it). A string that is not an address (a font's name, the words of
+ * `content`) is not one. The value must hold no escape: `readStyle` takes such a value out first,
+ * so a quote here always ends its string.
+ */
+function addressesIn(value: string): string[] {
+	const addresses: string[] = [];
+	const string = (at: number): [string, number] => {
+		const end = value.indexOf(value[at] ?? "", at + 1);
+		return end === -1 ? [value.slice(at + 1), value.length] : [value.slice(at + 1, end), end + 1];
+	};
+	for (let at = 0; at < value.length; ) {
+		const here = value[at];
+		if (here === '"' || here === "'") {
+			const [text, next] = string(at);
+			if (addressKind(text) !== "neither") addresses.push(text);
+			at = next;
+		} else if (/^url\(/i.test(value.slice(at, at + 4)) && !/[\w-]/.test(value[at - 1] ?? "")) {
+			let inside = at + 4;
+			while (/\s/.test(value[inside] ?? "")) inside++;
+			if (value[inside] === '"' || value[inside] === "'") {
+				const [text, next] = string(inside);
+				addresses.push(text);
+				at = next;
+			} else {
+				const end = value.indexOf(")", inside);
+				addresses.push(value.slice(inside, end === -1 ? value.length : end).trim());
+				at = end === -1 ? value.length : end + 1;
+			}
+		} else {
+			at++;
+		}
+	}
+	return addresses;
 }
 
 /** The addresses a resource attribute names: one, or several in a `srcset`. */
@@ -130,13 +196,20 @@ function addressesOf(attribute: string, value: string): string[] {
  * address, or `neither`. A relative address is neither: in the mail frame it would resolve
  * against the app's own address, and a message has no business asking the app for anything.
  */
-function resourceKind(attribute: string, value: string): "embedded" | "remote" | "neither" {
-	const addresses = addressesOf(attribute, value);
-	if (addresses.every((address) => EMBEDDED_URL.test(address))) return "embedded";
-	if (addresses.every((address) => EMBEDDED_URL.test(address) || REMOTE_URL.test(address))) {
-		return "remote";
-	}
-	return "neither";
+function resourceKind(addresses: readonly string[]): AddressKind {
+	const kinds = addresses.map(addressKind);
+	if (kinds.includes("neither")) return "neither";
+	return kinds.includes("remote") ? "remote" : "embedded";
+}
+
+/**
+ * Whether one of these addresses is embedded data that may not be embedded. Only an embedded
+ * address is a picture to check: a remote one may hold the letters `data:` (`?metadata:1`).
+ */
+function unembeddable(addresses: readonly string[]): boolean {
+	return addresses.some(
+		(address) => addressKind(address) === "embedded" && !embedsOnlyPictures(address),
+	);
 }
 
 /** The words on the line that stands for folded quoted text. */
@@ -182,15 +255,30 @@ function foldQuote(node: Element): void {
 }
 
 /**
- * Takes out of an element's own style the ways a message is known to move by itself. A height that
- * changes some time after the frame took it looks to the sizing script like a message at rest
- * (#110), so these would hold the frame to its two hard stops alone (`FRAME_MAX_REPORTS` and
- * `FRAME_MAX_HEIGHT`, which hold whatever a message does). The ways known, each with a test:
+ * Reads an element's own style as its parser made it, declaration by declaration, and keeps of it
+ * only what may stay (#117). Nothing here looks at the text as the sender wrote it: an escape, a
+ * capital or a space changes nothing once the value is parsed. It returns how many declarations
+ * were taken out because they load a remote picture the reader has not allowed.
+ *
+ * Pictures: every address a value names (`addressesIn`), whatever function holds it, is read by the
+ * address parser (`addressKind`), as an attribute's is. A declaration that names embedded data that
+ * may not be embedded, or an address that is neither embedded nor remote, is taken out whatever the
+ * reader allowed and is not counted; one that names a remote address is taken out and counted until
+ * the reader allows it.
+ *
+ * A fixed or absolute position becomes `relative`, so a box stays in the message's own flow and
+ * cannot lie over another part of it.
+ *
+ * The ways a message is known to move by itself are taken out. A height that changes some time
+ * after the frame took it looks to the sizing script like a message at rest (#110), so these would
+ * hold the frame to its two hard stops alone (`FRAME_MAX_REPORTS` and `FRAME_MAX_HEIGHT`, which
+ * hold whatever a message does). The ways known, each with a test that fails without its line:
  *
  * - a transition or an animation, prefixed or not;
  * - a picture in a `data:` address that may not be embedded (an SVG runs its own animations);
- * - a value the parser has not decided (`isUndecided`): then the whole style goes, since what it
- *   becomes is decided only where it is used, and a longhand of such a shorthand reads as "";
+ * - a value the parser has not decided (`isUndecided`: `var()`, `env()`, `attr()`, `if()`): then the
+ *   whole style goes, since what it becomes is decided only where it is used, and a longhand of
+ *   such a shorthand reads as "";
  * - a custom property (`--name`), whose text is kept as written; and a value still holding an
  *   escape. Chrome decodes escapes as it parses and the unit tests' parser leaves some, but both
  *   write a tab or a newline inside a string back as one, so this also holds a tab in a scheme
@@ -203,30 +291,42 @@ function foldQuote(node: Element): void {
  * forbidden and the document's own sheet defines no keyframes. This is a list, and a list of what
  * CSS can do is never whole: what is not on it is held by the two stops.
  */
-function stillStyle(node: Element): void {
-	if (!node.hasAttribute("style")) return;
+function readStyle(node: Element, allowRemote: boolean): number {
+	if (!node.hasAttribute("style")) return 0;
 	const style = (node as Partial<ElementCSSInlineStyle>).style;
 	if (style === undefined) {
 		node.removeAttribute("style");
-		return;
+		return 0;
 	}
-	const moving: string[] = [];
-	for (let index = 0; index < style.length; index++) {
-		const name = style.item(index);
+	const names: string[] = [];
+	for (let index = 0; index < style.length; index++) names.push(style.item(index));
+	if (names.some((name) => !name.startsWith("--") && isUndecided(style.getPropertyValue(name)))) {
+		node.removeAttribute("style");
+		return 0;
+	}
+	let blockedRemote = 0;
+	const out: string[] = [];
+	for (const name of names) {
 		const value = style.getPropertyValue(name);
-		if (name.startsWith("--")) {
-			moving.push(name);
+		if (name.startsWith("--") || MOTION_PROPERTY.test(name) || value.includes("\\")) {
+			out.push(name);
 			continue;
 		}
-		if (isUndecided(value)) {
-			node.removeAttribute("style");
-			return;
+		const addresses = addressesIn(value);
+		if (addresses.length === 0) continue;
+		const kind = resourceKind(addresses);
+		if (kind === "neither" || unembeddable(addresses)) {
+			out.push(name);
+		} else if (kind === "remote" && !allowRemote) {
+			out.push(name);
+			blockedRemote++;
 		}
-		if (MOTION_PROPERTY.test(name) || value.includes("\\") || !embedsOnlyPictures(value))
-			moving.push(name);
 	}
-	for (const name of moving) style.removeProperty(name);
+	for (const name of out) style.removeProperty(name);
+	const position = style.getPropertyValue("position").toLowerCase();
+	if (position === "fixed" || position === "absolute") style.setProperty("position", "relative");
 	if (style.length === 0) node.removeAttribute("style");
+	return blockedRemote;
 }
 
 /**
@@ -248,12 +348,9 @@ export function sanitizeMailHtml(
 		for (const attribute of RESOURCE_ATTRIBUTES) {
 			const value = node.getAttribute(attribute);
 			if (value === null) continue;
-			const kind = resourceKind(attribute, value);
-			// Only an embedded address is a picture to check: a remote one may hold the letters.
-			const unembeddable = addressesOf(attribute, value).some(
-				(address) => EMBEDDED_URL.test(address) && !embedsOnlyPictures(address),
-			);
-			if (kind === "neither" || unembeddable) {
+			const addresses = addressesOf(attribute, value);
+			const kind = resourceKind(addresses);
+			if (kind === "neither" || unembeddable(addresses)) {
 				// Never loadable, whatever the reader allowed: not counted as something to allow.
 				node.removeAttribute(attribute);
 			} else if (kind === "remote" && !allowRemote) {
@@ -261,12 +358,7 @@ export function sanitizeMailHtml(
 				blockedRemote++;
 			}
 		}
-		const style = node.getAttribute("style");
-		if (!allowRemote && style !== null && CSS_REMOTE_URL.test(style)) {
-			node.removeAttribute("style");
-			blockedRemote++;
-		}
-		stillStyle(node);
+		blockedRemote += readStyle(node, allowRemote);
 		if (isTrailingQuote(node)) foldQuote(node);
 	});
 	try {
@@ -307,9 +399,6 @@ body {
 	margin: 0;
 	word-wrap: break-word;
 	overflow-wrap: break-word;
-}
-[style*="position: fixed"], [style*="position:fixed"], [style*="position: absolute"], [style*="position:absolute"] {
-	position: relative !important;
 }
 a { color: #2563eb; }
 img { max-width: 100%; height: auto; }

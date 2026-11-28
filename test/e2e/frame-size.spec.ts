@@ -449,6 +449,8 @@ test("in the frame the known ways of moving are gone and no SVG picture is drawn
 		`content:var(--x,url('da&#9;ta:image/svg+xml;base64,${SVG_BASE64}'))`,
 		`content:image-set('data:image/png;${"İ".repeat(14)},x' 2x, 'data:image/svg+xml;image/png;base64,${SVG_BASE64}' 1x)`,
 		`content:env(x,url(data:image/svg+xml;base64,${SVG_BASE64}))`,
+		`content:if(else:url(data:image/svg+xml;base64,${SVG_BASE64}))`,
+		`list-style:if(else:inside url(data:image/svg+xml;base64,${SVG_BASE64}))`,
 	];
 	const pngBase64 = png(40, 30, [90, 120, 200]).toString("base64");
 	const subject = "Size: every spelling of a message that moves";
@@ -462,6 +464,8 @@ test("in the frame the known ways of moving are gone and no SVG picture is drawn
 				`<img class="svg" src="data:image/svg+xml;base64,${SVG_BASE64}" alt="">`,
 				`<img class="svg" src="   DATA:Image/SVG+xml;base64,${SVG_BASE64}" alt="">`,
 				`<img class="svg-as-png" src="data:image/png;base64,${SVG_BASE64}" alt="">`,
+				`<img class="svg-as-png" src="data:image/jpg;base64,${SVG_BASE64}" alt="">`,
+				`<div class="svg-as-jpg" style="height:20px;background-image:url(data:image/jpg;base64,${SVG_BASE64})">j</div>`,
 				`<img class="png" src="data:image/png;base64,${pngBase64}" alt="">`,
 				"<p>The last line.</p>",
 			].join(""),
@@ -469,7 +473,7 @@ test("in the frame the known ways of moving are gone and no SVG picture is drawn
 	);
 	await app.signIn();
 	const frame = await app.openMessage(subject);
-	const seen = await frame.evaluate(() => {
+	const seen = await frame.evaluate(async () => {
 		const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
 		return {
 			moving: all(".moving").map((one) => {
@@ -486,6 +490,22 @@ test("in the frame the known ways of moving are gone and no SVG picture is drawn
 				return image.complete ? image.naturalWidth : -1;
 			}),
 			png: all("img.png").map((one) => (one as HTMLImageElement).naturalWidth),
+			// The renderer keeps a picture typed image/jpg; what the browser draws of SVG bytes so
+			// typed in a style is read by loading the very address the style holds.
+			svgAsJpg: await Promise.all(
+				all(".svg-as-jpg").map(async (one) => {
+					const address = /url\("(.*)"\)/.exec(getComputedStyle(one).backgroundImage)?.[1];
+					if (address === undefined) return "no picture";
+					const image = new Image();
+					const done = new Promise((settle) => {
+						image.onload = settle;
+						image.onerror = settle;
+					});
+					image.src = address;
+					await done;
+					return image.naturalWidth;
+				}),
+			),
 		};
 	});
 	expect(seen.moving).toEqual(moving.map(() => "0s 0s none"));
@@ -493,8 +513,10 @@ test("in the frame the known ways of moving are gone and no SVG picture is drawn
 	for (const [index, computed] of seen.pictured.entries())
 		expect(computed, pictured[index]).not.toMatch(/svg|url\(/i);
 	expect(seen.svg, "an SVG loses its address").toEqual([null, null]);
-	// Pictures are told apart by their type: an SVG that says it is a PNG is drawn as nothing.
-	expect(seen.svgAsPng).toEqual([0]);
+	// Pictures are told apart by their type: an SVG that says it is a PNG or a JPEG is drawn as
+	// nothing, in an attribute and in a style.
+	expect(seen.svgAsPng).toEqual([0, 0]);
+	expect(seen.svgAsJpg).toEqual([0]);
 	// And a picture the app shows is drawn: the check above would see one.
 	expect(seen.png).toEqual([40]);
 	expect(app.watch.errors).toEqual([]);
