@@ -104,12 +104,14 @@ export default function ConversationMenu({
 				<DropdownMenu.Item icon={TrashIcon} onClick={() => void actions.remove(targets)}>
 					{actions.inTrash ? t("Delete forever") : t("Delete")}
 				</DropdownMenu.Item>
-				<DropdownMenu.Item
-					icon={unread ? EnvelopeOpenIcon : EnvelopeSimpleIcon}
-					onClick={() => actions.setRead(targets, unread)}
-				>
-					{unread ? t("Mark as read") : t("Mark as unread")}
-				</DropdownMenu.Item>
+				{!actions.inDrafts && (
+					<DropdownMenu.Item
+						icon={unread ? EnvelopeOpenIcon : EnvelopeSimpleIcon}
+						onClick={() => actions.setRead(targets, unread)}
+					>
+						{unread ? t("Mark as read") : t("Mark as unread")}
+					</DropdownMenu.Item>
+				)}
 				{one && (
 					<DropdownMenu.Item icon={StarIcon} onClick={() => actions.star(email)}>
 						{email.starred ? t("Remove the star") : t("Add a star")}

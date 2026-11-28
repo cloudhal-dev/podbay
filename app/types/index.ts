@@ -148,4 +148,6 @@ export interface Folder {
 	waiting?: number;
 	/** In Drafts: how many messages came back unsent, with the reason. */
 	notSent?: number;
+	/** In Drafts: how many drafts there are (#123). */
+	drafts?: number;
 }

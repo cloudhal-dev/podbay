@@ -36,6 +36,7 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	"No message carries it. Nothing else changes.":
 		"Bu etiketi taşıyan ileti yok. Başka hiçbir şey değişmez.",
 	"No one has been invited yet.": "Henüz kimse davet edilmedi.",
+	"No recipient": "Alıcı yok",
 	"No results found": "Sonuç bulunamadı",
 	"No sent emails": "Gönderilmiş e-posta yok",
 	"No split": "Bölme yok",
@@ -559,6 +560,7 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 		"{holds}, içlerindeki tüm dosyalarla birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.",
 	"{mailbox} and every message in it will be deleted. This cannot be undone.":
 		"{mailbox} ve içindeki tüm iletiler silinir. Bu işlem geri alınamaz.",
+	"{name} ({count})": "{name} ({count})",
 	"{name} ({count} unread)": "{name} ({count} okunmamış)",
 	"{name} could not be attached.": "{name} eklenemedi.",
 	"{name} could not be carried over.": "{name} aktarılamadı.",

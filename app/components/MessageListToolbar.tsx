@@ -179,11 +179,13 @@ export default function MessageListToolbar({
 						/>
 					)}
 					<span className="mx-1 h-5 w-px bg-kumo-line" aria-hidden="true" />
-					<IconButton
-						label={anyUnread ? t("Mark as read") : t("Mark as unread")}
-						icon={anyUnread ? <EnvelopeOpenIcon size={18} /> : <EnvelopeSimpleIcon size={18} />}
-						onClick={() => actions.setRead(chosen, anyUnread)}
-					/>
+					{!actions.inDrafts && (
+						<IconButton
+							label={anyUnread ? t("Mark as read") : t("Mark as unread")}
+							icon={anyUnread ? <EnvelopeOpenIcon size={18} /> : <EnvelopeSimpleIcon size={18} />}
+							onClick={() => actions.setRead(chosen, anyUnread)}
+						/>
+					)}
 					<MoveMenu
 						folders={actions.moveTargets}
 						labels={actions.labels}

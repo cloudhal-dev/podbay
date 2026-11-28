@@ -388,4 +388,11 @@ export const mailboxMigrations: Migration[] = [
 			CREATE INDEX idx_auto_reply_log_at ON auto_reply_log(at);
 		`,
 	},
+	{
+		// A draft is never unread (#123): the mailbox's own people wrote it. Drafts stored before
+		// were written unread, and a message that came back from sending was made unread; both are
+		// put right once. Nothing else is changed.
+		name: "19_drafts_read",
+		sql: `UPDATE emails SET read = 1 WHERE folder_id = 'draft' AND read = 0;`,
+	},
 ];

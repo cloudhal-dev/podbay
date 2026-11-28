@@ -215,7 +215,7 @@ export function take(storage: Storage, message: ToTake, now: number): Taken {
  */
 function toDraft(sql: SqlStorage, id: string, now: number): void {
 	sql.exec(
-		`UPDATE emails SET folder_id = ?1, read = 0, date = ?2, message_id = NULL, raw_headers = NULL,
+		`UPDATE emails SET folder_id = ?1, read = 1, date = ?2, message_id = NULL, raw_headers = NULL,
 			email_references = NULL,
 			in_reply_to = (
 				SELECT o.id FROM emails o

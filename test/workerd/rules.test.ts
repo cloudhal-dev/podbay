@@ -679,7 +679,8 @@ describe("the mailbox's database", () => {
 			sql.exec(`DELETE FROM d1_migrations WHERE name = '18_rules'`);
 			applyMigrations(sql, mailboxMigrations, storage);
 		});
-		expect(mailboxMigrations.at(-1)?.name).toBe("18_rules");
+		// The migration run again is the one that made the two tables (later ones may follow it).
+		expect(mailboxMigrations.map((one) => one.name)).toContain("18_rules");
 		expect(await getRules()).toEqual({ rules: [], blocked: [] });
 		expect(await rows(`SELECT * FROM auto_reply_log`)).toEqual([]);
 		expect(await stored("Here before the release")).toMatchObject({
