@@ -18,6 +18,10 @@ import {
 	MAX_ATTACHMENTS_BYTES,
 } from "../../modules/mail/shared/sending-limits.ts";
 import {
+	applyMigrations,
+	mailboxMigrations,
+} from "../../modules/mail/worker/durableObject/migrations.ts";
+import {
 	Browser,
 	createMailbox,
 	json,
@@ -53,9 +57,9 @@ const put = (who: string, path: string, body: BodyInit, headers: Record<string, 
 	as(who).fetch(path, { method: "PUT", body, headers });
 const remove = (who: string, path: string) => as(who).fetch(path, { method: "DELETE" });
 
-function inMailbox<T>(run: (sql: SqlStorage) => T) {
+function inMailbox<T>(run: (sql: SqlStorage, storage: DurableObjectStorage) => T) {
 	const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(MAILBOX));
-	return runInDurableObject(stub, (_object, state) => run(state.storage.sql));
+	return runInDurableObject(stub, (_object, state) => run(state.storage.sql, state.storage));
 }
 
 async function draft(subject = "A draft"): Promise<string> {
@@ -429,5 +433,68 @@ describe("deleting", () => {
 			(sql) => [...sql.exec(`SELECT 1 FROM attachments WHERE email_id = ?`, id)].length,
 		);
 		expect(rows).toBe(0);
+	});
+});
+
+describe("a draft is never unread, and the number beside Drafts is how many there are (#123)", () => {
+	interface Place {
+		id: string;
+		unreadCount: number;
+		drafts?: number;
+	}
+	const drafts = async () => {
+		const places = await json<Place[]>(await as("owner").fetch(`${M}/folders`));
+		return places.find((place) => place.id === "draft");
+	};
+	const stored = (id: string) =>
+		inMailbox((sql) => Number([...sql.exec(`SELECT read FROM emails WHERE id = ?1`, id)][0]?.read));
+	const count = () =>
+		inMailbox((sql) =>
+			Number([...sql.exec(`SELECT COUNT(*) AS n FROM emails WHERE folder_id = 'draft'`)][0]?.n),
+		);
+
+	it("a draft is stored read as it is written, and Drafts counts every draft", async () => {
+		const first = await draft("Counted one");
+		const second = await draft("Counted two");
+		expect([await stored(first), await stored(second)]).toEqual([1, 1]);
+		expect((await read(first)) as unknown as { read: boolean }).toMatchObject({ read: true });
+		const place = await drafts();
+		expect(place?.drafts).toBe(await count());
+		expect(place?.drafts).toBeGreaterThanOrEqual(2);
+		expect(place?.unreadCount).toBe(0);
+	});
+
+	it("marking a draft unread leaves it read, by itself and as a line of many", async () => {
+		const id = await draft("Never unread");
+		const one = await put("owner", `${M}/emails/${id}`, JSON.stringify({ read: false }), {
+			"Content-Type": "application/json",
+		});
+		expect(one.status).toBe(200);
+		expect(await stored(id)).toBe(1);
+		const many = await as("owner").post(`${M}/bulk`, {
+			ids: [id],
+			unit: "message",
+			change: { read: false },
+		});
+		expect(many.status).toBe(200);
+		expect(await stored(id)).toBe(1);
+		// The same request does make a received message unread: the refusal is the draft's.
+		await as("owner").post(`${M}/bulk`, {
+			ids: ["received"],
+			unit: "message",
+			change: { read: false },
+		});
+		expect(await stored("received")).toBe(0);
+	});
+
+	it("drafts stored unread by the release before are put right once, and nothing else is", async () => {
+		const id = await draft("From before");
+		await inMailbox((sql, storage) => {
+			sql.exec(`UPDATE emails SET read = 0 WHERE id = ?1 OR id = 'received'`, id);
+			sql.exec(`DELETE FROM d1_migrations WHERE name = '19_drafts_read'`);
+			applyMigrations(sql, mailboxMigrations, storage);
+		});
+		expect(await stored(id)).toBe(1);
+		expect(await stored("received")).toBe(0);
 	});
 });

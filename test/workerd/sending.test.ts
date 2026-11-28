@@ -485,7 +485,8 @@ describe("a final failure brings the message back", () => {
 		const back = await read(address, id);
 		expect(back.folder_id).toBe("draft");
 		expect(back.submission).toMatchObject({ state: "failed", error: "E_RECIPIENT_SUPPRESSED" });
-		expect(back.read).toBe(false);
+		// A draft is never unread (#123): its mark and the number beside Drafts say it came back.
+		expect(back.read).toBe(true);
 		// A draft again in every way: it answers the message by its id, and carries no id of its own.
 		expect([back.in_reply_to, back.message_id]).toEqual(["asked", null]);
 		expect(back.attachments.map((file) => file.filename)).toEqual(["notes.txt"]);

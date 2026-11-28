@@ -298,7 +298,10 @@ function planLine(
 	}
 	if (change.read === true) {
 		for (const message of marked) if (message.read === 0) take(plan.readOn, message);
-	} else if (change.read === false && newest.read !== 0) take(plan.readOff, newest);
+	} else if (change.read === false && newest.read !== 0 && newest.folder_id !== Folders.DRAFT) {
+		// A draft is never unread (#123): the mailbox's own people wrote it.
+		take(plan.readOff, newest);
+	}
 	if (change.starred === false) {
 		for (const message of marked) if (message.starred !== 0) take(plan.starOff, message);
 	} else if (change.starred === true && newest.starred === 0) take(plan.starOn, newest);

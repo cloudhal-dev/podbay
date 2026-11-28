@@ -7,7 +7,7 @@
  * and an answer is written under the conversation it answers.
  */
 import type { Page } from "@playwright/test";
-import { expect, mime, SENT_WITHIN, test } from "./fixtures.ts";
+import { BASE, expect, makeMailbox, mime, SENT_WITHIN, test } from "./fixtures.ts";
 
 const row = (page: Page, subject: string) =>
 	page.getByRole("button", { name: new RegExp(subject) });
@@ -567,4 +567,42 @@ test("the formatting bar sizes, colours, aligns and indents, in plain markup, an
 	expect(app.watch.dialogs).toEqual([]);
 	expect(app.watch.errors).toEqual([]);
 	await compose.getByRole("button", { name: "Discard" }).click();
+});
+
+test("a line of Drafts says whom it is to, a draft is never unread, and Drafts counts the drafts", async ({
+	page,
+}) => {
+	// A mailbox of its own, so the number beside Drafts is these drafts' alone.
+	const mailbox = await makeMailbox(page, `drafts-${Date.now()}@example.com`, "Drafts");
+	const write = async (data: Record<string, string>) => {
+		const made = await page.request.post(
+			`${BASE}/api/v1/mailboxes/${encodeURIComponent(mailbox)}/drafts`,
+			{ data: { body: "<p>x</p>", ...data }, headers: { origin: BASE } },
+		);
+		expect(made.status()).toBe(201);
+	};
+	await write({ subject: "Drafts: to someone", to: "ada@elsewhere.test" });
+	await write({ subject: "Drafts: to nobody yet" });
+
+	for (const width of [1280, 390]) {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/draft`);
+		const to = page.getByRole("button", { name: "Drafts: to someone" });
+		const nobody = page.getByRole("button", { name: "Drafts: to nobody yet" });
+		await expect(to, `${width}`).toContainText("To: ada");
+		await expect(nobody, `${width}`).toContainText("No recipient");
+		// Neither line names the mailbox itself, and neither is drawn unread.
+		for (const line of [to, nobody]) {
+			await expect(line).not.toContainText("drafts-");
+			const weight = await line
+				.locator("span")
+				.first()
+				.evaluate((one) => getComputedStyle(one).fontWeight);
+			expect(weight, `${width}: a draft is drawn as read`).toBe("400");
+		}
+	}
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await expect(
+		page.getByRole("navigation", { name: "Folders" }).getByRole("link", { name: /Drafts/ }),
+	).toHaveText(/Drafts\s*2$/);
 });

@@ -123,6 +123,8 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 	const inTrash = folder === Folders.TRASH;
 	/** A line in Sent goes only to Trash (ADR-0014, decision 5). */
 	const fromSent = folder === Folders.SENT;
+	/** A draft is never unread (#123): nothing in Drafts offers to mark it so. */
+	const inDrafts = folder === Folders.DRAFT;
 	const moveTargets = folders.filter(
 		(target) =>
 			target.id !== folder &&
@@ -432,6 +434,8 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 		inTrash,
 		/** Whether a line here can only go to Trash: mail in Sent is not archived or reported. */
 		fromSent,
+		/** Whether the lines are drafts, which are never unread. */
+		inDrafts,
 		/** The labels of the mailbox, in name order. */
 		labels,
 		label,

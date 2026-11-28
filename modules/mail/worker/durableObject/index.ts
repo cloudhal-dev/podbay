@@ -255,7 +255,8 @@ export class MailboxDO extends DurableObject<Env> {
 
 	async updateEmail(id: string, { read, starred }: { read?: boolean; starred?: boolean }) {
 		const data: { read?: number; starred?: number } = {};
-		if (read !== undefined) {
+		// A draft is never unread (#123): the mailbox's own people wrote it.
+		if (read !== undefined && !(read === false && this.#placeOf(id) === Folders.DRAFT)) {
 			data.read = read ? 1 : 0;
 		}
 		if (starred !== undefined) {
@@ -434,6 +435,12 @@ export class MailboxDO extends DurableObject<Env> {
 
 	// ── Folders (Drizzle) ──────────────────────────────────────────
 
+	/** The place a message is in, or null when there is none of that id. */
+	#placeOf(id: string): string | null {
+		const row = [...this.ctx.storage.sql.exec(`SELECT folder_id FROM emails WHERE id = ?1`, id)][0];
+		return row === undefined ? null : String(row.folder_id);
+	}
+
 	async getFolders() {
 		const result = this.db
 			.select({
@@ -443,18 +450,20 @@ export class MailboxDO extends DurableObject<Env> {
 					sql<number>`COALESCE(SUM(CASE WHEN ${schema.emails.read} = 0 THEN 1 ELSE 0 END), 0)`.mapWith(
 						Number,
 					),
+				messages: sql<number>`COUNT(${schema.emails.id})`.mapWith(Number),
 			})
 			.from(schema.folders)
 			.leftJoin(schema.emails, eq(schema.emails.folder_id, schema.folders.id))
 			.groupBy(schema.folders.id, schema.folders.name)
 			.all();
 		// How many wait to leave, and how many drafts came back unsent (ADR-0016, decision 9).
+		// Beside Drafts the number is how many drafts there are (#123).
 		const marks = submissions.placeMarks(this.ctx.storage.sql);
-		return result.map((place) =>
+		return result.map(({ messages, ...place }) =>
 			place.id === Folders.SCHEDULED
 				? { ...place, waiting: marks.waiting }
 				: place.id === Folders.DRAFT
-					? { ...place, notSent: marks.notSent }
+					? { ...place, drafts: messages, notSent: marks.notSent }
 					: place,
 		);
 	}
@@ -626,7 +635,8 @@ export class MailboxDO extends DurableObject<Env> {
 				cc: email.cc ?? null,
 				bcc: email.bcc ?? null,
 				date: email.date,
-				read: email.read ? 1 : 0,
+				// A draft is never unread (#123): the mailbox's own people wrote it.
+				read: email.read || folderId === Folders.DRAFT ? 1 : 0,
 				starred: email.starred ? 1 : 0,
 				body: email.body,
 				in_reply_to: email.in_reply_to ?? null,

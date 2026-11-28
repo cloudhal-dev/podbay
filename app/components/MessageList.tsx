@@ -63,15 +63,28 @@ interface MessageListProps {
 	everything?: { filter: BulkFilter; offer: string; chosen: string };
 }
 
-function participants(email: Email): string {
-	if (!email.participants) return email.sender.split("@")[0] ?? email.sender;
-	const names = email.participants
+/** Names from a list of addresses: the first part of each, once each, three at most shown. */
+function names(addresses: string): string {
+	const all = addresses
 		.split(",")
 		.map((p) => p.trim().split("@")[0] ?? "")
-		.filter((name, index, all) => name !== "" && all.indexOf(name) === index);
-	return names.length <= 3
-		? names.join(", ")
-		: `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
+		.filter((name, index, list) => name !== "" && list.indexOf(name) === index);
+	return all.length <= 3 ? all.join(", ") : `${all.slice(0, 2).join(", ")} +${all.length - 2}`;
+}
+
+function participants(email: Email): string {
+	if (!email.participants) return email.sender.split("@")[0] ?? email.sender;
+	return names(email.participants);
+}
+
+/**
+ * Who a line names. In Drafts and Sent everything was written by the mailbox's own people, so
+ * a line says whom the message is to, as Scheduled does (#123); elsewhere, who wrote in it.
+ */
+function whoOf(email: Email, folder: string | undefined): string {
+	if (folder !== Folders.DRAFT && folder !== Folders.SENT) return participants(email);
+	const to = names(email.recipient ?? "");
+	return to === "" ? t("No recipient") : t("To: {recipients}", { recipients: to });
 }
 
 /** How tall a line is. On a narrow list a line is two rows of text whatever the density. */
@@ -271,7 +284,7 @@ export default function MessageList({
 				emails={emails}
 				chosen={chosen}
 				onSelect={(next) => select(new Set(next))}
-				isUnread={hasUnread}
+				isUnread={actions.inDrafts ? () => false : hasUnread}
 				actions={deeds}
 				all={allChosen}
 				// A search over several places has no one answer to "out of the inbox".
@@ -303,7 +316,8 @@ export default function MessageList({
 					empty
 				) : (
 					emails.map((email, index) => {
-						const unread = hasUnread(email);
+						// A draft is never unread (#123), whatever an older release stored for it.
+						const unread = !actions.inDrafts && hasUnread(email);
 						const isSelected = selected.has(email.id);
 						const snippet = getSnippetText(email.snippet, 140);
 						const place =
@@ -378,7 +392,7 @@ export default function MessageList({
 											unread ? "font-semibold text-kumo-default" : "text-kumo-strong"
 										}`}
 									>
-										<span className="truncate">{mark(participants(email))}</span>
+										<span className="truncate">{mark(whoOf(email, folder))}</span>
 										{(email.thread_count ?? 1) > 1 && (
 											<span className="shrink-0 text-xs font-normal text-kumo-subtle">
 												{email.thread_count}
@@ -447,13 +461,15 @@ export default function MessageList({
 										icon={<TrashIcon size={16} />}
 										onClick={() => void actions.remove([email])}
 									/>
-									<IconButton
-										label={unread ? t("Mark as read") : t("Mark as unread")}
-										icon={
-											unread ? <EnvelopeOpenIcon size={16} /> : <EnvelopeSimpleIcon size={16} />
-										}
-										onClick={() => actions.setRead([email], unread)}
-									/>
+									{!actions.inDrafts && (
+										<IconButton
+											label={unread ? t("Mark as read") : t("Mark as unread")}
+											icon={
+												unread ? <EnvelopeOpenIcon size={16} /> : <EnvelopeSimpleIcon size={16} />
+											}
+											onClick={() => actions.setRead([email], unread)}
+										/>
+									)}
 								</span>
 							</div>
 						);

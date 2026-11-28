@@ -49,6 +49,7 @@ function Item({
 	icon,
 	label,
 	count,
+	counts = "unread",
 	notSent,
 	children,
 }: {
@@ -56,6 +57,8 @@ function Item({
 	icon: ReactNode;
 	label: string;
 	count?: number;
+	/** Whether the number counts what is unread, or everything there (Drafts, Scheduled). */
+	counts?: "unread" | "all";
 	/** In Drafts: how many messages came back unsent (ADR-0016, decision 9). */
 	notSent?: number;
 	children: (className: string, content: ReactNode) => ReactNode;
@@ -89,7 +92,9 @@ function Item({
 				notSent
 					? t("{name} ({count} not sent)", { name: label, count: notSent })
 					: count
-						? t("{name} ({count} unread)", { name: label, count })
+						? counts === "all"
+							? t("{name} ({count})", { name: label, count })
+							: t("{name} ({count} unread)", { name: label, count })
 						: label
 			}
 			side="right"
@@ -133,7 +138,14 @@ function Place({
 	const drop = useDropTarget((conversations) => actions.moveTo(conversations, id));
 	const takes = !NO_DROP.includes(id) && id !== folder;
 	return (
-		<Item collapsed={collapsed} icon={icon} label={label} count={count} notSent={notSent}>
+		<Item
+			collapsed={collapsed}
+			icon={icon}
+			label={label}
+			count={count}
+			counts={id === Folders.DRAFT || id === Folders.SCHEDULED ? "all" : "unread"}
+			notSent={notSent}
+		>
 			{(className, content) => (
 				<Link
 					to="/mailbox/$mailboxId/emails/$folder"
@@ -165,11 +177,16 @@ export default function Sidebar() {
 	const collapsed = isRailCollapsed && !isSidebarOpen;
 
 	const placeOf = (folderId: string) => folders.find((f) => f.id === folderId);
-	/** Beside a place: what is unread in it; beside Scheduled, how many messages wait. */
+	/**
+	 * Beside a place: what is unread in it; beside Scheduled, how many messages wait; beside
+	 * Drafts, how many drafts there are (#123).
+	 */
 	const unread = (folderId: string) =>
 		(folderId === Folders.SCHEDULED
 			? placeOf(folderId)?.waiting
-			: placeOf(folderId)?.unreadCount) || 0;
+			: folderId === Folders.DRAFT
+				? placeOf(folderId)?.drafts
+				: placeOf(folderId)?.unreadCount) || 0;
 
 	const folderLink = (id: string, label: string, icon: ReactNode, count?: number) => (
 		<Place
