@@ -116,7 +116,7 @@ async function linesDuring(run: () => Promise<void>): Promise<string[]> {
 
 beforeAll(async () => {
 	// The accounts database as the release before this one left it: everything but the table.
-	const before = testEnv.TEST_MIGRATIONS.filter((migration) => migration.name < "0008");
+	const before = testEnv.TEST_MIGRATIONS.filter((migration) => migration.name < "0009");
 	expect(before).toHaveLength(7);
 	await applyD1Migrations(testEnv.DB, before);
 });

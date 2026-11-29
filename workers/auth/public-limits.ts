@@ -17,7 +17,7 @@
  * address written as IPv6 counts as itself. A request without the header (only off Cloudflare)
  * counts in one bucket of its own.
  *
- * **What is stored** is a row of `public_limits` (migrations/0008_public_limits.sql): a key, the
+ * **What is stored** is a row of `public_limits` (migrations/0009_public_limits.sql): a key, the
  * end of the window and a count. The key is an HMAC under the instance secret over a label of
  * this use, the group and the address, so the table holds no address and a key made here means
  * nothing anywhere else. Better Auth's own `rateLimit` table is not used: it keys its rows by
