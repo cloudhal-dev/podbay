@@ -9,7 +9,7 @@
  * `test/unit/e2e-session.test.ts` holds that a test started with the oldest session still ends
  * inside the fresh window.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { closeSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 /** A shared session is made again once it is this old. */
 export const RENEW_AFTER_SECONDS = 300;
@@ -42,16 +42,59 @@ export const readShared = (path: string): SharedSession =>
 export const writeShared = (path: string, shared: SharedSession): void =>
 	writeFileSync(path, JSON.stringify(shared), { mode: 0o600 });
 
-/** The shared session, made again first when it is too old to stay fresh through a test. */
+/** How the renewal signs in, and waits: the real ones, or stand-ins in the unit test. */
+export interface Renewal {
+	signIn?: (base: string, email: string, password: string) => Promise<string>;
+	wait?: (ms: number) => Promise<void>;
+	clock?: () => number;
+}
+
+/**
+ * The shared session, made again first when it is too old to stay fresh through a test.
+ *
+ * Several workers find it old at the same moment. Only one of them signs in: it holds a lock file
+ * (`<path>.lock`, made with `wx`, which only one can make), and the others wait for the file to
+ * hold a session made since. Every worker signing in at once went over the sign-in limit of ten a
+ * minute when the suite grew (CI run 46239372879: three tests answered 429).
+ */
 export async function freshShared(
 	path: string,
 	base: string,
 	account: { email: string; password: string },
 	now = Date.now(),
+	renewal: Renewal = {},
 ): Promise<SharedSession> {
+	const signIn = renewal.signIn ?? signInFor;
+	const wait = renewal.wait ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+	const clock = renewal.clock ?? Date.now;
+	const young = (shared: SharedSession, at: number) => at - shared.at <= RENEW_AFTER_SECONDS * 1000;
+
 	const shared = readShared(path);
-	if (now - shared.at <= RENEW_AFTER_SECONDS * 1000) return shared;
-	const renewed = { cookie: await signInFor(base, account.email, account.password), at: now };
-	writeShared(path, renewed);
-	return renewed;
+	if (young(shared, now)) return shared;
+	const lock = `${path}.lock`;
+	// Up to a minute: a sign-in takes well under a second.
+	for (let tries = 0; tries < 600; tries++) {
+		let held: number;
+		try {
+			held = openSync(lock, "wx");
+		} catch {
+			await wait(100);
+			const theirs = readShared(path);
+			if (young(theirs, clock())) return theirs;
+			continue;
+		}
+		try {
+			// Another worker may have renewed it between our look and our lock.
+			const now2 = clock();
+			const again = readShared(path);
+			if (young(again, now2)) return again;
+			const renewed = { cookie: await signIn(base, account.email, account.password), at: now2 };
+			writeShared(path, renewed);
+			return renewed;
+		} finally {
+			closeSync(held);
+			rmSync(lock, { force: true });
+		}
+	}
+	throw new Error("e2e: the shared session was not renewed within a minute");
 }

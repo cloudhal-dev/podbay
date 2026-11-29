@@ -7,10 +7,18 @@
  * session at most that old and must end before the session is `FRESH_SECONDS` old, with a minute
  * to spare. A test that may run longer, or a fresh window made shorter, fails here first.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FRESH_SECONDS } from "../../workers/auth/fresh.ts";
-import { LONGEST_TEST_SECONDS, RENEW_AFTER_SECONDS } from "../e2e/session.ts";
+import {
+	freshShared,
+	LONGEST_TEST_SECONDS,
+	RENEW_AFTER_SECONDS,
+	readShared,
+	writeShared,
+} from "../e2e/session.ts";
 
 const e2e = new URL("../e2e/", import.meta.url);
 const read = (name: string) => readFileSync(new URL(name, e2e), "utf8");
@@ -53,5 +61,59 @@ describe("the browser tests' shared session", () => {
 			}
 		}
 		expect(computed.sort()).toEqual(Object.keys(COMPUTED).sort());
+	});
+});
+
+describe("renewing the shared session", () => {
+	const account = { email: "owner@example.com", password: "not a real one" };
+	const stale = { cookie: "old", at: 0 };
+	const later = (RENEW_AFTER_SECONDS + 1) * 1000;
+
+	it("signs in once when every worker finds it old at the same moment", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "podbay-e2e-session-"));
+		try {
+			const path = join(dir, "session.json");
+			writeShared(path, stale);
+			let signIns = 0;
+			const renewal = {
+				clock: () => later,
+				wait: () => new Promise<void>((done) => setTimeout(done, 1)),
+				signIn: async () => {
+					signIns += 1;
+					await new Promise((done) => setTimeout(done, 20));
+					return `new-${signIns}`;
+				},
+			};
+			const sessions = await Promise.all(
+				Array.from({ length: 5 }, () =>
+					freshShared(path, "http://localhost", account, later, renewal),
+				),
+			);
+			expect(signIns).toBe(1);
+			expect(new Set(sessions.map((one) => one.cookie))).toEqual(new Set(["new-1"]));
+			expect(readShared(path).cookie).toBe("new-1");
+			// The lock is let go: the next renewal can take it.
+			expect(existsSync(`${path}.lock`)).toBe(false);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	it("does not sign in while the session is young enough", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "podbay-e2e-session-"));
+		try {
+			const path = join(dir, "session.json");
+			writeShared(path, { cookie: "young", at: later });
+			let signIns = 0;
+			const session = await freshShared(path, "http://localhost", account, later + 1000, {
+				signIn: async () => {
+					signIns += 1;
+					return "never";
+				},
+			});
+			expect([session.cookie, signIns]).toEqual(["young", 0]);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	});
 });
