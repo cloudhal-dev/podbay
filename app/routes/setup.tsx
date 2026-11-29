@@ -7,7 +7,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { t } from "~/i18n";
 import { createFirstOwner, sessionChanged, signIn, useSetupStatus } from "~/lib/session";
-import { ApiError } from "~/services/api";
+import { refusalWords } from "~/services/api";
 
 const MIN_PASSWORD_LENGTH = 12;
 
@@ -41,9 +41,7 @@ export default function SetupRoute() {
 			await sessionChanged(queryClient);
 			await navigate({ to: "/" });
 		} catch (caught) {
-			setError(
-				caught instanceof ApiError ? caught.message : t("The owner account could not be created."),
-			);
+			setError(refusalWords(caught, t("The owner account could not be created.")));
 		} finally {
 			setBusy(false);
 		}

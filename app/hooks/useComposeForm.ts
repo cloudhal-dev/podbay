@@ -25,7 +25,7 @@ import {
 } from "~/lib/utils";
 import { useDeleteEmail, useInvalidateEmailData, useSaveDraft } from "~/queries/emails";
 import { useMailbox } from "~/queries/mailboxes";
-import api, { ApiError } from "~/services/api";
+import api, { ApiError, refusalWords } from "~/services/api";
 
 function appendUniqueAddress(
 	addresses: string[],
@@ -381,7 +381,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			return true;
 		} catch (err: unknown) {
 			if (quiet) return false;
-			const message = (err instanceof Error ? err.message : null) || t("Failed to save draft.");
+			const message = refusalWords(err, t("Failed to save draft."));
 			setError(message);
 			toastManager.add({ title: message, variant: "error" });
 			return false;
@@ -560,7 +560,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			}
 			onClose();
 		} catch (err: unknown) {
-			const message = (err instanceof Error ? err.message : null) || t("Failed to send email.");
+			const message = refusalWords(err, t("Failed to send email."));
 			setError(message);
 			toastManager.add({ title: message, variant: "error" });
 		}

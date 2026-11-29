@@ -65,7 +65,10 @@ account.all("/api/auth/*", async (c) => {
 		return await authFor(c.env, c.req.raw).handler(c.req.raw);
 	} catch (error) {
 		if (error instanceof AuthNotConfigured) {
-			return c.json({ error: "Sign-in is not configured on this instance" }, 503);
+			return c.json(
+				{ error: "Sign-in is not configured on this instance", code: "SIGN_IN_OFF" },
+				503,
+			);
 		}
 		throw error;
 	}
@@ -83,20 +86,28 @@ account.get("/api/setup/status", async (c) =>
 account.post("/api/setup/owner", async (c) => {
 	const expected = secret(c.env, "SETUP_TOKEN") ?? "";
 	if (expected.length < 24) {
-		return c.json({ error: "Setup is not enabled: SETUP_TOKEN is not set" }, 503);
+		return c.json(
+			{ error: "Setup is not enabled: SETUP_TOKEN is not set", code: "SETUP_OFF" },
+			503,
+		);
 	}
 	const parsed = OwnerBody.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) {
 		return c.json(
-			{ error: "Invalid request", fields: parsed.error.issues.map((i) => i.path[0]) },
+			{
+				error: "Invalid request",
+				code: "INVALID",
+				fields: parsed.error.issues.map((i) => i.path[0]),
+			},
 			400,
 		);
 	}
 	if (!(await sameSecret(parsed.data.token, expected))) {
-		return c.json({ error: "Invalid setup token" }, 403);
+		return c.json({ error: "Invalid setup token", code: "SETUP_TOKEN_WRONG" }, 403);
 	}
-	if (await ownerExists(c.env.DB))
-		return c.json({ error: "This instance already has an owner" }, 409);
+	if (await ownerExists(c.env.DB)) {
+		return c.json({ error: "This instance already has an owner", code: "HAS_OWNER" }, 409);
+	}
 
 	let userId: string;
 	try {
@@ -108,14 +119,20 @@ account.post("/api/setup/owner", async (c) => {
 		userId = created.user.id;
 	} catch (error) {
 		if (error instanceof AuthNotConfigured) {
-			return c.json({ error: "Sign-in is not configured on this instance" }, 503);
+			return c.json(
+				{ error: "Sign-in is not configured on this instance", code: "SIGN_IN_OFF" },
+				503,
+			);
 		}
 		log.error("setup.owner_failed", errorFields(error));
-		return c.json({ error: "The owner account could not be created" }, 400);
+		return c.json(
+			{ error: "The owner account could not be created", code: "ACCOUNT_NOT_MADE" },
+			400,
+		);
 	}
 	if (!(await claimFirstOwner(c.env.DB, userId))) {
 		// Another setup call won the race. This account has no role, so it cannot sign in to anything.
-		return c.json({ error: "This instance already has an owner" }, 409);
+		return c.json({ error: "This instance already has an owner", code: "HAS_OWNER" }, 409);
 	}
 	return c.json({ ok: true }, 201);
 });

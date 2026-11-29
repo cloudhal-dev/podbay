@@ -108,7 +108,7 @@ describe("the route", () => {
 		const res = await handshake(MAILBOX, { cookie: as(who).cookie });
 		expect(res.status).toBe(404);
 		expect(res.webSocket).toBeNull();
-		expect(await res.json()).toEqual({ error: "Not found" });
+		expect(await res.json()).toEqual({ error: "Not found", code: "NOT_FOUND" });
 	});
 
 	it("answers the same 404 for a mailbox that does not exist and for a crafted name", async () => {
@@ -177,7 +177,9 @@ describe("the route", () => {
 		}
 		// The same answer with a member's session, a stranger's and none: the origin is asked
 		// first, so a foreign page learns nothing about a session or a mailbox.
-		expect([...answers]).toEqual([JSON.stringify({ error: "Cross-origin request refused" })]);
+		expect([...answers]).toEqual([
+			JSON.stringify({ error: "Cross-origin request refused", code: "CROSS_ORIGIN" }),
+		]);
 		expect((await handshake(MAILBOX, { origin: null, cookie: as("owner").cookie })).status).toBe(
 			403,
 		);

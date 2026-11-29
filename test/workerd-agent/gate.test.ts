@@ -95,6 +95,7 @@ describe("the assistant's connection", () => {
 			expect(refused.status, String(origin)).toBe(403);
 			expect(await refused.json(), String(origin)).toEqual({
 				error: "Cross-origin request refused",
+				code: "CROSS_ORIGIN",
 			});
 		}
 		// The answer does not depend on who asks, so it says nothing about the mailbox.

@@ -22,7 +22,7 @@ keys.get("/api/v1/keys", async (c) => c.json(await listKeys(c.env.DB, c.var.user
 
 keys.post("/api/v1/keys", async (c) => {
 	const parsed = CreateBody.safeParse(await c.req.json().catch(() => null));
-	if (!parsed.success) return c.json({ error: "Invalid request" }, 400);
+	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 
 	// A key is made from the caller's own memberships and can never name another mailbox.
 	const mine = await mailboxesOf(c.env.DB, c.var.user.id);
@@ -31,7 +31,10 @@ keys.post("/api/v1/keys", async (c) => {
 		const address = mailboxAddressFor(raw);
 		const mailbox = address === null ? undefined : mine.find((m) => m.address === address);
 		if (mailbox === undefined)
-			return c.json({ error: "You are not a member of every mailbox named" }, 400);
+			return c.json(
+				{ error: "You are not a member of every mailbox named", code: "KEY_MAILBOX" },
+				400,
+			);
 		wanted.add(mailbox.id);
 	}
 	const expiresAt = parsed.data.expiresInDays
@@ -46,8 +49,8 @@ keys.post("/api/v1/keys", async (c) => {
 	});
 	if (!created.ok) {
 		return created.reason === "too_many"
-			? c.json({ error: "Too many keys. Revoke one first." }, 409)
-			: c.json({ error: "You are not a member of every mailbox named" }, 400);
+			? c.json({ error: "Too many keys. Revoke one first.", code: "KEY_LIMIT" }, 409)
+			: c.json({ error: "You are not a member of every mailbox named", code: "KEY_MAILBOX" }, 400);
 	}
 	// The token leaves the Worker once, here.
 	return c.json(
@@ -62,5 +65,5 @@ keys.post("/api/v1/keys", async (c) => {
 
 keys.delete("/api/v1/keys/:keyId", async (c) => {
 	const revoked = await revokeKey(c.env.DB, c.var.user.id, c.req.param("keyId"));
-	return revoked ? c.body(null, 204) : c.json({ error: "Not found" }, 404);
+	return revoked ? c.body(null, 204) : c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 });

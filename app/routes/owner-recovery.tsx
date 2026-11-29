@@ -8,7 +8,7 @@ import CopyButton from "~/components/CopyButton";
 import { t } from "~/i18n";
 import { rich } from "~/i18n/rich";
 import { issueOwnerRecovery, type RecoveryLink } from "~/lib/session";
-import { ApiError } from "~/services/api";
+import { refusalWords } from "~/services/api";
 
 /**
  * The operator path: a recovery link for an owner who cannot sign in, for the person who holds
@@ -31,9 +31,7 @@ export default function OwnerRecoveryRoute() {
 			setIssued(await issueOwnerRecovery(token, email.trim()));
 			setToken("");
 		} catch (caught) {
-			setError(
-				caught instanceof ApiError ? caught.message : t("The recovery link could not be created."),
-			);
+			setError(refusalWords(caught, t("The recovery link could not be created.")));
 		} finally {
 			setBusy(false);
 		}

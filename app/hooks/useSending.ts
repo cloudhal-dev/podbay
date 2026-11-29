@@ -9,7 +9,7 @@ import { t } from "~/i18n";
 import { reasonWords, timeWords } from "~/lib/sending-words";
 import { rememberTold, toldMark, watchSending } from "~/lib/unsent-told";
 import { useInvalidateEmailData } from "~/queries/emails";
-import api, { ApiError } from "~/services/api";
+import api, { ApiError, Said } from "~/services/api";
 
 /** How a message is sent: as a new one, or as an answer to or a forward of another. */
 export type SendRoute =
@@ -160,7 +160,7 @@ export function useSending(mailboxId: string | undefined) {
 	 * asked to show; when the mailbox took it, the notes that follow are this hook's.
 	 */
 	async function send(request: SendRequest): Promise<SendAnswer> {
-		if (!mailboxId) throw new Error(t("No mailbox selected."));
+		if (!mailboxId) throw new Said(t("No mailbox selected."));
 		const box = mailboxId;
 		const email = {
 			...request.email,

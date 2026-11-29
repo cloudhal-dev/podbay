@@ -2,7 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import type { ReactNode } from "react";
-import { ApiError } from "~/services/api";
+import { refusalWords } from "~/services/api";
 
 /** One subject of the sign-in and security page: its name, a line about it, and its controls. */
 export function Section({
@@ -32,7 +32,7 @@ export function Problem({ text }: { text: string | null }) {
 	);
 }
 
-/** What the Worker said went wrong, or the app's own words when it said nothing. */
+/** The app's words for what the Worker refused, or `fallback` when it gave no code the app knows. */
 export function message(error: unknown, fallback: string): string {
-	return error instanceof ApiError && error.message ? error.message : fallback;
+	return refusalWords(error, fallback);
 }

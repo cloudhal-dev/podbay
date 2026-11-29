@@ -205,7 +205,7 @@ drafts.delete(`${M}/drafts/:draftId/attachments/:attachmentId`, async (c) => {
 // person agreed, as for a download.
 drafts.post(`${M}/drafts/:draftId/attachments/copy`, async (c) => {
 	const body = CopyBody.safeParse(await c.req.json().catch(() => null));
-	if (!body.success) return c.json({ error: "Invalid request" }, 400);
+	if (!body.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	const { emailId, attachmentIds, acknowledged } = body.data;
 	const stub = c.var.mailboxStub;
 

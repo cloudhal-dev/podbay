@@ -6,33 +6,32 @@
  * page; one that can do harm is handed over only after the reader has read why and asked.
  */
 import { readFileSync } from "node:fs";
-import { expect, mime, test } from "./fixtures.ts";
+import { deliverToRun, expect, mime, runAccount, test } from "./fixtures.ts";
 
 const SUBJECT = "Attachments: four files";
 const HOSTILE_PAGE =
 	'<script>parent.postMessage({pwned:true},"*");document.title="pwned"</script><h1>Sign in</h1>';
 
 test.beforeAll(async () => {
-	// Delivered once for the tests below; `app` is per test, so this goes straight to the server.
-	const account = JSON.parse(
-		readFileSync(new URL("../../.e2e/account.json", import.meta.url), "utf8"),
-	) as { mailbox: string };
-	const raw = mime({
-		subject: SUBJECT,
-		to: account.mailbox,
-		html: "<p>Four files attached.</p>",
-		parts: [
-			{ filename: "notes.txt", type: "text/plain", content: "some notes" },
-			{ filename: "setup.exe", type: "application/octet-stream", content: "MZ not a real program" },
-			{ filename: "page.html", type: "text/html", content: HOSTILE_PAGE },
-			{ filename: "invoice.pdf", type: "text/html", content: HOSTILE_PAGE },
-		],
-	});
-	const res = await fetch(
-		`http://localhost:4174/cdn-cgi/local/email?from=ada@sender.test&to=${encodeURIComponent(account.mailbox)}`,
-		{ method: "POST", body: raw },
+	// Delivered once for the tests below; `app` is per test, so this goes through the fixture's
+	// own delivery.
+	await deliverToRun(
+		mime({
+			subject: SUBJECT,
+			to: runAccount().mailbox,
+			html: "<p>Four files attached.</p>",
+			parts: [
+				{ filename: "notes.txt", type: "text/plain", content: "some notes" },
+				{
+					filename: "setup.exe",
+					type: "application/octet-stream",
+					content: "MZ not a real program",
+				},
+				{ filename: "page.html", type: "text/html", content: HOSTILE_PAGE },
+				{ filename: "invoice.pdf", type: "text/html", content: HOSTILE_PAGE },
+			],
+		}),
 	);
-	expect(res.status).toBe(200);
 });
 
 test("a plain file downloads from its link", async ({ page, app }) => {

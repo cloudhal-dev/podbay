@@ -29,7 +29,10 @@ const OperatorBody = z.object({
 });
 
 /** The same answer for a token that is unknown, used, replaced or expired. */
-const NO_RECOVERY = { error: "This recovery link is not valid any more" } as const;
+const NO_RECOVERY = {
+	error: "This recovery link is not valid any more",
+	code: "RECOVERY_GONE",
+} as const;
 
 export const recovery = new Hono<ApiContext>();
 
@@ -39,16 +42,25 @@ function linkFor(requestUrl: string, token: string): string {
 
 recovery.post("/api/v1/users/:userId/recovery", async (c) => {
 	const target = await personById(c.env.DB, c.req.param("userId"));
-	if (target === null) return c.json({ error: "Not found" }, 404);
+	if (target === null) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 	const decision = mayIssueRecovery({ id: c.var.user.id, role: c.var.instanceRole }, target);
 	if (decision === "self") {
 		return c.json(
-			{ error: "You cannot issue a recovery link for yourself. Ask another owner." },
+			{
+				error: "You cannot issue a recovery link for yourself. Ask another owner.",
+				code: "RECOVERY_OF_SELF",
+			},
 			403,
 		);
 	}
 	if (decision !== "ok") {
-		return c.json({ error: "Only an owner can recover an owner or an administrator" }, 403);
+		return c.json(
+			{
+				error: "Only an owner can recover an owner or an administrator",
+				code: "OWNER_RECOVERS_ADMIN",
+			},
+			403,
+		);
 	}
 	const created = await createRecovery(c.env.DB, { userId: target.id, issuedBy: c.var.user.id });
 	// The token leaves the Worker once, here, and is not stored.
@@ -66,19 +78,22 @@ recovery.post("/api/setup/recovery", async (c) => {
 	const expected = secret(c.env, "SETUP_TOKEN") ?? "";
 	if (expected.length < 24) {
 		return c.json(
-			{ error: "Recovery by the operator is not enabled: SETUP_TOKEN is not set" },
+			{
+				error: "Recovery by the operator is not enabled: SETUP_TOKEN is not set",
+				code: "SETUP_OFF",
+			},
 			503,
 		);
 	}
 	const parsed = OperatorBody.safeParse(await c.req.json().catch(() => null));
-	if (!parsed.success) return c.json({ error: "Invalid request" }, 400);
+	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	if (!(await sameSecret(parsed.data.token, expected))) {
-		return c.json({ error: "Invalid setup token" }, 403);
+		return c.json({ error: "Invalid setup token", code: "SETUP_TOKEN_WRONG" }, 403);
 	}
 	const target = await personByEmail(c.env.DB, parsed.data.email);
 	// Owners only: everyone else is recovered by an owner or an administrator, in the app.
 	if (target === null || target.role !== "owner") {
-		return c.json({ error: "No owner has that address" }, 404);
+		return c.json({ error: "No owner has that address", code: "NO_SUCH_OWNER" }, 404);
 	}
 	const created = await createRecovery(c.env.DB, { userId: target.id, issuedBy: null });
 	log.info("recovery.issued_by_operator", {});
@@ -97,7 +112,9 @@ recovery.get("/api/recovery/:token", async (c) => {
 recovery.post("/api/recovery/:token", async (c) => {
 	const parsed = UseBody.safeParse(await c.req.json().catch(() => null));
 	// A password that is too short does not use the link up.
-	if (!parsed.success) return c.json({ error: "Invalid request", fields: ["password"] }, 400);
+	if (!parsed.success) {
+		return c.json({ error: "Invalid request", code: "INVALID", fields: ["password"] }, 400);
+	}
 	const pending = await pendingRecovery(c.env.DB, c.req.param("token"));
 	if (pending === null) return c.json(NO_RECOVERY, 404);
 
@@ -107,10 +124,13 @@ recovery.post("/api/recovery/:token", async (c) => {
 		passwordHash = await context.password.hash(parsed.data.password);
 	} catch (error) {
 		if (error instanceof AuthNotConfigured) {
-			return c.json({ error: "Sign-in is not configured on this instance" }, 503);
+			return c.json(
+				{ error: "Sign-in is not configured on this instance", code: "SIGN_IN_OFF" },
+				503,
+			);
 		}
 		log.error("recovery.hash_failed", errorFields(error));
-		return c.json({ error: "The password could not be set" }, 500);
+		return c.json({ error: "The password could not be set", code: "PASSWORD_NOT_SET" }, 500);
 	}
 	const used = await redeemRecovery(c.env.DB, {
 		id: pending.id,

@@ -7,7 +7,7 @@ import { type FormEvent, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
 import { t } from "~/i18n";
 import { type CreatedInvitation, invite } from "~/lib/session";
-import { ApiError } from "~/services/api";
+import { refusalWords } from "~/services/api";
 import Card from "./Card";
 import { INVITATIONS } from "./Invitations";
 
@@ -35,9 +35,7 @@ export default function InvitePerson({ canInviteAdmin }: { canInviteAdmin: boole
 			void queryClient.invalidateQueries({ queryKey: INVITATIONS });
 			setEmail("");
 		} catch (caught) {
-			setError(
-				caught instanceof ApiError ? caught.message : t("The invitation could not be created."),
-			);
+			setError(refusalWords(caught, t("The invitation could not be created.")));
 		} finally {
 			setBusy(false);
 		}

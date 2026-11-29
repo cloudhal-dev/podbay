@@ -49,7 +49,10 @@ const AddMemberBody = z.object({
 });
 
 /** The same answer for a token that is unknown, used, revoked or expired. */
-const NO_INVITATION = { error: "This invitation is not valid any more" } as const;
+const NO_INVITATION = {
+	error: "This invitation is not valid any more",
+	code: "INVITATION_GONE",
+} as const;
 
 export const people = new Hono<ApiContext>();
 
@@ -59,13 +62,16 @@ people.get("/api/v1/invitations", async (c) => c.json(await listInvitations(c.en
 
 people.post("/api/v1/invitations", async (c) => {
 	const parsed = InviteBody.safeParse(await c.req.json().catch(() => null));
-	if (!parsed.success) return c.json({ error: "Invalid request" }, 400);
+	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	// Only an owner may invite another administrator.
 	if (parsed.data.role === "admin" && c.var.instanceRole !== "owner") {
-		return c.json({ error: "Only an owner can invite an administrator" }, 403);
+		return c.json(
+			{ error: "Only an owner can invite an administrator", code: "OWNER_INVITES_ADMIN" },
+			403,
+		);
 	}
 	if (await emailHasAccount(c.env.DB, parsed.data.email)) {
-		return c.json({ error: "That address already has an account" }, 409);
+		return c.json({ error: "That address already has an account", code: "ACCOUNT_EXISTS" }, 409);
 	}
 	const created = await createInvitation(c.env.DB, {
 		email: parsed.data.email,
@@ -87,7 +93,7 @@ people.post("/api/v1/invitations", async (c) => {
 
 people.delete("/api/v1/invitations/:invitationId", async (c) => {
 	const revoked = await revokeInvitation(c.env.DB, c.req.param("invitationId"), c.var.user.id);
-	return revoked ? c.body(null, 204) : c.json({ error: "Not found" }, 404);
+	return revoked ? c.body(null, 204) : c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 });
 
 /** What the accept screen shows: the invited address, or that the link is no good. */
@@ -100,7 +106,11 @@ people.post("/api/invitations/:token/accept", async (c) => {
 	const parsed = AcceptBody.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) {
 		return c.json(
-			{ error: "Invalid request", fields: parsed.error.issues.map((i) => i.path[0]) },
+			{
+				error: "Invalid request",
+				code: "INVALID",
+				fields: parsed.error.issues.map((i) => i.path[0]),
+			},
 			400,
 		);
 	}
@@ -115,10 +125,13 @@ people.post("/api/invitations/:token/accept", async (c) => {
 		userId = created.user.id;
 	} catch (error) {
 		if (error instanceof AuthNotConfigured) {
-			return c.json({ error: "Sign-in is not configured on this instance" }, 503);
+			return c.json(
+				{ error: "Sign-in is not configured on this instance", code: "SIGN_IN_OFF" },
+				503,
+			);
 		}
 		log.error("invitation.accept_failed", errorFields(error));
-		return c.json({ error: "The account could not be created" }, 400);
+		return c.json({ error: "The account could not be created", code: "ACCOUNT_NOT_MADE" }, 400);
 	}
 	if (!(await acceptInvitation(c.env.DB, invitation.id, userId, invitation.role))) {
 		// The invitation was used or revoked in the meantime. The account has no role and is useless.
@@ -173,14 +186,17 @@ people.post("/api/v1/mailboxes/:mailboxId/manager-changes/seen", async (c) => {
 people.post("/api/v1/mailboxes/:mailboxId/members", async (c) => {
 	const parsed = AddMemberBody.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success || !isMailboxRole(parsed.data.role)) {
-		return c.json({ error: "Invalid request" }, 400);
+		return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	}
 	const person = await personByEmail(c.env.DB, parsed.data.email);
 	if (person === null)
-		return c.json({ error: "No person with that address on this instance" }, 400);
+		return c.json(
+			{ error: "No person with that address on this instance", code: "NO_SUCH_PERSON" },
+			400,
+		);
 	const current = await listMembers(c.env.DB, c.var.mailboxRow.id);
 	if (current.some((member) => member.userId === person.id)) {
-		return c.json({ error: "That person is already a member" }, 409);
+		return c.json({ error: "That person is already a member", code: "ALREADY_MEMBER" }, 409);
 	}
 	await setMember(c.env.DB, {
 		mailboxId: c.var.mailboxRow.id,
@@ -196,7 +212,7 @@ people.post("/api/v1/mailboxes/:mailboxId/members", async (c) => {
 people.put("/api/v1/mailboxes/:mailboxId/members/:userId", async (c) => {
 	const parsed = MemberBody.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success || !isMailboxRole(parsed.data.role)) {
-		return c.json({ error: "Invalid request" }, 400);
+		return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	}
 	const result = await setMember(c.env.DB, {
 		mailboxId: c.var.mailboxRow.id,
@@ -206,8 +222,12 @@ people.put("/api/v1/mailboxes/:mailboxId/members/:userId", async (c) => {
 		actorUserId: c.var.user.id,
 		as: capacity(c),
 	});
-	if (result === "no_such_user") return c.json({ error: "No such person on this instance" }, 400);
-	if (result === "last_owner") return c.json({ error: "A mailbox must keep an owner" }, 409);
+	if (result === "no_such_user") {
+		return c.json({ error: "No such person on this instance", code: "NO_SUCH_PERSON" }, 400);
+	}
+	if (result === "last_owner") {
+		return c.json({ error: "A mailbox must keep an owner", code: "LAST_OWNER" }, 409);
+	}
 	// A changed role is a changed right: the person's open app comes back through the guard.
 	await closeLiveOf(c.env, c.var.mailboxRow.address, c.req.param("userId"));
 	return c.json(await listMembers(c.env.DB, c.var.mailboxRow.id));
@@ -221,8 +241,10 @@ people.delete("/api/v1/mailboxes/:mailboxId/members/:userId", async (c) => {
 		actorUserId: c.var.user.id,
 		as: capacity(c),
 	});
-	if (result === "not_a_member") return c.json({ error: "Not found" }, 404);
-	if (result === "last_owner") return c.json({ error: "A mailbox must keep an owner" }, 409);
+	if (result === "not_a_member") return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
+	if (result === "last_owner") {
+		return c.json({ error: "A mailbox must keep an owner", code: "LAST_OWNER" }, 409);
+	}
 	// The index is written; whatever the person had open on this mailbox is told nothing more.
 	await closeLiveOf(c.env, c.var.mailboxRow.address, c.req.param("userId"));
 	return c.body(null, 204);

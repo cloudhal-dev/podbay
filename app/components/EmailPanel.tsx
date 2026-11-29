@@ -33,7 +33,7 @@ import { unsubscribeOf } from "~/lib/unsubscribe";
 import { htmlToPlainText, splitEmailList, toEmailListValue } from "~/lib/utils";
 import { useDeleteEmail, useEmail, useThreadReplies } from "~/queries/emails";
 import { useMailbox } from "~/queries/mailboxes";
-import api from "~/services/api";
+import api, { refusalWords } from "~/services/api";
 import type { Email, Mailbox } from "~/types";
 
 function EmailPanelSkeleton() {
@@ -347,7 +347,7 @@ export default function EmailPanel({
 			});
 			if (isDraftFolder) closePanel();
 		} catch (err) {
-			const message = (err instanceof Error ? err.message : null) || t("Failed to send email.");
+			const message = refusalWords(err, t("Failed to send email."));
 			toastManager.add({ title: message, variant: "error" });
 		} finally {
 			setIsSending(false);

@@ -20,6 +20,7 @@ import type { Context } from "hono";
 import type { z } from "zod";
 import type { ApiContext } from "../../../../workers/auth/middleware";
 import { Folders } from "../../shared/folders";
+import { MAIL_CODES } from "../../shared/refusals";
 import { SEND_CODES, type SendAnswer, whenToLeave } from "../../shared/sending";
 import { type FileRow, fileKey } from "../durableObject/drafts";
 import { CAP_WORDS } from "../durableObject/sending";
@@ -117,7 +118,9 @@ export async function takeMessage(
 	try {
 		({ toStr, fromEmail, fromDomain } = validateSender(to, from, mailboxId));
 	} catch (e) {
-		if (e instanceof SenderValidationError) return c.json({ error: e.message }, 400);
+		if (e instanceof SenderValidationError) {
+			return c.json({ error: e.message, code: MAIL_CODES.sender }, 400);
+		}
 		throw e;
 	}
 	const now = Date.now();
@@ -188,7 +191,13 @@ export async function takeMessage(
 				409,
 			);
 		}
-		return c.json({ error: CAP_WORDS[taken.refused] }, 429);
+		return c.json(
+			{
+				error: CAP_WORDS[taken.refused],
+				code: taken.refused === "hour" ? MAIL_CODES.hourCap : MAIL_CODES.dayCap,
+			},
+			429,
+		);
 	}
 	// Files that were declared and never arrived are not part of the message.
 	if (taken.swept.length > 0) await c.env.BUCKET.delete(taken.swept);
