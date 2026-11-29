@@ -37,6 +37,7 @@ import IconButton from "./IconButton";
 import { LabelChips } from "./LabelChip";
 import MessageListToolbar from "./MessageListToolbar";
 import SelectEverything from "./SelectEverything";
+import { ROOM_FOR_WRITING } from "./WriteButton";
 
 interface MessageListProps {
 	/** The page's heading. Read by assistive technology; the rail already shows it to the eye. */
@@ -318,7 +319,7 @@ export default function MessageList({
 				/>
 			)}
 
-			<div className="flex-1 overflow-y-auto">
+			<div className={`flex-1 overflow-y-auto ${ROOM_FOR_WRITING}`}>
 				{isLoading && emails.length === 0 ? (
 					<Skeleton />
 				) : emails.length === 0 ? (

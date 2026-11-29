@@ -7,6 +7,7 @@ import { EnvelopeSimpleOpenIcon } from "@phosphor-icons/react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
 import EmailPanel from "~/components/EmailPanel";
+import WriteButton from "~/components/WriteButton";
 import { useSplit } from "~/hooks/useDisplay";
 import { useShortcuts } from "~/hooks/useShortcuts";
 import type { ListPaging } from "~/hooks/useSteps";
@@ -66,35 +67,42 @@ export default function MailView({
 
 	if (split) {
 		return (
-			<div
-				className={`flex h-full min-w-0 print:block print:h-auto ${split === "below" ? "flex-col" : ""}`}
-			>
+			<>
 				<div
-					className={`@container flex shrink-0 flex-col border-kumo-line print:hidden ${
-						split === "right"
-							? "w-[38%] min-w-[360px] max-w-[520px] border-r"
-							: "h-[38%] min-h-[180px] border-b"
-					}`}
+					className={`flex h-full min-w-0 print:block print:h-auto ${split === "below" ? "flex-col" : ""}`}
 				>
-					{children}
+					<div
+						className={`@container flex shrink-0 flex-col border-kumo-line print:hidden ${
+							split === "right"
+								? "w-[38%] min-w-[360px] max-w-[520px] border-r"
+								: "h-[38%] min-h-[180px] border-b"
+						}`}
+					>
+						{children}
+					</div>
+					<div className="flex min-h-0 min-w-0 flex-1 flex-col print:block">
+						{open ? (
+							<EmailPanel emailId={open} inPane />
+						) : (
+							<div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+								<EnvelopeSimpleOpenIcon size={48} weight="thin" className="text-kumo-subtle" />
+								<p className="text-sm text-kumo-subtle">{t("No conversation is open.")}</p>
+							</div>
+						)}
+					</div>
 				</div>
-				<div className="flex min-h-0 min-w-0 flex-1 flex-col print:block">
-					{open ? (
-						<EmailPanel emailId={open} inPane />
-					) : (
-						<div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-							<EnvelopeSimpleOpenIcon size={48} weight="thin" className="text-kumo-subtle" />
-							<p className="text-sm text-kumo-subtle">{t("No conversation is open.")}</p>
-						</div>
-					)}
-				</div>
-			</div>
+				<WriteButton />
+			</>
 		);
 	}
 
+	// The button to write stands outside the container queries' box, so `fixed` is the screen's.
 	return (
-		<div className="@container flex h-full min-w-0 flex-col print:block print:h-auto">
-			{open ? <EmailPanel emailId={open} siblings={emails} paging={paging} /> : children}
-		</div>
+		<>
+			<div className="@container flex h-full min-w-0 flex-col print:block print:h-auto">
+				{open ? <EmailPanel emailId={open} siblings={emails} paging={paging} /> : children}
+			</div>
+			<WriteButton />
+		</>
 	);
 }

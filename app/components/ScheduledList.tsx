@@ -10,6 +10,7 @@ import { t } from "~/i18n";
 import { timeWords } from "~/lib/sending-words";
 import { getSnippetText } from "~/lib/utils";
 import type { Email } from "~/types";
+import { ROOM_FOR_WRITING } from "./WriteButton";
 
 /**
  * Scheduled: what waits to leave, by its time, soonest first (ADR-0016, decision 2). Every
@@ -40,7 +41,7 @@ export default function ScheduledList({
 				<ClockIcon size={16} aria-hidden="true" />
 				{t("Messages here have not left yet. Each leaves at its time.")}
 			</p>
-			<div className="flex-1 overflow-y-auto">
+			<div className={`flex-1 overflow-y-auto ${ROOM_FOR_WRITING}`}>
 				{emails.length === 0 ? (
 					isLoading ? null : (
 						empty

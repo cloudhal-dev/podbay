@@ -2,11 +2,12 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 /**
- * Tier 6: the writing window as a phone shows it (#52). Its actions hold in any language: the
- * longest words the app has must not push one of them off the screen, where nothing reaches it.
+ * Tier 6: writing as a phone shows it (#52). Writing is one tap away from the list and from an
+ * open conversation. The window's actions hold in any language: the longest words the app has
+ * must not push one of them off the screen, where nothing reaches it.
  */
-import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures.ts";
+import type { Locator, Page } from "@playwright/test";
+import { expect, mime, test } from "./fixtures.ts";
 
 const WIDTH = 375;
 
@@ -85,4 +86,73 @@ test("on a phone in Turkish every action under the text is in reach, and Delete 
 		await chooseLanguage(page, base, "Dil", "English");
 		await expect(page.locator("html")).toHaveAttribute("lang", "en");
 	}
+});
+
+/** Where the button to write stands, and the last line of what scrolls behind it, scrolled to its end. */
+async function lastLineAndButton(write: Locator, line: Locator) {
+	await line.evaluate((element) => {
+		let box: HTMLElement | null = element.parentElement;
+		while (box && getComputedStyle(box).overflowY !== "auto") box = box.parentElement;
+		if (box) box.scrollTop = box.scrollHeight;
+	});
+	const button = await write.boundingBox();
+	const last = await line.boundingBox();
+	return { buttonTop: button?.y ?? 0, lastBottom: (last?.y ?? 0) + (last?.height ?? 0) };
+}
+
+test("on a phone writing is one tap away from the list and from a conversation, the button gives way to the window, and a wide screen has only the rail's", async ({
+	page,
+	app,
+}) => {
+	await page.setViewportSize({ width: WIDTH, height: 812 });
+	await app.signIn();
+	const subject = "Phone: write from here";
+	await app.deliver(mime({ subject, to: app.account.mailbox, text: "Hello from a phone." }));
+	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+
+	// The rail, with its own Compose, is closed off the screen; the button to write is in the mail.
+	const main = page.getByRole("main");
+	const write = main.getByRole("button", { name: "Compose", exact: true });
+	const compose = page.getByRole("region", { name: "Compose" });
+	const line = main.locator('[id^="conversation-"]');
+	await expect(line.filter({ hasText: subject }).first()).toBeVisible();
+	await expect(write).toBeVisible();
+	await expect(write).toBeInViewport({ ratio: 1 });
+	const onList = await lastLineAndButton(write, line.last());
+	expect(
+		onList.lastBottom,
+		"the list's last line comes out from under the button",
+	).toBeLessThanOrEqual(onList.buttonTop);
+
+	// One tap writes, and the button gives way to the window while it is open.
+	await write.click();
+	await expect(compose).toBeVisible();
+	await expect(write).toHaveCount(0);
+	await compose.getByRole("button", { name: "Discard" }).click();
+	await expect(compose).toHaveCount(0);
+	await expect(write).toBeVisible();
+
+	// The same over an open conversation.
+	await line.filter({ hasText: subject }).first().click();
+	await expect(page.locator('iframe[title="Email content"]').first()).toBeVisible();
+	await expect(write).toBeVisible();
+	await expect(write).toBeInViewport({ ratio: 1 });
+	const reply = main.getByRole("button", { name: "Reply", exact: true }).last();
+	const onConversation = await lastLineAndButton(write, reply);
+	expect(
+		onConversation.lastBottom,
+		"the answers under the conversation come out from under the button",
+	).toBeLessThanOrEqual(onConversation.buttonTop);
+	await write.click();
+	await expect(compose).toBeVisible();
+	await expect(write).toHaveCount(0);
+	await compose.getByRole("button", { name: "Discard" }).click();
+	await expect(compose).toHaveCount(0);
+
+	// Where the rail stands beside the mail, its Compose is the one, and the floating one is gone.
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await expect(write).toBeHidden();
+	await expect(
+		page.getByRole("complementary").getByRole("button", { name: "Compose", exact: true }),
+	).toBeVisible();
 });
