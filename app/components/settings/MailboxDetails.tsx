@@ -54,7 +54,7 @@ export default function MailboxDetails({ mailbox }: { mailbox: Mailbox }) {
 		try {
 			await updateMailbox.mutateAsync({
 				mailboxId: mailbox.id,
-				settings: { ...mailbox.settings, fromName: name.trim() },
+				change: (settings) => ({ ...settings, fromName: name.trim() }),
 			});
 			toasts.add({ title: t("Name saved") });
 		} catch {

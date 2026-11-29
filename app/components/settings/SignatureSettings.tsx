@@ -28,10 +28,10 @@ export default function SignatureSettings({ mailbox }: { mailbox: Mailbox }) {
 		try {
 			await updateMailbox.mutateAsync({
 				mailboxId: mailbox.id,
-				settings: {
-					...mailbox.settings,
+				change: (settings) => ({
+					...settings,
 					signature: { enabled, html, text: htmlToPlainText(html) },
-				},
+				}),
 			});
 			toasts.add({ title: t("Signature saved") });
 		} catch {

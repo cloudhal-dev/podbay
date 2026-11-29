@@ -22,6 +22,8 @@ export interface Mailbox {
 	email: string;
 	name: string;
 	settings?: MailboxSettings;
+	/** Raised by every save of the settings; a save names the one it was made on (#32). */
+	rev: number;
 	/** The signed-in person's role in this mailbox. */
 	role?: "owner" | "sender" | "reader";
 }

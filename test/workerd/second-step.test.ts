@@ -31,6 +31,7 @@ import {
 	registerPasskey,
 	seedMembership,
 	seedUser,
+	settingsRev,
 	setupOwner,
 	testEnv,
 } from "./helpers.ts";
@@ -545,8 +546,12 @@ describe("fresh proof for sensitive changes", () => {
 	const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
 	let browser: Browser;
 
-	const put = (path: string, body: unknown) =>
-		browser.fetch(path, { method: "PUT", body: JSON.stringify(body) });
+	// A save of the settings names the copy it was made on (#32): the stored one, here.
+	const put = async (path: string, body: object) =>
+		browser.fetch(path, {
+			method: "PUT",
+			body: JSON.stringify({ ...body, rev: await settingsRev(MAILBOX) }),
+		});
 	const settings = (forwardTo: string) => ({
 		settings: {
 			fromName: "Team",
@@ -577,9 +582,11 @@ describe("fresh proof for sensitive changes", () => {
 		["deleting the mailbox", "DELETE", M, undefined],
 		["turning forwarding on", "PUT", M, settings("elsewhere@outside.test")],
 	] as const)("refuses %s", async (_what, method, path, body) => {
+		const sent =
+			method === "PUT" && path === M ? { ...body, rev: await settingsRev(MAILBOX) } : body;
 		const res = await browser.fetch(path, {
 			method,
-			body: body === undefined ? undefined : JSON.stringify(body),
+			body: sent === undefined ? undefined : JSON.stringify(sent),
 		});
 		expect(res.status).toBe(403);
 		expect(await res.json()).toEqual(NOT_FRESH);
@@ -659,8 +666,11 @@ describe("forwarding, which needs fresh proof only when it changes", () => {
 			autoReply: { enabled: false, subject: "", message: "" },
 		},
 	});
-	const put = (browser: Browser, body: unknown) =>
-		browser.fetch(M, { method: "PUT", body: JSON.stringify(body) });
+	const put = async (browser: Browser, body: object) =>
+		browser.fetch(M, {
+			method: "PUT",
+			body: JSON.stringify({ ...body, rev: await settingsRev(MAILBOX) }),
+		});
 	const forwarding = async (browser: Browser) =>
 		(
 			await json<{ settings: { forwarding: { enabled: boolean; email: string } } }>(

@@ -227,6 +227,7 @@ The app speaks English and Turkish. Every word a person reads or hears goes thro
 | Choosing a time | `SendLater.tsx` (a menu of times and a dialog with a date and time, each shown back) |
 | A dialog with a form of several fields and a list that is saved whole | `rules/FilterDialog.tsx` |
 | A setting of the mailbox whose save needs fresh proof | `settings/AutoReplySettings.tsx` |
+| Saving one of the mailbox's settings (name, signature, the assistant's prompt) | `useUpdateMailbox` in `app/queries/mailboxes.ts` with `change`, the one change made on the settings: the Worker refuses a save made on an older copy (#32), and `saveOnTop` (`app/lib/mailbox-settings.ts`) reads them again and makes the change on top. Never send the whole cached copy |
 | A thing said in words from data, a whole message for each part | `app/lib/rule-words.ts` |
 
 ## 6. A new screen

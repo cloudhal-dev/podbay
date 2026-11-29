@@ -41,6 +41,7 @@ import {
 	mime,
 	seedMembership,
 	seedUser,
+	settingsRev,
 	setupOwner,
 } from "./helpers.ts";
 import { counters, inObject, mailboxStub, open, quiet, settled, type Tab } from "./live-helpers.ts";
@@ -449,10 +450,11 @@ describe("what is told", () => {
 		await step("an empty place emptied", [], () => ok(owner.post(`${base}/folders/trash/empty`)));
 
 		// ── Settings, and what is not one of the four kinds ──
-		await step("the settings saved", ["settings"], () =>
+		await step("the settings saved", ["settings"], async () =>
 			ok(
 				put("", {
 					settings: { fromName: `${MARK} name`, signature: { enabled: true, text: MARK } },
+					rev: await settingsRev(address),
 				}),
 			),
 		);
