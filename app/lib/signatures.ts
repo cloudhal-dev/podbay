@@ -46,6 +46,16 @@ export function signatureBlock(html: string, tools: SignatureTools = browserTool
 	return content === "" ? "" : `<div ${SIGNATURE_MARK}="">${content}</div>`;
 }
 
+/**
+ * Whether two bodies say the same words. The editor gives back a body in its own form, so the
+ * HTML of a body nobody wrote in may differ from what it began with, while its words do not.
+ */
+export function sameWords(a: string, b: string, tools: SignatureTools = browserTools()): boolean {
+	const words = (html: string) =>
+		(tools.parse(html).body.textContent ?? "").replace(/\s+/g, " ").trim();
+	return words(a) === words(b);
+}
+
 /** The word "Signature" in the app's language, for one whose name is empty (decision 5). */
 const UNNAMED = m("Signature");
 

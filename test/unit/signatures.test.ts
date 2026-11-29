@@ -19,6 +19,7 @@ import {
 	choosingDefaults,
 	deletingSignature,
 	type SignatureTools,
+	sameWords,
 	savingSignature,
 	signatureBlock,
 	startingSignature,
@@ -280,5 +281,27 @@ describe("the changes the settings make", () => {
 			new: B,
 			answer: null,
 		});
+	});
+});
+
+describe("a message that began before the mailbox's signatures were read (ADR-0022, decision 7)", () => {
+	it("is still as it began when only the editor's form of its body changed", () => {
+		expect(sameWords("<p><br></p>", "<p></p>", tools)).toBe(true);
+		expect(sameWords("", "<p></p>", tools)).toBe(true);
+		const quoted = "<p><br></p><blockquote><p>A question.</p></blockquote>";
+		expect(sameWords(quoted, "<p></p><blockquote>\n<p>A question.</p>\n</blockquote>", tools)).toBe(
+			true,
+		);
+	});
+
+	it("is not once a word was written in it", () => {
+		expect(sameWords("<p>Hello</p>", "<p></p>", tools)).toBe(false);
+		expect(
+			sameWords(
+				"<p>Thanks</p><blockquote><p>A question.</p></blockquote>",
+				"<p></p><blockquote><p>A question.</p></blockquote>",
+				tools,
+			),
+		).toBe(false);
 	});
 });

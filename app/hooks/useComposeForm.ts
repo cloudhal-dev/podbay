@@ -13,7 +13,7 @@ import { useKnownAddresses } from "~/hooks/useKnownAddresses";
 import { type SendRoute, useSending } from "~/hooks/useSending";
 import { type ComposeOptions, useUIStore } from "~/hooks/useUIStore";
 import { quoteLanguage, t } from "~/i18n";
-import { signatureBlock, startingSignature, withSignature } from "~/lib/signatures";
+import { sameWords, signatureBlock, startingSignature, withSignature } from "~/lib/signatures";
 import {
 	buildQuotedReplyBlock,
 	escapeHtml,
@@ -116,6 +116,15 @@ interface StartingBlocks {
 	readonly answer: string;
 }
 
+/** Whether a message starts with the signature for answers or the one for new messages. */
+function startingKind(
+	composeOptions: ReturnType<typeof useUIStore.getState>["composeOptions"],
+): "new" | "answer" {
+	const { originalEmail: original, mode } = composeOptions;
+	const answers = mode === "reply" || mode === "reply-all" || mode === "forward";
+	return original && answers ? "answer" : "new";
+}
+
 function buildInitialComposeFields(
 	composeOptions: ReturnType<typeof useUIStore.getState>["composeOptions"],
 	mailboxEmail: string | undefined,
@@ -124,8 +133,7 @@ function buildInitialComposeFields(
 	const { draftEmail: draft, originalEmail: original, mode } = composeOptions;
 	// A draft keeps the signature it has (decision 9); a reply, a reply to all and a forward
 	// start with the one chosen for answers, anything else with the one for new messages.
-	const answers = mode === "reply" || mode === "reply-all" || mode === "forward";
-	const sigBlock = original && answers ? blocks.answer : blocks.new;
+	const sigBlock = blocks[startingKind(composeOptions)];
 
 	if (draft) {
 		return {
@@ -239,6 +247,13 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	const [kept, setKept] = useState(0);
 
 	const settings = currentMailbox?.settings;
+	/**
+	 * A message that began before the mailbox's settings were read: which signature it starts
+	 * with is not known yet, and it is put in when they arrive, unless something was written.
+	 */
+	const signatureToCome = useRef<"new" | "answer" | null>(null);
+	/** The body the message began with, to tell whether a word of it was written since. */
+	const startedWith = useRef("");
 	const blocks = useMemo<StartingBlocks>(() => {
 		const block = (kind: "new" | "answer") => {
 			const chosen = startingSignature(settings, kind);
@@ -308,6 +323,9 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		setOwnMailbox(mailboxId);
 
 		const initialFields = buildInitialComposeFields(composeOptions, currentMailbox?.email, blocks);
+		signatureToCome.current =
+			settings === undefined && !composeOptions.draftEmail ? startingKind(composeOptions) : null;
+		startedWith.current = initialFields.body;
 		setError(null);
 		// A draft that is opened again keeps its id: it is saved over, not replaced (ADR-0011).
 		const editing = composeOptions.draftEmail;
@@ -476,6 +494,21 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	 * Puts the mailbox's signature `id` into the message in place of the one it has, or takes the
 	 * one it has out for `null` (ADR-0022, decisions 7 and 8). The rest of the message stays.
 	 */
+	// The mailbox's settings arrived after the message began: its signature is put in now, as if
+	// it had been there from the start, unless the body was written in since.
+	useEffect(() => {
+		const kind = signatureToCome.current;
+		if (kind === null || settings === undefined) return;
+		signatureToCome.current = null;
+		const chosen = startingSignature(settings, kind);
+		if (chosen === null) return;
+		setBody((written) =>
+			sameWords(written, startedWith.current)
+				? withSignature(written, chosen.html, t("Forwarded message:"))
+				: written,
+		);
+	}, [settings]);
+
 	const chooseSignature = (id: string | null) => {
 		const chosen = settings?.signatures?.find((one) => one.id === id) ?? null;
 		setBody((written) => withSignature(written, chosen?.html ?? null, t("Forwarded message:")));
