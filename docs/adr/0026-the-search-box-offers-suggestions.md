@@ -1,8 +1,8 @@
 # ADR-0026: The search box offers past searches, the operators and known addresses while one types
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-29
-- Decided by: the project lead, when accepted. The lead decided what to build on 2026-11-19 ([#115](https://github.com/cloudhal-dev/podbay/issues/115), comment 7021147722); this record proposes how, and what that decision left open.
+- Decided by: Halil (@madraka), project lead, on 2026-11-29, as proposed ("Accept all", in the session where these records were written). The lead decided what to build on 2026-11-19 ([#115](https://github.com/cloudhal-dev/podbay/issues/115), comment 7021147722); this record proposes how, and what that decision left open.
 - Proposed by: the coding agent, for issue [#115](https://github.com/cloudhal-dev/podbay/issues/115)
 - Sources: read on 2026-11-29 on `main` at 32b968b and listed at the end. No Cloudflare fact is relied on. Nothing of this record is built.
 

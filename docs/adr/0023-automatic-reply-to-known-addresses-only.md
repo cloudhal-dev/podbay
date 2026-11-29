@@ -1,8 +1,8 @@
 # ADR-0023: The automatic reply can answer only addresses the mailbox has written to (amends ADR-0008, decision 9)
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-29
-- Decided by: the project lead, when accepted. The lead decided what to build on 2026-11-19 ([#81](https://github.com/cloudhal-dev/podbay/issues/81), comment 7021146954); this record proposes how.
+- Decided by: Halil (@madraka), project lead, on 2026-11-29, as proposed ("Accept all", in the session where these records were written). The lead decided what to build on 2026-11-19 ([#81](https://github.com/cloudhal-dev/podbay/issues/81), comment 7021146954); this record proposes how.
 - Proposed by: the coding agent, for issue [#81](https://github.com/cloudhal-dev/podbay/issues/81)
 - Amends: [ADR-0008](0008-rules-for-incoming-mail.md), decision 9 (who is answered). ADR-0008 is accepted and is not edited; this record adds one refusal to its list.
 - Sources: read on 2026-11-29 on `main` at 32b968b and listed at the end. No Cloudflare fact is relied on. Nothing of this record is built.

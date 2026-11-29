@@ -1,6 +1,7 @@
 # ADR-0020: The language the assistant answers in
 
-- Status: **Proposed**
+- Status: **Accepted**
+- Decided by: Halil (@madraka), project lead, on 2026-11-29, as proposed ("Accept all", in the session where these records were written).
 - Date: 2026-11-29
 - Proposed by: the coding agent, for issue [#39](https://github.com/cloudhal-dev/podbay/issues/39) (its second box)
 - Sources: the repository on `main` at 1a585e4, with #39's first box built on top of it, read on 2026-11-29. No Cloudflare fact and no fact about a model is relied on. Nothing of this record is built.
@@ -48,7 +49,7 @@ It is a decision because it changes what goes into the assistant's prompt (bound
 | C2 | In the built-in prompt | Nothing new to put together | A mailbox's own prompt replaces it, and the line is gone |
 | C3 | In the fixed rules | Cannot be removed | The fixed rules are what keeps the assistant safe (S9); a language is the mailbox's voice, which its owners may set |
 
-## Decision (proposed)
+## Decision
 
 1. **The chat is in the person's language** (option A1). The app sends, with each message to the assistant, the language it shows (`en` or `tr`, never `system`). The Worker takes it only from the app's list of languages and otherwise uses English; no free text from the request reaches the prompt. How the agents library carries the field is checked when it is built.
 2. **A draft is in the language of the message it answers** (option B1). A new message the person asks for is in the language of the chat (decision 1) unless the person asks for another; an automatic draft follows the message alone.

@@ -1,8 +1,8 @@
 # ADR-0024: A recipient's name travels beside the address and never decides where a message goes
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-29
-- Decided by: the project lead, when accepted. The lead decided what to build on 2026-11-19 ([#41](https://github.com/cloudhal-dev/podbay/issues/41), comment 7021148519); this record proposes how.
+- Decided by: Halil (@madraka), project lead, on 2026-11-29, as proposed ("Accept all", in the session where these records were written). The lead decided what to build on 2026-11-19 ([#41](https://github.com/cloudhal-dev/podbay/issues/41), comment 7021148519); this record proposes how.
 - Proposed by: the coding agent, for issue [#41](https://github.com/cloudhal-dev/podbay/issues/41)
 - Takes up: [ADR-0012](0012-a-persons-choices-and-known-addresses.md), decision 16, which left it to the lead whether the sending routes carry a recipient's name.
 - Sources: read on 2026-11-29 on `main` at 32b968b and listed at the end. One platform fact is relied on and is in the [ledger](../cloudflare/ledger.json); one is marked as needing verification. Nothing of this record is built.

@@ -1,8 +1,8 @@
 # ADR-0021: Remote images can be shown always for a sender, and the mailbox keeps the answer
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-29
-- Decided by: the project lead, when accepted. The lead decided what to build on 2026-11-19 ([#80](https://github.com/cloudhal-dev/podbay/issues/80), comment 7017856008); this record proposes how, and what that decision left open.
+- Decided by: Halil (@madraka), project lead, on 2026-11-29, as proposed ("Accept all", in the session where these records were written). The lead decided what to build on 2026-11-19 ([#80](https://github.com/cloudhal-dev/podbay/issues/80), comment 7017856008); this record proposes how, and what that decision left open.
 - Proposed by: the coding agent, for issue [#80](https://github.com/cloudhal-dev/podbay/issues/80)
 - Sources: read on 2026-11-29 on `main` at 32b968b and listed at the end. The two facts about the platform are entries of the [ledger](../cloudflare/ledger.json); nothing else about Cloudflare is relied on. Nothing of this record is built.
 

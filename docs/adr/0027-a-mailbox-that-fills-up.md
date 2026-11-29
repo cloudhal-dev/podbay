@@ -1,8 +1,8 @@
 # ADR-0027: A mailbox that fills up is seen, warns at 80 percent, and refuses new mail before it is full
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-29
-- Decided by: the project lead, when accepted. The lead decided what to build on 2026-11-19 ([#119](https://github.com/cloudhal-dev/podbay/issues/119), comment 7017855190); this record proposes how, and what that decision left open.
+- Decided by: Halil (@madraka), project lead, on 2026-11-29, as proposed ("Accept all", in the session where these records were written). The lead decided what to build on 2026-11-19 ([#119](https://github.com/cloudhal-dev/podbay/issues/119), comment 7017855190); this record proposes how, and what that decision left open.
 - Proposed by: the coding agent, for issue [#119](https://github.com/cloudhal-dev/podbay/issues/119)
 - Sources: read on 2026-11-29 on `main` at 32b968b and listed at the end. Every Cloudflare fact is either an entry of the [ledger](../cloudflare/ledger.json), named by its id, or marked **needs verification**: the issue quotes several pages read on 2026-11-19 that are not in the ledger yet, and this record does not fetch them. Nothing of this record is built.
 

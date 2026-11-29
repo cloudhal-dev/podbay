@@ -1,8 +1,8 @@
 # ADR-0025: A person keeps saved texts, templates, and puts one into a message
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-29
-- Decided by: the project lead, when accepted. The lead decided what to build on 2026-11-19 ([#78](https://github.com/cloudhal-dev/podbay/issues/78), comment 7021146322); this record proposes how.
+- Decided by: Halil (@madraka), project lead, on 2026-11-29, as proposed ("Accept all", in the session where these records were written). The lead decided what to build on 2026-11-19 ([#78](https://github.com/cloudhal-dev/podbay/issues/78), comment 7021146322); this record proposes how.
 - Proposed by: the coding agent, for issue [#78](https://github.com/cloudhal-dev/podbay/issues/78)
 - Sources: read on 2026-11-29 on `main` at 32b968b and listed at the end. One platform fact is relied on, and it is in the [ledger](../cloudflare/ledger.json). Nothing of this record is built.
 
