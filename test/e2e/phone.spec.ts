@@ -8,7 +8,7 @@
  * finger presses have room for it.
  */
 import type { Locator, Page } from "@playwright/test";
-import { expect, mime, test } from "./fixtures.ts";
+import { expect, makeMailbox, mime, test } from "./fixtures.ts";
 
 const WIDTH = 375;
 
@@ -348,4 +348,87 @@ test("a reading pane the screen has no room for is not offered as if it could op
 	await expect(pane.getByRole("radio", { name: "Beside the list, on its right" })).toBeEnabled();
 	await expect(pane.getByRole("radio", { name: "Under the list" })).toBeEnabled();
 	await expect(page.getByText(why, { exact: true })).toHaveCount(0);
+});
+
+/**
+ * How a piece of text is laid out in its rows: the text of each row, whether any of it is cut
+ * off, and for each break that is not at an `@` or before a dot whether it had to be: the
+ * piece between such places is wider than the row by itself.
+ */
+async function rowsOf(text: Locator) {
+	return text.evaluate((element) => {
+		const range = document.createRange();
+		const rows: string[] = [];
+		let top: number | null = null;
+		const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const content = node.textContent ?? "";
+			for (let index = 0; index < content.length; index++) {
+				range.setStart(node, index);
+				range.setEnd(node, index + 1);
+				const box = range.getClientRects()[0];
+				if (box && (top === null || box.top > top + 2)) {
+					rows.push("");
+					top = box.top;
+				}
+				rows[rows.length - 1] += content[index];
+			}
+		}
+		const style = getComputedStyle(element);
+		const pen = document.createElement("canvas").getContext("2d");
+		if (pen) pen.font = style.font;
+		const room = element.clientWidth;
+		const whole = rows.join("");
+		const unforced: string[] = [];
+		let at = 0;
+		for (const row of rows.slice(0, -1)) {
+			at += row.length;
+			const sensible = whole[at - 1] === "@" || whole[at] === ".";
+			if (sensible) continue;
+			// The piece the break fell in, from the place before it to the place after it.
+			let from = at;
+			while (from > 0 && whole[from - 1] !== "@" && whole[from] !== ".") from--;
+			let to = at;
+			while (to < whole.length && whole[to - 1] !== "@" && whole[to] !== ".") to++;
+			const piece = whole.slice(from, to);
+			if ((pen?.measureText(piece).width ?? 0) <= room) unforced.push(piece);
+		}
+		return {
+			rows,
+			cut: element.scrollWidth > element.clientWidth || style.textOverflow === "ellipsis",
+			right: element.getBoundingClientRect().right,
+			unforced,
+		};
+	});
+}
+
+test("on a phone the list of mailboxes shows a long address whole, on a second row from its @ or a dot", async ({
+	page,
+	app,
+}) => {
+	await page.setViewportSize({ width: WIDTH, height: 812 });
+	await app.signIn();
+	const address = "a-rather-long-mailbox-on-a-phone@example.com";
+	await makeMailbox(page, address, address);
+	await page.goto("/");
+	const line = page.getByRole("link").filter({ hasText: address }).first();
+	await expect(line).toBeVisible();
+	const [name, email] = await line.locator("div.min-w-0 > div").all();
+	for (const [what, text] of [
+		["the name", name],
+		["the address", email],
+	] as const) {
+		await expect(text, what).toHaveText(address);
+		const laid = await rowsOf(text);
+		expect(laid.rows.join(""), `${what} is all there`).toBe(address);
+		expect(laid.cut, `nothing of ${what} is cut off`).toBe(false);
+		expect(laid.right, `${what} ends on the screen`).toBeLessThanOrEqual(WIDTH);
+		expect(laid.rows.length, `${what} takes a second row`).toBeGreaterThanOrEqual(2);
+		expect(laid.unforced, `${what} breaks at its @ or a dot where it can`).toEqual([]);
+	}
+
+	// A wide screen has room for it in one row, as before.
+	await page.setViewportSize({ width: 1280, height: 800 });
+	const wide = await rowsOf(email);
+	expect(wide.rows).toEqual([address]);
 });

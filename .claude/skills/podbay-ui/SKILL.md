@@ -215,6 +215,7 @@ The app speaks English and Turkish. Every word a person reads or hears goes thro
 | A form that makes something shown once | `app/components/InvitePerson.tsx`, `app/components/AccessKeys.tsx` |
 | A list with an action per row and a confirmation | `app/components/People.tsx`, the rows in `AccessKeys.tsx` |
 | Copy to the clipboard | `app/components/CopyButton.tsx` |
+| A long name or address that must not be cut to a few letters on a phone (#52): it goes on to a second row at its `@` and the dots of its domain, and anywhere after that (`wrap-anywhere`) | `addressBreaks` in `app/lib/address-breaks.ts`, drawn with `<wbr />` by `Breakable` in `app/routes/home.tsx`; `test/e2e/phone.spec.ts` |
 | Text a stranger wrote that must stay text, with what cannot be seen drawn as marks | `markOriginal` in `app/lib/original-text.ts`, as `OriginalText` in `email-panel/OriginalMessage.tsx` draws it |
 | The steps of signing in | `app/components/SignInSteps.tsx` (the sign-in page and the confirmation use the same steps) |
 | A list of conversations with selection, quick actions and paging | `app/components/MessageList.tsx` |
