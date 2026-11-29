@@ -117,7 +117,9 @@ drafts.put(`${M}/drafts/:draftId`, async (c) => {
 		...fields(c.req.param("mailboxId"), body, now),
 		thread_id: body.thread_id || null,
 	});
-	if (!saved) return c.json(NOT_A_DRAFT, 404);
+	if (saved === null) return c.json(NOT_A_DRAFT, 404);
+	// Files that were declared long ago and never arrived went with this save (#144).
+	if (saved.swept.length > 0) await c.env.BUCKET.delete(saved.swept);
 	return c.json({
 		id,
 		status: "draft",

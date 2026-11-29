@@ -9,7 +9,9 @@
  * - a forward's files are copied inside the account, a risky one only when the person agreed;
  * - sending names the draft: its row becomes the message that waits and then is sent, and
  *   its files keep their keys;
- * - deleting leaves nothing behind in the bucket.
+ * - deleting leaves nothing behind in the bucket;
+ * - a file whose bytes never came is removed after an hour, when its draft is saved or given
+ *   another file (#144).
  */
 import { env, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -82,6 +84,21 @@ async function attach(draftId: string, filename: string, content: string, type =
 	expect(stored.status, filename).toBe(200);
 	return file;
 }
+/** Makes declared files two hours old, past the hour an upload is waited for. */
+const age = (ids: readonly string[]) =>
+	inMailbox((sql) => {
+		const then = new Date(Date.now() - 2 * 3_600_000).toISOString();
+		for (const id of ids) {
+			sql.exec(`UPDATE attachments SET uploading_since = ? WHERE id = ?`, then, id);
+		}
+	});
+/** The ids of a message's file rows, stored or not, in order. */
+const filesOf = (messageId: string) =>
+	inMailbox((sql) =>
+		[...sql.exec(`SELECT id FROM attachments WHERE email_id = ? ORDER BY id`, messageId)].map(
+			(row) => row.id as string,
+		),
+	);
 const read = async (id: string) => json<Message>(await as("owner").fetch(`${M}/emails/${id}`));
 const keys = async (messageId: string) =>
 	(await bucket.list({ prefix: `attachments/${messageId}/` })).objects.map((object) => object.key);
@@ -273,6 +290,79 @@ describe("a file of a draft", () => {
 		);
 		expect(left).not.toContain(stale.id);
 		expect(left).toContain(fresh.id);
+	});
+
+	it("that never arrived is removed after an hour when the draft is saved, row and bytes, and no other (#144)", async () => {
+		const id = await draft();
+		const other = await draft();
+		const stale = await json<Shown>(
+			await declare("owner", id, { filename: "never.txt", type: "text/plain", size: 3 }),
+		);
+		const fresh = await json<Shown>(
+			await declare("owner", id, { filename: "soon.txt", type: "text/plain", size: 3 }),
+		);
+		const stored = await attach(id, "kept.txt", "abc");
+		const theirs = await json<Shown>(
+			await declare("owner", other, { filename: "theirs.txt", type: "text/plain", size: 3 }),
+		);
+		// Bytes that reached the bucket under the stale file's key, its upload never finished.
+		await bucket.put(`attachments/${id}/${stale.id}/${stale.filename}`, "abc");
+		await age([stale.id, theirs.id]);
+
+		const saved = await put(
+			"owner",
+			`${M}/drafts/${id}`,
+			JSON.stringify({ to: "to@elsewhere.test", subject: "Saved again", body: "<p>y</p>" }),
+		);
+		expect(saved.status).toBe(200);
+
+		expect(await filesOf(id)).toEqual([fresh.id, stored.id].sort());
+		expect(await keys(id)).toEqual([`attachments/${id}/${stored.id}/${stored.filename}`]);
+		// Another draft's unfinished file is that draft's: saving this one does not touch it.
+		expect(await filesOf(other)).toEqual([theirs.id]);
+	});
+
+	it("swept by a save no longer counts toward the draft's limits (#144)", async () => {
+		const many = await draft();
+		const declared: string[] = [];
+		for (let n = 0; n < MAX_ATTACHMENTS; n++) {
+			const res = await declare("owner", many, {
+				filename: `f${n}.txt`,
+				type: "text/plain",
+				size: 1,
+			});
+			expect(res.status).toBe(201);
+			declared.push((await json<Shown>(res)).id);
+		}
+		const large = await draft();
+		const big = await declare("owner", large, {
+			filename: "big.bin",
+			type: "application/octet-stream",
+			size: MAX_ATTACHMENTS_BYTES,
+		});
+		expect(big.status).toBe(201);
+		await age([...declared, (await json<Shown>(big)).id]);
+
+		for (const id of [many, large]) {
+			const body = JSON.stringify({ subject: "Saved", body: "<p>y</p>" });
+			expect((await put("owner", `${M}/drafts/${id}`, body)).status).toBe(200);
+			expect(await filesOf(id)).toEqual([]);
+		}
+		for (let n = 0; n < MAX_ATTACHMENTS; n++) {
+			expect(
+				(await declare("owner", many, { filename: `g${n}.txt`, type: "text/plain", size: 1 }))
+					.status,
+			).toBe(201);
+		}
+		expect(
+			(
+				await declare("owner", large, {
+					filename: "big-again.bin",
+					type: "application/octet-stream",
+					size: MAX_ATTACHMENTS_BYTES,
+				})
+			).status,
+		).toBe(201);
 	});
 });
 
