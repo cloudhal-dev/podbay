@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { test as base, expect, type Frame, type Locator, type Page } from "@playwright/test";
 import type { Account } from "./global-setup.ts";
 import { PROXY } from "./proxy-address.ts";
-import { freshShared, isStale, LONGEST_RENEWAL_MS } from "./session.ts";
+import { clientAddress, freshShared, isStale, LONGEST_RENEWAL_MS } from "./session.ts";
 
 export { expect };
 export const BASE = "http://localhost:4174";
@@ -183,6 +183,11 @@ function record(): void {
 }
 
 export const test = base.extend<{ app: App }>({
+	// Every context a test makes, the second person's included, sends the test's own address.
+	extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
+		const address = clientAddress(testInfo.testId, testInfo.retry, testInfo.repeatEachIndex);
+		await use({ ...extraHTTPHeaders, "cf-connecting-ip": address });
+	},
 	app: async ({ page, context }, use) => {
 		const account = runAccount();
 		const watch: Watch = { external: [], referers: [], dialogs: [], popups: [], errors: [] };
