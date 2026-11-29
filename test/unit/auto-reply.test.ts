@@ -2,7 +2,9 @@
  * Tier 0: whether the automatic reply of a mailbox is owed for a message, and what its
  * settings may be (ADR-0008, decisions 8 to 10; RFC 3834). The decision is one pure function:
  * each of its refusals is a line of the record, tried here by itself and again in the Workers
- * runtime with a message that really arrives (test/workerd/auto-reply.test.ts).
+ * runtime with a message that really arrives (test/workerd/auto-reply.test.ts). The choice to
+ * answer only addresses the mailbox has written to (ADR-0023) is one more refusal, `not_known`,
+ * asked once with the address the reply goes to (test/workerd/auto-reply-known.test.ts).
  */
 import { describe, expect, it } from "vitest";
 import {
@@ -22,6 +24,7 @@ const REPLY: AutoReply = {
 	subject: "Away",
 	textBody: "I am away until Monday.",
 	htmlBody: null,
+	knownSendersOnly: false,
 };
 const NOW = Date.parse("2026-11-18T12:00:00Z");
 const DAY = 24 * 60 * 60_000;
@@ -65,6 +68,11 @@ describe("whether the automatic reply is owed (decision 9; RFC 3834)", () => {
 		facts: { recipients: ["desk@example.com"], autoSubmitted: null, list: false },
 		outcome: { place: "inbox", blocked: false },
 		blocked: [],
+		// With the choice off the mailbox's known addresses are never asked: any case here that
+		// asked would fail (ADR-0023, decision 3).
+		isKnown: () => {
+			throw new Error("the known addresses were asked while the choice is off");
+		},
 		lastAnsweredAt: null,
 		lastHour: 0,
 		lastDay: 0,
@@ -206,6 +214,105 @@ describe("whether the automatic reply is owed (decision 9; RFC 3834)", () => {
 		expect(replyOwed(asked({ lastDay: AUTO_REPLY.perDay }))).toEqual({ no: "cap" });
 		expect(replyOwed(asked({ room: false }))).toEqual({ no: "cap" });
 	});
+
+	describe("with the choice to answer only known senders (ADR-0023)", () => {
+		const KNOWN_ONLY: AutoReply = { ...REPLY, knownSendersOnly: true };
+		/** A question whose mailbox knows `known`, and the addresses it was asked about. */
+		const knowing = (known: string[], over: Partial<ReplyQuestion> = {}) => {
+			const askedAbout: string[] = [];
+			const question = asked({
+				reply: KNOWN_ONLY,
+				isKnown: (address) => {
+					askedAbout.push(address);
+					return known.includes(address);
+				},
+				...over,
+			});
+			return { owed: replyOwed(question), askedAbout };
+		};
+
+		it("never answers an envelope sender the mailbox has not written to", () => {
+			expect(knowing([])).toEqual({ owed: { no: "not_known" }, askedAbout: ["ada@sender.test"] });
+			expect(knowing(["grace@sender.test"]).owed).toEqual({ no: "not_known" });
+		});
+
+		it("answers an envelope sender the mailbox has written to", () => {
+			expect(knowing(["ada@sender.test"])).toEqual({
+				owed: { to: "ada@sender.test" },
+				askedAbout: ["ada@sender.test"],
+			});
+		});
+
+		it("never answers a stranger's envelope sender because the From of the message is known", () => {
+			// The From, Reply-To and Cc are the stranger's to write; the reply goes to the envelope
+			// sender, so only that is asked. A known From is no licence.
+			expect(
+				knowing(["ada@sender.test"], {
+					envelopeFrom: "bounce@stranger.test",
+					envelopeRoutesTo: null,
+					facts: factsWith({ recipients: ["desk@example.com", "ada@sender.test"] }),
+				}),
+			).toEqual({ owed: { no: "not_known" }, askedAbout: ["bounce@stranger.test"] });
+		});
+
+		it("asks once, with exactly the address the reply goes to", () => {
+			// The envelope gives the address in another form and case; the one asked is the one answered.
+			const decomposed = " JOSE\u0301@Sender.test ";
+			const composed = "jos\u00e9@sender.test";
+			expect(knowing([composed], { envelopeFrom: decomposed })).toEqual({
+				owed: { to: composed },
+				askedAbout: [composed],
+			});
+			// A tag is not folded away: the reply goes to the exact address, so that is asked.
+			expect(
+				knowing(["ada@sender.test"], {
+					envelopeFrom: "ada+news@sender.test",
+					envelopeRoutesTo: null,
+				}),
+			).toEqual({ owed: { no: "not_known" }, askedAbout: ["ada+news@sender.test"] });
+		});
+
+		it("stands after the sender and the block list, and before the seven days and the caps", () => {
+			// What is refused before it is refused for its own reason, and nothing is asked.
+			expect(knowing(["ada@sender.test"], { envelopeFrom: "" })).toEqual({
+				owed: { no: "no_sender" },
+				askedAbout: [],
+			});
+			expect(knowing([], { blocked: ["@sender.test"] })).toEqual({
+				owed: { no: "filed_away" },
+				askedAbout: [],
+			});
+			expect(knowing([], { reply: { ...KNOWN_ONLY, isEnabled: false } })).toEqual({
+				owed: { no: "off" },
+				askedAbout: [],
+			});
+			// A stranger is refused as unknown even when the seven days or the caps would refuse too.
+			expect(knowing([], { lastAnsweredAt: NOW }).owed).toEqual({ no: "not_known" });
+			expect(knowing([], { room: false }).owed).toEqual({ no: "not_known" });
+			// A known sender still meets them.
+			expect(knowing(["ada@sender.test"], { lastAnsweredAt: NOW }).owed).toEqual({ no: "recent" });
+			expect(knowing(["ada@sender.test"], { room: false }).owed).toEqual({ no: "cap" });
+		});
+
+		it("only narrows: when everyone is known, every case answers as it does with the choice off", () => {
+			const cases: Partial<ReplyQuestion>[] = [
+				{},
+				{ outcome: { place: "spam", blocked: false } },
+				{ facts: factsWith({ autoSubmitted: "auto-replied" }) },
+				{ facts: factsWith({ list: true }) },
+				{ facts: factsWith({ recipients: [] }) },
+				{ envelopeFrom: "MAILER-DAEMON@sender.test" },
+				{ blocked: ["ada@sender.test"] },
+				{ lastAnsweredAt: NOW },
+				{ lastDay: AUTO_REPLY.perDay },
+			];
+			for (const over of cases) {
+				const off = replyOwed(asked(over));
+				const on = replyOwed(asked({ ...over, reply: KNOWN_ONLY, isKnown: () => true }));
+				expect(on, JSON.stringify(over)).toEqual(off);
+			}
+		});
+	});
 });
 
 describe("the request of PUT …/auto-reply (rule D2)", () => {
@@ -227,12 +334,23 @@ describe("the request of PUT …/auto-reply (rule D2)", () => {
 				subject: "Away Bcc: x@y.test",
 				textBody: "Back on the tenth.",
 				htmlBody: null,
+				knownSendersOnly: false,
 			},
 		});
 		expect(
 			parseAutoReply({ ...body, isEnabled: false, subject: " ", textBody: " ", fromDate: null }),
 		).toMatchObject({ reply: { isEnabled: false, subject: null, textBody: null, fromDate: null } });
 		expect(parseAutoReply({ ...body, subject: null })).toMatchObject({ reply: { subject: null } });
+	});
+
+	it("takes the choice to answer only known senders, and reads it as off when it is left out", () => {
+		expect(parseAutoReply({ ...body, knownSendersOnly: true })).toMatchObject({
+			reply: { knownSendersOnly: true },
+		});
+		expect(parseAutoReply({ ...body, knownSendersOnly: false })).toMatchObject({
+			reply: { knownSendersOnly: false },
+		});
+		expect(parseAutoReply(body)).toMatchObject({ reply: { knownSendersOnly: false } });
 	});
 
 	it.each([
@@ -247,6 +365,8 @@ describe("the request of PUT …/auto-reply (rule D2)", () => {
 		["a text over its length", { ...body, textBody: "t".repeat(AUTO_REPLY.text + 1) }],
 		["an HTML body over its length", { ...body, htmlBody: "h".repeat(AUTO_REPLY.html + 1) }],
 		["a flag that is not one", { ...body, isEnabled: "yes" }],
+		["a choice of known senders that is not one", { ...body, knownSendersOnly: "yes" }],
+		["a choice of known senders that is null", { ...body, knownSendersOnly: null }],
 	])("refuses %s", (_what, given) => {
 		expect(parseAutoReply(given)).toEqual({ refused: "invalid" });
 	});

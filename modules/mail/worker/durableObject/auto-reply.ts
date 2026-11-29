@@ -14,8 +14,10 @@ import { mailboxAddressFor } from "../../shared/inbound";
  * `shared/rules.ts`, from what is read here: never to a message that says a program sent it,
  * never unless the mailbox's address is in To or Cc, never to mail filed in Spam or Trash or
  * from a blocked sender, never to a list or a bounce, to the envelope sender only, and once
- * for a sender in seven days. `auto_reply_log` keeps the address that was answered and the
- * time, and nothing of any message.
+ * for a sender in seven days. With `knownSendersOnly`, never to an envelope sender the mailbox
+ * has not written to (ADR-0023): `known_addresses` is asked, here, with the address the reply
+ * would go to. `auto_reply_log` keeps the address that was answered and the time, and nothing
+ * of any message.
  *
  * **It is still the mailbox sending** (rule S8). A reply that is owed is not sent here: it is
  * taken as a message that waits, like any other (`./submissions`), and leaves by the one
@@ -38,6 +40,7 @@ import {
 import { SENDING } from "../../shared/sending";
 import { textToHtml } from "../lib/email-helpers";
 import { headerList } from "../lib/outgoing-message";
+import { isKnown, knowsAnyone } from "./known";
 import { capFull } from "./sending";
 import { take, waitingCount } from "./submissions";
 
@@ -80,6 +83,8 @@ function stored(sql: SqlStorage): Stored | null {
 				subject: text(body.subject),
 				textBody: text(body.textBody),
 				htmlBody: text(body.htmlBody),
+				// Saved before ADR-0023, it answers as it did: everyone the other refusals allow.
+				knownSendersOnly: body.knownSendersOnly === true,
 			},
 			by: String(row.set_by),
 			at: String(row.set_at),
@@ -92,26 +97,34 @@ function stored(sql: SqlStorage): Stored | null {
 
 /**
  * The automatic reply of the mailbox, who saved it and when, and whether that save was marked
- * as stopped. Off when none was saved.
+ * as stopped. Off when none was saved. Also whether the mailbox knows any address, which the
+ * screen needs to say that a reply for known senders only would answer nobody.
  */
 export function read(sql: SqlStorage): {
 	reply: AutoReply;
 	by: string | null;
 	at: string | null;
 	stopped: boolean;
+	knowsAnyone: boolean;
 } {
 	const held = stored(sql);
+	const knows = knowsAnyone(sql);
 	return held === null
-		? { reply: { ...NO_AUTO_REPLY }, by: null, at: null, stopped: false }
-		: { ...held, stopped: stopped(sql, held) };
+		? { reply: { ...NO_AUTO_REPLY }, by: null, at: null, stopped: false, knowsAnyone: knows }
+		: { ...held, stopped: stopped(sql, held), knowsAnyone: knows };
 }
 
 /**
  * Saves the automatic reply (`PUT …/auto-reply`). The caller has parsed it with the strict
  * schema and has asked for fresh proof. Whoever saves it is the person whose right is asked
- * when a reply leaves. Says whether it was on before.
+ * when a reply leaves. Says whether it was on before, and whether the mailbox knows any address.
  */
-export function save(sql: SqlStorage, reply: AutoReply, by: string, now: number): { was: boolean } {
+export function save(
+	sql: SqlStorage,
+	reply: AutoReply,
+	by: string,
+	now: number,
+): { was: boolean; knowsAnyone: boolean } {
 	const was = stored(sql)?.reply.isEnabled === true;
 	// The addresses that were answered are strangers' addresses, kept only for the once in
 	// seven days. A reply that is off answers nobody, so it keeps none of them; one turned on
@@ -128,7 +141,7 @@ export function save(sql: SqlStorage, reply: AutoReply, by: string, now: number)
 		iso(now),
 		by,
 	);
-	return { was };
+	return { was, knowsAnyone: knowsAnyone(sql) };
 }
 
 /**
@@ -249,6 +262,7 @@ export function consider(
 		facts: arrived.facts,
 		outcome: arrived.outcome,
 		blocked: arrived.blocked,
+		isKnown: (address) => isKnown(sql, address),
 		lastAnsweredAt: lastAnswered(sql, envelopeFrom),
 		lastHour: answeredSince(sql, now - HOUR_MS),
 		lastDay: answeredSince(sql, now - 24 * HOUR_MS),

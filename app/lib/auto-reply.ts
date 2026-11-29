@@ -26,6 +26,8 @@ export interface AutoReplyForm {
 	toDate: string | null;
 	subject: string;
 	text: string;
+	/** Only people the mailbox has written to are answered (ADR-0023). */
+	knownSendersOnly: boolean;
 }
 
 /** The reply the screen saves: what it shows, and never a body it does not show. */
@@ -37,5 +39,6 @@ export function replyToSave(form: AutoReplyForm): AutoReply {
 		subject: form.subject.trim() === "" ? null : form.subject.trim(),
 		textBody: form.text.trim() === "" ? null : form.text,
 		htmlBody: null,
+		knownSendersOnly: form.knownSendersOnly,
 	};
 }

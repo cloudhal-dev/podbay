@@ -43,10 +43,15 @@ test("the automatic reply cannot be typed into before its stored values arrive",
 	await expect.poll(() => reads.reads()).toBeGreaterThan(0);
 	// While the stored reply is on its way, nothing can be typed that it would then replace.
 	const on = page.getByRole("checkbox", { name: "Answer mail that arrives" });
+	const knownOnly = page.getByRole("checkbox", {
+		name: "Answer only people this mailbox has written to",
+	});
 	await expect(on).toBeDisabled();
+	await expect(knownOnly).toBeDisabled();
 	await expect(page.getByRole("textbox", { name: "Message" })).toBeDisabled();
 	reads.release();
 	await expect(on).toBeEnabled();
+	await expect(knownOnly).toBeEnabled();
 });
 
 test("a name typed while it is being saved is not written over when the mailbox is read again", async ({

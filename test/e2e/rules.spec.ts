@@ -10,6 +10,8 @@
  * - "Filter messages like this" opens a new filter that starts with the sender;
  * - the automatic reply is turned on in the settings, answers a person once in the mailbox's
  *   own name, and stops when it is turned off;
+ * - the automatic reply can answer only people the mailbox has written to (ADR-0023): the choice
+ *   is off until it is turned on, says what it does, and a stranger is then not answered;
  * - a reply saved elsewhere with HTML is saved from the settings as the words they show, so
  *   nobody becomes the sender of markup they did not see.
  *
@@ -350,5 +352,81 @@ test("a reply saved elsewhere with HTML is saved from the settings as the words 
 	await page.getByRole("checkbox", { name: "Answer mail that arrives" }).uncheck();
 	await page.getByRole("button", { name: "Save automatic reply" }).click();
 	await expect(page.getByText("The automatic reply is off")).toBeVisible();
+	expect(await app.contacted(), "hosts the browser tried to reach").toEqual([]);
+});
+
+test("the automatic reply can answer only people the mailbox has written to, and says so in its words", async ({
+	page,
+	app,
+}) => {
+	// Saving it needs a person who signed in a moment ago, so this test signs in itself.
+	await page.goto("/sign-in");
+	await page.getByLabel("Email").fill(app.account.email);
+	await page.getByLabel("Password").fill(app.account.password);
+	await page.getByRole("button", { name: "Sign in" }).click();
+	await expect(page.getByRole("heading", { name: "Mailboxes", exact: true })).toBeVisible();
+
+	// The reply as it is now, put back whatever happens: the other tests start from it. The two
+	// facts the answer adds are not part of what is saved.
+	const {
+		stopped: _stopped,
+		knowsAnyone,
+		...before
+	} = (await (await page.request.get(api("/auto-reply"))).json()) as Record<string, unknown> & {
+		stopped: boolean;
+		knowsAnyone: boolean;
+	};
+	try {
+		await page.goto(settings("auto-reply"));
+		const knownOnly = page.getByRole("checkbox", {
+			name: "Answer only people this mailbox has written to",
+		});
+		await expect(page.getByText("Who is answered", { exact: true })).toBeVisible();
+		await expect(
+			page.getByText(
+				"Only people this mailbox has written to are answered. An address that was forgotten is not.",
+			),
+		).toBeVisible();
+		// Off by default: a reply that is on today answers as it did.
+		await expect(knownOnly).not.toBeChecked();
+		// When the mailbox remembers nobody it wrote to, the choice says that nobody would be answered.
+		const nobody = page.getByText(
+			"This mailbox has not written to anyone it remembers, so with this choice nobody would be answered.",
+		);
+		if (knowsAnyone) await expect(nobody).toBeHidden();
+		else await expect(nobody).toBeVisible();
+
+		const subject = unique("Known");
+		await page.getByRole("checkbox", { name: "Answer mail that arrives" }).check();
+		await page.getByRole("textbox", { name: "Subject" }).fill(subject);
+		await page.getByRole("textbox", { name: "Message" }).fill("I answer the people I wrote to.");
+		await knownOnly.check();
+		await page.getByRole("button", { name: "Save automatic reply" }).click();
+		await expect(page.getByText("The automatic reply is on")).toBeVisible();
+		const saved = (await (await page.request.get(api("/auto-reply"))).json()) as {
+			isEnabled: boolean;
+			knownSendersOnly: boolean;
+		};
+		expect(saved).toMatchObject({ isEnabled: true, knownSendersOnly: true });
+		// Opened again, the screen shows the choice as it was saved.
+		await page.reload();
+		await expect(knownOnly).toBeChecked();
+
+		// A stranger writes: the message arrives, and nobody is answered.
+		await arrives({
+			from: "Stranger <stranger@sender.test>",
+			subject: "From a stranger",
+			envelope: `stranger-${subject.toLowerCase()}@sender.test`,
+		});
+		await expect.poll(() => subjects(page, "inbox")).toContain("From a stranger");
+		await expect.poll(() => listed(page, "scheduled")).toEqual([]);
+		expect((await listed(page, "sent")).filter((email) => email.subject === subject)).toEqual([]);
+	} finally {
+		const put = await page.request.put(api("/auto-reply"), {
+			headers: { origin: BASE },
+			data: before,
+		});
+		expect(put.status(), "putting the automatic reply back as it was").toBe(200);
+	}
 	expect(await app.contacted(), "hosts the browser tried to reach").toEqual([]);
 });

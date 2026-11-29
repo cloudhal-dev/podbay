@@ -146,7 +146,7 @@ rules.get(`${M}/auto-reply`, async (c) => {
 				(await standingOf(c.env.DB, c.var.mailbox.address, held.by, held.at, AUTO_REPLY_RIGHT)) !==
 					"ok"
 			: false;
-	const answer: AutoReplyAnswer = { ...held.reply, stopped };
+	const answer: AutoReplyAnswer = { ...held.reply, stopped, knowsAnyone: held.knowsAnyone };
 	return c.json(answer);
 });
 
@@ -163,7 +163,7 @@ rules.put(`${M}/auto-reply`, async (c) => {
 				)
 			: c.json(INVALID, 400);
 	}
-	const { was } = await c.var.mailboxStub.setAutoReply(parsed.reply, c.var.user.id);
+	const { was, knowsAnyone } = await c.var.mailboxStub.setAutoReply(parsed.reply, c.var.user.id);
 	// Whether it is on and between which dates. Never its words.
 	await writeAudit(c.env.DB, {
 		actorUserId: c.var.user.id,
@@ -176,7 +176,7 @@ rules.put(`${M}/auto-reply`, async (c) => {
 			until: parsed.reply.toDate,
 		}),
 	});
-	const answer: AutoReplyAnswer = { ...parsed.reply, stopped: false };
+	const answer: AutoReplyAnswer = { ...parsed.reply, stopped: false, knowsAnyone };
 	return c.json(answer);
 });
 

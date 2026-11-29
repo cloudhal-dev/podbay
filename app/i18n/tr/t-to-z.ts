@@ -199,6 +199,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"This mailbox has no filters yet.": "Bu posta kutusunda henüz filtre yok.",
 	"This mailbox has no labels yet.": "Bu posta kutusunda henüz etiket yok.",
 	"This mailbox has no signatures yet.": "Bu posta kutusunun henüz imzası yok.",
+	"This mailbox has not written to anyone it remembers, so with this choice nobody would be answered.":
+		"Bu posta kutusu hatırladığı hiç kimseye yazmadı; bu seçenekle kimseye yanıt verilmez.",
 	"This mailbox has sent as many messages as a day allows. Try again tomorrow.":
 		"Bu posta kutusu bir günde gönderilebilecek kadar ileti gönderdi. Yarın yeniden deneyin.",
 	"This mailbox has sent as many messages as an hour allows. Try again later.":
@@ -303,6 +305,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"Who did what to accounts, access and mailboxes on this instance, newest first. It cannot be edited, and it holds no mail.":
 		"Bu kurulumda hesaplar, erişim ve posta kutuları üzerinde kimin ne yaptığı, en yenisi önce. Düzenlenemez ve hiçbir posta içermez.",
 	"Who has access": "Kimlerin erişimi var",
+	"Who is answered": "Kimlere yanıt verilir",
 	"Who is invited": "Kimler davet edildi",
 	"Who may read this mailbox and send as it.":
 		"Bu posta kutusunu kimlerin okuyabileceği ve onun adına gönderebileceği.",
