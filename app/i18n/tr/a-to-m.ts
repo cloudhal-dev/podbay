@@ -231,6 +231,7 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Delete this message": "Bu iletiyi sil",
 	"Delete this message forever": "Bu iletiyi kalıcı olarak sil",
 	"Delete {count} conversations forever?": "{count} yazışma kalıcı olarak silinsin mi?",
+	"Delete {holds} forever?": "{holds} kalıcı olarak silinsin mi?",
 	"Deleted emails will appear here. You can restore them or permanently delete them.":
 		"Silinen e-postalar burada görünür. Geri yükleyebilir ya da kalıcı olarak silebilirsiniz.",
 	"Deleting: {count} message so far": "Siliniyor: şimdiye kadar {count} ileti",
@@ -273,6 +274,9 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Emails you send will show up here.": "Gönderdiğiniz e-postalar burada görünür.",
 	"Emails you're still working on will be saved here.":
 		"Üzerinde çalıştığınız e-postalar buraya kaydedilir.",
+	"Empty label": "Etiketi boşalt",
+	"Empty the label {name}?": "{name} etiketi boşaltılsın mı?",
+	"Empty this label now": "Bu etiketi şimdi boşalt",
 	"Empty Trash": "Çöp Kutusu'nu boşalt",
 	"Empty Trash now": "Çöp Kutusu'nu şimdi boşalt",
 	"Empty Trash?": "Çöp Kutusu boşaltılsın mı?",
@@ -297,6 +301,10 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Everything on this page is selected.": "Bu sayfadaki her şey seçili.",
 	"Everything selected": "Her şey seçili",
 	"Everything this search finds is selected.": "Bu aramanın bulduğu her şey seçili.",
+	"Everything with this label goes to Trash: {holds}, {messages} in all. For an hour you can take it back.":
+		"Bu etiketi taşıyan her şey Çöp Kutusu'na gider: {holds}, toplamda {messages}. Bir saat boyunca geri alabilirsiniz.",
+	"Everything with this label goes to Trash: {holds}. For an hour you can take it back.":
+		"Bu etiketi taşıyan her şey Çöp Kutusu'na gider: {holds}. Bir saat boyunca geri alabilirsiniz.",
 	"Expand all": "Tümünü genişlet",
 	Expired: "Süresi doldu",
 	"Failed to connect to agent. Reload to retry.":

@@ -7,6 +7,7 @@ import { Button } from "@cloudflare/kumo";
 import { MagnifyingGlassIcon, StarIcon } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import EmptyLabel from "~/components/EmptyLabel";
 import MailView from "~/components/MailView";
 import MessageList from "~/components/MessageList";
 import { useDisplay } from "~/hooks/useDisplay";
@@ -73,6 +74,10 @@ export default function SearchResultsRoute() {
 			? asked.label
 			: null;
 
+	// The label of a label's list, by the id the search sends: its line above the list empties it.
+	const filter = filterOf(urlQuery, labels);
+	const listed = labelOnly ? labels.find((one) => one.id === filter.label) : undefined;
+
 	const { data: searchData, isLoading } = useSearchEmails(
 		mailboxId,
 		urlQuery,
@@ -126,6 +131,9 @@ export default function SearchResultsRoute() {
 					})}
 				</div>
 			)}
+			{listed && mailboxId && (
+				<EmptyLabel mailboxId={mailboxId} label={listed} count={searchData?.totalCount ?? 0} />
+			)}
 			<MessageList
 				title={
 					starred
@@ -147,7 +155,7 @@ export default function SearchResultsRoute() {
 					urlQuery.trim() === ""
 						? undefined
 						: {
-								filter: filterOf(urlQuery, labels),
+								filter,
 								offer: t("Select everything this search finds"),
 								chosen: t("Everything this search finds is selected."),
 							}

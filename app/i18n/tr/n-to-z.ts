@@ -613,16 +613,18 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	"{count} member": "{count} üye",
 	"{count} members": "{count} üye",
 	"{count} message": "{count} ileti",
+	"{count} message deleted forever": "{count} ileti kalıcı olarak silindi",
 	"{count} message in this conversation": "Bu yazışmada {count} ileti",
 	"{count} messages": "{count} ileti",
+	"{count} messages deleted forever": "{count} ileti kalıcı olarak silindi",
 	"{count} messages in this conversation": "Bu yazışmada {count} ileti",
 	"{count} messages not sent. They are in Drafts again.":
 		"{count} ileti gönderilmedi. Yeniden Taslaklar'da.",
 	"{count} owner": "{count} sahip",
 	"{count} owners": "{count} sahip",
 	"{count} selected": "{count} seçili",
-	"{done} of {total} done so far. Leaving this page stops it where it is; what was done stays done.":
-		"Şimdiye kadar {total} içinden {done} tamamlandı. Bu sayfadan ayrılmak işlemi olduğu yerde durdurur; yapılanlar yapılmış olarak kalır.",
+	"{done} of {total} done so far. If you leave this page, the mailbox finishes it.":
+		"Şimdiye kadar {total} içinden {done} tamamlandı. Bu sayfadan ayrılırsanız posta kutusu işi kendisi bitirir.",
 	"{first}–{last} of {total}": "{first}–{last} / {total}",
 	"{holds} in Spam. Nothing here is deleted by itself.":
 		"Spam'de {holds}. Buradaki hiçbir şey kendiliğinden silinmez.",
@@ -630,6 +632,8 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 		"Çöp Kutusu'nda {holds}. Buradaki hiçbir şey kendiliğinden silinmez.",
 	"{holds} will be deleted for good, with every file in them. This cannot be undone.":
 		"{holds}, içlerindeki tüm dosyalarla birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.",
+	"{holds} with this label. Emptying it moves them to Trash.":
+		"Bu etiketi taşıyan {holds} var. Etiketi boşaltmak bunları Çöp Kutusu'na taşır.",
 	"{mailbox} and every message in it will be deleted. This cannot be undone.":
 		"{mailbox} ve içindeki tüm iletiler silinir. Bu işlem geri alınamaz.",
 	"{name} ({count})": "{name} ({count})",

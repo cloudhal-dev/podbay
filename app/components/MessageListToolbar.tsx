@@ -33,6 +33,8 @@ interface MessageListToolbarProps {
 	all?: boolean;
 	/** Whether "Move to" offers the labels. */
 	moveToLabel?: boolean;
+	/** Whether Delete deletes for good: in Trash, or everything a search finds in Trash. */
+	forGood?: boolean;
 	folder?: string;
 	page: number;
 	setPage: (page: number) => void;
@@ -54,6 +56,7 @@ export default function MessageListToolbar({
 	actions,
 	all = false,
 	moveToLabel = true,
+	forGood = false,
 	folder,
 	page,
 	setPage,
@@ -173,7 +176,7 @@ export default function MessageListToolbar({
 					{/* Everything in Trash is deleted for good by emptying it, not from here. */}
 					{!(all && actions.inTrash) && (
 						<IconButton
-							label={actions.inTrash ? t("Delete forever") : t("Delete")}
+							label={actions.inTrash || forGood ? t("Delete forever") : t("Delete")}
 							icon={<TrashIcon size={18} />}
 							onClick={() => void actions.remove(chosen)}
 						/>
