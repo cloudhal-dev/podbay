@@ -19,6 +19,7 @@ import SubmissionNotice from "~/components/email-panel/SubmissionNotice";
 import ThreadMessage from "~/components/email-panel/ThreadMessage";
 import InlineReply from "~/components/InlineReply";
 import { LabelChips } from "~/components/LabelChip";
+import { ROOM_FOR_WRITING } from "~/components/WriteButton";
 import { useConversationActions } from "~/hooks/useConversationActions";
 import { useDisplay } from "~/hooks/useDisplay";
 import { useOpenConversation } from "~/hooks/useOpenConversation";
@@ -502,7 +503,7 @@ export default function EmailPanel({
 					/>
 				))}
 
-			<div className="flex-1 overflow-y-auto print:overflow-visible">
+			<div className={`flex-1 overflow-y-auto print:overflow-visible ${ROOM_FOR_WRITING}`}>
 				{hasThread ? (
 					allMessages.map((msg, idx) => {
 						const isDraft = draftMessageIds.has(msg.id);
