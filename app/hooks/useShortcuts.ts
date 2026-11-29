@@ -4,6 +4,7 @@
 import { useEffect, useRef } from "react";
 import { useDisplay } from "~/hooks/useDisplay";
 import { m } from "~/i18n";
+import { shortcutTakes } from "~/lib/shortcut-keys";
 
 /** A key (`c`, `#`, `Shift+I`) or two keys pressed one after the other (`g i`), and what it does. */
 export type Shortcuts = Record<string, () => void>;
@@ -41,16 +42,6 @@ export const SHORTCUT_HELP: { keys: string; does: string }[] = [
 const OPEN_LAYER =
 	'[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"]:not([aria-modal="false"]), [role="menu"]';
 
-function isTyping(target: EventTarget | null): boolean {
-	if (!(target instanceof HTMLElement)) return false;
-	return (
-		target.isContentEditable ||
-		target.tagName === "INPUT" ||
-		target.tagName === "TEXTAREA" ||
-		target.tagName === "SELECT"
-	);
-}
-
 /** How a key press is written in a shortcut map. */
 export function shortcutName(event: Pick<KeyboardEvent, "key" | "shiftKey">): string {
 	if (event.key.length === 1 && /[a-z]/i.test(event.key)) {
@@ -62,8 +53,10 @@ export function shortcutName(event: Pick<KeyboardEvent, "key" | "shiftKey">): st
 /**
  * Single-key shortcuts for the mail screens. They never fire while the reader is typing, with a
  * modifier held, or while a dialog or a menu is open, so they cannot collide with writing a message.
+ * Enter is theirs only on nothing or on a control `own` names (a line of the list): on any other
+ * link or button it does what that control does (`shortcutTakes`).
  */
-export function useShortcuts(shortcuts: Shortcuts, enabled = true): void {
+export function useShortcuts(shortcuts: Shortcuts, enabled = true, own?: string): void {
 	const latest = useRef(shortcuts);
 	latest.current = shortcuts;
 	// A person who turned shortcuts off types freely anywhere on the page.
@@ -76,8 +69,8 @@ export function useShortcuts(shortcuts: Shortcuts, enabled = true): void {
 
 		const onKeyDown = (event: KeyboardEvent) => {
 			if (event.metaKey || event.ctrlKey || event.altKey) return;
-			if (isTyping(event.target) || document.querySelector(OPEN_LAYER)) return;
 			const name = shortcutName(event);
+			if (!shortcutTakes(name, event.target, own) || document.querySelector(OPEN_LAYER)) return;
 			const combined = prefix ? `${prefix} ${name}` : name;
 			clearTimeout(timer);
 			prefix = null;
@@ -101,5 +94,5 @@ export function useShortcuts(shortcuts: Shortcuts, enabled = true): void {
 			clearTimeout(timer);
 			window.removeEventListener("keydown", onKeyDown);
 		};
-	}, [enabled, wanted]);
+	}, [enabled, wanted, own]);
 }

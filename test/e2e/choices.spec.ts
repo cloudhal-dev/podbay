@@ -159,6 +159,34 @@ test("the keyboard takes back a move, and archives a conversation on the way to 
 	await expect(row(page, "Choices: keys older")).toBeVisible();
 });
 
+test("Enter on a place of the rail goes to that place, and on a line of the list opens its conversation", async ({
+	page,
+	app,
+}) => {
+	await app.deliver(mime({ subject: "Choices: enter", to: app.account.mailbox, text: "Hello" }));
+	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	await page.goto(inbox);
+	await expect(row(page, "Choices: enter")).toBeVisible();
+
+	// A list with mail is on screen, and its Enter is not the rail's: the link is followed (#159).
+	await page
+		.getByRole("navigation", { name: "Folders" })
+		.getByRole("link", { name: /^Sent/ })
+		.focus();
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/emails\/sent(\?|$)/);
+	expect(new URL(page.url()).searchParams.get("open")).toBeNull();
+
+	// On a line of the list Enter opens that conversation.
+	await page.goto(inbox);
+	await row(page, "Choices: enter").focus();
+	await page.keyboard.press("Enter");
+	await expect(
+		page.getByRole("heading", { level: 2 }).filter({ hasText: "Choices: enter" }),
+	).toBeVisible();
+	expect(new URL(page.url()).searchParams.get("open")).not.toBeNull();
+});
+
 test("mail from a list can be left the way the list says, and only when the person says so", async ({
 	page,
 	context,
