@@ -7,6 +7,7 @@
 		"app/lib/search-parser.ts",
 		"app/lib/audit-words.ts",
 		"app/lib/sending-words.ts",
+		"app/lib/snooze-times.ts",
 		"app/lib/unsent-told.ts",
 		"app/lib/address-suggestions.ts",
 		"app/lib/address-breaks.ts",

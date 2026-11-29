@@ -3,8 +3,10 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified by the Podbay contributors.
 
+import { AlarmIcon, BellSlashIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { plural, t } from "~/i18n";
+import { timeWords } from "~/lib/sending-words";
 
 interface EmailPanelHeaderProps {
 	subject: string;
@@ -12,6 +14,10 @@ interface EmailPanelHeaderProps {
 	labels?: ReactNode;
 	messageCount: number;
 	showThreadCount: boolean;
+	/** The conversation is muted (ADR-0010, decision 7): the header says so. */
+	muted?: boolean;
+	/** In Snoozed, when the conversation comes back. */
+	snoozedUntil?: string | null;
 }
 
 export default function EmailPanelHeader({
@@ -19,6 +25,8 @@ export default function EmailPanelHeader({
 	labels,
 	messageCount,
 	showThreadCount,
+	muted,
+	snoozedUntil,
 }: EmailPanelHeaderProps) {
 	return (
 		<div className="shrink-0 px-4 pt-4 pb-2 md:px-6">
@@ -28,6 +36,20 @@ export default function EmailPanelHeader({
 				</h2>
 				{labels}
 			</div>
+			{muted && (
+				<p className="mt-1 mb-0 flex items-center gap-1.5 text-xs text-kumo-subtle">
+					<BellSlashIcon size={13} aria-hidden="true" />
+					{t(
+						"Muted. Later mail of it goes to Archive, unless it is sent to this mailbox directly.",
+					)}
+				</p>
+			)}
+			{snoozedUntil && (
+				<p className="mt-1 mb-0 flex items-center gap-1.5 text-xs text-kumo-subtle">
+					<AlarmIcon size={13} aria-hidden="true" />
+					{t("Snoozed until {time}", { time: timeWords(snoozedUntil) })}
+				</p>
+			)}
 			{showThreadCount && (
 				<span className="text-xs text-kumo-subtle mt-0.5 block">
 					{plural(

@@ -10,6 +10,8 @@ import {
 	ArrowSquareOutIcon,
 	ArrowsInLineVerticalIcon,
 	ArrowsOutLineVerticalIcon,
+	BellIcon,
+	BellSlashIcon,
 	CaretLeftIcon,
 	CaretRightIcon,
 	CodeIcon,
@@ -30,6 +32,7 @@ import IconButton from "~/components/IconButton";
 import LabelMenu from "~/components/LabelMenu";
 import MoveMenu from "~/components/MoveMenu";
 import { usePhone } from "~/hooks/useDisplay";
+import SnoozeMenu from "~/components/SnoozeMenu";
 import { t } from "~/i18n";
 import { TOUCH_SMALL_BUTTON as TOUCH, TOUCH_ROW_GAP } from "~/lib/touch";
 import type { Email, Folder, Label } from "~/types";
@@ -68,6 +71,14 @@ interface EmailPanelToolbarProps {
 	onToggleAll?: () => void;
 	allExpanded: boolean;
 	onFindFromSender: () => void;
+	/** Snoozes the conversation until a time (ADR-0010); offered for what is in the Inbox. */
+	onSnooze: (until: string) => void;
+	/** Brings the conversation back from Snoozed now. */
+	onUnsnooze: () => void;
+	/** Whether the conversation is muted, and its two deeds. */
+	muted: boolean;
+	onMute: () => void;
+	onUnmute: () => void;
 }
 
 /**
@@ -105,6 +116,11 @@ export default function EmailPanelToolbar({
 	onToggleAll,
 	allExpanded,
 	onFindFromSender,
+	onSnooze,
+	onUnsnooze,
+	muted,
+	onMute,
+	onUnmute,
 }: EmailPanelToolbarProps) {
 	const phone = usePhone();
 	const spam = !waiting && !isDraftFolder && folder !== Folders.SENT;
@@ -189,6 +205,10 @@ export default function EmailPanelToolbar({
 						className={TOUCH}
 					/>
 					<span className="mx-1 h-5 w-px bg-kumo-line max-md:hidden" aria-hidden="true" />
+					{folder === Folders.INBOX && <SnoozeMenu size={18} onSnooze={onSnooze} />}
+					{folder === Folders.SNOOZED && (
+						<IconButton label={t("Unsnooze")} icon={<TrayIcon size={18} />} onClick={onUnsnooze} />
+					)}
 					{!isDraftFolder && (
 						<IconButton
 							label={t("Mark as unread")}
@@ -312,6 +332,14 @@ export default function EmailPanelToolbar({
 						>
 							{t("Open in a new tab")}
 						</DropdownMenu.LinkItem>
+						{!waiting && !isDraftFolder && (
+							<DropdownMenu.Item
+								icon={muted ? BellIcon : BellSlashIcon}
+								onClick={muted ? onUnmute : onMute}
+							>
+								{muted ? t("Unmute") : t("Mute")}
+							</DropdownMenu.Item>
+						)}
 						<DropdownMenu.Separator />
 						<DropdownMenu.Item icon={MagnifyingGlassIcon} onClick={onFindFromSender}>
 							{t("Find messages from this sender")}

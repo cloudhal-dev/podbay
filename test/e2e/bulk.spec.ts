@@ -16,7 +16,7 @@ const row = (page: Page, subject: string) =>
 const select = (page: Page, subject: string) =>
 	page.getByRole("checkbox", { name: new RegExp(`Select the conversation "${subject}`) });
 /** The note of a deed, which names what was done and carries its Undo. */
-const note = (page: Page, words: string) => page.getByRole("dialog", { name: words });
+const note = (page: Page, words: string | RegExp) => page.getByRole("dialog", { name: words });
 /** Takes a deed back from its note; the note then leaves. */
 async function undo(page: Page, words: string) {
 	await note(page, words).getByRole("button", { name: "Undo" }).click();
@@ -283,4 +283,93 @@ test("a person puts unread conversations first, and the choice stays", async ({ 
 	await page.goto(search);
 	await expect.poll(order).toEqual(["newer", "older"]);
 	expect(app.watch.errors).toEqual([]);
+});
+
+// ── Snooze and mute (ADR-0010) ─────────────────────────────────────
+
+/** The Message-ID a raw message carries, so that an answer joins its conversation. */
+const messageIdOf = (raw: string) => /^Message-ID: <([^>]+)>/m.exec(raw)?.[1] ?? "";
+
+test("a line is snoozed from its quick actions, waits in Snoozed with its time, and comes back", async ({
+	page,
+	app,
+}) => {
+	await app.deliver(mime({ subject: "Snooze: later", to: app.account.mailbox, text: "Not now" }));
+	const box = encodeURIComponent(app.account.mailbox);
+	await page.goto(`/mailbox/${box}/emails/inbox`);
+	const line = page.locator("div.group").filter({ has: row(page, "Snooze: later") });
+	await line.hover();
+	await line.getByRole("button", { name: "Snooze" }).click();
+	await page.getByRole("menuitem", { name: /^Tomorrow/ }).click();
+	await expect(note(page, /Snoozed until/)).toBeVisible();
+	await expect(row(page, "Snooze: later")).toHaveCount(0);
+
+	// Snoozed sits under Starred in the rail and lists it with the time it comes back.
+	const rail = page.getByRole("navigation", { name: "Folders" });
+	const names = await rail.getByRole("link").allInnerTexts();
+	const starred = names.findIndex((name) => name.includes("Starred"));
+	expect(names[starred + 1]).toContain("Snoozed");
+	await rail.getByRole("link", { name: /Snoozed/ }).click();
+	const snoozed = page.locator("div.group").filter({ has: row(page, "Snooze: later") });
+	await expect(snoozed).toBeVisible();
+	await expect(snoozed.locator("[title^='Comes back']")).toBeVisible();
+
+	// Opened, it says until when; Unsnooze brings it back to the Inbox now.
+	await row(page, "Snooze: later").click();
+	await expect(page.getByText(/^Snoozed until/)).toBeVisible();
+	await page.getByRole("button", { name: "Unsnooze" }).click();
+	await expect(note(page, "Back in the Inbox")).toBeVisible();
+	await page.goto(`/mailbox/${box}/emails/inbox`);
+	await expect(row(page, "Snooze: later")).toHaveCount(1);
+
+	// A date and a time of one's own, shown back before it is taken.
+	await line.hover();
+	await line.getByRole("button", { name: "Snooze" }).click();
+	await page.getByRole("menuitem", { name: "Pick a date and time" }).click();
+	const dialog = page.getByRole("dialog", { name: "Snooze until" });
+	await expect(dialog.getByText(/^It comes back/)).toBeVisible();
+	await dialog.getByRole("button", { name: "Snooze" }).click();
+	await expect(row(page, "Snooze: later")).toHaveCount(0);
+	expect(app.contacted()).toEqual([]);
+});
+
+test("a muted conversation leaves the Inbox, says so, and its later mail goes to Archive", async ({
+	page,
+	app,
+}) => {
+	const first = mime({ subject: "Mute: noisy thread", to: app.account.mailbox, text: "First" });
+	await app.deliver(first);
+	const box = encodeURIComponent(app.account.mailbox);
+	await page.goto(`/mailbox/${box}/emails/inbox`);
+	await row(page, "Mute: noisy thread").click({ button: "right" });
+	await page.getByRole("menuitem", { name: "Mute" }).click();
+	await expect(note(page, "Conversation muted")).toBeVisible();
+	await expect(row(page, "Mute: noisy thread")).toHaveCount(0);
+
+	// Later mail of it that is not sent to the mailbox directly goes to Archive.
+	await app.deliver(
+		mime({
+			subject: "Re: Mute: noisy thread",
+			to: "team@lists.test",
+			text: "Second",
+			inReplyTo: messageIdOf(first),
+			headers: { Cc: app.account.mailbox },
+		}),
+	);
+	await page.reload();
+	await expect(row(page, "Mute: noisy thread")).toHaveCount(0);
+
+	// Its line says it is muted, and is:muted finds it.
+	await page.goto(`/mailbox/${box}/search?q=${encodeURIComponent("is:muted")}`);
+	const line = page.locator("div.group").filter({ has: row(page, "Mute: noisy thread") });
+	await expect(line.getByRole("img", { name: "Muted" })).toBeVisible();
+
+	// Opened, its header says so; Unmute takes the mark off.
+	await row(page, "Mute: noisy thread").first().click();
+	await expect(page.getByText(/^Muted\. Later mail of it goes to Archive/)).toBeVisible();
+	await page.getByRole("button", { name: "More", exact: true }).first().click();
+	await page.getByRole("menuitem", { name: "Unmute" }).click();
+	await expect(note(page, "Conversation unmuted")).toBeVisible();
+	await expect(page.getByText(/^Muted\. Later mail/)).toHaveCount(0);
+	expect(app.contacted()).toEqual([]);
 });

@@ -13,6 +13,8 @@
  *   in:inbox / in:sent        — filter by folder
  *   is:unread / is:read       — filter by read status
  *   is:starred                — filter by starred status
+ *   is:muted                  — conversations that are muted (ADR-0010)
+ *   in:snoozed                — what is snoozed (ADR-0010)
  *   has:attachment             — filter by attachment presence
  *   label:name                — conversations that carry a label
  *   before:2025-01-01         — emails before date
@@ -31,6 +33,8 @@ export interface ParsedSearch {
 	is_read?: boolean;
 	is_starred?: boolean;
 	has_attachment?: boolean;
+	/** Conversations that are muted (ADR-0010, decision 7). */
+	is_muted?: boolean;
 	/** A label's name, as the person wrote it. */
 	label?: string;
 	date_start?: string;
@@ -90,6 +94,9 @@ export function parseSearchQuery(input: string): ParsedSearch {
 						break;
 					case "unstarred":
 						result.is_starred = false;
+						break;
+					case "muted":
+						result.is_muted = true;
 						break;
 				}
 				break;

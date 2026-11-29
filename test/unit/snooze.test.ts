@@ -7,6 +7,8 @@
  * the order of what the mailbox's alarm does.
  */
 import { describe, expect, it } from "vitest";
+import { fieldValue } from "../../app/lib/sending-words.ts";
+import { snoozeChoices, snoozeTimeRefusal } from "../../app/lib/snooze-times.ts";
 import {
 	addressedDirectly,
 	placeOfArrival,
@@ -102,5 +104,58 @@ describe("where mail that arrives is filed (decision 8)", () => {
 describe("the mailbox's one alarm", () => {
 	it("wakes snoozed mail first, then lets outgoing mail leave", () => {
 		expect(TIMED_KINDS).toEqual(["waking", "leaving"]);
+	});
+});
+
+describe("the times the app offers to snooze until (decision 2)", () => {
+	it("are later today, tomorrow and next week, in this device's time zone", () => {
+		// A Wednesday morning, in this device's own time zone.
+		const wednesday = new Date(2026, 10, 18, 10, 30);
+		const choices = snoozeChoices(wednesday);
+		expect(choices.map((choice) => choice.name)).toEqual(["Later today", "Tomorrow", "Next week"]);
+		expect(choices.map((choice) => fieldValue(choice.at))).toEqual([
+			"2026-11-18T18:00",
+			"2026-11-19T08:00",
+			"2026-11-23T08:00",
+		]);
+	});
+
+	it("leave out later today once the evening is less than an hour away", () => {
+		const evening = new Date(2026, 10, 18, 17, 30);
+		expect(snoozeChoices(evening).map((choice) => choice.name)).toEqual(["Tomorrow", "Next week"]);
+		const late = new Date(2026, 10, 18, 23, 0);
+		expect(snoozeChoices(late).map((choice) => choice.name)).toEqual(["Tomorrow", "Next week"]);
+	});
+
+	it("make next week the Monday after tomorrow when tomorrow is a Monday", () => {
+		const sunday = new Date(2026, 10, 22, 9, 0);
+		expect(snoozeChoices(sunday).map((choice) => fieldValue(choice.at))).toEqual([
+			"2026-11-22T18:00",
+			"2026-11-23T08:00",
+			"2026-11-30T08:00",
+		]);
+		const monday = new Date(2026, 10, 23, 9, 0);
+		expect(fieldValue(snoozeChoices(monday).at(-1)?.at ?? monday)).toBe("2026-11-30T08:00");
+	});
+
+	it("are each a time the mailbox takes", () => {
+		for (const start of [
+			new Date(2026, 10, 18, 10, 30),
+			new Date(2026, 10, 22, 23, 59),
+			new Date(2026, 11, 31, 16, 59),
+		]) {
+			for (const choice of snoozeChoices(start)) {
+				expect(snoozeRefusal(choice.at.getTime(), start.getTime()), choice.name).toBeNull();
+				expect(snoozeTimeRefusal(choice.at, start), choice.name).toBeNull();
+			}
+		}
+	});
+
+	it("refuse a time a person picked that is past, now, or no time", () => {
+		const now = new Date(NOW);
+		expect(snoozeTimeRefusal(new Date(NOW + 60_000), now)).toBeNull();
+		expect(snoozeTimeRefusal(new Date(NOW), now)).toMatch(/still to come/);
+		expect(snoozeTimeRefusal(new Date(NOW - 60_000), now)).toMatch(/still to come/);
+		expect(snoozeTimeRefusal(new Date("not a date"), now)).toMatch(/date and a time/);
 	});
 });

@@ -12,6 +12,7 @@ import { useUIStore } from "~/hooks/useUIStore";
 import { plural, t } from "~/i18n";
 import { type AskedDeed, type Deed, holds, leftOut, note, question } from "~/lib/deed-words";
 import { placeName } from "~/lib/places";
+import { timeWords } from "~/lib/sending-words";
 import { useDeleteEmail, useInvalidateEmailData, useMoveEmail } from "~/queries/emails";
 import { useFolders } from "~/queries/folders";
 import { useLabels } from "~/queries/labels";
@@ -19,10 +20,15 @@ import api, { ApiError } from "~/services/api";
 import type { Email, Folder, Label } from "~/types";
 
 /**
- * Only a real send fills Sent and Scheduled, and drafts are made by writing: none of them is a
- * place to move mail to.
+ * Only a real send fills Sent and Scheduled, drafts are made by writing, and Snoozed is filled by
+ * snoozing, which takes a time (ADR-0010): none of them is a place to move mail to.
  */
-const NOT_A_MOVE_TARGET: readonly string[] = [Folders.SENT, Folders.DRAFT, Folders.SCHEDULED];
+const NOT_A_MOVE_TARGET: readonly string[] = [
+	Folders.SENT,
+	Folders.DRAFT,
+	Folders.SCHEDULED,
+	Folders.SNOOZED,
+];
 /** Where one request may move lines (ADR-0014, decision 2). */
 const MOVES: readonly BulkMove[] = ["inbox", "archive", "spam", "trash"];
 const MOVED: Record<BulkMove, AskedDeed> = {
@@ -430,8 +436,101 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 		return true;
 	}
 
+	/**
+	 * Snooze and mute (ADR-0010) act on each line's conversation, one request for each line. What
+	 * the mailbox refuses for one line (nothing of it in the Inbox, say) leaves the others done.
+	 */
+	async function eachLine(
+		list: readonly Email[],
+		call: (box: string, id: string) => Promise<unknown>,
+	): Promise<Email[]> {
+		if (!mailboxId || list.length === 0) return [];
+		const box = mailboxId;
+		const answers = await Promise.allSettled(list.map((email) => call(box, email.id)));
+		invalidate(box);
+		const done = list.filter((_email, index) => answers[index]?.status === "fulfilled");
+		if (done.length < list.length) {
+			toasts.add({
+				title:
+					done.length === 0
+						? t("Nothing was changed")
+						: t("Not everything could be changed. What was changed stays changed."),
+				variant: done.length === 0 ? undefined : "error",
+			});
+		}
+		return done;
+	}
+
+	/** Takes what of each line's conversation is in the Inbox to Snoozed until a time. */
+	function snooze(list: Email[], until: string): boolean {
+		if (!mailboxId || list.length === 0) return false;
+		void eachLine(list, (box, id) => api.snooze(box, id, until)).then((done) => {
+			if (done.length === 0) return;
+			offerUndo(
+				plural(done.length, "Snoozed until {time}", "{count} conversations snoozed until {time}", {
+					time: timeWords(until),
+				}),
+				() => void eachLine(done, (box, id) => api.unsnooze(box, id)),
+			);
+		});
+		return true;
+	}
+
+	/** Brings each line's conversation back from Snoozed now; Undo snoozes it until its time again. */
+	function unsnooze(list: Email[]): boolean {
+		if (!mailboxId || list.length === 0) return false;
+		void eachLine(list, (box, id) => api.unsnooze(box, id)).then((done) => {
+			if (done.length === 0) return;
+			const again = done.filter(
+				(email) => email.snoozed_until && Date.parse(email.snoozed_until) > Date.now(),
+			);
+			offerUndo(
+				plural(done.length, "Back in the Inbox", "{count} conversations back in the Inbox"),
+				() =>
+					void eachLine(again, (box, id) =>
+						api.snooze(box, id, String(again.find((one) => one.id === id)?.snoozed_until)),
+					),
+			);
+		});
+		return true;
+	}
+
+	/**
+	 * Mutes each line's conversation, which the mailbox also archives from the Inbox, or unmutes
+	 * it. Unmuting moves nothing back, so the note offers no Undo: Unmute is in the same menus.
+	 */
+	function setMuted(list: Email[], muted: boolean): boolean {
+		if (!mailboxId || list.length === 0) return false;
+		void eachLine(list, (box, id) => (muted ? api.mute(box, id) : api.unmute(box, id))).then(
+			(done) => {
+				if (done.length === 0) return;
+				toasts.add(
+					muted
+						? {
+								title: plural(done.length, "Conversation muted", "{count} conversations muted"),
+								description: t(
+									"Later mail of it goes to Archive, unless it is sent to this mailbox directly.",
+								),
+							}
+						: {
+								title: plural(done.length, "Conversation unmuted", "{count} conversations unmuted"),
+							},
+				);
+			},
+		);
+		return true;
+	}
+
 	return {
 		inTrash,
+		/** Whether the lines are snoozed, and so can be brought back now (ADR-0010). */
+		inSnoozed: folder === Folders.SNOOZED,
+		/** Whether the lines are in the Inbox, the place a snooze takes them from. */
+		inInbox: folder === Folders.INBOX,
+		snooze,
+		unsnooze,
+		mute: (list: Email[]) => setMuted(list, true),
+		unmute: (list: Email[]) => setMuted(list, false),
 		/** Whether a line here can only go to Trash: mail in Sent is not archived or reported. */
 		fromSent,
 		/** Whether the lines are drafts, which are never unread. */

@@ -709,4 +709,20 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 		"Bu kutudan gönderilmeyi bekleyen {count} ileti var. Gönderilmeyecek.",
 	"{count} messages are waiting to be sent from it. They will not be sent.":
 		"Bu kutudan gönderilmeyi bekleyen {count} ileti var. Gönderilmeyecekler.",
+	// Snooze and mute (ADR-0010)
+	"Next week": "Gelecek hafta",
+	"Nothing is snoozed": "Ertelenen bir şey yok",
+	"place|Snoozed": "Ertelenenler",
+	Snooze: "Ertele",
+	"Snooze until": "Ne zamana kadar ertelensin",
+	"Snoozed until {time}": "Şu zamana kadar ertelendi: {time}",
+	"The time is in this device's time zone. Until then the conversation waits in Snoozed.":
+		"Saat, bu cihazın saat dilimindedir. O zamana kadar yazışma Ertelenenler'de bekler.",
+	Tomorrow: "Yarın",
+	Unmute: "Sesi aç",
+	Unsnooze: "Ertelemeyi kaldır",
+	"{count} conversations back in the Inbox": "{count} yazışma Gelen Kutusu'na geri döndü",
+	"{count} conversations muted": "{count} yazışma sessize alındı",
+	"{count} conversations snoozed until {time}": "{count} yazışma şu zamana kadar ertelendi: {time}",
+	"{count} conversations unmuted": "{count} yazışmanın sesi açıldı",
 };
