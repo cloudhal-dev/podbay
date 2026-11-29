@@ -102,8 +102,9 @@ describe("where mail that arrives is filed (decision 8)", () => {
 });
 
 describe("the mailbox's one alarm", () => {
-	it("wakes snoozed mail first, then lets outgoing mail leave", () => {
-		expect(TIMED_KINDS).toEqual(["waking", "leaving"]);
+	it("wakes snoozed mail first, then lets outgoing mail leave, then steps a deed that was left", () => {
+		// The third entry is ADR-0014's (issue #35), after outgoing mail.
+		expect(TIMED_KINDS).toEqual(["waking", "leaving", "deeds"]);
 	});
 });
 

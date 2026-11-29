@@ -595,7 +595,7 @@ describe("everything a filter finds", () => {
 		expect(await audit(box.address)).toHaveLength(2);
 	});
 
-	it("can be stopped where it is: what was done stays done and can be taken back", async () => {
+	it("is stopped by taking it back: the step that ran is put back and none runs after", async () => {
 		const box = await mailbox("stopped");
 		await box.seed(
 			Array.from({ length: BULK_LIMITS.step + 10 }, (_value, n) => ({
@@ -607,7 +607,7 @@ describe("everything a filter finds", () => {
 			messages: BULK_LIMITS.step,
 			more: true,
 		});
-		// The page is left here. Undo takes back the step that ran, and the deed ends.
+		// Undo while it runs takes back the step that ran, and the deed ends (bulk-left.test.ts).
 		expect(await box.back(asked.deed)).toEqual({
 			messages: BULK_LIMITS.step,
 			more: false,
@@ -730,7 +730,7 @@ describe("taking a deed back", () => {
 		await box.sql((sql, storage) => {
 			sql.exec(`DROP TABLE deed_changes`);
 			sql.exec(`DROP TABLE deeds`);
-			sql.exec(`DELETE FROM d1_migrations WHERE name = '13_deeds'`);
+			sql.exec(`DELETE FROM d1_migrations WHERE name IN ('13_deeds', '21_deeds_stepped')`);
 			applyMigrations(sql, mailboxMigrations, storage);
 		});
 		expect(await box.state()).toEqual({ kept: "inbox" });

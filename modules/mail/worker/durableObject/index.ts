@@ -7,6 +7,7 @@ import { DurableObject } from "cloudflare:workers";
 import type { SQL } from "drizzle-orm";
 import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
+import type { BulkFilter } from "../../shared/bulk";
 import { Folders } from "../../shared/folders";
 import { SENDING } from "../../shared/sending";
 import * as schema from "../db/schema";
@@ -18,7 +19,7 @@ import { countConversations, listConversations } from "./conversations";
 import * as steps from "./deed-steps";
 import * as deeds from "./deeds";
 import * as drafts from "./drafts";
-import { type BatchToEmpty, batchToEmpty, type EmptiedBatch, emptyBatch } from "./emptying";
+import * as emptying from "./emptying";
 import * as files from "./files";
 import * as known from "./known";
 import * as labels from "./labels";
@@ -573,15 +574,23 @@ export class MailboxDO extends DurableObject<Env> {
 	async bulk(request: deeds.DeedRequest) {
 		return deeds.begin(this.ctx.storage, request, Date.now());
 	}
-	/** One step of a filter deed that was asked for. */
+	/**
+	 * One step of a filter deed that was asked for, from its page. The alarm is set for the
+	 * moment the page counts as left, when the mailbox finishes the deed by itself (issue #35).
+	 */
 	async runDeed(deedId: string) {
-		return steps.run(this.ctx.storage, deedId, Date.now());
+		const step = steps.run(this.ctx.storage, deedId, Date.now());
+		if (typeof step !== "string") await alarm.set(this.ctx.storage, Date.now());
+		return step;
 	}
-	/** One step of taking a deed back. A conversation it puts back into Snoozed keeps its time. */
+	/**
+	 * One step of taking a deed back, from its page; finished by the alarm in the same way. A
+	 * conversation it puts back into Snoozed keeps its time.
+	 */
 	async undoDeed(deedId: string) {
-		const undone = steps.undo(this.ctx.storage, deedId, Date.now());
-		if (typeof undone === "object") await alarm.set(this.ctx.storage, Date.now());
-		return undone;
+		const step = steps.undo(this.ctx.storage, deedId, Date.now());
+		if (typeof step !== "string") await alarm.set(this.ctx.storage, Date.now());
+		return step;
 	}
 
 	// ── Search (./search) ──────────────────────────────────────────
@@ -610,13 +619,25 @@ export class MailboxDO extends DurableObject<Env> {
 
 	// ── Emptying (ADR-0009, ./emptying) ────────────────────────────
 
-	/** Names one batch of what Trash or Spam held at `before`, and its objects (./emptying). */
-	async batchToEmpty(place: string, before: string): Promise<BatchToEmpty> {
-		return batchToEmpty(this.ctx.storage, place, before);
+	/**
+	 * Names one batch of what a scope of Trash or Spam held at `before`, and its objects: all of
+	 * the place, the ticked lines, or what a search finds there (./emptying).
+	 */
+	async batchToEmpty(place: string, before: string, scope?: emptying.EmptyScope, expect?: number) {
+		return emptying.batchToEmpty(this.ctx.storage, place, before, scope, expect);
 	}
 	/** Deletes the rows of a named batch, after its objects are gone (ADR-0009, ./emptying). */
-	async emptyBatch(place: string, before: string, ids: string[]): Promise<EmptiedBatch> {
-		return emptyBatch(this.ctx.storage, place, before, ids);
+	async emptyBatch(
+		place: string,
+		before: string,
+		ids: string[],
+		scope?: emptying.EmptyScope,
+	): Promise<emptying.EmptiedBatch> {
+		return emptying.emptyBatch(this.ctx.storage, place, before, ids, scope);
+	}
+	/** What a search finds in Trash or Spam, counted before any of it is deleted for good. */
+	async countToEmpty(place: string, before: string, filter: BulkFilter) {
+		return emptying.countToEmpty(this.ctx.storage, place, before, filter);
 	}
 
 	// ── Email creation (Drizzle) ───────────────────────────────────

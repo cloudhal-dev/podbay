@@ -6,10 +6,12 @@
  * (ADR-0014). The toolbar sends one request for a ticked page; after a whole page is ticked a
  * line offers everything in the place or the search, and the app then asks with the mailbox's
  * own count; every deed can be taken back from its note; a line is a whole conversation. An open
- * conversation steps to the newer and the older one across the pages of its list (#36).
+ * conversation steps to the newer and the older one across the pages of its list (#36). Deleting
+ * for good from Trash is one request that takes whole lines, everything a search finds in Trash
+ * is deleted as counted, and a label is emptied into Trash after the same kind of question (#35).
  */
 import type { Page } from "@playwright/test";
-import { choose, expect, mime, test } from "./fixtures.ts";
+import { BASE, choose, expect, mime, test } from "./fixtures.ts";
 
 const row = (page: Page, subject: string) =>
 	page.getByRole("button", { name: new RegExp(subject) });
@@ -378,4 +380,118 @@ test("a muted conversation leaves the Inbox, says so, and its later mail goes to
 	await expect(note(page, "Conversation unmuted")).toBeVisible();
 	await expect(page.getByText(/^Muted\. Later mail/)).toHaveCount(0);
 	expect(await app.contacted()).toEqual([]);
+});
+
+test("Trash deletes whole lines in one request, a search in Trash goes as counted, and a label empties into Trash", async ({
+	page,
+	app,
+}) => {
+	const tag = Date.now();
+	const box = encodeURIComponent(app.account.mailbox);
+	const api = `/api/v1/mailboxes/${box}`;
+	const many = 12;
+	for (const text of ["first", "second", "third"]) {
+		await app.deliver(
+			mime({
+				subject: `Re: Bulk: gone ${tag}`,
+				to: app.account.mailbox,
+				text,
+				inReplyTo: `gone-${tag}@sender.test`,
+			}),
+		);
+	}
+	for (let n = 0; n < many; n++) {
+		await app.deliver(
+			mime({ subject: `Bulk: found ${tag} ${n}`, to: app.account.mailbox, text: "x" }),
+		);
+	}
+	for (const n of [1, 2]) {
+		await app.deliver(
+			mime({ subject: `Bulk: labelled ${tag} ${n}`, to: app.account.mailbox, text: "x" }),
+		);
+	}
+	const found = async (subject: string, place?: string) => {
+		const where = place === undefined ? "" : `&folder=${place}`;
+		const answer = await page.request.get(
+			`${api}/search?subject=${encodeURIComponent(subject)}${where}`,
+		);
+		return (await answer.json()) as { totalCount: number; emails: { id: string }[] };
+	};
+	const toTrash = [
+		...(await found(`Bulk: gone ${tag}`)).emails,
+		...(await found(`Bulk: found ${tag}`)).emails,
+	].map((email) => email.id);
+	const moved = await page.request.post(`${api}/bulk`, {
+		data: { ids: toTrash, change: { move: "trash" } },
+		headers: { origin: BASE },
+	});
+	expect(moved.status()).toBe(200);
+	expect((await found(`Bulk: gone ${tag}`, "trash")).totalCount).toBe(3);
+	const emptying: string[] = [];
+	page.on("request", (request) => {
+		if (request.method() === "POST" && request.url().includes("/empty"))
+			emptying.push(request.url());
+	});
+	const asking = page.getByRole("alertdialog");
+
+	// A ticked line of Trash: one request after the question, and every message of it goes.
+	await page.goto(`/mailbox/${box}/emails/trash`);
+	await select(page, `Re: Bulk: gone ${tag}`).check();
+	await page.getByRole("button", { name: "Delete forever" }).first().click();
+	await expect(asking.getByText("Delete this conversation forever?")).toBeVisible();
+	await asking.getByRole("button", { name: "Delete forever" }).click();
+	await expect(note(page, "Conversation deleted forever")).toBeVisible();
+	await expect(row(page, `Re: Bulk: gone ${tag}`)).toHaveCount(0);
+	expect(emptying).toHaveLength(1);
+	expect((await found(`Bulk: gone ${tag}`, "trash")).totalCount).toBe(0);
+
+	// Everything a search finds in Trash: asked with the mailbox's count, then deleted for good.
+	await page.goto(`/mailbox/${box}/settings`);
+	await choose(page.getByRole("combobox", { name: "Conversations on a page" }), "10");
+	const search = `in:trash subject:"Bulk: found ${tag}"`;
+	await page.goto(`/mailbox/${box}/search?q=${encodeURIComponent(search)}`);
+	await expect(row(page, `Bulk: found ${tag}`)).toHaveCount(10);
+	await page.getByRole("checkbox", { name: "Select all conversations on this page" }).check();
+	await page.getByRole("button", { name: "Select everything this search finds" }).click();
+	await page.getByRole("button", { name: "Delete forever" }).first().click();
+	await expect(asking.getByText(`Delete ${many} messages forever?`)).toBeVisible();
+	await expect(asking.getByText("This cannot be undone.", { exact: false })).toBeVisible();
+	await asking.getByRole("button", { name: "Cancel" }).click();
+	expect((await found(`Bulk: found ${tag}`, "trash")).totalCount).toBe(many);
+	await page.getByRole("button", { name: "Delete forever" }).first().click();
+	await asking.getByRole("button", { name: "Delete forever" }).click();
+	await expect(note(page, `${many} messages deleted forever`)).toBeVisible();
+	await expect(row(page, `Bulk: found ${tag}`)).toHaveCount(0);
+	expect((await found(`Bulk: found ${tag}`, "trash")).totalCount).toBe(0);
+
+	// A label is emptied into Trash, with the count the mailbox gave, and taken back.
+	const name = `Bulk-${tag}`;
+	const made = await page.request.post(`${api}/labels`, {
+		data: { name, color: 0 },
+		headers: { origin: BASE },
+	});
+	expect(made.status()).toBe(201);
+	const labelId = ((await made.json()) as { id: string }).id;
+	for (const email of (await found(`Bulk: labelled ${tag}`)).emails) {
+		const given = await page.request.put(`${api}/emails/${email.id}/labels`, {
+			data: { add: [labelId], remove: [] },
+			headers: { origin: BASE },
+		});
+		expect(given.status()).toBe(200);
+	}
+	await page.goto(`/mailbox/${box}/search?q=${encodeURIComponent(`label:${name}`)}`);
+	await expect(row(page, `Bulk: labelled ${tag}`)).toHaveCount(2);
+	await page.getByRole("button", { name: "Empty this label now" }).click();
+	await expect(asking.getByText(`Empty the label ${name}?`)).toBeVisible();
+	await expect(
+		asking.getByText("goes to Trash: 2 conversations, 2 messages in all.", { exact: false }),
+	).toBeVisible();
+	await asking.getByRole("button", { name: "Empty label" }).click();
+	await expect(note(page, "2 conversations moved to Trash")).toBeVisible();
+	await expect(row(page, `Bulk: labelled ${tag}`)).toHaveCount(0);
+	expect((await found(`Bulk: labelled ${tag}`, "trash")).totalCount).toBe(2);
+	await undo(page, "2 conversations moved to Trash");
+	await expect(row(page, `Bulk: labelled ${tag}`)).toHaveCount(2);
+	expect(app.watch.dialogs).toEqual([]);
+	expect(app.watch.errors).toEqual([]);
 });

@@ -12,6 +12,7 @@
  */
 export * from "./attachment-risk.ts";
 export type * from "./bulk.ts";
+export type * from "./emptying.ts";
 export * from "./folders.ts";
 export * from "./html-text.ts";
 export * from "./inbound.ts";

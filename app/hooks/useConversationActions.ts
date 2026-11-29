@@ -3,17 +3,31 @@
 
 import { useKumoToastManager } from "@cloudflare/kumo";
 // Types only: the schema of the request stays in the Worker's bundle (shared/bulk.ts).
-import type { BulkChange, BulkFilter, BulkMove, BulkUnit } from "@podbay/mail/shared";
+import type {
+	BulkChange,
+	BulkFilter,
+	BulkMove,
+	BulkUnit,
+	EmptyCountAnswer,
+} from "@podbay/mail/shared";
 import { Folders } from "@podbay/mail/shared";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useConfirm } from "~/components/Confirm";
 import { useDisplay } from "~/hooks/useDisplay";
 import { useUIStore } from "~/hooks/useUIStore";
 import { plural, t } from "~/i18n";
-import { type AskedDeed, type Deed, holds, leftOut, note, question } from "~/lib/deed-words";
+import {
+	type AskedDeed,
+	type Deed,
+	holds,
+	leftOut,
+	note,
+	type Progress,
+	question,
+} from "~/lib/deed-words";
 import { placeName } from "~/lib/places";
 import { timeWords } from "~/lib/sending-words";
-import { useDeleteEmail, useInvalidateEmailData, useMoveEmail } from "~/queries/emails";
+import { useInvalidateEmailData, useMoveEmail } from "~/queries/emails";
 import { useFolders } from "~/queries/folders";
 import { useLabels } from "~/queries/labels";
 import api, { ApiError } from "~/services/api";
@@ -45,18 +59,16 @@ const LINES_AT_ONCE = 100;
 /** A deed runs in steps; this many calls is far more than any mailbox needs. */
 const MOST_CALLS = 2000;
 
-/** How far a deed on everything is, or its undo (`total` is then unknown). */
-export interface Progress {
-	done: number;
-	total: number | null;
-}
+export type { Progress };
 
 /** A deed on everything in a place or a search. */
 export type EverythingDeed =
 	| { kind: "move"; target: string }
 	| { kind: "read"; read: boolean }
 	| { kind: "label"; label: Label; give: boolean }
-	| { kind: "moveToLabel"; label: Label };
+	| { kind: "moveToLabel"; label: Label }
+	/** Emptying a label: everything that carries it goes to Trash (issue #35). */
+	| { kind: "emptyLabel"; label: Label };
 
 interface Part {
 	lines: Email[];
@@ -120,7 +132,6 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 	const confirm = useConfirm();
 	const queryClient = useQueryClient();
 	const moveEmail = useMoveEmail();
-	const deleteEmail = useDeleteEmail();
 	const invalidate = useInvalidateEmailData();
 	const conversations = useDisplay((state) => state.conversationView);
 	const { data: folders = [] } = useFolders(mailboxId) as { data?: Folder[] };
@@ -296,8 +307,32 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 			destructive: true,
 		});
 		if (!sure) return false;
-		for (const email of list) deleteEmail.mutate({ mailboxId, id: email.id });
-		toasts.add({ title: note("deleted", list.length) });
+		// One request for every ticked line, and each line goes whole: every message of its
+		// conversation that is in Trash, with its files (issue #35).
+		const box = mailboxId;
+		const body = { ids: list.map((email) => email.id), unit: unitOf(what) };
+		void (async () => {
+			let lines: number | undefined;
+			try {
+				let before: string | undefined;
+				for (let call = 0; call < MOST_CALLS; call++) {
+					const answer = await api.deleteLines(box, Folders.TRASH, { ...body, before });
+					before = answer.before;
+					lines ??= answer.conversations;
+					if (!answer.more) break;
+				}
+				toasts.add({
+					title: lines === 0 ? t("Nothing was changed") : note("deleted", lines ?? list.length),
+				});
+			} catch {
+				toasts.add({
+					title: t("Not everything could be deleted. What was deleted stays deleted."),
+					variant: "error",
+				});
+			} finally {
+				invalidate(box);
+			}
+		})();
 		return true;
 	}
 
@@ -338,6 +373,9 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 			return { change: { read: deed.read }, name, said: "" };
 		}
 		const id = deed.label.id;
+		if (deed.kind === "emptyLabel") {
+			return { change: { move: Folders.TRASH }, name: "trash" as const, said: deed.label.name };
+		}
 		if (deed.kind === "label") {
 			const name: AskedDeed = deed.give ? "labelled" : "unlabelled";
 			const change = { labels: deed.give ? { add: [id] } : { remove: [id] } };
@@ -375,20 +413,29 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 			toasts.add({ title: t("There is nothing here to change.") });
 			return false;
 		}
-		const words = question(
-			asked.name,
-			holds(counted.conversations, unit === "conversation"),
-			asked.said,
-		);
+		const held = holds(counted.conversations, unit === "conversation");
+		const messages = plural(counted.messages, "{count} message", "{count} messages");
+		const words = question(asked.name, held, asked.said);
+		// Emptying a label asks in its own words, with the count, as emptying Trash does.
+		const emptying = deed.kind === "emptyLabel";
 		const sure = await confirm({
-			title: words.title,
-			body:
-				unit === "conversation"
-					? t("That is {messages} in all. For an hour you can take it back.", {
-							messages: plural(counted.messages, "{count} message", "{count} messages"),
-						})
+			title: emptying ? t("Empty the label {name}?", { name: asked.said }) : words.title,
+			body: emptying
+				? unit === "conversation"
+					? t(
+							"Everything with this label goes to Trash: {holds}, {messages} in all. For an hour you can take it back.",
+							{ holds: held, messages },
+						)
+					: t(
+							"Everything with this label goes to Trash: {holds}. For an hour you can take it back.",
+							{
+								holds: held,
+							},
+						)
+				: unit === "conversation"
+					? t("That is {messages} in all. For an hour you can take it back.", { messages })
 					: t("For an hour you can take it back."),
-			action: words.action,
+			action: emptying ? t("Empty label") : words.action,
 		});
 		if (!sure) return false;
 
@@ -521,6 +568,78 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 		return true;
 	}
 
+	/**
+	 * Deletes for good everything a search finds in Trash (issue #35). The mailbox counts, the
+	 * app asks as it does before emptying Trash, with that count, and the messages go in
+	 * batches; `onProgress` says how far it is. Leaving the page stops it where it is, as
+	 * emptying Trash does. Resolves to whether anything was deleted.
+	 */
+	async function everythingForGood(
+		filter: BulkFilter,
+		onProgress: (progress: Progress | null) => void,
+	): Promise<boolean> {
+		if (!mailboxId || filter.folder !== Folders.TRASH) return false;
+		const box = mailboxId;
+		let counted: EmptyCountAnswer;
+		try {
+			counted = await api.countFound(box, Folders.TRASH, filter);
+		} catch {
+			toasts.add({ title: t("That could not be counted. Nothing was changed."), variant: "error" });
+			return false;
+		}
+		if (counted.messages === 0) {
+			toasts.add({ title: t("There is nothing here to change.") });
+			return false;
+		}
+		const held = holds(counted.messages, false);
+		const sure = await confirm({
+			title: t("Delete {holds} forever?", { holds: held }),
+			body: t("{holds} will be deleted for good, with every file in them. This cannot be undone.", {
+				holds: held,
+			}),
+			action: t("Delete forever"),
+			destructive: true,
+		});
+		if (!sure) return false;
+
+		let gone = 0;
+		let failed: unknown = null;
+		onProgress({ done: 0, total: counted.messages, deleting: true });
+		try {
+			for (let call = 0; call < MOST_CALLS; call++) {
+				const answer = await api.deleteFound(box, Folders.TRASH, {
+					filter,
+					before: counted.before,
+					// Never more than the person was shown: the mailbox refuses when it finds more.
+					expect: Math.max(counted.messages - gone, 0),
+				});
+				gone += answer.deleted;
+				if (!answer.more) break;
+				onProgress({ done: gone, total: counted.messages, deleting: true });
+			}
+		} catch (error) {
+			failed = error;
+		} finally {
+			onProgress(null);
+			invalidate(box);
+		}
+		if (failed !== null) {
+			const grew = failed instanceof ApiError && failed.body.code === "SCOPE_GREW" && gone === 0;
+			toasts.add({
+				title: grew
+					? t("This changed while you were asked. Nothing was changed: choose again.")
+					: t("Not everything could be deleted. What was deleted stays deleted."),
+				variant: "error",
+			});
+		}
+		if (gone > 0) {
+			toasts.add({
+				title: plural(gone, "{count} message deleted forever", "{count} messages deleted forever"),
+			});
+		}
+		return gone > 0;
+	}
+
 	return {
 		inTrash,
 		/** Whether the lines are snoozed, and so can be brought back now (ADR-0010). */
@@ -544,6 +663,7 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 		moveTo,
 		remove,
 		everything,
+		everythingForGood,
 		archive: (list: Email[]) => moveTo(list, Folders.ARCHIVE, "archived"),
 		reportSpam: (list: Email[], what?: "message") => moveTo(list, Folders.SPAM, "spam", what),
 		notSpam: (list: Email[]) => moveTo(list, Folders.INBOX, "inbox"),

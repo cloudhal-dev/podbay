@@ -13,6 +13,8 @@ import type {
 	BulkStepAnswer,
 	BulkUndoAnswer,
 	BulkUnit,
+	EmptyAnswer,
+	EmptyCountAnswer,
 	KnownAddressesAnswer,
 	OriginalAnswer,
 	Rule,
@@ -268,10 +270,31 @@ const api = {
 		del<void>(`/api/v1/mailboxes/${mailboxId}/emails/${id}`),
 	/** Deletes one batch of what Trash or Spam held at `before`; call again while `more`. */
 	emptyPlace: (mailboxId: string, place: string, before?: string) =>
-		post<{ deleted: number; more: boolean; before: string }>(
+		post<EmptyAnswer>(
 			`/api/v1/mailboxes/${mailboxId}/folders/${place}/empty`,
 			before === undefined ? {} : { before },
 		),
+	/**
+	 * Deletes the ticked lines of Trash or Spam for good, each line whole, in one request; only a
+	 * line of very many messages answers `more`, and is asked for again with the same `before`.
+	 */
+	deleteLines: (
+		mailboxId: string,
+		place: string,
+		body: { ids: string[]; unit: BulkUnit; before?: string },
+	) => post<EmptyAnswer>(`/api/v1/mailboxes/${mailboxId}/folders/${place}/empty`, body),
+	/** Counts what a search finds in Trash or Spam, and deletes nothing. */
+	countFound: (mailboxId: string, place: string, filter: BulkFilter) =>
+		post<EmptyCountAnswer>(`/api/v1/mailboxes/${mailboxId}/folders/${place}/empty`, { filter }),
+	/**
+	 * Deletes one batch of what a search found in Trash or Spam at `before`; `expect` is how many
+	 * messages the person was shown, less what went since. Call again while `more`.
+	 */
+	deleteFound: (
+		mailboxId: string,
+		place: string,
+		body: { filter: BulkFilter; before: string; expect: number },
+	) => post<EmptyAnswer>(`/api/v1/mailboxes/${mailboxId}/folders/${place}/empty`, body),
 	/** One request for the ticked lines: it acts at once and says what it changed (ADR-0014). */
 	actOnLines: (mailboxId: string, body: { ids: string[]; unit: BulkUnit; change: BulkChange }) =>
 		post<BulkStepAnswer>(`/api/v1/mailboxes/${mailboxId}/bulk`, body),

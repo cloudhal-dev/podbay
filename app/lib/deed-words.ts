@@ -115,6 +115,42 @@ export function question(
 	return { title: t(asked.ask, { holds: held, name }), action: t(asked.action) };
 }
 
+/**
+ * How far a deed on everything is, or its undo (`total` is then unknown), or deleting for good
+ * what a search found in Trash (`deleting`).
+ */
+export interface Progress {
+	done: number;
+	total: number | null;
+	deleting?: boolean;
+}
+
+/**
+ * What the line above a list says while a deed on everything runs. A deed and its undo are
+ * finished by the mailbox when the page is left (issue #35); deleting for good is not a deed,
+ * and leaving the page stops it where it is, as emptying Trash does.
+ */
+export function progressWords(progress: Progress): string {
+	if (progress.deleting) {
+		return plural(
+			progress.done,
+			"Deleting: {count} message so far",
+			"Deleting: {count} messages so far",
+		);
+	}
+	if (progress.total === null) {
+		return plural(
+			progress.done,
+			"Putting back: {count} message so far",
+			"Putting back: {count} messages so far",
+		);
+	}
+	return t("{done} of {total} done so far. If you leave this page, the mailbox finishes it.", {
+		done: progress.done,
+		total: progress.total,
+	});
+}
+
 /** The lines a deed left as they were, for the second line of its note. */
 export function leftOut(count: number): string {
 	return plural(

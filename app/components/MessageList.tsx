@@ -229,9 +229,21 @@ export default function MessageList({
 		archive: () => onEverything({ kind: "move", target: Folders.ARCHIVE }),
 		reportSpam: () => onEverything({ kind: "move", target: Folders.SPAM }),
 		notSpam: () => onEverything({ kind: "move", target: Folders.INBOX }),
-		// Everything in Trash is deleted for good by emptying it, from the line above the list.
-		remove: async () =>
-			base.inTrash ? false : onEverything({ kind: "move", target: Folders.TRASH }),
+		// Everything in Trash is deleted for good by emptying it, from the line above the list;
+		// everything a search finds in Trash is deleted for good after asking with the mailbox's
+		// count (issue #35); anywhere else Delete means Trash.
+		remove: async () => {
+			if (base.inTrash || !everything) return false;
+			if (everything.filter.folder !== Folders.TRASH) {
+				return onEverything({ kind: "move", target: Folders.TRASH });
+			}
+			const did = await base.everythingForGood(everything.filter, setProgress);
+			if (did) {
+				select(new Set());
+				useUIStore.getState().closePanel();
+			}
+			return did;
+		},
 		setRead: (_list, read) => void onEverything({ kind: "read", read }),
 		label: (_list, labelId, give) => {
 			const label = base.labels.find((one) => one.id === labelId);
@@ -315,6 +327,7 @@ export default function MessageList({
 				all={allChosen}
 				// A search over several places has no one answer to "out of the inbox".
 				moveToLabel={!allChosen || everything?.filter.folder !== undefined}
+				forGood={allChosen && everything?.filter.folder === Folders.TRASH}
 				folder={folder}
 				page={page}
 				setPage={setPage}
