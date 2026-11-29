@@ -28,3 +28,4 @@ Decisions are immutable once accepted. A later ADR supersedes an earlier one; th
 | [0023](0023-automatic-reply-to-known-addresses-only.md) | The automatic reply can answer only addresses the mailbox has written to (amends ADR-0008, decision 9) | Proposed, 2026-11-29 |
 | [0024](0024-a-recipients-name-beside-the-address.md) | A recipient's name travels beside the address and never decides where a message goes | Proposed, 2026-11-29 |
 | [0025](0025-saved-texts-templates.md) | A person keeps saved texts, templates, and puts one into a message | Proposed, 2026-11-29 |
+| [0026](0026-the-search-box-offers-suggestions.md) | The search box offers past searches, the operators and known addresses while one types | Proposed, 2026-11-29 |
