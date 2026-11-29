@@ -255,6 +255,14 @@ function useRoom(media: string): boolean {
 }
 
 /**
+ * Whether the screen is a phone's: below `md` (768px), where the rail slides over the mail and
+ * a small control needs room for a finger (#52). The same width as Tailwind's `max-md:`.
+ */
+export function usePhone(): boolean {
+	return !useRoom("(min-width: 768px)");
+}
+
+/**
  * Where a conversation opens with the list still on screen: beside it or under it, when the
  * reader chose that and the screen has room. `null` when a conversation replaces the list.
  */

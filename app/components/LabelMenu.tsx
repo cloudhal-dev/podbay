@@ -17,12 +17,15 @@ export default function LabelMenu({
 	targets,
 	onChange,
 	iconSize = 18,
+	className,
 }: {
 	labels: readonly Label[];
 	/** The conversations the menu acts on. */
 	targets: readonly Email[];
 	onChange: (labelId: string, give: boolean) => void;
 	iconSize?: number;
+	/** For the trigger's place, not its size: the room a finger has on a phone (`~/lib/touch`). */
+	className?: string;
 }) {
 	const onAll = (id: string) =>
 		targets.length > 0 && targets.every((email) => email.labels?.includes(id));
@@ -38,6 +41,7 @@ export default function LabelMenu({
 						aria-label={t("Label as")}
 						title={t("Label as")}
 						disabled={targets.length === 0}
+						className={className}
 					/>
 				}
 			/>

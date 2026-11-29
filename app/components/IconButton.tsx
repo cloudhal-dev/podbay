@@ -10,11 +10,14 @@ export default function IconButton({
 	icon,
 	onClick,
 	disabled,
+	className,
 }: {
 	label: string;
 	icon: ReactNode;
 	onClick: () => void;
 	disabled?: boolean;
+	/** For a place, not a size: the room a finger has on a phone (`~/lib/touch`). */
+	className?: string;
 }) {
 	return (
 		<Tooltip content={label} side="bottom" asChild>
@@ -26,6 +29,7 @@ export default function IconButton({
 				onClick={onClick}
 				disabled={disabled}
 				aria-label={label}
+				className={className}
 			/>
 		</Tooltip>
 	);

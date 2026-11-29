@@ -2,9 +2,10 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 /**
- * Tier 6: writing as a phone shows it (#52). Writing is one tap away from the list and from an
+ * Tier 6: the app as a phone shows it (#52). Writing is one tap away from the list and from an
  * open conversation. The window's actions hold in any language: the longest words the app has
- * must not push one of them off the screen, where nothing reaches it.
+ * must not push one of them off the screen, where nothing reaches it. The small controls a
+ * finger presses have room for it.
  */
 import type { Locator, Page } from "@playwright/test";
 import { expect, mime, test } from "./fixtures.ts";
@@ -155,4 +156,149 @@ test("on a phone writing is one tap away from the list and from a conversation, 
 	await expect(
 		page.getByRole("complementary").getByRole("button", { name: "Compose", exact: true }),
 	).toBeVisible();
+});
+
+/**
+ * The area that takes a press on a control: its own box and its `::after`, which a press
+ * reaches as a press on the control. `reached` says whether a press at the centre and just
+ * inside each corner of that area lands on the control, so nothing covers it and no
+ * neighbour's area takes a part of it.
+ */
+async function pressArea(control: Locator) {
+	return control.evaluate((element) => {
+		const own = element.getBoundingClientRect();
+		const after = getComputedStyle(element, "::after");
+		const real = after.content !== "none" && after.position === "absolute";
+		const out = (side: "left" | "right" | "top" | "bottom") => {
+			const inset = Number.parseFloat(after[side]);
+			return real && Number.isFinite(inset) ? Math.max(0, -inset) : 0;
+		};
+		const area = {
+			left: own.left - out("left"),
+			right: own.right + out("right"),
+			top: own.top - out("top"),
+			bottom: own.bottom + out("bottom"),
+		};
+		const points = [
+			[(area.left + area.right) / 2, (area.top + area.bottom) / 2],
+			[area.left + 0.5, area.top + 0.5],
+			[area.right - 0.5, area.top + 0.5],
+			[area.left + 0.5, area.bottom - 0.5],
+			[area.right - 0.5, area.bottom - 0.5],
+		];
+		// To a hundredth of a pixel, so a box at a fraction of a pixel compares as drawn.
+		const px = (value: number) => Math.round(value * 100) / 100;
+		return {
+			x: own.left,
+			width: px(area.right - area.left),
+			height: px(area.bottom - area.top),
+			drawn: { width: px(own.width), height: px(own.height) },
+			reached: points.every(([x, y]) => {
+				const hit = document.elementFromPoint(x, y);
+				return hit !== null && element.contains(hit);
+			}),
+		};
+	});
+}
+
+/** A press needs this much room, each way, in CSS pixels. */
+const FINGER = 44;
+
+test("on a phone the box and the star of a line and every button of a conversation's bar have room for a finger, and a wide screen draws them as before", async ({
+	page,
+	app,
+}) => {
+	await page.setViewportSize({ width: WIDTH, height: 812 });
+	await app.signIn();
+	const subject = "Phone: room for a finger";
+	await app.deliver(mime({ subject, to: app.account.mailbox, text: "Press me." }));
+	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+
+	const main = page.getByRole("main");
+	const conversation = main.locator('[id^="conversation-"]').filter({ hasText: subject }).first();
+	await expect(conversation).toBeVisible();
+	const row = conversation.locator("xpath=..");
+	const box = row.getByRole("checkbox");
+	const star = row.getByRole("button", { name: "Star", exact: true });
+	for (const [name, control] of [
+		["the box", box],
+		["the star", star],
+	] as const) {
+		const area = await pressArea(control);
+		expect(area.width, `${name} is wide enough for a finger`).toBeGreaterThanOrEqual(FINGER);
+		expect(area.height, `${name} is tall enough for a finger`).toBeGreaterThanOrEqual(FINGER);
+		expect(area.reached, `a press anywhere on the area of ${name} reaches it`).toBe(true);
+	}
+	// Pressing the edge of the box's area ticks it, and the star's area leaves it alone.
+	const boxArea = await box.boundingBox();
+	await page.mouse.click((boxArea?.x ?? 0) + (boxArea?.width ?? 0) + 12, (boxArea?.y ?? 0) + 8);
+	await expect(box).toBeChecked();
+	await expect(star).toHaveAttribute("aria-pressed", "false");
+	await box.click();
+	await expect(box).not.toBeChecked();
+
+	// The bar of an open conversation: each of its buttons, in the screen and with room.
+	await conversation.click();
+	await expect(page.locator('iframe[title="Email content"]').first()).toBeVisible();
+	const back = main.getByRole("button", { name: "Back to list", exact: true });
+	const bar = back.locator("xpath=..");
+	const buttons = await bar.getByRole("button").all();
+	expect(buttons.length, "the bar has its buttons").toBeGreaterThanOrEqual(5);
+	for (const button of buttons) {
+		const name = (await button.getAttribute("aria-label")) ?? (await button.textContent());
+		const area = await pressArea(button);
+		expect(area.width, `${name} is wide enough for a finger`).toBeGreaterThanOrEqual(FINGER);
+		expect(area.height, `${name} is tall enough for a finger`).toBeGreaterThanOrEqual(FINGER);
+		expect(area.reached, `a press anywhere on the area of ${name} reaches it`).toBe(true);
+		await expect(button, `${name} is wholly on the screen`).toBeInViewport({ ratio: 1 });
+	}
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+		WIDTH,
+	);
+	// What gave way to the room is at the top of More.
+	await bar.getByRole("button", { name: "More", exact: true }).click();
+	const menu = page.getByRole("menu");
+	for (const name of ["Star", "Report spam", "Newer", "Older"]) {
+		await expect(menu.getByRole("menuitem", { name, exact: true }), name).toBeVisible();
+	}
+	await menu.getByRole("menuitem", { name: "Star", exact: true }).click();
+	await expect(menu).toHaveCount(0);
+	await bar.getByRole("button", { name: "More", exact: true }).click();
+	await expect(menu.getByRole("menuitem", { name: "Unstar", exact: true })).toBeVisible();
+	await page.keyboard.press("Escape");
+
+	// A wide screen draws the line and the bar as it did before: the box Kumo's, the star and
+	// the bar's buttons 26 px, every one of them in the bar, and no area grown.
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await expect(bar.getByRole("button", { name: "Report spam", exact: true })).toBeVisible();
+	await expect(bar.getByRole("button", { name: "Unstar", exact: true })).toBeVisible();
+	await expect(bar.getByRole("button", { name: "Newer", exact: true })).toBeVisible();
+	await expect(bar.getByRole("button", { name: "Older", exact: true })).toBeVisible();
+	for (const button of await bar.getByRole("button").all()) {
+		const name = (await button.getAttribute("aria-label")) ?? "";
+		if (!name) continue;
+		const area = await pressArea(button);
+		expect(area.drawn, `${name} is drawn at its size`).toEqual({ width: 26, height: 26 });
+		expect({ width: area.width, height: area.height }, `${name} takes a press on itself`).toEqual(
+			area.drawn,
+		);
+	}
+	await back.click();
+	const wideRow = main
+		.locator('[id^="conversation-"]')
+		.filter({ hasText: subject })
+		.first()
+		.locator("xpath=..");
+	const rowBox = await wideRow.boundingBox();
+	expect(rowBox?.height, "a line is as tall as before").toBe(40);
+	const wideBox = await pressArea(wideRow.getByRole("checkbox"));
+	expect(wideBox.drawn).toEqual({ width: 16, height: 16 });
+	expect({ width: wideBox.width, height: wideBox.height }, "the box keeps Kumo's own area").toEqual(
+		{ width: 40, height: 32 },
+	);
+	const wideStar = await pressArea(wideRow.getByRole("button", { name: "Unstar", exact: true }));
+	expect(wideStar.drawn).toEqual({ width: 26, height: 26 });
+	expect({ width: wideStar.width, height: wideStar.height }).toEqual(wideStar.drawn);
+	expect(wideBox.x - (rowBox?.x ?? 0), "the box stands where it stood").toBeCloseTo(16, 1);
+	expect(wideStar.x - (rowBox?.x ?? 0), "the star stands where it stood").toBeCloseTo(44, 1);
 });
