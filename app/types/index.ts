@@ -3,17 +3,14 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified by the Podbay contributors.
 
-import type { Submission } from "@podbay/mail/shared";
-
-export interface SignatureSettings {
-	enabled: boolean;
-	text: string;
-	html?: string;
-}
+import type { Signature, SignatureFor, Submission } from "@podbay/mail/shared";
 
 export interface MailboxSettings {
 	fromName?: string;
-	signature?: SignatureSettings;
+	/** The mailbox's signatures (ADR-0022); the Worker gives them in this form only. */
+	signatures?: readonly Signature[];
+	/** The signature a new message and an answer start with, by id. */
+	signatureFor?: SignatureFor;
 	agentSystemPrompt?: string;
 }
 

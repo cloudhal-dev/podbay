@@ -4,8 +4,9 @@
 /**
  * What mail's two sides both run, and what a client of mail takes (ADR-0018, decision 2): the
  * shapes of its requests and answers and its pure functions. The shell and the app reach them
- * only through this entry. The strict schema of the rules (`./rules-schema`, built with the
- * schema library) is not here: only mail's Worker side loads it, so it stays out of the app.
+ * only through this entry. The strict schemas of the rules and of the signatures
+ * (`./rules-schema`, `./signatures-schema`, built with the schema library) are not here: only
+ * mail's Worker side loads them, so they stay out of the app.
  *
  * Two files name a type `Outcome`: what the rules decide for a message (`RuleOutcome` here) and
  * what became of a message that was sent (`SendOutcome` here). Everything else keeps its name.
@@ -83,4 +84,5 @@ export {
 	whenToLeave,
 } from "./sending.ts";
 export * from "./sending-limits.ts";
+export * from "./signatures.ts";
 export * from "./snooze.ts";

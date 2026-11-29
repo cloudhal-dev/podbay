@@ -40,6 +40,10 @@ describe("mail's shared entry", () => {
 		expect(entry).not.toMatch(/from\s*"\.\/rules-schema/);
 	});
 
+	it("does not give the strict schema of the signatures at all", () => {
+		expect(entry).not.toMatch(/from\s*"\.\/signatures-schema/);
+	});
+
 	it("is read as the test reads it: it does pass values on", () => {
 		expect(valueSources(entry).length).toBeGreaterThan(10);
 		expect(

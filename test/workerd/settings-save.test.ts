@@ -11,9 +11,11 @@
  * - the app's save, which reads again and makes its one change on top, keeps both changes;
  * - a reader and a stranger are refused as before.
  */
+
 import { beforeAll, describe, expect, it } from "vitest";
 import { saveOnTop } from "../../app/lib/mailbox-settings.ts";
 import type { MailboxSettings } from "../../app/types/index.ts";
+import type { Signature } from "../../modules/mail/shared/signatures.ts";
 import { updateMailboxSettings } from "../../workers/auth/store.ts";
 import {
 	Browser,
@@ -134,7 +136,7 @@ describe("a save of a mailbox's settings names the copy it was made on", () => {
 		const count = await recorded();
 		// The second owner's copy is older now: their save would undo the name.
 		const second = await save("second", {
-			settings: { ...copy.settings, signature: { enabled: true, text: "Second owner" } },
+			settings: { ...copy.settings, signatures: [{ name: "Second owner", html: "<p>Second</p>" }] },
 			rev: copy.rev,
 		});
 		expect(second.status).toBe(409);
@@ -150,7 +152,7 @@ describe("a save of a mailbox's settings names the copy it was made on", () => {
 		const answers = await Promise.all([
 			save("owner", { settings: { ...copy.settings, fromName: "At once" }, rev: copy.rev }),
 			save("second", {
-				settings: { ...copy.settings, signature: { enabled: true, text: "At once" } },
+				settings: { ...copy.settings, signatures: [{ name: "At once", html: "<p>At once</p>" }] },
 				rev: copy.rev,
 			}),
 		]);
@@ -204,13 +206,14 @@ describe("the app's save, which reads again and makes its one change on top", ()
 			appSave("owner", copy, (settings) => ({ ...settings, fromName: "Both kept" })),
 			appSave("second", copy, (settings) => ({
 				...settings,
-				signature: { enabled: true, text: "Both kept" },
+				// A new signature has no id: the Worker makes it (ADR-0022).
+				signatures: [{ name: "Both kept", html: "<p>Both kept</p>" } as Signature],
 			})),
 		]);
 		const kept = await stored();
 		expect(kept.rev).toBe(copy.rev + 2);
 		expect(kept.settings.fromName).toBe("Both kept");
-		expect(kept.settings.signature).toEqual({ enabled: true, text: "Both kept" });
+		expect(kept.settings.signatures?.map((one) => one.name)).toEqual(["Both kept"]);
 	});
 });
 

@@ -652,35 +652,9 @@ test("settings are in tabs; a person's choices take effect at once and stay, a m
 	await row(page, "Behaviour: page 10").click();
 	await expect(page.getByRole("button", { name: "Reply to all of this message" })).toBeVisible();
 
-	// The signature belongs to the mailbox: saved there, and under the next new message.
-	await page.goto(`${base}/settings?tab=signature`);
-	await page.getByRole("checkbox", { name: "Add a signature to new messages" }).check();
-	await page.locator(".ProseMirror").click();
-	await page.keyboard.type("Kind regards from the pod bay");
-	// The app reads the mailbox again after a save. That answer is held back here, so that
-	// "saved" said before it arrived would open a window without the signature.
-	const held: Promise<void>[] = [];
-	const mailboxRead = (url: URL) => /^\/api\/v1\/mailboxes(\/[^/]+)?$/.test(url.pathname);
-	await page.route(mailboxRead, (route) => {
-		if (route.request().method() !== "GET") return route.continue();
-		const answered = new Promise((resolve) => setTimeout(resolve, 1000)).then(() =>
-			route.continue(),
-		);
-		held.push(answered);
-		return answered;
-	});
-	await page.getByRole("button", { name: "Save signature" }).click();
-	await expect(page.getByText("Signature saved")).toBeVisible();
-	await page.getByRole("button", { name: "Compose" }).click();
-	await Promise.all(held);
-	await page.unroute(mailboxRead);
-	const compose = page.getByRole("region", { name: "Compose" });
-	await expect(compose.locator(".ProseMirror")).toContainText("Kind regards from the pod bay");
-	await compose.getByRole("button", { name: "Discard" }).click();
-	await page.getByRole("checkbox", { name: "Add a signature to new messages" }).uncheck();
-	await page.getByRole("button", { name: "Save signature" }).click();
-
-	// Labels are managed here as well as in the rail.
+	// Labels are managed here as well as in the rail. (A signature saved in the settings is
+	// proven in signatures.spec.ts.)
+	await page.goto(`${base}/settings`);
 	await tabs.getByRole("tab", { name: "Labels" }).click();
 	await page.getByRole("button", { name: "New label" }).click();
 	const dialog = page.getByRole("dialog", { name: "New label" });

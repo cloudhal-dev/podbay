@@ -42,6 +42,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Bağlantı açılamadı. Sayfayı yeniden yükleyin.",
 	"The conversation with the assistant will be removed. Your mail is not touched.":
 		"Asistanla olan sohbet kaldırılır. Postalarınıza dokunulmaz.",
+	"The defaults could not be saved": "Varsayılanlar kaydedilemedi",
 	"The draft will be deleted. This cannot be undone.": "Taslak silinir. Bu işlem geri alınamaz.",
 	"The end must be after the beginning.": "Bitiş, başlangıçtan sonra olmalı.",
 	"The file could not be added. Try again.": "Dosya eklenemedi. Yeniden deneyin.",
@@ -130,8 +131,6 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"The sessions could not be ended.": "Oturumlar sonlandırılamadı.",
 	"The settings were changed in the meantime. Try again.":
 		"Ayarlar bu arada değiştirildi. Yeniden deneyin.",
-	"The signature belongs to the mailbox: everyone who writes from it gets the same one, and a message already written keeps what it has.":
-		"İmza posta kutusuna aittir: buradan yazan herkes aynı imzayı alır, yazılmış bir ileti ise kendi imzasını korur.",
 	"The signature could not be saved": "İmza kaydedilemedi",
 	"The start of a message after its subject, in a list.":
 		"Listede, konudan sonra iletinin başlangıcı.",
@@ -199,6 +198,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Bu posta kutusunda olabilecek en çok sayıda filtre var.",
 	"This mailbox has no filters yet.": "Bu posta kutusunda henüz filtre yok.",
 	"This mailbox has no labels yet.": "Bu posta kutusunda henüz etiket yok.",
+	"This mailbox has no signatures yet.": "Bu posta kutusunun henüz imzası yok.",
 	"This mailbox has sent as many messages as a day allows. Try again tomorrow.":
 		"Bu posta kutusu bir günde gönderilebilecek kadar ileti gönderdi. Yarın yeniden deneyin.",
 	"This mailbox has sent as many messages as an hour allows. Try again later.":
@@ -226,6 +226,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"This screen has no room for a reading pane, so a conversation opens in place of the list.":
 		"Bu ekranda okuma bölmesine yer yok; bu yüzden yazışma listenin yerine açılır.",
 	"This sender is not blocked.": "Bu gönderen engelli değil.",
+	"This signature is too long to save.": "Bu imza kaydedilemeyecek kadar uzun.",
 	"This was taken back and does not run again.": "Bu geri alındı ve yeniden çalışmaz.",
 	To: "Kime",
 	"Toggle agent panel": "Asistan panelini aç ya da kapat",

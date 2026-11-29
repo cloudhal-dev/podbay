@@ -80,7 +80,8 @@ test("the settings' forms use one size of control, and a form's button stands wi
 	const main = page.getByRole("main");
 	const controls: [string, (main: Locator) => Locator][] = [
 		["general", (m) => m.getByRole("combobox", { name: "Conversations on a page" })],
-		["signature", (m) => m.getByRole("button", { name: "Save signature" })],
+		["signature", (m) => m.getByRole("button", { name: "Add a signature" })],
+		["signature", (m) => m.getByRole("button", { name: "Save defaults" })],
 		["labels", (m) => m.getByRole("button", { name: "New label" })],
 		["filters", (m) => m.getByRole("button", { name: "New filter" })],
 		["filters", (m) => m.getByRole("textbox", { name: "An address or a domain" })],

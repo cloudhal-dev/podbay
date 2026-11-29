@@ -67,7 +67,7 @@ describe("the app's save of a mailbox's settings", () => {
 		const box = mailbox({ settings: { fromName: "Team" }, rev: 4 });
 		const copy = await box.read();
 		// Another owner changes the signature after this copy was read.
-		box.elsewhere({ signature: { enabled: true, text: "Regards" } });
+		box.elsewhere({ signatures: [{ id: "0123456789abcdef", name: "", html: "Regards" }] });
 		await saveOnTop({
 			first: copy,
 			change: (settings) => ({ ...settings, fromName: "Support" }),
@@ -77,7 +77,10 @@ describe("the app's save of a mailbox's settings", () => {
 		expect(box.writes.map((w) => w.rev)).toEqual([4, 5]);
 		// Both changes stay: the other owner's signature and this name.
 		expect(box.state).toEqual({
-			settings: { fromName: "Support", signature: { enabled: true, text: "Regards" } },
+			settings: {
+				fromName: "Support",
+				signatures: [{ id: "0123456789abcdef", name: "", html: "Regards" }],
+			},
 			rev: 6,
 		});
 	});
