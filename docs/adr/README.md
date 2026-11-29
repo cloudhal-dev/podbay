@@ -29,3 +29,4 @@ Decisions are immutable once accepted. A later ADR supersedes an earlier one; th
 | [0024](0024-a-recipients-name-beside-the-address.md) | A recipient's name travels beside the address and never decides where a message goes | Proposed, 2026-11-29 |
 | [0025](0025-saved-texts-templates.md) | A person keeps saved texts, templates, and puts one into a message | Proposed, 2026-11-29 |
 | [0026](0026-the-search-box-offers-suggestions.md) | The search box offers past searches, the operators and known addresses while one types | Proposed, 2026-11-29 |
+| [0027](0027-a-mailbox-that-fills-up.md) | A mailbox that fills up is seen, warns at 80 percent, and refuses new mail before it is full | Proposed, 2026-11-29 |
