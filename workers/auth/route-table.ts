@@ -2,6 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import type { Action } from "./authorize";
+import type { LimitGroup } from "./public-limits";
 
 /**
  * Every API route and the right it needs (rule S1: deny by default).
@@ -25,6 +26,10 @@ import type { Action } from "./authorize";
  * decides whether fresh proof is needed, by the flag the guard sets. Its session is read from the database,
  * as for a route marked `fresh`: the copy cached in the cookie can be a minute old and says the
  * session is as fresh as when the copy was made.
+ *
+ * `limit` names the group a public route is counted in, per client address, before it does any
+ * work (workers/auth/public-limits.ts). Every public route has one but Better Auth's, which
+ * limits its own endpoints.
  */
 export type RouteRight = Action | "public";
 
@@ -35,6 +40,7 @@ export interface RouteEntry {
 	readonly fresh?: true;
 	readonly upgrade?: true;
 	readonly sensitive?: true;
+	readonly limit?: LimitGroup;
 }
 
 const M = "/api/v1/mailboxes/:mailboxId";
@@ -42,16 +48,16 @@ const M = "/api/v1/mailboxes/:mailboxId";
 export const ROUTE_TABLE: readonly RouteEntry[] = [
 	// Sign-in (Better Auth), setup and health
 	{ method: "ALL", path: "/api/auth/*", right: "public" },
-	{ method: "GET", path: "/api/health", right: "public" },
-	{ method: "GET", path: "/api/setup/status", right: "public" },
-	{ method: "POST", path: "/api/setup/owner", right: "public" },
+	{ method: "GET", path: "/api/health", right: "public", limit: "status" },
+	{ method: "GET", path: "/api/setup/status", right: "public", limit: "status" },
+	{ method: "POST", path: "/api/setup/owner", right: "public", limit: "setup" },
 	// Accepting an invitation: the token in the path is the proof.
-	{ method: "GET", path: "/api/invitations/:token", right: "public" },
-	{ method: "POST", path: "/api/invitations/:token/accept", right: "public" },
+	{ method: "GET", path: "/api/invitations/:token", right: "public", limit: "invitation" },
+	{ method: "POST", path: "/api/invitations/:token/accept", right: "public", limit: "invitation" },
 	// Recovery: the token in the path is the proof; the operator call checks the setup token.
-	{ method: "GET", path: "/api/recovery/:token", right: "public" },
-	{ method: "POST", path: "/api/recovery/:token", right: "public" },
-	{ method: "POST", path: "/api/setup/recovery", right: "public" },
+	{ method: "GET", path: "/api/recovery/:token", right: "public", limit: "recovery" },
+	{ method: "POST", path: "/api/recovery/:token", right: "public", limit: "recovery" },
+	{ method: "POST", path: "/api/setup/recovery", right: "public", limit: "setup" },
 
 	// The signed-in person
 	{ method: "GET", path: "/api/v1/me", right: "session" },

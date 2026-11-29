@@ -792,13 +792,17 @@
 		{
 			"id": "runtime.headers.cf_connecting_ip",
 			"kind": "runtime",
-			"relies": "The sign-in rate limits count attempts per client address, read from `cf-connecting-ip`, which Cloudflare sets on the request to the Worker; a client cannot choose it the way it can prepend to `x-forwarded-for`.",
+			"relies": "The sign-in rate limits and the limits of Podbay's own public routes count requests per client address, read from `cf-connecting-ip`, which Cloudflare sets on the request to the Worker; a client cannot choose it the way it can prepend to `x-forwarded-for`.",
 			"source": "https://developers.cloudflare.com/fundamentals/reference/http-headers/",
 			"pageUpdated": "2026-11-15",
-			"verifiedAt": "2026-11-17",
+			"verifiedAt": "2026-11-29",
 			"evidence": "When no Worker subrequest is triggered, `cf-connecting-ip` reflects the client's IP address and the `x-real-ip` header is stripped.",
-			"code": ["workers/auth/options.ts"],
-			"note": "The page also says that another Worker in front, on the same zone, can alter `x-real-ip` and with it this header. An instance placed behind such a Worker must trust it."
+			"code": [
+				"workers/auth/options.ts",
+				"workers/auth/middleware.ts",
+				"workers/auth/public-limits.ts"
+			],
+			"note": "The page also says that another Worker in front, on the same zone, can alter `x-real-ip` and with it this header. An instance placed behind such a Worker must trust it. The page's section on Pseudo IPv4 says that with it set to overwrite, Cloudflare puts a pseudo IPv4 address in this header in place of an IPv6 one, so without it the header can hold an IPv6 address; the public routes count an IPv6 address by its /64 (a choice of Podbay's, not a fact of the platform). The page shows no date; `pageUpdated` is its metadata's `dateModified`."
 		},
 		{
 			"id": "limit.r2.object_key_length",

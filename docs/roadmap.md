@@ -14,7 +14,7 @@ Self-hosted mail for a person, a family or a small organisation, running entirel
 | # | Milestone | State | What is left |
 |---|---|---|---|
 | 1 | Repository bootstrap | Done, except the checks listed | The developer rules without a check yet (D2, D3, D9, D10, D13 in [status](status.md), section 2) |
-| 2 | Accounts and roles | Built: sign-in with password, authenticator app and passkeys; invitations; recovery; fresh proof; memberships on every route, tool and key; member management; the audit log, and reading it in the app | A security review with a record; a recovery address outside Podbay; a rate limit on Podbay's own public routes |
+| 2 | Accounts and roles | Built: sign-in with password, authenticator app and passkeys; invitations; recovery; fresh proof; memberships on every route, tool and key; member management; the audit log, and reading it in the app; limits on Podbay's own public routes | A security review with a record; a recovery address outside Podbay |
 | 3 | Standalone version 0.1 | Started: the content policies, attachments as downloads, browser tests, the original of a received message kept in R2 ([ADR-0015](adr/0015-the-original-message-is-kept.md)) | Queues; search; exports; the health endpoint for an installer; a signed release; every phase A row of the [feature matrix](feature-scope.md#3-feature-matrix); a full security audit record |
 | 4 | Installer support | Not started | The installer contract of the [architecture](architecture.md#5-the-installer-contract) |
 | 5 | Complete mail (phase B) | Not started | One slice at a time, each with its tests |

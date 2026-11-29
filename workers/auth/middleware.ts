@@ -20,8 +20,12 @@ import { errorFields, log } from "@podbay/platform/log";
  *    session is read from the database, as for a route marked `fresh`.
  * 7. A route marked `sensitive` decides for itself whether a request needs fresh proof, so its
  *    session is read from the database too: the flag `fresh` it is given is never the cookie's.
+ * 8. A route with a `limit` (the public ones but Better Auth's) is counted per client address
+ *    before it does any work, and refused with one answer once its group's limit is reached
+ *    (workers/auth/public-limits.ts).
  */
 import { createMiddleware } from "hono/factory";
+import { secret } from "../lib/secrets";
 import type { Env } from "../types";
 import {
 	type Action,
@@ -33,6 +37,8 @@ import {
 } from "./authorize";
 import { isFresh, NOT_FRESH } from "./fresh";
 import { AuthNotConfigured, authFor } from "./instance";
+import { MIN_SECRET_LENGTH } from "./options";
+import { count, LIMITED } from "./public-limits";
 import { entryFor, rightFor } from "./route-table";
 import {
 	instanceRoleOf,
@@ -184,6 +190,18 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 			return c.json({ error: "This route opens a WebSocket" }, 426, { Upgrade: "websocket" });
 		}
 		if (refused === 403) return c.json({ error: "Cross-origin request refused" }, 403);
+	}
+	if (entry?.limit !== undefined) {
+		// The key of a count is made with the instance secret; without one nothing is served.
+		const instanceSecret = secret(c.env, "AUTH_SECRET") ?? "";
+		if (instanceSecret.length < MIN_SECRET_LENGTH) {
+			return c.json({ error: "Sign-in is not configured on this instance" }, 503);
+		}
+		const address = c.req.raw.headers.get("cf-connecting-ip");
+		const counted = await count(c.env.DB, instanceSecret, entry.limit, address);
+		if (!counted.served) {
+			return c.json(LIMITED, 429, { "Retry-After": String(counted.retryAfter) });
+		}
 	}
 	if (right === "public") return next();
 
