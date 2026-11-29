@@ -23,4 +23,12 @@ Decisions are immutable once accepted. A later ADR supersedes an earlier one; th
 | [0017](0017-the-repository-opens-before-the-name-is-reviewed.md) | The repository opens before the name is reviewed (amends 0001, decision 8, and 0003) | Accepted, 2026-11-18 |
 | [0018](0018-one-workspace-one-worker-many-modules.md) | One workspace, one Worker, many modules: the shape that leaves room for a suite | Accepted, 2026-11-19 |
 | [0019](0019-figures-in-the-administration-area.md) | Figures in the administration area: an instance's counts, a mailbox's own figures, and charts by echarts | Accepted, 2026-11-20 |
-| [0020](0020-the-language-the-assistant-answers-in.md) | The language the assistant answers in | Proposed, 2026-11-29 |
+| [0020](0020-the-language-the-assistant-answers-in.md) | The language the assistant answers in | Accepted, 2026-11-29 |
+| [0021](0021-remote-images-shown-for-a-sender.md) | Remote images can be shown always for a sender, and the mailbox keeps the answer | Accepted, 2026-11-29 |
+| [0022](0022-more-than-one-signature.md) | A mailbox has several signatures, one chosen for new messages and one for answers | Accepted, 2026-11-29 |
+| [0023](0023-automatic-reply-to-known-addresses-only.md) | The automatic reply can answer only addresses the mailbox has written to (amends ADR-0008, decision 9) | Accepted, 2026-11-29 |
+| [0024](0024-a-recipients-name-beside-the-address.md) | A recipient's name travels beside the address and never decides where a message goes | Accepted, 2026-11-29 |
+| [0025](0025-saved-texts-templates.md) | A person keeps saved texts, templates, and puts one into a message | Accepted, 2026-11-29 |
+| [0026](0026-the-search-box-offers-suggestions.md) | The search box offers past searches, the operators and known addresses while one types | Accepted, 2026-11-29 |
+| [0027](0027-a-mailbox-that-fills-up.md) | A mailbox that fills up is seen, warns at 80 percent, and refuses new mail before it is full | Accepted, 2026-11-29 |
+| [0028](0028-an-attached-picture-can-be-looked-at.md) | An attached picture of a plain kind can be looked at in the app, when the reader asks | Accepted, 2026-11-29 |
