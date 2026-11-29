@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { FRESH_SECONDS } from "../../workers/auth/fresh.ts";
 import {
+	clientAddress,
 	freshShared,
 	LIMITED_WAIT_MS,
 	LONGEST_RENEWAL_MS,
@@ -147,6 +148,28 @@ describe("renewing the shared session", () => {
 			expect([session.cookie, signIns]).toEqual(["young", 0]);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("the browser tests' client addresses", () => {
+	it("give every test an address of its own, and the same one each time it runs", () => {
+		const ids = Array.from({ length: 200 }, (_, n) => `test-${n}`);
+		const addresses = ids.map((id) => clientAddress(id, 0, 0));
+		expect(new Set(addresses).size).toBe(ids.length);
+		expect(clientAddress("test-7", 0, 0)).toBe(addresses[7]);
+		// A retry is another client: a run that ran out the limits does not inherit them.
+		expect(clientAddress("test-7", 1, 0)).not.toBe(addresses[7]);
+	});
+
+	it("are addresses of a private network, never one of a host that exists", () => {
+		for (let n = 0; n < 500; n++) {
+			const address = clientAddress(`test-${n}`, n % 3, n % 2);
+			expect(address).toMatch(/^10\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+			for (const part of address.split(".").slice(1).map(Number)) {
+				expect(part).toBeGreaterThanOrEqual(1);
+				expect(part).toBeLessThanOrEqual(254);
+			}
 		}
 	});
 });

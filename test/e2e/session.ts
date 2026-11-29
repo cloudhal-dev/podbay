@@ -9,6 +9,7 @@
  * `test/unit/e2e-session.test.ts` holds that a test started with the oldest session still ends
  * inside the fresh window.
  */
+import { createHash } from "node:crypto";
 import { closeSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
 /** A shared session is made again once it is this old. */
@@ -122,4 +123,16 @@ export async function freshShared(
 		}
 	}
 	throw new Error("e2e: the shared session was not renewed within a minute");
+}
+
+/**
+ * The client address of one test, as Cloudflare would give it in `cf-connecting-ip`. The sign-in
+ * limits count by address (ten sign-ins a minute, five accounts made), and the whole run signing
+ * in from one address ran them out (CI run 46260201575): every test is a client of its own, as at
+ * tier 3. Made from the test's id, so a test keeps its address and two tests do not share one.
+ */
+export function clientAddress(testId: string, retry: number, repeat: number): string {
+	const digest = createHash("sha256").update(`${testId}:${retry}:${repeat}`).digest();
+	const part = (index: number) => 1 + ((digest[index] ?? 0) % 254);
+	return `10.${part(0)}.${part(1)}.${part(2)}`;
 }
