@@ -148,10 +148,12 @@ export function searchEmails(
  * Count total search results matching the given filters (for pagination).
  */
 export function countSearchResults(sql: SqlStorage, options: SearchFilterOptions): number {
-	const { conditions, params } = buildSearchConditions(options);
+	// The same alias as the list: without one, a condition that looks at the message's
+	// conversation from a subquery (is:muted) would read the subquery's own row.
+	const { conditions, params } = buildSearchConditions(options, "e");
 
 	const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-	const query = `SELECT COUNT(*) as total FROM emails ${where}`;
+	const query = `SELECT COUNT(*) as total FROM emails e ${where}`;
 
 	const row = [...sql.exec(query, ...params)][0] as { total: number } | undefined;
 	return row?.total ?? 0;

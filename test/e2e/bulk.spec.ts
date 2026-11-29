@@ -302,6 +302,9 @@ test("a line is snoozed from its quick actions, waits in Snoozed with its time, 
 	await line.hover();
 	// Exact: the line's own button is named after its subject, "Snooze: later".
 	await line.getByRole("button", { name: "Snooze", exact: true }).click();
+	// The pointer leaves the line for the menu: the button it hangs from stays, so it stays put.
+	await page.mouse.move(5, 790);
+	await expect(line.getByRole("button", { name: "Snooze", exact: true })).toBeVisible();
 	await page.getByRole("menuitem", { name: /^Tomorrow/ }).click();
 	await expect(note(page, /Snoozed until/)).toBeVisible();
 	await expect(row(page, "Snooze: later")).toHaveCount(0);

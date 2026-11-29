@@ -114,15 +114,18 @@ export function SnoozeDialog({
  */
 export default function SnoozeMenu({
 	onSnooze,
+	onOpenChange,
 	size = 16,
 }: {
 	onSnooze: (until: string) => void;
+	/** Told when the menu opens and closes: a line keeps the button it hangs from shown. */
+	onOpenChange?: (open: boolean) => void;
 	size?: number;
 }) {
 	const [picking, setPicking] = useState(false);
 	return (
 		<>
-			<DropdownMenu>
+			<DropdownMenu onOpenChange={onOpenChange}>
 				<DropdownMenu.Trigger
 					render={
 						<Button

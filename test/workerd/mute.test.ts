@@ -118,10 +118,13 @@ describe("muting", () => {
 				await as(who).fetch(`${M}/threads/${first}`),
 			);
 			expect(thread.every((message) => message.muted)).toBe(true);
-			const found = await json<{ emails: { id: string }[] }>(
+			const found = await json<{ emails: { id: string }[]; totalCount: number }>(
 				await as(who).fetch(`${M}/search?is_muted=true&query=muted`),
 			);
 			expect(found.emails.map((line) => line.id)).toEqual([first]);
+			// The count says the same as the lines: is:muted is asked of the message, not of the
+			// subquery's own row.
+			expect(found.totalCount, who).toBe(1);
 		}
 		// A deed on everything is:muted finds counts the same mail.
 		const counted = await json<{ conversations: number }>(
