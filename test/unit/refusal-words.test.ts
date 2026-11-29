@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage, t } from "../../app/i18n/index.ts";
 import { tr } from "../../app/i18n/tr.ts";
 import { REFUSAL_WORDS, wordsForCode } from "../../app/lib/refusal-words.ts";
-import { ApiError, refusalWords } from "../../app/services/api.ts";
+import { ApiError, refusalWords, Said } from "../../app/services/api.ts";
 import { REFUSAL_CODES } from "../../shared/refusals.ts";
 
 afterEach(() => setLanguage("en"));
@@ -118,5 +118,17 @@ describe("a refusal shown to a person", () => {
 		expect(refusalWords(without)).toBe("Bu işlem yapılamadı. Yeniden deneyin.");
 		expect(without.message).toBe("Bu işlem yapılamadı. Yeniden deneyin.");
 		expect(unknown.message).not.toContain(english);
+	});
+
+	it("says the app's own sentence as it is, when the app stopped something itself", () => {
+		setLanguage("tr");
+		const own = t("{name} could not be taken out of the message, so it was not sent. Try again.", {
+			name: "notes.txt",
+		});
+		expect(refusalWords(new Said(own), t("Failed to send email."))).toBe(own);
+		// A plain error never carries words to a person: it may hold anyone's English.
+		expect(refusalWords(new Error(own), t("Failed to send email."))).toBe(
+			t("Failed to send email."),
+		);
 	});
 });

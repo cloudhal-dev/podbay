@@ -60,7 +60,15 @@ export class ApiError extends Error {
  * the app knows, and otherwise `fallback`, the words of the place it happened. Never the
  * Worker's English, and never what a script error said.
  */
+/**
+ * Words the app made itself, already in the person's language (`t()`), carried by an error
+ * thrown on the app's own way: `refusalWords` shows them as they are. The Worker's English never
+ * travels in one: a refusal from the Worker is an `ApiError`.
+ */
+export class Said extends Error {}
+
 export function refusalWords(error: unknown, fallback: string = t(SOMETHING_FAILED)): string {
+	if (error instanceof Said) return error.message;
 	return (error instanceof ApiError ? wordsForCode(error.body.code) : null) ?? fallback;
 }
 

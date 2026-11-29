@@ -203,7 +203,9 @@ test("when the message being written cannot be saved, it stays open and the seco
 	await page.getByRole("button", { name: "Compose" }).first().click();
 
 	// The window still holds the first message, with every word, and says why.
-	await expect(compose(page).getByText("down", { exact: true })).toBeVisible();
+	// The app's own words for a save that failed, never the server's ("down").
+	await expect(compose(page).getByText("Failed to save draft.", { exact: true })).toBeVisible();
+	await expect(compose(page).getByText("down", { exact: true })).toHaveCount(0);
 	await expect(compose(page).getByLabel("Subject")).toHaveValue(
 		"Second: a message that cannot be saved",
 	);
@@ -322,7 +324,9 @@ test("when the message cannot be saved as another mailbox opens, the person is t
 	await expect
 		.poll(() => pathNow(page))
 		.toBe(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
-	await expect(compose(page).getByText("down", { exact: true })).toBeVisible();
+	// The app's own words for a save that failed, never the server's ("down").
+	await expect(compose(page).getByText("Failed to save draft.", { exact: true })).toBeVisible();
+	await expect(compose(page).getByText("down", { exact: true })).toHaveCount(0);
 	await expect(compose(page).getByLabel("Subject")).toHaveValue(
 		"Second: a message that cannot move",
 	);
