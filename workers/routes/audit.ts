@@ -1,0 +1,20 @@
+// Copyright 2026 Cloudhal and the Podbay contributors
+// Licensed under the Apache 2.0 license found in the LICENSE file.
+
+/**
+ * The instance's audit log (#11): `GET /api/v1/audit`, for whoever manages the instance
+ * (`instance.manage` in the route table). It only reads. Filters by who did it, which mailbox
+ * it was about and its kind, each an exact match; newest first, at most 50 rows a page. What a
+ * row answers is a projection that holds no secret and no word of mail (`../auth/audit.ts`).
+ */
+import { Hono } from "hono";
+import { readAudit, readAuditQuery } from "../auth/audit";
+import type { ApiContext } from "../auth/middleware";
+
+export const audit = new Hono<ApiContext>();
+
+audit.get("/api/v1/audit", async (c) => {
+	const query = readAuditQuery(new URL(c.req.url).searchParams);
+	if (query === "invalid") return c.json({ error: "Invalid request.", code: "INVALID" }, 400);
+	return c.json(await readAudit(c.env.DB, query));
+});

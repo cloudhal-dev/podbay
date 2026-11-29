@@ -12,6 +12,7 @@ import { app as mail } from "@podbay/mail/worker";
 import { Hono } from "hono";
 import { type ApiContext, guard } from "./auth/middleware";
 import { account } from "./routes/account";
+import { audit } from "./routes/audit";
 import { choices } from "./routes/choices";
 import { people } from "./routes/people";
 import { recovery } from "./routes/recovery";
@@ -21,6 +22,7 @@ const app = new Hono<ApiContext>();
 app.use("/api/*", guard);
 
 app.route("/", account);
+app.route("/", audit);
 app.route("/", choices);
 app.route("/", people);
 app.route("/", recovery);
