@@ -19,7 +19,8 @@
  * in the index; may the person who sent it still send here, and is the account still theirs;
  * for a reply the mailbox makes by itself, is that reply still on and saved as it was; is `From` still this
  * mailbox's address; does the message still fit what the service takes; do the caps allow
- * one more. A message 24 hours past its time does not leave.
+ * one more: the mailbox's own, then the instance's, which counts every mailbox in the index
+ * (`../instance-sends`). A message 24 hours past its time does not leave.
  *
  * A log line carries opaque ids, the state and a code: never the service's own words, which
  * may hold an address.
@@ -28,12 +29,14 @@ import { errorFields, log } from "@podbay/platform/log";
 import { type Outcome, outcomeOfRefusal, SENDING } from "../../shared/sending";
 import { type SendEmailParams, sendEmail } from "../email-sender";
 import type { MailEnv as Env } from "../env";
+import { givePlace, instanceFreeAt, takePlace } from "../instance-sends";
 import { SenderValidationError, validateSender } from "../lib/email-helpers";
 import { fits, fromStored, isAutomatic, type StoredMessage } from "../lib/outgoing-message";
 import { AUTO_REPLY_RIGHT, type Standing, standingOf } from "../standing";
 import * as autoReply from "./auto-reply";
 import { type FileRow, fileKey, storedFiles } from "./drafts";
 import * as known from "./known";
+import { capFull } from "./sending";
 import {
 	due,
 	fail,
@@ -108,11 +111,15 @@ async function carried(bucket: Env["BUCKET"], files: readonly FileRow[]) {
 	return attachments;
 }
 
-type Left = "sent" | "waiting" | "failed" | "held" | "skipped" | "gone";
+type Left = "sent" | "waiting" | "failed" | "held" | "instance-full" | "skipped" | "gone";
+
+/** How soon, at the least, a mailbox held by the instance's cap looks again. */
+const INSTANCE_AGAIN_MS = 1000;
 
 /**
- * Lets one waiting message leave, or says why it did not. `held` when a cap is full: the
- * message stays `waiting`, and so does what follows it in time.
+ * Lets one waiting message leave, or says why it did not. `held` when a cap of the mailbox is
+ * full, `instance-full` when one of the instance is: the message stays `waiting`, and so does
+ * what follows it in time.
  */
 async function leaveOne(
 	leaver: Leaver,
@@ -180,10 +187,28 @@ async function leaveOne(
 	// A file whose bytes are gone: the message cannot leave as the person saw it.
 	if (attachments === null) return failed("limits");
 
+	// The caps (rule S8). The mailbox's own are asked here and again inside the handover, where
+	// they are counted. The instance's are asked by taking a place in its count, in one statement
+	// of the index that refuses when a cap is reached, so two mailboxes cannot both take the last
+	// place. The place is given back when this message does not leave after all.
+	if (capFull(storage.sql, clock()) !== null) return "held";
+	const place = await takePlace(env.DB, clock());
+	if (place === null) return "instance-full";
+	const giveBack = async () => {
+		try {
+			await givePlace(env.DB, place);
+		} catch (error) {
+			// It stays taken until it ages out: the instance sends less, never more.
+			log.error("send.place_not_returned", { mailbox, message: id, ...errorFields(error) });
+		}
+	};
+
 	// The handover. From here the row is `sending`, and nothing hands it over again.
 	const began = handOver(storage, seen, clock(), automatic ? "auto" : "person");
-	if (began === "held") return "held";
-	if (!began) return "skipped";
+	if (began !== true) {
+		await giveBack();
+		return began === "held" ? "held" : "skipped";
+	}
 	await storage.sync();
 
 	let outcome: Outcome;
@@ -220,6 +245,9 @@ async function leaveOne(
 		log.info("send.left", { mailbox, message: id, attempt: seen.attempts + 1 });
 		return "sent";
 	}
+	// The service answered that it did not take the message: its place in the instance's count
+	// is free again. `unknown` keeps it, as it keeps the mailbox's.
+	if (outcome.is === "again" || outcome.error !== "unknown") await giveBack();
 	if (outcome.is === "again") {
 		const now = tryAgain(storage, id, outcome.code, clock());
 		if (now === "failed" && automatic) forgetFailed(storage, id);
@@ -268,6 +296,12 @@ export async function leave(leaver: Leaver, clock: () => number): Promise<number
 		try {
 			const left = await leaveOne(leaver, address, seen, clock);
 			if (left === "held") break;
+			if (left === "instance-full") {
+				// The mailbox's alarm knows only its own caps: it is held back until the instance
+				// has room.
+				const free = await instanceFreeAt(leaver.env.DB, clock());
+				return Math.max(free, clock() + INSTANCE_AGAIN_MS, again ?? 0);
+			}
 			if (left === "gone") {
 				log.warn("send.mailbox_gone", { mailbox });
 				return clock() + GONE_AGAIN_MS;
