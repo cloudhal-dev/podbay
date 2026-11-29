@@ -568,7 +568,6 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 		return true;
 	}
 
-
 	/**
 	 * Deletes for good everything a search finds in Trash (issue #35). The mailbox counts, the
 	 * app asks as it does before emptying Trash, with that count, and the messages go in

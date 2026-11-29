@@ -281,7 +281,7 @@ describe("the record of deeds", () => {
 		// The state of the previous release: no time of the page's last step.
 		await box.sql((sql, storage) => {
 			sql.exec(`ALTER TABLE deeds DROP COLUMN stepped_at`);
-			sql.exec(`DELETE FROM d1_migrations WHERE name = '20_deeds_stepped'`);
+			sql.exec(`DELETE FROM d1_migrations WHERE name = '21_deeds_stepped'`);
 			sql.exec(
 				`UPDATE deeds SET started_at = ? WHERE id = ?`,
 				new Date(Date.now() - 5 * MINUTE).toISOString(),

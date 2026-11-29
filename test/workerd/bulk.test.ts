@@ -730,7 +730,7 @@ describe("taking a deed back", () => {
 		await box.sql((sql, storage) => {
 			sql.exec(`DROP TABLE deed_changes`);
 			sql.exec(`DROP TABLE deeds`);
-			sql.exec(`DELETE FROM d1_migrations WHERE name IN ('13_deeds', '20_deeds_stepped')`);
+			sql.exec(`DELETE FROM d1_migrations WHERE name IN ('13_deeds', '21_deeds_stepped')`);
 			applyMigrations(sql, mailboxMigrations, storage);
 		});
 		expect(await box.state()).toEqual({ kept: "inbox" });
