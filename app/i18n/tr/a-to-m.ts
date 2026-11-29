@@ -11,14 +11,37 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"404 -- Page Not Found": "404 -- Sayfa bulunamadı",
 	"90 days": "90 gün",
 	"A browser or a program": "Bir tarayıcı ya da program",
+	"A browser treats this file as a page and runs what is inside it.":
+		"Tarayıcı bu dosyayı bir sayfa gibi ele alır ve içindekini çalıştırır.",
 	"A conversation can carry several labels, and everyone with access to this mailbox sees the same ones. {count} of {limit}.":
 		"Bir yazışma birden çok etiket taşıyabilir ve bu posta kutusuna erişimi olan herkes aynı etiketleri görür. {count} / {limit}.",
 	"A conversation can carry several labels. A slash in the name nests it, as in Clients/Acme.":
 		"Bir yazışma birden çok etiket taşıyabilir. Addaki eğik çizgi etiketi iç içe yerleştirir: Müşteriler/Acme gibi.",
+	"A draft holds as many files as a message can carry.":
+		"Taslak, bir iletinin taşıyabileceği kadar dosya içeriyor.",
+	"A file of this draft cannot be read. Remove it and try again.":
+		"Bu taslaktaki bir dosya okunamıyor. Dosyayı kaldırıp yeniden deneyin.",
 	"A filter acts on mail when it arrives, not on mail that is already here. Words are compared as they are written, without regard to capitals.":
 		"Filtre, postayı geldiği anda işler; zaten burada olan postaya dokunmaz. Sözcükler yazıldıkları gibi, büyük-küçük harf ayrımı yapılmadan karşılaştırılır.",
 	"A filter files mail when it arrives, for everyone who uses this mailbox. Filters run from the top; when two disagree about the place, Trash wins over Spam, and Spam over Archive. {count} of {limit}.":
 		"Filtre, postayı geldiği anda bu posta kutusunu kullanan herkes için yerine koyar. Filtreler yukarıdan aşağıya çalışır; ikisi yer konusunda ayrışırsa Çöp Kutusu Spam'e, Spam de Arşiv'e üstün gelir. {count} / {limit}.",
+	"A key can name only mailboxes you are a member of.":
+		"Bir anahtar yalnızca üyesi olduğunuz posta kutularını kapsayabilir.",
+	"A label needs a name of at most {length} characters.":
+		"Bir etiketin en çok {length} karakterlik bir adı olmalıdır.",
+	"A label with this name already exists.": "Bu adla bir etiket zaten var.",
+	"A mailbox blocks at most {blocked} senders.":
+		"Bir posta kutusu en çok {blocked} göndereni engelleyebilir.",
+	"A mailbox has at most {filters} filters.":
+		"Bir posta kutusunun en çok {filters} filtresi olabilir.",
+	"A mailbox must keep an owner.": "Bir posta kutusunun bir sahibi kalmalıdır.",
+	"A mailbox with that address already exists.": "Bu adresle bir posta kutusu zaten var.",
+	"A message from this mailbox must be sent from its own address.":
+		"Bu posta kutusundan giden bir ileti, kutunun kendi adresinden gönderilmelidir.",
+	"An automatic reply that is on needs a message.":
+		"Açık olan bir otomatik yanıtın bir iletisi olmalıdır.",
+	"Choose a place, a label or a search first.": "Önce bir yer, bir etiket ya da bir arama seçin.",
+	"Confirm it is you to continue.": "Devam etmek için siz olduğunuzu doğrulayın.",
 	"a mailbox": "bir posta kutusu",
 	"A message can go to {count} recipients at most.": "Bir ileti en çok {count} alıcıya gidebilir.",
 	"A message carries {count} files at most.": "Bir ileti en çok {count} dosya taşır.",

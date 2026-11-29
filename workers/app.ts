@@ -91,12 +91,14 @@ app.use("*", async (c, next) => {
 // (`Authorization: Bearer pbk_…`), never by a browser session, and every tool call checks the
 // mailbox against that key and its owner's membership (modules/mail/worker/mcp/server.ts).
 app.all(MCP_ROUTE, async (c) => {
-	if (!features(c.env).mcp) return c.json({ error: "Not found" }, 404);
+	if (!features(c.env).mcp) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 	const header = c.req.header("authorization") ?? "";
 	const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
 	const caller = token === "" ? null : await callerForToken(c.env.DB, token);
 	if (caller === null) {
-		return c.json({ error: "Unauthorized" }, 401, { "WWW-Authenticate": 'Bearer realm="podbay"' });
+		return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401, {
+			"WWW-Authenticate": 'Bearer realm="podbay"',
+		});
 	}
 	c.executionCtx.waitUntil(touchKey(c.env.DB, caller.keyId));
 	return handleMcp(c.req.raw, c.env, c.executionCtx as ExecutionContext, caller);
@@ -109,7 +111,7 @@ app.route("/", apiApp);
 // The path is /agents/<agent>/<mailbox address>. The assistant reads the mailbox and writes
 // drafts, so the caller needs the right to change mail there; a reader does not get it.
 app.all("/agents/*", async (c) => {
-	if (!features(c.env).agent) return c.json({ error: "Not found" }, 404);
+	if (!features(c.env).agent) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 	// A browser sends the session cookie with a WebSocket handshake from any page of the same
 	// site, and a handshake is a GET, which nothing else here asks the origin of. So it is
 	// asked here: the connection is opened by the app's own page or not at all, and so is
@@ -118,7 +120,7 @@ app.all("/agents/*", async (c) => {
 	const named = c.req.header("origin") !== undefined;
 	const safe = c.req.method === "GET" || c.req.method === "HEAD";
 	if ((upgrade || named || !safe) && !sameOrigin(c.req.raw)) {
-		return c.json({ error: "Cross-origin request refused" }, 403);
+		return c.json({ error: "Cross-origin request refused", code: "CROSS_ORIGIN" }, 403);
 	}
 	const name = new URL(c.req.url).pathname.split("/")[3] ?? "";
 	const decision = await mailboxDecision(
@@ -127,10 +129,15 @@ app.all("/agents/*", async (c) => {
 		decodeURIComponent(name),
 		"mailbox.write",
 	);
-	if (decision === "unauthorized") return c.json({ error: "Unauthorized" }, 401);
+	if (decision === "unauthorized") {
+		return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401);
+	}
 	if (decision !== "allow") {
 		return c.json(
-			{ error: decision === "forbidden" ? "Forbidden" : "Not found" },
+			{
+				error: decision === "forbidden" ? "Forbidden" : "Not found",
+				code: decision === "forbidden" ? "FORBIDDEN" : "NOT_FOUND",
+			},
 			decision === "forbidden" ? 403 : 404,
 		);
 	}
@@ -139,7 +146,7 @@ app.all("/agents/*", async (c) => {
 	return c.text("Agent not found", 404);
 });
 
-app.notFound((c) => c.json({ error: "Not found" }, 404));
+app.notFound((c) => c.json({ error: "Not found", code: "NOT_FOUND" }, 404));
 
 // Export the Hono app as the default export with an email handler
 export default {

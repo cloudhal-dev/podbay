@@ -21,7 +21,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { plural, t } from "~/i18n";
 import { queryKeys } from "~/queries/keys";
 import { useCreateMailbox } from "~/queries/mailboxes";
-import api from "~/services/api";
+import api, { refusalWords } from "~/services/api";
 import Card from "./Card";
 import PageHead from "./PageHead";
 import { useAdminTitle } from "./useAdminTitle";
@@ -169,7 +169,7 @@ function CreateMailbox({
 			setPrefix("");
 			setName("");
 		} catch (caught) {
-			setError((caught instanceof Error ? caught.message : null) || t("Failed to create mailbox"));
+			setError(refusalWords(caught, t("Failed to create mailbox")));
 		}
 	}
 

@@ -136,7 +136,7 @@ app.post("/api/v1/mailboxes/:mailboxId/emails", async (c: AppContext) => {
 
 app.get("/api/v1/mailboxes/:mailboxId/emails/:id", async (c: AppContext) => {
 	const email = await c.var.mailboxStub.getEmail(c.req.param("id") ?? "");
-	if (!email) return c.json({ error: "Email not found" }, 404);
+	if (!email) return c.json({ error: "Email not found", code: "NOT_FOUND" }, 404);
 	return new Response(JSON.stringify(email), {
 		headers: { "Content-Type": "application/json" },
 	});
@@ -146,20 +146,22 @@ app.put("/api/v1/mailboxes/:mailboxId/emails/:id", async (c: AppContext) => {
 	const { read, starred } = (await c.req.json()) as { read?: boolean; starred?: boolean };
 	const email = await c.var.mailboxStub.updateEmail(c.req.param("id") ?? "", { read, starred });
 	if (email === "scheduled") return c.json(WAITS, 409);
-	return email ? c.json(email) : c.json({ error: "Email not found" }, 404);
+	return email ? c.json(email) : c.json({ error: "Email not found", code: "NOT_FOUND" }, 404);
 });
 
 app.delete("/api/v1/mailboxes/:mailboxId/emails/:id", async (c: AppContext) => {
 	const deleted = await deleteMessage(c.env.BUCKET, c.var.mailboxStub, c.req.param("id") ?? "");
 	// A message that waits to leave is taken back first: it is not deleted from under its send.
 	if (deleted === "scheduled") return c.json(WAITS, 409);
-	return deleted ? c.body(null, 204) : c.json({ error: "Not found" }, 404);
+	return deleted ? c.body(null, 204) : c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 });
 
 app.post("/api/v1/mailboxes/:mailboxId/emails/:id/move", async (c: AppContext) => {
 	const body = (await c.req.json().catch(() => null)) as { folderId?: unknown } | null;
 	const folderId = body?.folderId;
-	if (typeof folderId !== "string") return c.json({ error: "Invalid request" }, 400);
+	if (typeof folderId !== "string") {
+		return c.json({ error: "Invalid request", code: "INVALID" }, 400);
+	}
 	const moved = await c.var.mailboxStub.moveEmail(c.req.param("id") ?? "", folderId);
 	// Scheduled is neither a source nor a target: only a send fills it (ADR-0016, decision 2).
 	if (moved === "scheduled") return c.json(WAITS, 409);
@@ -167,7 +169,9 @@ app.post("/api/v1/mailboxes/:mailboxId/emails/:id/move", async (c: AppContext) =
 	if (moved === "not_a_target") {
 		return c.json({ error: "This place cannot take that message", code: "NOT_A_TARGET" }, 400);
 	}
-	return moved ? c.json({ status: "moved" }) : c.json({ error: "Folder not found" }, 400);
+	return moved
+		? c.json({ status: "moved" })
+		: c.json({ error: "Folder not found", code: "NOT_FOUND" }, 400);
 });
 
 // -- Threads --------------------------------------------------------
@@ -245,7 +249,7 @@ async function attachmentResponse(c: AppContext, acknowledged: boolean): Promise
 	const attachment = await c.var.mailboxStub.getAttachment(attachmentId);
 	// The file must be one of the message in the address; the key below comes from its row.
 	if (!attachment || attachment.email_id !== emailId) {
-		return c.json({ error: "Attachment not found" }, 404);
+		return c.json({ error: "Attachment not found", code: "NOT_FOUND" }, 404);
 	}
 	const risk = attachmentRisk(attachment);
 	if (risk !== null && !acknowledged) {
@@ -260,7 +264,7 @@ async function attachmentResponse(c: AppContext, acknowledged: boolean): Promise
 		);
 	}
 	const obj = await c.env.BUCKET.get(fileKey(attachment));
-	if (!obj) return c.json({ error: "Attachment file not found" }, 404);
+	if (!obj) return c.json({ error: "Attachment file not found", code: "NOT_FOUND" }, 404);
 	const headers = new Headers();
 	// A risky file never leaves with a type a browser would show, whatever the sender called it.
 	headers.set(
@@ -284,7 +288,7 @@ app.post(
 	"/api/v1/mailboxes/:mailboxId/emails/:emailId/attachments/:attachmentId/download",
 	async (c: AppContext) => {
 		const parsed = DownloadBody.safeParse(await c.req.json().catch(() => null));
-		if (!parsed.success) return c.json({ error: "Invalid request" }, 400);
+		if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 		return attachmentResponse(c, true);
 	},
 );

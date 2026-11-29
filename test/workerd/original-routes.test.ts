@@ -141,7 +141,10 @@ describe("showing the original", () => {
 		const elsewhere = `/api/v1/mailboxes/${encodeURIComponent(OTHER)}/emails/${id}/original`;
 		const shown = await as("owner").fetch(elsewhere);
 		expect(shown.status).toBe(404);
-		expect(await json<Record<string, unknown>>(shown)).toEqual({ error: "Email not found" });
+		expect(await json<Record<string, unknown>>(shown)).toEqual({
+			error: "Email not found",
+			code: "NOT_FOUND",
+		});
 		expect((await as("owner").post(`${elsewhere}/download`, { acknowledged: true })).status).toBe(
 			404,
 		);
@@ -291,7 +294,10 @@ describe("showing the original", () => {
 		// A message that is not there is not found, and that is all that is said.
 		const none = await as("owner").fetch(`${M}/emails/no-such-message/original`);
 		expect(none.status).toBe(404);
-		expect(await json<Record<string, unknown>>(none)).toEqual({ error: "Email not found" });
+		expect(await json<Record<string, unknown>>(none)).toEqual({
+			error: "Email not found",
+			code: "NOT_FOUND",
+		});
 	});
 
 	it("says so when a row names an original that is not in the bucket", async () => {

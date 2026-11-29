@@ -8,7 +8,7 @@ import CopyButton from "~/components/CopyButton";
 import { useFreshProof } from "~/components/FreshProof";
 import { dateLanguage, m, t } from "~/i18n";
 import { issueRecovery, listPeople, type Me, type Person, type RecoveryLink } from "~/lib/session";
-import { ApiError } from "~/services/api";
+import { refusalWords } from "~/services/api";
 import Card from "./Card";
 
 const ROLE_LABEL = { owner: m("Owner"), admin: m("Administrator"), member: m("Member") } as const;
@@ -37,9 +37,7 @@ export default function People({ me }: { me: Me }) {
 		try {
 			setIssued(await withFreshProof(() => issueRecovery(person.id)));
 		} catch (caught) {
-			setError(
-				caught instanceof ApiError ? caught.message : t("The recovery link could not be created."),
-			);
+			setError(refusalWords(caught, t("The recovery link could not be created.")));
 		} finally {
 			setBusy(null);
 		}

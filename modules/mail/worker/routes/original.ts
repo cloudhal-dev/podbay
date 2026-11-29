@@ -30,7 +30,7 @@ const M = "/api/v1/mailboxes/:mailboxId";
 
 const DownloadBody = z.object({ acknowledged: z.literal(true) });
 
-const NOT_FOUND = { error: "Email not found" };
+const NOT_FOUND = { error: "Email not found", code: "NOT_FOUND" };
 const NO_ORIGINAL = {
 	error:
 		"This message has no original: it was sent from here, or arrived before originals were kept.",
@@ -70,7 +70,7 @@ original.get(`${M}/emails/:id/original`, async (c) => {
 
 original.post(`${M}/emails/:id/original/download`, async (c) => {
 	const parsed = DownloadBody.safeParse(await c.req.json().catch(() => null));
-	if (!parsed.success) return c.json({ error: "Invalid request" }, 400);
+	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	const id = c.req.param("id");
 	const found = await c.var.mailboxStub.originalOf(id);
 	if (found === null) return c.json(NOT_FOUND, 404);

@@ -7,7 +7,7 @@ import { dateLanguage, m, t } from "~/i18n";
 import { rich } from "~/i18n/rich";
 import { useAccessKeys, useCreateAccessKey, useRevokeAccessKey } from "~/queries/access-keys";
 import { useMailboxes } from "~/queries/mailboxes";
-import { ApiError } from "~/services/api";
+import { refusalWords } from "~/services/api";
 import type { AccessKey, CreatedAccessKey } from "~/types";
 import CopyButton from "./CopyButton";
 import { useFreshProof } from "./FreshProof";
@@ -85,7 +85,7 @@ function CreateKey({ currentMailbox }: { currentMailbox: string | undefined }) {
 			);
 			setName("");
 		} catch (caught) {
-			setError(caught instanceof ApiError ? caught.message : t("The key could not be created."));
+			setError(refusalWords(caught, t("The key could not be created.")));
 		}
 	}
 

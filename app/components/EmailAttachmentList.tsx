@@ -5,13 +5,32 @@
 
 import { LayerDialog } from "@cloudflare/kumo";
 import { FileIcon, ImageIcon, PaperclipIcon, WarningIcon } from "@phosphor-icons/react";
-import { type AttachmentRisk, attachmentRisk, isShowableImage } from "@podbay/mail/shared";
+import {
+	type AttachmentRisk,
+	type AttachmentRiskKind,
+	attachmentRisk,
+	isShowableImage,
+} from "@podbay/mail/shared";
 import { useState } from "react";
-import { plural, t } from "~/i18n";
+import { m, plural, t } from "~/i18n";
 import { attachmentUrl, downloadAcknowledged } from "~/lib/attachments";
 import { inlineImages } from "~/lib/inline-images";
 import { formatBytes } from "~/lib/utils";
 import type { Attachment } from "~/types";
+
+/**
+ * Why a file can do harm, in the app's words (#39): the shared code names the kind, and the
+ * English sentence it carries beside it is for programs.
+ */
+const RISK_WORDS: Record<AttachmentRiskKind, string> = {
+	program: m("This is a program. Opening it runs it on your computer."),
+	script: m("This is a script. Opening it can run commands on your computer."),
+	macro: m("This document can contain macros, which are programs that run when it is opened."),
+	active: m("A browser treats this file as a page and runs what is inside it."),
+	shortcut: m("This is a shortcut or a settings file. Opening it can start other programs."),
+	container: m("This is an archive or a disk image. It can hide a program inside."),
+	deceptive: m("The name of this file is written to look like another kind of file."),
+};
 
 interface EmailAttachmentListProps {
 	mailboxId?: string;
@@ -95,7 +114,7 @@ export default function EmailAttachmentList({
 							<button
 								key={attachment.id}
 								type="button"
-								title={risk.reason}
+								title={t(RISK_WORDS[risk.kind])}
 								onClick={() => {
 									setError(null);
 									setAsking({ attachment, risk });
@@ -150,7 +169,9 @@ export default function EmailAttachmentList({
 							<p className="text-sm font-medium text-kumo-default break-all">
 								{asking?.attachment.filename}
 							</p>
-							<p className="text-sm text-kumo-strong">{asking?.risk.reason}</p>
+							<p className="text-sm text-kumo-strong">
+								{asking ? t(RISK_WORDS[asking.risk.kind]) : null}
+							</p>
 							<p className="text-sm text-kumo-subtle">
 								{t(
 									"Download it only if you were expecting it from this sender. A familiar name on a message is not proof of who sent it.",

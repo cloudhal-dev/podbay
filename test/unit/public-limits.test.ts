@@ -36,7 +36,7 @@ describe("the limits", () => {
 	});
 
 	it("answer a refused request with one body that names no route, token or address", () => {
-		expect(LIMITED).toEqual({ error: "Too many requests. Try again later." });
+		expect(LIMITED).toEqual({ error: "Too many requests. Try again later.", code: "LIMITED" });
 	});
 });
 

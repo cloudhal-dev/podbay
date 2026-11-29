@@ -177,25 +177,32 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 	const pattern = matchedPattern(method, c.req.matchedRoutes);
 	const entry = pattern === undefined ? undefined : entryFor(method, pattern);
 	const right = entry?.right;
-	if (right === undefined) return c.json({ error: "Not found" }, 404);
+	if (right === undefined) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 
 	if (!SAFE_METHODS.has(method) && !pattern?.startsWith("/api/auth/") && !sameOrigin(c.req.raw)) {
 		// Better Auth checks the origin of its own endpoints.
-		return c.json({ error: "Cross-origin request refused" }, 403);
+		return c.json({ error: "Cross-origin request refused", code: "CROSS_ORIGIN" }, 403);
 	}
 	if (entry?.upgrade === true) {
 		// Asked before a session is looked for: a foreign page learns nothing about one.
 		const refused = upgradeRefusal(c.req.raw);
 		if (refused === 426) {
-			return c.json({ error: "This route opens a WebSocket" }, 426, { Upgrade: "websocket" });
+			return c.json({ error: "This route opens a WebSocket", code: "UPGRADE_REQUIRED" }, 426, {
+				Upgrade: "websocket",
+			});
 		}
-		if (refused === 403) return c.json({ error: "Cross-origin request refused" }, 403);
+		if (refused === 403) {
+			return c.json({ error: "Cross-origin request refused", code: "CROSS_ORIGIN" }, 403);
+		}
 	}
 	if (entry?.limit !== undefined) {
 		// The key of a count is made with the instance secret; without one nothing is served.
 		const instanceSecret = secret(c.env, "AUTH_SECRET") ?? "";
 		if (instanceSecret.length < MIN_SECRET_LENGTH) {
-			return c.json({ error: "Sign-in is not configured on this instance" }, 503);
+			return c.json(
+				{ error: "Sign-in is not configured on this instance", code: "SIGN_IN_OFF" },
+				503,
+			);
 		}
 		const address = c.req.raw.headers.get("cf-connecting-ip");
 		const counted = await count(c.env.DB, instanceSecret, entry.limit, address);
@@ -219,17 +226,20 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 		});
 	} catch (error) {
 		if (error instanceof AuthNotConfigured) {
-			return c.json({ error: "Sign-in is not configured on this instance" }, 503);
+			return c.json(
+				{ error: "Sign-in is not configured on this instance", code: "SIGN_IN_OFF" },
+				503,
+			);
 		}
 		log.error("auth.session_failed", errorFields(error));
-		return c.json({ error: "Unauthorized" }, 401);
+		return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401);
 	}
-	if (session === null) return c.json({ error: "Unauthorized" }, 401);
+	if (session === null) return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401);
 
 	const user = { id: session.user.id, name: session.user.name, email: session.user.email };
 	// An account without an instance role was never admitted to this instance.
 	const instanceRole = await instanceRoleOf(c.env.DB, user.id);
-	if (instanceRole === null) return c.json({ error: "Unauthorized" }, 401);
+	if (instanceRole === null) return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401);
 	c.set("user", user);
 	c.set("instanceRole", instanceRole);
 	const fresh = isFresh(session.session.createdAt);
@@ -242,7 +252,7 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 		const rawMailbox = pathParam(pattern, new URL(c.req.url).pathname, "mailboxId");
 		const address = rawMailbox === undefined ? null : mailboxAddressFor(rawMailbox);
 		const found = address === null ? null : await mailboxFor(c.env.DB, user.id, address);
-		if (found === null) return c.json({ error: "Not found" }, 404);
+		if (found === null) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 		actor = { ...actor, mailboxRole: found.role };
 		c.set("mailboxRow", found.row);
 		c.set("mailboxRole", found.role);
@@ -254,8 +264,8 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 	}
 
 	const decision = authorize(actor, right);
-	if (decision === "not_found") return c.json({ error: "Not found" }, 404);
-	if (decision === "forbidden") return c.json({ error: "Forbidden" }, 403);
+	if (decision === "not_found") return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
+	if (decision === "forbidden") return c.json({ error: "Forbidden", code: "FORBIDDEN" }, 403);
 	if (entry?.fresh === true && !fresh) return c.json(NOT_FRESH, 403);
 	return next();
 });
