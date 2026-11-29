@@ -1670,6 +1670,17 @@
 				"wrangler.jsonc"
 			],
 			"note": "The page records applied migrations \"in the `d1_migrations` table found in your database\"; it does not say in so many words that an applied migration is never applied again, only that wrangler lists and applies the unapplied ones."
+		},
+		{
+			"id": "tooling.d1.migrations_table",
+			"kind": "tooling",
+			"relies": "Wrangler records each D1 migration it applies as a row of the `d1_migrations` table (its default name, which the D1 binding's `migrations_table` would change and `wrangler.jsonc` does not), with the migration's name. The health answer reads the name of the row applied last as the instance's D1 schema, and answers `null` while the table is not there.",
+			"source": "https://developers.cloudflare.com/d1/reference/migrations/",
+			"pageUpdated": "2026-06-08",
+			"verifiedAt": "2026-11-29",
+			"evidence": "Creating migrations will keep a record of applied migrations in the `d1_migrations` table found in your database.",
+			"code": ["workers/routes/account.ts", "wrangler.jsonc"],
+			"note": "The page says the table name \"can be customized in your Wrangler file, inside the D1 binding\" and that a migration's name is recorded \"as the path relative to `migrations_dir`\" (the file name, for the top-level files Podbay has). It does not give the columns or the order: those are from the pinned wrangler 4.168.0's own code (`getCreateMigrationsTableQuery`: `id INTEGER PRIMARY KEY AUTOINCREMENT`, `name TEXT UNIQUE`, `applied_at`; the applied list is read `ORDER BY id`), and @cloudflare/vitest-plugin 1.9.2's `applyD1Migrations` makes the same table for the tests. That the table is missing before the first migration, and D1's error then says `no such table`, was seen in the local runtime (test/workerd/health.test.ts), not read in a document."
 		}
 	]
 }

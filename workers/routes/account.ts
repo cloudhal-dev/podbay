@@ -1,10 +1,14 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { MAILBOX_SCHEMA } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
 /** Sign-in, the guarded first-owner call, health, and the signed-in person's own view. */
 import { Hono } from "hono";
 import { z } from "zod";
+// The version is fixed when the Worker is built: the bundler takes this one field of the
+// manifest into the code, and nothing is read at runtime.
+import { version } from "../../package.json";
 import { AuthNotConfigured, authFor } from "../auth/instance";
 import type { ApiContext } from "../auth/middleware";
 import { MIN_PASSWORD_LENGTH } from "../auth/options";
@@ -20,7 +24,41 @@ const OwnerBody = z.object({
 
 export const account = new Hono<ApiContext>();
 
-account.get("/api/health", (c) => c.json({ ok: true }));
+/**
+ * The last D1 migration applied to this instance, by its file name, or `null` before the first.
+ * Wrangler records each one it applies as a row of `d1_migrations`, numbered in the order applied
+ * (the default name of that table, which `wrangler.jsonc` does not change; ledger entry
+ * `tooling.d1.migrations_table`). One constant query.
+ */
+async function lastD1Migration(db: D1Database): Promise<string | null> {
+	try {
+		const row = await db
+			.prepare(`select "name" from "d1_migrations" order by "id" desc limit 1`)
+			.first<{ name: string }>();
+		return row?.name ?? null;
+	} catch (error) {
+		// Before the first migration the table is not there. Any other failure is one.
+		if (error instanceof Error && error.message.includes("no such table")) return null;
+		throw error;
+	}
+}
+
+/**
+ * Health, for the person who deployed or an installer acting for them (architecture, section 5):
+ * that the Worker runs, the version it was built from, whether the first owner exists (the same
+ * query as the setup status) and the schemas: the last D1 migration applied, and the last mailbox
+ * migration this code carries, which no mailbox is woken to say. Nothing about people, mailboxes
+ * or mail, and no count: the answer is the same however many there are.
+ */
+account.get("/api/health", async (c) => {
+	const d1 = await lastD1Migration(c.env.DB);
+	return c.json({
+		ok: true,
+		version,
+		setUp: d1 !== null && (await ownerExists(c.env.DB)),
+		schema: { d1, mailbox: MAILBOX_SCHEMA },
+	});
+});
 
 account.all("/api/auth/*", async (c) => {
 	try {

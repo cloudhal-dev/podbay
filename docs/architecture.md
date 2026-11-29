@@ -72,7 +72,7 @@ Podbay can be installed by hand from the docs or by an installer acting for the 
 | Promise | Detail |
 |---|---|
 | Signed release | Each version ships a bundle, a manifest and a signed statement. The manifest lists the Worker, its bindings, Durable Object migrations, queues and assets |
-| Health | `GET /api/health` without a credential: version and schema state, no mail counts, no addresses |
+| Health | `GET /api/health` without a credential: version and schema state, no mail counts, no addresses. It answers `ok`, `version`, `setUp` (whether the first owner exists) and `schema` (`d1`, the last D1 migration applied, `null` before the first; `mailbox`, the last mailbox migration the code carries) and nothing else |
 | Guarded first owner | A new instance is closed. The first owner is created only by `POST /api/setup/owner` with the setup token the deployer set as the Worker secret `SETUP_TOKEN`; it works once. The same token lets the deployer issue a recovery link for an owner (`POST /api/setup/recovery`). `AUTH_SECRET`, a second secret, signs session cookies |
 | Narrow operator surface | A deploy token authorises a short, documented set of calls. It never returns message content |
 | Names from the deployer | No hard-coded Worker, database, bucket or queue name |

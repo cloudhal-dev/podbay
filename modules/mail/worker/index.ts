@@ -5,12 +5,14 @@
  * Mail's Worker side, as the shell takes it (ADR-0018, decision 2): its API routes, which the
  * shell mounts behind its one guard; the arrival of mail for the `email` handler; its two
  * Durable Object classes, which the Worker's entry exports under the names `wrangler.jsonc`
- * gives them; the MCP endpoint and the switches of the optional features; and the few helpers
- * the shell's own code uses. The shell reaches mail only through this entry.
+ * gives them; the MCP endpoint and the switches of the optional features; the schema a mailbox
+ * has in this code, for the health answer; and the few helpers the shell's own code uses. The
+ * shell reaches mail only through this entry.
  */
 export { EmailAgent } from "./agent";
 export { receiveEmail } from "./arrival";
 export { MailboxDO } from "./durableObject";
+export { MAILBOX_SCHEMA } from "./durableObject/migrations";
 export type { MailEnv } from "./env";
 export { bodyWithin } from "./lib/body";
 export { features } from "./lib/features";
