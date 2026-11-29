@@ -5,12 +5,13 @@
  * Tier 6: the administration area (#127). Whoever may manage the instance finds it from their
  * mailboxes, with a rail of its parts and the way back to mail; People lists everyone and the
  * invitations, invites a person and withdraws an invitation; Mailboxes lists every mailbox, makes
- * one, and has a page for each with its members, the record of their changes and deleting it. A
- * person who only has a mailbox sees no way in, and the area's addresses answer as not found;
- * the old members address keeps working for a mailbox's own owner.
+ * one, and has a page for each with its members, the record of their changes and deleting it;
+ * the Audit log lists what was done, newest first, and filters it by kind. A person who only has
+ * a mailbox sees no way in, and the area's addresses answer as not found; the old members
+ * address keeps working for a mailbox's own owner.
  */
 import type { Page } from "@playwright/test";
-import { BASE, expect, makeMailbox, test } from "./fixtures.ts";
+import { BASE, choose, expect, makeMailbox, test } from "./fixtures.ts";
 
 /** The path of the page now, decoded, to compare as text. */
 const pathNow = (page: Page) => decodeURIComponent(new URL(page.url()).pathname);
@@ -96,7 +97,7 @@ test("a person who only has a mailbox sees no way into the area, and its address
 	await expect(theirs.getByText(`Signed in as ${person.email}`)).toBeVisible();
 
 	await expect(theirs.getByRole("link", { name: "Administration" })).toHaveCount(0);
-	for (const address of ["/admin", "/admin/people", "/admin/mailboxes"]) {
+	for (const address of ["/admin", "/admin/people", "/admin/mailboxes", "/admin/audit"]) {
 		await theirs.goto(address);
 		await expect(theirs.getByText("404 -- Page Not Found"), address).toBeVisible();
 		await expect(theirs.getByRole("table")).toHaveCount(0);
@@ -211,4 +212,35 @@ test("the Overview counts people, mailboxes and invitations waiting, and leads t
 		.getByRole("link", { name: "See mailboxes" })
 		.click();
 	await expect(page.getByRole("heading", { name: "Mailboxes", level: 1 })).toBeVisible();
+});
+
+test("the Audit log lists what was done, newest first, in words, and filters it by kind", async ({
+	page,
+	app,
+}) => {
+	await app.signIn();
+	// Something to find: a mailbox made now, by the run's owner.
+	const made = await makeMailbox(page, `audited-${Date.now()}@example.com`, "Audited");
+	await page.goto("/admin");
+	await page
+		.getByRole("navigation", { name: "Administration" })
+		.getByRole("link", { name: "Audit log" })
+		.click();
+	await expect(page).toHaveURL(/\/admin\/audit$/);
+	await expect(page.getByRole("heading", { name: "Audit log", level: 1 })).toBeVisible();
+	await expect(page).toHaveTitle("Audit log - Administration - Podbay");
+
+	const log = page.getByRole("table", { name: "Audit log" });
+	const row = log.getByRole("row").filter({ hasText: `${app.account.email} created ${made}` });
+	await expect(row).toBeVisible();
+	await expect(row).toContainText("Mailbox created");
+	// Newest first: the mailbox made a moment ago is the first entry.
+	await expect(log.getByRole("row").nth(1)).toContainText(made);
+
+	const kind = page.getByRole("combobox", { name: "Kind" });
+	await choose(kind, "Invitation made");
+	await expect(row).toHaveCount(0);
+	await choose(kind, "Mailbox created");
+	await expect(row).toBeVisible();
+	expect(await app.contacted(), "hosts the browser tried to reach").toEqual([]);
 });
