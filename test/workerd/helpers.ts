@@ -244,20 +244,36 @@ export async function json<T>(res: Response): Promise<T> {
 /** Enable the authenticator app for a signed-in browser. Returns what the person keeps. */
 const handedOut = new Map<string, Set<string>>();
 
+/** The length of one step of the authenticator app, in milliseconds. */
+const STEP_MS = 30_000;
+/** The least time a code handed out must stay acceptable, for the request that sends it. */
+const CODE_LIFE_MS = 10_000;
+
 /**
  * A code the app would accept now that no earlier call handed out for the same secret. A code
  * is used once (issue #12), and the server accepts the step before and after the present one,
- * so a person has three codes at a time; a test that needs more waits for none, it fails.
+ * so a person has three codes at a time.
+ *
+ * The code of the step before stops being accepted when the present step ends. Handed out in
+ * the last seconds of a step it can be refused by the time it is sent (CI run 46209861986), so
+ * then the helper waits for the next step, at most `CODE_LIFE_MS`, and asks again: the step
+ * after it is a code not handed out yet. A test that needs more than that fails.
  */
 export async function nextCode(uri: string): Promise<string> {
 	const used = handedOut.get(uri) ?? new Set<string>();
 	handedOut.set(uri, used);
-	for (const offset of [0, 30_000, -30_000]) {
-		const code = await totpCode(uri, Date.now() + offset);
-		if (!used.has(code)) {
+	for (let waited = false; ; waited = true) {
+		const now = Date.now();
+		const left = STEP_MS - (now % STEP_MS);
+		for (const offset of [0, STEP_MS, -STEP_MS]) {
+			const code = await totpCode(uri, now + offset);
+			if (used.has(code)) continue;
+			if (offset < 0 && left < CODE_LIFE_MS && !waited) break;
 			used.add(code);
 			return code;
 		}
+		if (waited || left >= CODE_LIFE_MS) break;
+		await new Promise((done) => setTimeout(done, left + 50));
 	}
 	throw new Error("Every code the app would accept now was handed out already.");
 }
