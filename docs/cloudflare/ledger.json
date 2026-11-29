@@ -715,9 +715,34 @@
 			"relies": "Statements passed to `batch()` run as one transaction: all of them apply or none does. Podbay uses it wherever writes belong together, because D1 has no interactive transactions.",
 			"source": "https://developers.cloudflare.com/d1/worker-api/d1-database/",
 			"pageUpdated": "2026-06-22",
-			"verifiedAt": "2026-11-17",
+			"verifiedAt": "2026-11-29",
 			"evidence": "Batched statements are [SQL transactions ↗︎](https://www.sqlite.org/lang_transaction.html).",
-			"code": ["workers/auth/store.ts", "workers/auth/people.ts", "workers/auth/choices.ts"]
+			"code": [
+				"workers/auth/store.ts",
+				"workers/auth/people.ts",
+				"workers/auth/choices.ts",
+				"modules/mail/worker/instance-sends.ts"
+			]
+		},
+		{
+			"id": "runtime.d1.single_threaded",
+			"kind": "runtime",
+			"relies": "One D1 database runs its queries one at a time. So the one statement that takes a place in the instance's count of sent mail, and counts the places taken in the same statement, cannot interleave with another mailbox's: two cannot both take the last place (rule S8).",
+			"source": "https://developers.cloudflare.com/d1/platform/limits/",
+			"pageUpdated": "2026-11-20",
+			"verifiedAt": "2026-11-29",
+			"evidence": "Each individual D1 database is inherently single-threaded, and processes queries one at a time.",
+			"code": ["modules/mail/worker/instance-sends.ts", "migrations/0008_mail_send_log.sql"]
+		},
+		{
+			"id": "runtime.d1.meta_changes",
+			"kind": "runtime",
+			"relies": "The result of a statement says in `meta.changes` how many changes it made, so an insert that its own condition refused is seen as 0: the instance's cap was reached.",
+			"source": "https://developers.cloudflare.com/d1/worker-api/return-object/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-29",
+			"evidence": "the number of changes made to the database",
+			"code": ["modules/mail/worker/instance-sends.ts"]
 		},
 		{
 			"id": "runtime.d1.foreign_keys",

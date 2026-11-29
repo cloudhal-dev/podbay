@@ -15,6 +15,18 @@
 export const SENDS_PER_HOUR = 20;
 export const SENDS_PER_DAY = 100;
 
+/**
+ * How much the whole instance may send, all its mailboxes together (rule S8): three mailboxes
+ * at their full pace, in the hour and in the day. A day at the cap every day is 9,000 messages
+ * a month, three times what the plan includes (docs/cloudflare/ledger.json,
+ * `plan.email_sending.price`), so a run of new mailboxes or of taken accounts can neither
+ * spend without bound nor spend the domain's reputation faster than that. Counted in the index,
+ * where every mailbox can see it (`../instance-sends`), and asked at the same handover as the
+ * mailbox's own caps. A constant and not a variable, so that raising it is a change people see.
+ */
+export const INSTANCE_SENDS_PER_HOUR = 3 * SENDS_PER_HOUR;
+export const INSTANCE_SENDS_PER_DAY = 3 * SENDS_PER_DAY;
+
 const HOUR_MS = 60 * 60_000;
 const DAY_MS = 24 * HOUR_MS;
 
