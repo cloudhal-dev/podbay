@@ -15,5 +15,9 @@ export const TOUCH_SMALL_BUTTON = "max-md:relative max-md:after:absolute max-md:
 /** Kumo's box (16 px): 14 px more on every side, in place of its own area. */
 export const TOUCH_BOX = "max-md:after:-inset-x-3.5 max-md:after:-inset-y-3.5";
 
-/** Between two small buttons of a row on a phone: 18 px, so their areas just meet. */
-export const TOUCH_ROW_GAP = "max-md:gap-4.5";
+/**
+ * Between two small buttons of a row on a phone: 20 px, so their 44-px areas stand 2 px apart.
+ * At 18 they would just meet, and a box at a fraction of a pixel lets one area reach over the
+ * other (CI run 46216608039: the right edge of Back's area reached Archive).
+ */
+export const TOUCH_ROW_GAP = "max-md:gap-5";
