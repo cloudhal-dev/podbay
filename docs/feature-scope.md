@@ -34,7 +34,7 @@ A complete mail product is large, and the seed is small (70 files, no tests). Th
 | Search | Full-text search with a query grammar: phrases, exclusions, `from:`, `to:`, `subject:`, `has:attachment`, `is:unread`, `after:`, `before:` | Substring match | A |
 | Sender authentication | SPF, DKIM and DMARC results shown on each message; failures treated as suspicious | None | A |
 | Spam | Authentication results, allow and block lists, Report spam and Not spam. The block list is built ([ADR-0008](adr/0008-rules-for-incoming-mail.md)): a blocked address or domain goes to Spam. An allow list has nothing to override until Podbay scores spam itself, and is not built | An empty Spam folder | A; scoring that learns per mailbox in B |
-| Attachments | Download only; risky types flagged and held until the user acknowledges, enforced by the server | Plain download | A |
+| Attachments | Download, and pictures of the plain kinds looked at in the app when the reader asks; risky types flagged and held until the user acknowledges, enforced by the server (ADR-0028) | Plain download | A |
 | Original message | The raw message is kept and can be downloaded. Built on 2026-11-17 for mail that arrives from then on: shown as text, saved as a `.eml` file ([ADR-0015](adr/0015-the-original-message-is-kept.md)) | Not kept | A |
 | Live updates | New mail appears without a refresh. Built on 2026-11-17: the mailbox tells the open app that something changed, and the app reads what changed as it always did ([ADR-0013](adr/0013-the-mailbox-tells-the-open-app.md)) | None | A; notifications while the app is closed in B |
 | Sign-in | Password, passkeys, authenticator app, recovery, step-up ([sign-in and access](auth-and-access.md)) | Cloudflare Access only | A |
