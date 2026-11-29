@@ -393,6 +393,8 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 		"{host} yeni bir sekmede açılır; listeden orada çıkarsınız. Podbay kendiliğinden hiçbir şey göndermez.",
 	"This reply was saved with formatting this screen does not show. Saved here, it keeps its words and loses the formatting.":
 		"Bu yanıt, bu ekranın göstermediği bir biçimlendirmeyle kaydedildi. Burada kaydedilirse sözcükleri kalır, biçimlendirmesi gider.",
+	"This screen has no room for a reading pane, so a conversation opens in place of the list.":
+		"Bu ekranda okuma bölmesine yer yok; bu yüzden yazışma listenin yerine açılır.",
 	To: "Kime",
 	"Toggle agent panel": "Asistan panelini aç ya da kapat",
 	"Trash is empty": "Çöp Kutusu boş",

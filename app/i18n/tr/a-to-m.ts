@@ -23,6 +23,10 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"A message carries {count} files at most.": "Bir ileti en çok {count} dosya taşır.",
 	"A notification of this device when mail arrives while Podbay is open in a tab. It shows who wrote and the subject.":
 		"Podbay bir sekmede açıkken posta geldiğinde bu cihazın bildirimi. Kimin yazdığını ve konuyu gösterir.",
+	"A pane beside the list needs a screen at least {width} pixels wide.":
+		"Listenin yanındaki bölme için ekranın en az {width} piksel genişliğinde olması gerekir.",
+	"A pane under the list needs a screen at least {width} pixels wide and {height} pixels tall.":
+		"Listenin altındaki bölme için ekranın en az {width} piksel genişliğinde ve {height} piksel yüksekliğinde olması gerekir.",
 	"A part of it is too large for Podbay to keep as text.":
 		"Bir bölümü, Podbay'in metin olarak saklayamayacağı kadar büyük.",
 	"A passkey signs you in with your device's fingerprint, face or PIN. It works only on this site, so it cannot be given away to a look-alike page, and it needs no code afterwards.":

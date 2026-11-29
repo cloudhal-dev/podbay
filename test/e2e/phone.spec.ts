@@ -302,3 +302,50 @@ test("on a phone the box and the star of a line and every button of a conversati
 	expect(wideBox.x - (rowBox?.x ?? 0), "the box stands where it stood").toBeCloseTo(16, 1);
 	expect(wideStar.x - (rowBox?.x ?? 0), "the star stands where it stood").toBeCloseTo(44, 1);
 });
+
+test("a reading pane the screen has no room for is not offered as if it could open, and says why", async ({
+	page,
+	app,
+}) => {
+	const why =
+		"This screen has no room for a reading pane, so a conversation opens in place of the list.";
+	await page.setViewportSize({ width: WIDTH, height: 667 });
+	await app.signIn();
+	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+
+	// A phone: the Display menu is not in its bar, and the settings dim both panes.
+	await page.goto(`${base}/emails/inbox`);
+	await expect(page.getByPlaceholder("Search mail")).toBeVisible();
+	await expect(page.getByRole("button", { name: "Display", exact: true })).toBeHidden();
+	await page.goto(`${base}/settings`);
+	const pane = page.getByRole("radiogroup", { name: "Reading pane" });
+	await expect(pane.getByRole("radio", { name: "In place of the list" })).toBeEnabled();
+	await expect(pane.getByRole("radio", { name: "Beside the list, on its right" })).toBeDisabled();
+	await expect(pane.getByRole("radio", { name: "Under the list" })).toBeDisabled();
+	await expect(page.getByText(why, { exact: true })).toBeVisible();
+
+	// A window with the menu but room for neither pane: the menu dims both and says why.
+	await page.setViewportSize({ width: 900, height: 600 });
+	await page.goto(`${base}/emails/inbox`);
+	const display = page.getByRole("button", { name: "Display", exact: true });
+	await display.click();
+	const menu = page.getByRole("menu");
+	await expect(menu.getByRole("menuitemradio", { name: "No split" })).toBeEnabled();
+	await expect(menu.getByRole("menuitemradio", { name: "Right of the list" })).toBeDisabled();
+	await expect(menu.getByRole("menuitemradio", { name: "Below the list" })).toBeDisabled();
+	await expect(menu.getByText(why, { exact: true })).toBeVisible();
+	await page.keyboard.press("Escape");
+
+	// A laptop has room for both, and nothing is dimmed.
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await display.click();
+	for (const name of ["No split", "Right of the list", "Below the list"]) {
+		await expect(menu.getByRole("menuitemradio", { name }), name).toBeEnabled();
+	}
+	await expect(menu.getByText(why, { exact: true })).toHaveCount(0);
+	await page.keyboard.press("Escape");
+	await page.goto(`${base}/settings`);
+	await expect(pane.getByRole("radio", { name: "Beside the list, on its right" })).toBeEnabled();
+	await expect(pane.getByRole("radio", { name: "Under the list" })).toBeEnabled();
+	await expect(page.getByText(why, { exact: true })).toHaveCount(0);
+});

@@ -21,6 +21,7 @@ import {
 } from "shared/choices";
 import { create } from "zustand";
 import { deviceLanguage, setLanguage } from "~/i18n";
+import { paneFits, paneRefusal } from "~/lib/reading-pane";
 import { fetchChoices, saveChoices } from "~/lib/session";
 
 export { LIST_ORDERS, type ListOrder } from "@podbay/mail/shared";
@@ -46,10 +47,6 @@ export {
 } from "shared/choices";
 
 const KEY = "podbay.display";
-/** The reading pane needs room: without it a conversation always replaces the list. */
-const WIDE = "(min-width: 1024px)";
-/** Under the list a pane needs height more than width. */
-const TALL = "(min-width: 768px) and (min-height: 640px)";
 const DARK = "(prefers-color-scheme: dark)";
 
 /**
@@ -262,15 +259,36 @@ export function usePhone(): boolean {
 	return !useRoom("(min-width: 768px)");
 }
 
+/** Something read from the size of the screen, kept up to date as the window changes. */
+function useScreen<T extends string | boolean | null>(
+	read: (width: number, height: number) => T,
+): T {
+	return useSyncExternalStore(
+		(notify) => {
+			window.addEventListener("resize", notify);
+			return () => window.removeEventListener("resize", notify);
+		},
+		() => read(window.innerWidth, window.innerHeight),
+		() => read(0, 0),
+	);
+}
+
+/** Whether this screen has room for a reading pane (`paneFits` in `~/lib/reading-pane`). */
+export function usePaneFits(pane: ReadingPane): boolean {
+	return useScreen((width, height) => paneFits(pane, width, height));
+}
+
+/** Why a reading pane this screen has no room for is not offered; `null` when both fit. */
+export function usePaneRefusal(): string | null {
+	return useScreen(paneRefusal);
+}
+
 /**
  * Where a conversation opens with the list still on screen: beside it or under it, when the
  * reader chose that and the screen has room. `null` when a conversation replaces the list.
  */
 export function useSplit(): "right" | "below" | null {
-	const wide = useRoom(WIDE);
-	const tall = useRoom(TALL);
 	const pane = useDisplay((state) => state.readingPane);
-	if (pane === "right" && wide) return "right";
-	if (pane === "below" && tall) return "below";
-	return null;
+	const fits = usePaneFits(pane);
+	return pane !== "none" && fits ? pane : null;
 }
