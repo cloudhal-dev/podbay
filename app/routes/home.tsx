@@ -7,8 +7,9 @@ import { Button, Loader } from "@cloudflare/kumo";
 import { EnvelopeIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { t } from "~/i18n";
+import { addressBreaks } from "~/lib/address-breaks";
 import { signOut, useMe } from "~/lib/session";
 import { queryKeys } from "~/queries/keys";
 import { useMailboxes } from "~/queries/mailboxes";
@@ -16,6 +17,24 @@ import api from "~/services/api";
 
 export function meta() {
 	return [{ title: "Podbay" }];
+}
+
+/**
+ * A name or an address that goes on to a second row where its row is too narrow, at the `@`
+ * and the dots of a domain first (#52), and anywhere after that: nothing is cut off.
+ */
+function Breakable({ text }: { text: string }) {
+	let at = 0;
+	return addressBreaks(text).map((part) => {
+		const key = at;
+		at += part.length;
+		return (
+			<Fragment key={key}>
+				{key > 0 && <wbr />}
+				{part}
+			</Fragment>
+		);
+	});
 }
 
 export default function HomeRoute() {
@@ -133,10 +152,12 @@ export default function HomeRoute() {
 									{account.name.charAt(0).toUpperCase()}
 								</div>
 								<div className="min-w-0 flex-1">
-									<div className="text-sm font-medium text-kumo-default truncate">
-										{account.name}
+									<div className="text-sm font-medium text-kumo-default wrap-anywhere">
+										<Breakable text={account.name} />
 									</div>
-									<div className="text-sm text-kumo-subtle">{account.email}</div>
+									<div className="text-sm text-kumo-subtle wrap-anywhere">
+										<Breakable text={account.email} />
+									</div>
 								</div>
 							</RouterLink>
 						))}

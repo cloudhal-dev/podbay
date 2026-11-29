@@ -32,18 +32,32 @@ export function Choice<T extends string | number>({
 	value,
 	options,
 	onChange,
+	unavailable = [],
+	description,
 }: {
 	/** What is being chosen, for assistive technology; the row shows it as the setting's name. */
 	legend: string;
 	value: T;
 	options: readonly (readonly [T, string])[];
 	onChange: (value: T) => void;
+	/** Options that cannot apply here: shown dimmed, with `description` saying why. */
+	unavailable?: readonly T[];
+	description?: string;
 }) {
 	return (
-		<Radio.Group value={value} onValueChange={(chosen) => onChange(chosen as T)}>
+		<Radio.Group
+			value={value}
+			onValueChange={(chosen) => onChange(chosen as T)}
+			description={description}
+		>
 			<Radio.Legend className="sr-only">{legend}</Radio.Legend>
 			{options.map(([option, label]) => (
-				<Radio.Item key={String(option)} label={t(label)} value={option} />
+				<Radio.Item
+					key={String(option)}
+					label={t(label)}
+					value={option}
+					disabled={unavailable.includes(option)}
+				/>
 			))}
 		</Radio.Group>
 	);

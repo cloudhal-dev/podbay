@@ -4,7 +4,13 @@
 import { Button, Select } from "@cloudflare/kumo";
 import { UNDO_SECONDS, type UndoSeconds } from "@podbay/mail/shared";
 import { useEffect, useRef, useState } from "react";
-import { PAGE_SIZES, type PageSize, useDisplay } from "~/hooks/useDisplay";
+import {
+	PAGE_SIZES,
+	type PageSize,
+	useDisplay,
+	usePaneFits,
+	usePaneRefusal,
+} from "~/hooks/useDisplay";
 import { useUIStore } from "~/hooks/useUIStore";
 import { LANGUAGE_NAMES, LANGUAGES, m, t } from "~/i18n";
 import Row, { Choice } from "./Row";
@@ -30,6 +36,10 @@ const UNDO_WORDS: Record<UndoSeconds, string> = {
 export default function GeneralSettings() {
 	const choices = useDisplay();
 	const { setShortcutHelpOpen } = useUIStore();
+	// A reading pane this screen has no room for is shown dimmed, with the reason (#52).
+	const paneFitsRight = usePaneFits("right");
+	const paneFitsBelow = usePaneFits("below");
+	const paneRefusal = usePaneRefusal();
 	const [refused, setRefused] = useState(false);
 	const languageChoice = useRef<HTMLDivElement>(null);
 	useEffect(() => {
@@ -113,6 +123,11 @@ export default function GeneralSettings() {
 						["below", m("Under the list")],
 					]}
 					onChange={(readingPane) => choices.choose({ readingPane })}
+					unavailable={[
+						...(paneFitsRight ? [] : (["right"] as const)),
+						...(paneFitsBelow ? [] : (["below"] as const)),
+					]}
+					description={paneRefusal ?? undefined}
 				/>
 			</Row>
 

@@ -18,12 +18,15 @@ export default function MoveMenu({
 	onMove,
 	onMoveToLabel,
 	iconSize = 18,
+	className,
 }: {
 	folders: Folder[];
 	labels?: readonly Label[];
 	onMove: (folderId: string) => void;
 	onMoveToLabel?: (label: Label) => void;
 	iconSize?: number;
+	/** For the trigger's place, not its size: the room a finger has on a phone (`~/lib/touch`). */
+	className?: string;
 }) {
 	return (
 		<DropdownMenu>
@@ -37,6 +40,7 @@ export default function MoveMenu({
 						aria-label={t("Move to")}
 						title={t("Move to")}
 						disabled={folders.length === 0}
+						className={className}
 					/>
 				}
 			/>

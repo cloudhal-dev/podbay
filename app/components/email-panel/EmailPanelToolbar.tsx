@@ -29,7 +29,9 @@ import { Folders } from "@podbay/mail/shared";
 import IconButton from "~/components/IconButton";
 import LabelMenu from "~/components/LabelMenu";
 import MoveMenu from "~/components/MoveMenu";
+import { usePhone } from "~/hooks/useDisplay";
 import { t } from "~/i18n";
+import { TOUCH_SMALL_BUTTON as TOUCH, TOUCH_ROW_GAP } from "~/lib/touch";
 import type { Email, Folder, Label } from "~/types";
 
 interface EmailPanelToolbarProps {
@@ -71,6 +73,8 @@ interface EmailPanelToolbarProps {
 /**
  * The bar above an open conversation, in the order a mail client keeps it: back; then what
  * removes the conversation from here (archive, spam, delete); then what files it (unread, move).
+ * On a phone every button has room for a finger (#52), so the bar holds fewer: the spam button,
+ * the star and the steps to the next conversation are at the top of More there.
  */
 export default function EmailPanelToolbar({
 	email,
@@ -102,18 +106,28 @@ export default function EmailPanelToolbar({
 	allExpanded,
 	onFindFromSender,
 }: EmailPanelToolbarProps) {
+	const phone = usePhone();
+	const spam = !waiting && !isDraftFolder && folder !== Folders.SENT;
 	return (
-		<div className="flex h-12 shrink-0 items-center gap-1 border-b border-kumo-line px-3 print:hidden">
+		<div
+			className={`flex h-12 shrink-0 items-center gap-1 ${TOUCH_ROW_GAP} border-b border-kumo-line px-3 print:hidden`}
+		>
 			{inPane ? (
 				<IconButton
 					label={t("Close the conversation")}
 					icon={<XIcon size={18} />}
 					onClick={onBack}
+					className={TOUCH}
 				/>
 			) : (
-				<IconButton label={t("Back to list")} icon={<ArrowLeftIcon size={18} />} onClick={onBack} />
+				<IconButton
+					label={t("Back to list")}
+					icon={<ArrowLeftIcon size={18} />}
+					onClick={onBack}
+					className={TOUCH}
+				/>
 			)}
-			<span className="w-2" aria-hidden="true" />
+			<span className="w-2 max-md:hidden" aria-hidden="true" />
 
 			{/* A message that waits to leave is filed by nothing: its own deeds are above it. */}
 			{waiting ? null : (
@@ -126,6 +140,7 @@ export default function EmailPanelToolbar({
 								icon={<PaperPlaneTiltIcon size={16} />}
 								onClick={onSendDraft}
 								loading={isSending}
+								className={TOUCH}
 							>
 								{isSending ? t("Sending") : t("Send")}
 							</Button>
@@ -134,6 +149,7 @@ export default function EmailPanelToolbar({
 								size="sm"
 								icon={<PencilSimpleIcon size={16} />}
 								onClick={onEditDraft}
+								className={TOUCH}
 							>
 								{t("Edit")}
 							</Button>
@@ -146,9 +162,10 @@ export default function EmailPanelToolbar({
 									label={t("Archive")}
 									icon={<ArchiveIcon size={18} />}
 									onClick={onArchive}
+									className={TOUCH}
 								/>
 							)}
-							{folder === Folders.SPAM ? (
+							{phone ? null : folder === Folders.SPAM ? (
 								<IconButton
 									label={t("Not spam")}
 									icon={<TrayIcon size={18} />}
@@ -169,13 +186,15 @@ export default function EmailPanelToolbar({
 						label={folder === Folders.TRASH ? t("Delete forever") : t("Delete")}
 						icon={<TrashIcon size={18} />}
 						onClick={onDelete}
+						className={TOUCH}
 					/>
-					<span className="mx-1 h-5 w-px bg-kumo-line" aria-hidden="true" />
+					<span className="mx-1 h-5 w-px bg-kumo-line max-md:hidden" aria-hidden="true" />
 					{!isDraftFolder && (
 						<IconButton
 							label={t("Mark as unread")}
 							icon={<EnvelopeSimpleIcon size={18} />}
 							onClick={onMarkUnread}
+							className={TOUCH}
 						/>
 					)}
 					<MoveMenu
@@ -183,24 +202,29 @@ export default function EmailPanelToolbar({
 						labels={labels}
 						onMove={onMove}
 						onMoveToLabel={onMoveToLabel}
+						className={TOUCH}
 					/>
-					{!isDraftFolder && <LabelMenu labels={labels} targets={[email]} onChange={onLabel} />}
-					<IconButton
-						label={email.starred ? t("Unstar") : t("Star")}
-						icon={
-							<StarIcon
-								size={18}
-								weight={email.starred ? "fill" : "regular"}
-								className={email.starred ? "text-kumo-warning" : ""}
-							/>
-						}
-						onClick={onToggleStar}
-					/>
+					{!isDraftFolder && (
+						<LabelMenu labels={labels} targets={[email]} onChange={onLabel} className={TOUCH} />
+					)}
+					{!phone && (
+						<IconButton
+							label={email.starred ? t("Unstar") : t("Star")}
+							icon={
+								<StarIcon
+									size={18}
+									weight={email.starred ? "fill" : "regular"}
+									className={email.starred ? "text-kumo-warning" : ""}
+								/>
+							}
+							onClick={onToggleStar}
+						/>
+					)}
 				</>
 			)}
 
-			<div className="ml-auto flex items-center gap-1">
-				{showSteps && (
+			<div className={`ml-auto flex items-center gap-1 ${TOUCH_ROW_GAP}`}>
+				{showSteps && !phone && (
 					<>
 						<IconButton
 							label={t("Newer")}
@@ -226,10 +250,49 @@ export default function EmailPanelToolbar({
 								icon={<DotsThreeVerticalIcon size={18} weight="bold" />}
 								aria-label={t("More")}
 								title={t("More")}
+								className={TOUCH}
 							/>
 						}
 					/>
 					<DropdownMenu.Content>
+						{phone && (
+							<>
+								{!waiting && (
+									<DropdownMenu.Item icon={StarIcon} onClick={onToggleStar}>
+										{email.starred ? t("Unstar") : t("Star")}
+									</DropdownMenu.Item>
+								)}
+								{spam &&
+									(folder === Folders.SPAM ? (
+										<DropdownMenu.Item icon={TrayIcon} onClick={onNotSpam}>
+											{t("Not spam")}
+										</DropdownMenu.Item>
+									) : (
+										<DropdownMenu.Item icon={WarningOctagonIcon} onClick={onSpam}>
+											{t("Report spam")}
+										</DropdownMenu.Item>
+									))}
+								{showSteps && (
+									<>
+										<DropdownMenu.Item
+											icon={CaretLeftIcon}
+											onClick={() => onNewer?.()}
+											disabled={!onNewer}
+										>
+											{t("Newer")}
+										</DropdownMenu.Item>
+										<DropdownMenu.Item
+											icon={CaretRightIcon}
+											onClick={() => onOlder?.()}
+											disabled={!onOlder}
+										>
+											{t("Older")}
+										</DropdownMenu.Item>
+									</>
+								)}
+								<DropdownMenu.Separator />
+							</>
+						)}
 						{onToggleAll && (
 							<DropdownMenu.Item
 								icon={allExpanded ? ArrowsInLineVerticalIcon : ArrowsOutLineVerticalIcon}

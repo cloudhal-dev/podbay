@@ -29,6 +29,7 @@ import { useShortcuts } from "~/hooks/useShortcuts";
 import { useUIStore } from "~/hooks/useUIStore";
 import { dateLanguage, t } from "~/i18n";
 import { placeName } from "~/lib/places";
+import { TOUCH_BOX, TOUCH_SMALL_BUTTON } from "~/lib/touch";
 import { getSnippetText } from "~/lib/utils";
 import api from "~/services/api";
 import type { Email } from "~/types";
@@ -364,7 +365,8 @@ export default function MessageList({
 									event.preventDefault();
 									setMenu({ email, at: { x: event.clientX, y: event.clientY } });
 								}}
-								className={`group flex items-center gap-2 border-b border-l-2 border-b-kumo-line px-2.5 text-sm hover:relative hover:z-[1] hover:shadow-[0_1px_3px_rgb(0_0_0/0.18)] ${LINE[density]} ${
+								// On a phone the box's room for a finger begins at the line's edge (#52).
+								className={`group flex items-center gap-2 border-b border-l-2 border-b-kumo-line px-2.5 text-sm max-md:pl-0 hover:relative hover:z-[1] hover:shadow-[0_1px_3px_rgb(0_0_0/0.18)] ${LINE[density]} ${
 									index === cursor ? "border-l-kumo-brand" : "border-l-transparent"
 								} ${tone}`}
 							>
@@ -372,7 +374,7 @@ export default function MessageList({
 									aria-label={t('Select the conversation "{subject}"', {
 										subject: email.subject || t("(no subject)"),
 									})}
-									className="mx-1 shrink-0"
+									className={`mx-1 shrink-0 max-md:mx-3.5 ${TOUCH_BOX}`}
 									checked={isSelected}
 									onCheckedChange={() => toggle(email.id)}
 								/>
@@ -382,7 +384,7 @@ export default function MessageList({
 									size="sm"
 									aria-label={email.starred ? t("Unstar") : t("Star")}
 									aria-pressed={email.starred}
-									className={`shrink-0 ${
+									className={`shrink-0 max-md:mx-2.25 ${TOUCH_SMALL_BUTTON} ${
 										email.starred ? "text-kumo-warning" : "text-kumo-subtle hover:text-kumo-warning"
 									}`}
 									icon={<StarIcon size={16} weight={email.starred ? "fill" : "regular"} />}

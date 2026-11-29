@@ -3,7 +3,14 @@
 
 import { Button, DropdownMenu } from "@cloudflare/kumo";
 import { SlidersHorizontalIcon } from "@phosphor-icons/react";
-import { type Density, type ListOrder, type ReadingPane, useDisplay } from "~/hooks/useDisplay";
+import {
+	type Density,
+	type ListOrder,
+	type ReadingPane,
+	useDisplay,
+	usePaneFits,
+	usePaneRefusal,
+} from "~/hooks/useDisplay";
 import { m, t } from "~/i18n";
 
 const DENSITY: [Density, string][] = [
@@ -25,10 +32,17 @@ const ORDER: [ListOrder, string][] = [
 
 /**
  * How the mail screens are laid out: the height of a line, where a conversation opens, and
- * what a list puts on top.
+ * what a list puts on top. A reading pane this screen has no room for is shown dimmed, with
+ * the reason under it (#52).
  */
 export default function DisplayMenu() {
 	const { density, readingPane, order, setDensity, setReadingPane, setOrder } = useDisplay();
+	const fits: Record<ReadingPane, boolean> = {
+		none: true,
+		right: usePaneFits("right"),
+		below: usePaneFits("below"),
+	};
+	const refusal = usePaneRefusal();
 	return (
 		<DropdownMenu>
 			<DropdownMenu.Trigger
@@ -66,12 +80,17 @@ export default function DisplayMenu() {
 						onValueChange={(value) => setReadingPane(value as ReadingPane)}
 					>
 						{PANE.map(([value, label]) => (
-							<DropdownMenu.RadioItem key={value} value={value}>
+							<DropdownMenu.RadioItem key={value} value={value} disabled={!fits[value]}>
 								{t(label)}
 								<DropdownMenu.RadioItemIndicator />
 							</DropdownMenu.RadioItem>
 						))}
 					</DropdownMenu.RadioGroup>
+					{refusal && (
+						<DropdownMenu.Item disabled>
+							<span className="block max-w-60 text-xs whitespace-normal">{refusal}</span>
+						</DropdownMenu.Item>
+					)}
 				</DropdownMenu.Group>
 				<DropdownMenu.Separator />
 				<DropdownMenu.Group>
