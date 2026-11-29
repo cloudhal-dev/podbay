@@ -5,6 +5,7 @@
 		"app/lib/mail-html.ts",
 		"app/lib/inline-images.ts",
 		"app/lib/search-parser.ts",
+		"app/lib/audit-words.ts",
 		"app/lib/sending-words.ts",
 		"app/lib/unsent-told.ts",
 		"app/lib/address-suggestions.ts",

@@ -6,6 +6,7 @@ import {
 	ArrowLeftIcon,
 	EnvelopeSimpleIcon,
 	type Icon,
+	ListMagnifyingGlassIcon,
 	ShieldCheckIcon,
 	SquaresFourIcon,
 	UsersIcon,
@@ -24,7 +25,7 @@ interface AdminPart {
 /**
  * The rail of the administration area, in groups (#127). A part that is built joins its group
  * here, with its route in `./routes.ts`: one line each. The groups leave room for the parts to
- * come (an overview with figures, domains, activity).
+ * come (domains, say).
  */
 export const ADMIN_GROUPS: readonly { label?: string; parts: readonly AdminPart[] }[] = [
 	{ parts: [{ to: "/admin", label: m("Overview"), icon: SquaresFourIcon }] },
@@ -34,6 +35,10 @@ export const ADMIN_GROUPS: readonly { label?: string; parts: readonly AdminPart[
 			{ to: "/admin/people", label: m("People"), icon: UsersIcon },
 			{ to: "/admin/mailboxes", label: m("Mailboxes"), icon: EnvelopeSimpleIcon },
 		],
+	},
+	{
+		label: m("Security"),
+		parts: [{ to: "/admin/audit", label: m("Audit log"), icon: ListMagnifyingGlassIcon }],
 	},
 ];
 

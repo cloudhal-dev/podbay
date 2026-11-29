@@ -76,6 +76,9 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "GET", path: "/api/v1/invitations", right: "instance.manage" },
 	{ method: "POST", path: "/api/v1/invitations", right: "instance.manage", fresh: true },
 	{ method: "DELETE", path: "/api/v1/invitations/:invitationId", right: "instance.manage" },
+	// The instance's audit log (#11): read only, a projection of each row with no secret and no
+	// word of mail (workers/auth/audit.ts).
+	{ method: "GET", path: "/api/v1/audit", right: "instance.manage" },
 
 	// One mailbox
 	{ method: "GET", path: M, right: "mailbox.read" },

@@ -131,6 +131,7 @@ describe("route table", () => {
 			"GET /api/v1/invitations instance.manage",
 			"POST /api/v1/invitations instance.manage fresh",
 			"DELETE /api/v1/invitations/:invitationId instance.manage",
+			"GET /api/v1/audit instance.manage",
 			"GET /api/v1/mailboxes/:mailboxId mailbox.read",
 			"PUT /api/v1/mailboxes/:mailboxId mailbox.manage sensitive",
 			"DELETE /api/v1/mailboxes/:mailboxId mailbox.manage fresh",

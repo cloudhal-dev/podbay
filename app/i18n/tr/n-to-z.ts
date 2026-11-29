@@ -51,6 +51,7 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 		"Her şey geri alınamadı. Geri alınanlar öyle kalır.",
 	"Not spam": "Spam değil",
 	"Nothing has changed yet.": "Henüz bir değişiklik yok.",
+	"Nothing in the log matches.": "Kayıtta eşleşen bir şey yok.",
 	"Nothing is starred": "Yıldızlı bir şey yok",
 	'Nothing matched "{query}". Try different words.':
 		'"{query}" ile eşleşen bir şey yok. Başka sözcükler deneyin.',
@@ -114,6 +115,8 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	"Recover an owner": "Bir sahibi kurtar",
 	"Recovery code": "Kurtarma kodu",
 	"Recovery link": "Kurtarma bağlantısı",
+	"Recovery link made": "Kurtarma bağlantısı oluşturuldu",
+	"Recovery link used": "Kurtarma bağlantısı kullanıldı",
 	Red: "Kırmızı",
 	Redo: "Yinele",
 	Refresh: "Yenile",
@@ -162,6 +165,7 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	"Search options": "Arama seçenekleri",
 	"Search results for {query}": "{query} için arama sonuçları",
 	Searching: "Aranıyor",
+	Security: "Güvenlik",
 	"See invitations": "Davetleri gör",
 	"See mailboxes": "Posta kutularını gör",
 	"See people": "Kişileri gör",
@@ -181,6 +185,8 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	"Send this link to {email}. It works once and is shown only now.":
 		"Bu bağlantıyı {email} adresine gönderin. Bir kez çalışır ve yalnızca şimdi gösterilir.",
 	Sender: "Gönderen",
+	"Sender blocked": "Gönderen engellendi",
+	"Sender unblocked": "Gönderenin engeli kaldırıldı",
 	Sending: "Gönderiliyor",
 	"Sending...": "Gönderiliyor...",
 	"Server URL": "Sunucu adresi",
@@ -197,6 +203,7 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	"Show me the latest inbox emails": "Gelen kutusundaki son e-postaları göster",
 	"Show message headers": "İleti üstbilgilerini göster",
 	"Show my sessions": "Oturumlarımı göster",
+	"Show older entries": "Daha eski kayıtları göster",
 	"Show original": "Özgün iletiyi göster",
 	"Show quoted text": "Alıntılanan metni göster",
 	"Show the button": "Düğmeyi göster",
@@ -260,6 +267,7 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 		"Bu ayarların ve bu postanın açıldığı hesap.",
 	"The addresses are forgotten": "Adresler unutuldu",
 	"The addresses could not be forgotten": "Adresler unutulamadı",
+	"The audit log could not be loaded.": "Denetim kaydı yüklenemedi.",
 	"The authenticator app could not be set up.": "Kimlik doğrulama uygulaması kurulamadı.",
 	"The automatic reply could not be loaded.": "Otomatik yanıt yüklenemedi.",
 	"The automatic reply could not be saved.": "Otomatik yanıt kaydedilemedi.",
@@ -308,6 +316,7 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 		"Bu posta kutusundan gönderilen postalarda görünen ad.",
 	"The newer conversation": "Daha yeni yazışma",
 	"The older conversation": "Daha eski yazışma",
+	"The operator": "Bu kurulumu yapan kişi",
 	"The original could not be loaded.": "Özgün ileti yüklenemedi.",
 	"The original of this message is no longer in storage.":
 		"Bu iletinin özgün hali artık depoda değil.",
@@ -431,8 +440,10 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	"What a list puts on top. Inside each group the newest is first.":
 		"Bir listenin en üste koyduğu şey. Her grubun içinde en yeni olan önce gelir.",
 	"What follows the header": "Üstbilgiden sonrası",
+	"What happened": "Ne oldu",
 	"What people who write to this mailbox are told.": "Bu posta kutusuna yazanlara söylenecek olan.",
 	"What the Reply button on a message does.": "Bir iletideki Yanıtla düğmesinin ne yaptığı.",
+	When: "Ne zaman",
 	"When a message arrives and all of this is true":
 		"Bir ileti geldiğinde ve bunların hepsi doğruysa",
 	"Where a conversation opens when the screen has room.":
@@ -448,6 +459,8 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 		"Posta kutusunun kendiliğinden yanıt verip vermeyeceği.",
 	"While it is on, this mailbox answers people who write to it, by itself and in its own name. A sender is answered once in seven days. Lists, automatic mail, mail in Spam and mail that does not name this address are never answered, and nothing of the message that arrived is in the answer.":
 		"Açıkken bu posta kutusu, kendisine yazanları kendiliğinden ve kendi adıyla yanıtlar. Bir gönderen yedi günde bir kez yanıtlanır. Listeler, otomatik postalar, Spam'deki postalar ve bu adresi belirtmeyen postalar hiçbir zaman yanıtlanmaz; gelen iletiden hiçbir şey yanıtta yer almaz.",
+	"Who did what to accounts, access and mailboxes on this instance, newest first. It cannot be edited, and it holds no mail.":
+		"Bu kurulumda hesaplar, erişim ve posta kutuları üzerinde kimin ne yaptığı, en yenisi önce. Düzenlenemez ve hiçbir posta içermez.",
 	"Who has access": "Kimlerin erişimi var",
 	"Who is invited": "Kimler davet edildi",
 	"Who may read this mailbox and send as it.":
@@ -512,16 +525,69 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	"{address} is forgotten": "{address} unutuldu",
 	"{address} is no longer blocked": "{address} artık engelli değil",
 	"{browser} on {system}": "{system} üzerinde {browser}",
+	"{by} accepted the invitation of {email} and joined the instance":
+		"{by}, {email} davetini kabul etti ve kuruluma katıldı",
+	"{by} blocked a domain in {mailbox}": "{by}, {mailbox} posta kutusunda bir alan adını engelledi",
+	"{by} blocked a sender in {mailbox}": "{by}, {mailbox} posta kutusunda bir göndereni engelledi",
+	"{by} changed the filters of {mailbox}":
+		"{by}, {mailbox} posta kutusunun filtrelerini değiştirdi",
+	"{by} changed the settings of {mailbox}": "{by}, {mailbox} posta kutusunun ayarlarını değiştirdi",
+	"{by} changed {count} conversation in {mailbox} at once":
+		"{by}, {mailbox} posta kutusunda {count} yazışmayı tek seferde değiştirdi",
+	"{by} changed {count} conversations in {mailbox} at once":
+		"{by}, {mailbox} posta kutusunda {count} yazışmayı tek seferde değiştirdi",
+	"{by} created {mailbox}": "{by}, {mailbox} posta kutusunu oluşturdu",
+	"{by} created {mailbox} for another person":
+		"{by}, {mailbox} posta kutusunu başka bir kişi için oluşturdu",
+	"{by} deleted {mailbox}": "{by}, {mailbox} posta kutusunu sildi",
+	"{by} invited {email} as a member": "{by}, {email} adresini üye olarak davet etti",
+	"{by} invited {email} as an administrator": "{by}, {email} adresini yönetici olarak davet etti",
 	"{by} left the mailbox": "{by} posta kutusundan ayrıldı",
+	"{by} left {mailbox}": "{by}, {mailbox} posta kutusundan ayrıldı",
+	"{by} made a key for programs that reads":
+		"{by}, programlar için yalnızca okuyabilen bir anahtar oluşturdu",
+	"{by} made a key for programs that reads and writes drafts":
+		"{by}, programlar için okuyup taslak yazabilen bir anahtar oluşturdu",
+	"{by} made a recovery link for {person}": "{by}, {person} için bir kurtarma bağlantısı oluşturdu",
 	"{by} made themselves a member": "{by} kendisini üye yaptı",
+	"{by} made themselves a member of {mailbox}": "{by} kendisini {mailbox} için üye yaptı",
 	"{by} made themselves a reader": "{by} kendisini okuyucu yaptı",
+	"{by} made themselves a reader of {mailbox}": "{by} kendisini {mailbox} için okuyucu yaptı",
 	"{by} made themselves a sender": "{by} kendisini gönderen yaptı",
+	"{by} made themselves a sender of {mailbox}": "{by} kendisini {mailbox} için gönderen yaptı",
 	"{by} made themselves an owner": "{by} kendisini sahip yaptı",
+	"{by} made themselves an owner of {mailbox}": "{by} kendisini {mailbox} için sahip yaptı",
+	"{by} made {mailbox} forget the addresses it has written to":
+		"{by}, {mailbox} posta kutusunun yazdığı adresleri unutmasını sağladı",
 	"{by} made {person} a member": "{by}, {person} kişisini üye yaptı",
+	"{by} made {person} a member of {mailbox}": "{by}, {person} kişisini {mailbox} için üye yaptı",
 	"{by} made {person} a reader": "{by}, {person} kişisini okuyucu yaptı",
+	"{by} made {person} a reader of {mailbox}":
+		"{by}, {person} kişisini {mailbox} için okuyucu yaptı",
 	"{by} made {person} a sender": "{by}, {person} kişisini gönderen yaptı",
+	"{by} made {person} a sender of {mailbox}":
+		"{by}, {person} kişisini {mailbox} için gönderen yaptı",
 	"{by} made {person} an owner": "{by}, {person} kişisini sahip yaptı",
+	"{by} made {person} an owner of {mailbox}": "{by}, {person} kişisini {mailbox} için sahip yaptı",
 	"{by} removed {person}": "{by}, {person} kişisini çıkardı",
+	"{by} removed {person} from {mailbox}":
+		"{by}, {person} kişisini {mailbox} posta kutusundan çıkardı",
+	"{by} revoked a key for programs": "{by}, programlar için bir anahtarı iptal etti",
+	"{by} set up this instance and became its first owner":
+		"{by} bu kurulumu yaptı ve ilk sahibi oldu",
+	"{by} took back a change to {count} conversation in {mailbox}":
+		"{by}, {mailbox} posta kutusunda {count} yazışmadaki bir değişikliği geri aldı",
+	"{by} took back a change to {count} conversations in {mailbox}":
+		"{by}, {mailbox} posta kutusunda {count} yazışmadaki bir değişikliği geri aldı",
+	"{by} turned off the automatic reply of {mailbox}":
+		"{by}, {mailbox} posta kutusunun otomatik yanıtını kapattı",
+	"{by} turned on the automatic reply of {mailbox}":
+		"{by}, {mailbox} posta kutusunun otomatik yanıtını açtı",
+	"{by} unblocked a domain in {mailbox}":
+		"{by}, {mailbox} posta kutusunda bir alan adının engelini kaldırdı",
+	"{by} unblocked a sender in {mailbox}":
+		"{by}, {mailbox} posta kutusunda bir gönderenin engelini kaldırdı",
+	"{by} withdrew the invitation of {email}": "{by}, {email} davetini geri çekti",
 	"{count} administrator": "{count} yönetici",
 	"{count} administrators": "{count} yönetici",
 	"{count} attachment": "{count} ek",
@@ -580,6 +646,8 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 		"{name} aktarılmadı: açıldığında zarar verebilir.",
 	"{name} was not carried over: it is too large to send with the rest.":
 		"{name} aktarılmadı: diğerleriyle birlikte gönderilemeyecek kadar büyük.",
+	"{person} used a recovery link and chose a new password":
+		"{person} bir kurtarma bağlantısı kullandı ve yeni bir parola seçti",
 	"To: {recipients}": "Kime: {recipients}",
 	"Pick a date and time": "Tarih ve saat seç",
 	"The time is in this device's time zone. Until then the message waits in Scheduled.":

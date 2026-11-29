@@ -45,6 +45,7 @@ test("no page of the app breaks its own content policy", async ({ page, app }) =
 		[`/admin/mailboxes/${mailbox}`, "Details"],
 		[`/admin/mailboxes/${mailbox}?tab=members`, "Who has access"],
 		[`/admin/mailboxes/${mailbox}?tab=history`, "Record of changes"],
+		["/admin/audit", "Audit log"],
 		[`/members/${mailbox}`, "Who has access"],
 		["/account/security", "Sign-in and security"],
 	];

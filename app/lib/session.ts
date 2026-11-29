@@ -6,6 +6,7 @@
  * lives in a cookie that scripts cannot read, so there is nothing to keep in the browser.
  */
 import { type QueryClient, type QueryKey, useQuery } from "@tanstack/react-query";
+import type { AuditPage } from "shared/audit";
 import type { ChoicesAnswer, ChoicesChange } from "shared/choices";
 import { closeLive } from "~/lib/live";
 import { ApiError } from "~/services/api";
@@ -160,6 +161,22 @@ export interface Person {
 /** Everyone on the instance. For owners and administrators. */
 export function listPeople(): Promise<Person[]> {
 	return call("/api/v1/users");
+}
+
+/** What the audit log is filtered by; each is an exact match, and `before` is a page's `next`. */
+export interface AuditFilter {
+	actor?: string;
+	mailbox?: string;
+	action?: string;
+	before?: string;
+}
+
+/** One page of the instance's audit log, newest first. For owners and administrators. */
+export function readAuditLog(filter: AuditFilter): Promise<AuditPage> {
+	const query = new URLSearchParams();
+	for (const [name, value] of Object.entries(filter)) if (value) query.set(name, value);
+	const asked = query.toString();
+	return call(asked ? `/api/v1/audit?${asked}` : "/api/v1/audit");
 }
 
 /** An invitation as the people who manage the instance see it: never its link or token. */

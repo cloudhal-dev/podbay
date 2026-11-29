@@ -3,6 +3,7 @@
 
 import { type AnyRoute, createRoute } from "@tanstack/react-router";
 import AdminLayout from "./AdminLayout";
+import AuditPage from "./AuditPage";
 import MailboxesPage from "./MailboxesPage";
 import MailboxPage, { MAILBOX_TABS, type MailboxTab } from "./MailboxPage";
 import OverviewPage from "./OverviewPage";
@@ -30,5 +31,6 @@ export function adminRoutes(root: AnyRoute) {
 			tab: MAILBOX_TABS.includes(search.tab as MailboxTab) ? (search.tab as MailboxTab) : undefined,
 		}),
 	});
-	return area.addChildren([index, people, mailboxes, mailbox]);
+	const audit = createRoute({ getParentRoute: () => area, path: "audit", component: AuditPage });
+	return area.addChildren([index, people, mailboxes, mailbox, audit]);
 }
