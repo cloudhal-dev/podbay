@@ -28,7 +28,9 @@ export default function PictureViewer({ offered, pictures, downloadUrl }: Pictur
 	const hasPrevious = at !== null && at > 0;
 	const hasNext = at !== null && at < offered.length - 1;
 
-	// The arrow keys step as Previous and Next do, while the viewer is open.
+	// The arrow keys step as Previous and Next do, while the viewer is open. The dialog's popup
+	// stops the arrow keys from going further up (they are its own list's keys), so the window
+	// hears them on their way down instead.
 	useEffect(() => {
 		if (at === null) return;
 		const onKey = (event: KeyboardEvent) => {
@@ -41,8 +43,8 @@ export default function PictureViewer({ offered, pictures, downloadUrl }: Pictur
 				show(at + 1);
 			}
 		};
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
+		window.addEventListener("keydown", onKey, { capture: true });
+		return () => window.removeEventListener("keydown", onKey, { capture: true });
 	}, [at, offered.length, show]);
 
 	return (
