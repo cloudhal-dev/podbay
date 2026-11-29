@@ -239,18 +239,28 @@ test("on a phone the box and the star of a line and every button of a conversati
 
 	// The bar of an open conversation: each of its buttons, in the screen and with room.
 	await conversation.click();
-	await expect(page.locator('iframe[title="Email content"]').first()).toBeVisible();
+	// The frame stands at its size before anything is measured: until then the page may still move.
+	await expect(page.locator('iframe[title="Email content"]').first()).toHaveAttribute(
+		"data-sized",
+		"true",
+	);
 	const back = main.getByRole("button", { name: "Back to list", exact: true });
 	const bar = back.locator("xpath=..");
 	const buttons = await bar.getByRole("button").all();
 	expect(buttons.length, "the bar has its buttons").toBeGreaterThanOrEqual(5);
 	for (const button of buttons) {
 		const name = (await button.getAttribute("aria-label")) ?? (await button.textContent());
+		await expect(button, `${name} is wholly on the screen`).toBeInViewport({ ratio: 1 });
+		// Asked again for a moment: a part of the page that is still settling is not the rule.
+		await expect
+			.poll(async () => (await pressArea(button)).reached, {
+				message: `a press anywhere on the area of ${name} reaches it`,
+				timeout: 3_000,
+			})
+			.toBe(true);
 		const area = await pressArea(button);
 		expect(area.width, `${name} is wide enough for a finger`).toBeGreaterThanOrEqual(FINGER);
 		expect(area.height, `${name} is tall enough for a finger`).toBeGreaterThanOrEqual(FINGER);
-		expect(area.reached, `a press anywhere on the area of ${name} reaches it`).toBe(true);
-		await expect(button, `${name} is wholly on the screen`).toBeInViewport({ ratio: 1 });
 	}
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
 		WIDTH,
