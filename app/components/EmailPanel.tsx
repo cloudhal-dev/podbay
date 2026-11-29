@@ -25,6 +25,7 @@ import { useOpenConversation } from "~/hooks/useOpenConversation";
 import { useSenderRules } from "~/hooks/useSenderRules";
 import { useSending } from "~/hooks/useSending";
 import { useShortcuts } from "~/hooks/useShortcuts";
+import { type ListPaging, useSteps } from "~/hooks/useSteps";
 import { useUIStore } from "~/hooks/useUIStore";
 import { plural, t } from "~/i18n";
 import { unsubscribeOf } from "~/lib/unsubscribe";
@@ -57,13 +58,20 @@ function EmailPanelSkeleton() {
 
 interface EmailPanelProps {
 	emailId: string;
-	/** The list this conversation was opened from, newest first, to step to the next one. */
+	/** The page of the list this conversation was opened from, top first, to step to the next one. */
 	siblings?: Email[];
+	/** Where that page stands in its list, so a step goes on across the end of the page. */
+	paging?: ListPaging;
 	/** Shown beside the list: the list keeps the keys that file a conversation. */
 	inPane?: boolean;
 }
 
-export default function EmailPanel({ emailId, siblings = [], inPane = false }: EmailPanelProps) {
+export default function EmailPanel({
+	emailId,
+	siblings = [],
+	paging,
+	inPane = false,
+}: EmailPanelProps) {
 	const { mailboxId, folder } = useParams({ strict: false });
 	const { data: email } = useEmail(mailboxId, emailId) as { data?: Email };
 	const { data: threadRepliesRaw } = useThreadReplies(mailboxId, email?.thread_id) as {
@@ -84,8 +92,11 @@ export default function EmailPanel({ emailId, siblings = [], inPane = false }: E
 	const [printing, setPrinting] = useState<string | "all" | null>(null);
 	const openConversation = useOpenConversation(mailboxId);
 	const position = siblings.findIndex((sibling) => sibling.id === emailId);
+	// Filing and going on stays on the page: what is filed leaves it, and the lines after it move up.
 	const newer = position > 0 ? siblings[position - 1] : undefined;
 	const older = position >= 0 ? siblings[position + 1] : undefined;
+	// Newer and Older themselves go on across the end of the page.
+	const steps = useSteps(mailboxId, emailId, siblings, paging);
 	const [isSending, setIsSending] = useState(false);
 	const [sourceViewEmail, setSourceViewEmail] = useState<Email | null>(null);
 	/** The message whose original is shown, and the one whose original is about to be saved. */
@@ -216,8 +227,8 @@ export default function EmailPanel({ emailId, siblings = [], inPane = false }: E
 			r: () => reply("reply"),
 			a: () => reply("reply-all"),
 			f: () => reply("forward"),
-			k: () => newer && openConversation(newer),
-			j: () => older && openConversation(older),
+			k: () => steps.newer?.(),
+			j: () => steps.older?.(),
 			";": () => {
 				setShowsMiddle(true);
 				setExpanded(new Set(allMessages.map((msg) => msg.id)));
@@ -434,9 +445,10 @@ export default function EmailPanel({ emailId, siblings = [], inPane = false }: E
 				inPane={inPane}
 				waiting={isScheduled}
 				onBack={closePanel}
-				onNewer={newer ? () => openConversation(newer) : undefined}
-				onOlder={older ? () => openConversation(older) : undefined}
-				showSteps={siblings.length > 0}
+				onNewer={steps.newer}
+				onOlder={steps.older}
+				// Offered over every list, also while its page is still on its way after a reload.
+				showSteps={!inPane}
 				onSendDraft={() => handleSendDraft()}
 				onEditDraft={() => handleEditDraft()}
 				onArchive={() => away(actions.archive([email]))}

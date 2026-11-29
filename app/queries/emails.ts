@@ -18,18 +18,17 @@ interface EmailListResponse {
 
 // ---------- Queries ----------
 
-export function useEmails(
-	mailboxId: string | undefined,
-	params: Record<string, string>,
-	options?: { enabled?: boolean; refetchInterval?: number },
-) {
+/**
+ * A page of a folder, as the list asks for it. The list and the steps of an open conversation
+ * use this one key, so a page fetched by either is the other's too.
+ */
+export function emailListQuery(mailboxId: string | undefined, params: Record<string, string>) {
 	// A folder is listed by conversation, unless the reader turned conversations off.
 	const { threaded, ...rest } = params;
 	const queryParams = params.folder && threaded !== "false" ? { ...rest, threaded: "true" } : rest;
-
-	return useQuery<EmailListResponse>({
+	return {
 		queryKey: mailboxId ? queryKeys.emails.list(mailboxId, queryParams) : ["emails", "_disabled"],
-		queryFn: async () => {
+		queryFn: async (): Promise<EmailListResponse> => {
 			const data = (await api.listEmails(defined(mailboxId), queryParams)) as
 				| EmailListResponse
 				| Email[];
@@ -42,6 +41,16 @@ export function useEmails(
 			const arr = Array.isArray(data) ? data : [];
 			return { emails: arr, totalCount: arr.length };
 		},
+	};
+}
+
+export function useEmails(
+	mailboxId: string | undefined,
+	params: Record<string, string>,
+	options?: { enabled?: boolean; refetchInterval?: number },
+) {
+	return useQuery<EmailListResponse>({
+		...emailListQuery(mailboxId, params),
 		enabled: !!mailboxId && (options?.enabled ?? true),
 		refetchInterval: options?.refetchInterval,
 	});

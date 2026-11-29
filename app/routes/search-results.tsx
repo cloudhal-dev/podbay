@@ -5,17 +5,18 @@
 
 import { Button } from "@cloudflare/kumo";
 import { MagnifyingGlassIcon, StarIcon } from "@phosphor-icons/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import MailView from "~/components/MailView";
 import MessageList from "~/components/MessageList";
 import { useDisplay } from "~/hooks/useDisplay";
+import { useListPage } from "~/hooks/useListPage";
 import { m, t } from "~/i18n";
 import { rich } from "~/i18n/rich";
 import { filterOf } from "~/lib/search-filter";
 import { hasOperator, parseSearchQuery, toggleOperator } from "~/lib/search-parser";
 import { useLabels } from "~/queries/labels";
-import { useSearchEmails } from "~/queries/search";
+import { searchQuery, useSearchEmails } from "~/queries/search";
 
 function highlightTerms(text: string, query: string): React.ReactNode {
 	if (!query || !text) return text;
@@ -58,7 +59,8 @@ export default function SearchResultsRoute() {
 	const { mailboxId } = useParams({ strict: false });
 	const search = useSearch({ strict: false }) as { q?: string };
 	const urlQuery = search.q ?? "";
-	const [page, setPage] = useState(1);
+	const [page, setPage] = useListPage();
+	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const pageSize = useDisplay((state) => state.pageSize);
 	const order = useDisplay((state) => state.order);
@@ -71,12 +73,6 @@ export default function SearchResultsRoute() {
 			? asked.label
 			: null;
 
-	// A different search starts on its first page.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the search is the trigger
-	useEffect(() => {
-		setPage(1);
-	}, [mailboxId, urlQuery, order]);
-
 	const { data: searchData, isLoading } = useSearchEmails(
 		mailboxId,
 		urlQuery,
@@ -86,7 +82,18 @@ export default function SearchResultsRoute() {
 	);
 
 	return (
-		<MailView emails={searchData?.results ?? []}>
+		<MailView
+			emails={searchData?.results ?? []}
+			paging={{
+				page,
+				pageSize,
+				total: searchData?.totalCount ?? 0,
+				fetchPage: (other) =>
+					queryClient
+						.fetchQuery(searchQuery(queryClient, mailboxId, urlQuery, other, pageSize, order))
+						.then((data) => data.results),
+			}}
+		>
 			{!starred && (
 				<div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-kumo-line px-4 py-2">
 					<span className="text-xs text-kumo-subtle">{t("Narrow it down:")}</span>

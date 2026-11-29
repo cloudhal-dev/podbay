@@ -9,6 +9,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import EmailPanel from "~/components/EmailPanel";
 import { useSplit } from "~/hooks/useDisplay";
 import { useShortcuts } from "~/hooks/useShortcuts";
+import type { ListPaging } from "~/hooks/useSteps";
 import { useUIStore } from "~/hooks/useUIStore";
 import { t } from "~/i18n";
 import type { Email } from "~/types";
@@ -26,10 +27,13 @@ import type { Email } from "~/types";
 export default function MailView({
 	children,
 	emails = [],
+	paging,
 }: {
 	children: ReactNode;
 	/** The conversations of the list on screen, so an open one can step to the next. */
 	emails?: Email[];
+	/** Where that page stands in its list, so a step goes on to the page beside it. */
+	paging?: ListPaging;
 }) {
 	const search = useSearch({ strict: false }) as { open?: string };
 	const navigate = useNavigate();
@@ -90,7 +94,7 @@ export default function MailView({
 
 	return (
 		<div className="@container flex h-full min-w-0 flex-col print:block print:h-auto">
-			{open ? <EmailPanel emailId={open} siblings={emails} /> : children}
+			{open ? <EmailPanel emailId={open} siblings={emails} paging={paging} /> : children}
 		</div>
 	);
 }

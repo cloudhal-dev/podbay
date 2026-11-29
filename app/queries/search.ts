@@ -4,7 +4,7 @@
 // Modified by the Podbay contributors.
 
 import type { ListOrder } from "@podbay/mail/shared";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { filterOf, filterParams } from "~/lib/search-filter";
 import { parseSearchQuery } from "~/lib/search-parser";
 import api from "~/services/api";
@@ -17,20 +17,29 @@ interface SearchResponse {
 	totalCount: number;
 }
 
-export function useSearchEmails(
+interface SearchPage {
+	results: Email[];
+	totalCount: number;
+}
+
+/**
+ * A page of a search, as the list asks for it. The list and the steps of an open conversation
+ * use this one key, so a page fetched by either is the other's too.
+ */
+export function searchQuery(
+	queryClient: QueryClient,
 	mailboxId: string | undefined,
 	query: string,
 	page: number,
 	pageSize: number,
 	order: ListOrder = "newest",
 ) {
-	const queryClient = useQueryClient();
-	return useQuery<{ results: Email[]; totalCount: number }>({
+	return {
 		queryKey:
 			mailboxId && query
 				? [...queryKeys.search.results(mailboxId, query, page), pageSize, order]
 				: ["search", "_disabled"],
-		queryFn: async () => {
+		queryFn: async (): Promise<SearchPage> => {
 			// A label is asked for by name and sent by id, so the labels are needed first.
 			const labels =
 				parseSearchQuery(query).label === undefined
@@ -56,6 +65,19 @@ export function useSearchEmails(
 			const arr = Array.isArray(data) ? data : [];
 			return { results: arr, totalCount: arr.length };
 		},
+	};
+}
+
+export function useSearchEmails(
+	mailboxId: string | undefined,
+	query: string,
+	page: number,
+	pageSize: number,
+	order: ListOrder = "newest",
+) {
+	const queryClient = useQueryClient();
+	return useQuery<SearchPage>({
+		...searchQuery(queryClient, mailboxId, query, page, pageSize, order),
 		enabled: !!mailboxId && !!query,
 	});
 }

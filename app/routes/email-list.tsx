@@ -17,17 +17,18 @@ import {
 import { Folders } from "@podbay/mail/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useParams } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import EmptyPlace from "~/components/EmptyPlace";
 import MailView from "~/components/MailView";
 import MessageList from "~/components/MessageList";
 import ScheduledList from "~/components/ScheduledList";
 import { useDisplay } from "~/hooks/useDisplay";
+import { useListPage } from "~/hooks/useListPage";
 import { useAskEvery } from "~/hooks/useLive";
 import { useUIStore } from "~/hooks/useUIStore";
 import { m, t } from "~/i18n";
 import { placeName } from "~/lib/places";
-import { useEmails } from "~/queries/emails";
+import { emailListQuery, useEmails } from "~/queries/emails";
 import { useFolders } from "~/queries/folders";
 import { queryKeys } from "~/queries/keys";
 
@@ -108,7 +109,7 @@ function FolderEmptyState({ folder, onCompose }: { folder?: string; onCompose: (
 export default function EmailListRoute() {
 	const { mailboxId, folder } = useParams({ strict: false });
 	const { startCompose } = useUIStore();
-	const [page, setPage] = useState(1);
+	const [page, setPage] = useListPage();
 	const pageSize = useDisplay((state) => state.pageSize);
 	const conversations = useDisplay((state) => state.conversationView);
 	const order = useDisplay((state) => state.order);
@@ -140,17 +141,24 @@ export default function EmailListRoute() {
 		return found ? placeName(found.id) : placeName(folder || Folders.INBOX);
 	}, [folders, folder]);
 
-	// A different folder starts on its first page.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: the folder is the trigger
-	useEffect(() => {
-		setPage(1);
-	}, [mailboxId, folder, order]);
-
 	const handleRefresh = () => {
 		if (!mailboxId) return;
 		queryClient.invalidateQueries({ queryKey: ["emails", mailboxId] });
 		queryClient.invalidateQueries({ queryKey: queryKeys.folders.list(mailboxId) });
 	};
+
+	// What waits is one page, so only a folder of mail is stepped through across pages.
+	const paging = isScheduled
+		? undefined
+		: {
+				page,
+				pageSize,
+				total: emailData?.totalCount ?? 0,
+				fetchPage: (other: number) =>
+					queryClient
+						.fetchQuery(emailListQuery(mailboxId, { ...params, page: String(other) }))
+						.then((data) => data.emails),
+			};
 
 	if (isScheduled) {
 		return (
@@ -166,7 +174,7 @@ export default function EmailListRoute() {
 	}
 
 	return (
-		<MailView emails={emailData?.emails ?? []}>
+		<MailView emails={emailData?.emails ?? []} paging={paging}>
 			{mailboxId && (
 				<EmptyPlace mailboxId={mailboxId} place={folder} count={emailData?.totalCount ?? 0} />
 			)}
