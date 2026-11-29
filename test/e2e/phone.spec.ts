@@ -432,3 +432,49 @@ test("on a phone the list of mailboxes shows a long address whole, on a second r
 	const wide = await rowsOf(email);
 	expect(wide.rows).toEqual([address]);
 });
+
+test("on a phone the rail slides over the mail from the main menu, and a place, the shade or Compose closes it", async ({
+	page,
+	app,
+}) => {
+	await page.setViewportSize({ width: WIDTH, height: 812 });
+	await app.signIn();
+	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	await page.goto(`${base}/emails/inbox`);
+	await expect(page.getByPlaceholder("Search mail")).toBeVisible();
+
+	// Closed, the rail is off the screen; the main menu brings it in, whole.
+	const rail = page.getByRole("complementary");
+	const menu = page.getByRole("button", { name: "Main menu", exact: true });
+	await expect(rail).not.toBeInViewport();
+	await menu.click();
+	await expect(rail).toBeInViewport({ ratio: 1 });
+
+	// A place opens and the rail gets out of the way.
+	await rail
+		.getByRole("navigation", { name: "Folders" })
+		.getByRole("link", { name: /^Sent\b/ })
+		.click();
+	await expect(page).toHaveURL(/\/emails\/sent$/);
+	await expect(rail).not.toBeInViewport();
+
+	// The shade beside it closes it too.
+	await menu.click();
+	await expect(rail).toBeInViewport({ ratio: 1 });
+	await page
+		.getByRole("button", { name: "Close sidebar", exact: true })
+		.click({ position: { x: WIDTH - 20, y: 400 } });
+	await expect(rail).not.toBeInViewport();
+
+	// Its Compose writes, and the window is not under the rail.
+	await menu.click();
+	await expect(rail).toBeInViewport({ ratio: 1 });
+	await rail.getByRole("button", { name: "Compose", exact: true }).click();
+	const compose = page.getByRole("region", { name: "Compose" });
+	await expect(compose).toBeVisible();
+	await expect(rail).not.toBeInViewport();
+	await compose.getByRole("textbox", { name: "Subject" }).fill("From the rail");
+	await expect(compose.getByRole("textbox", { name: "Subject" })).toHaveValue("From the rail");
+	await compose.getByRole("button", { name: "Discard" }).click();
+	await expect(compose).toHaveCount(0);
+});
