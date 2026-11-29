@@ -9,10 +9,14 @@
  *  - every call of `plural` is one it can read: a plain count and two literal strings. One it
  *    cannot read would name messages it never sees, and pass with no translation; it is refused;
  *  - words do not stand bare in the markup of a screen (text between tags, and the attributes
- *    a person reads or hears).
+ *    a person reads or hears);
+ *  - words are not handed as a plain string to what a person reads in code: the `title` or
+ *    `description` of a toast (or any object that has them), and an error set to be shown
+ *    (`setError("…")`, or any setter whose name ends in `Error`).
  *
- * It reads the source as text. Words built in other ways (a string handed to a toast, say) are
- * not seen by the third part; the first two still cover them once they are in `t`.
+ * It reads the source as text. Words built in other ways (a string chosen by a condition, say,
+ * or put in a variable first) are not seen by the last two parts; the first two still cover
+ * them once they are in `t`.
  */
 import { existsSync, readdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
@@ -38,6 +42,17 @@ const SPOKEN_ATTRIBUTE =
 const INLINE_TEXT = /<(?!code\b)[A-Za-z][^<>]*[^=/]>\s*([^<>{}]*\p{L}{2,}[^<>{}]*?)\s*<\//gu;
 /** A line of a screen that is nothing but words. */
 const TEXT_LINE = /^\s*(\p{Lu}[\p{L}\p{N} ,.'’:;!?()-]*\p{L}[.!?:]?)\s*$/u;
+/** A string literal of any of the three kinds, a template with its `${…}` too. */
+const TEMPLATE = "`(?:[^`\\\\]|\\\\.)*`";
+const ANY_STRING = `(${STRING.slice(1, -1)}|${TEMPLATE})`;
+/**
+ * Words handed straight to what a person reads: a `title` or `description` field (a toast's,
+ * or any object's), and an error a setter shows (`setError("…")`, `setSenderError("…")`).
+ */
+const HANDED = new RegExp(
+	String.raw`(?:(?<![\w.])(?:title|description)\s*:\s*|(?<![\w.])set\w*Error\(\s*)${ANY_STRING}`,
+	"gu",
+);
 
 /** The text a string literal of the source stands for. */
 function literal(source: string): string {
@@ -147,6 +162,28 @@ export function bareWords(file: string, source: string): string[] {
 	return problems;
 }
 
+/** The source with its comments blanked out, each line where it was. */
+function commentsBlanked(source: string): string {
+	return source
+		.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ""))
+		.replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
+}
+
+/** Words handed as a plain string to a toast's title or description, or to an error shown. */
+export function handedWords(file: string, source: string): string[] {
+	const code = commentsBlanked(source);
+	const problems: string[] = [];
+	for (const match of code.matchAll(HANDED)) {
+		const words = literal(match[1] ?? '""').replace(/\$\{[^}]*\}/g, "");
+		if (!/\p{L}{2,}/u.test(words) || NOT_WORDS.has(words.trim())) continue;
+		const line = code.slice(0, match.index).split("\n").length;
+		problems.push(
+			`${file}:${line}: ${JSON.stringify(words.trim())} is handed to a person as a plain string; use t() (rule D8)`,
+		);
+	}
+	return problems;
+}
+
 async function catalogs(): Promise<Map<string, Readonly<Record<string, string>>>> {
 	const found = new Map<string, Readonly<Record<string, string>>>();
 	if (!existsSync(CATALOG_DIR)) return found;
@@ -176,6 +213,7 @@ export const check: Check = {
 			for (const message of messagesOf(source)) if (!named.has(message)) named.set(message, file);
 			problems.push(...unreadPlurals(file, source));
 			problems.push(...bareWords(file, source));
+			problems.push(...handedWords(file, source));
 		}
 		for (const [language, catalog] of await catalogs()) {
 			problems.push(...catalogProblems(language, named, catalog));

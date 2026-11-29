@@ -4,7 +4,8 @@
 /**
  * Tier 0: the app's words (rule D8). The translation call falls back to English, a catalog
  * can reorder a sentence, and the static check sees a message without a translation, a
- * translation without a message, and words that stand bare on a screen.
+ * translation without a message, words that stand bare on a screen, and words handed to a toast
+ * or an error as a plain string.
  */
 import { isValidElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
@@ -22,6 +23,7 @@ import { tr } from "../../app/i18n/tr.ts";
 import {
 	bareWords,
 	catalogProblems,
+	handedWords,
 	messagesOf,
 	unreadPlurals,
 } from "../../scripts/checks/messages.ts";
@@ -219,5 +221,50 @@ describe("the messages check", () => {
 		expect(bareWords("app/routes/screen.tsx", screen)).toEqual([]);
 		// Only screens are read: a module of plain code has no markup.
 		expect(bareWords("app/lib/words.ts", "<p>Words</p>")).toEqual([]);
+	});
+
+	it("sees words handed to a toast or an error as a plain string", () => {
+		const code = [
+			"/**",
+			" * A comment over two lines, which does not move the lines below.",
+			" */",
+			"export function useSave() {",
+			'\ttoasts.add({ title: "Saved" });',
+			"\ttoasts.add({ title: t(\"Saved\"), description: 'Every change was kept.' });",
+			`\ttoasts.add({ title: \`Saved \${count} drafts\`, variant: "error" });`,
+			"\ttoastManager.add({",
+			"\t\ttitle:",
+			'\t\t\t"The draft could not be saved.",',
+			"\t});",
+			'\tsetError("The label could not be saved.");',
+			"\tsetSenderError('Give an address.');",
+			"}",
+		].join("\n");
+		expect(handedWords("app/hooks/useSave.ts", code)).toEqual([
+			'app/hooks/useSave.ts:5: "Saved" is handed to a person as a plain string; use t() (rule D8)',
+			'app/hooks/useSave.ts:6: "Every change was kept." is handed to a person as a plain string; use t() (rule D8)',
+			'app/hooks/useSave.ts:7: "Saved  drafts" is handed to a person as a plain string; use t() (rule D8)',
+			'app/hooks/useSave.ts:9: "The draft could not be saved." is handed to a person as a plain string; use t() (rule D8)',
+			'app/hooks/useSave.ts:12: "The label could not be saved." is handed to a person as a plain string; use t() (rule D8)',
+			'app/hooks/useSave.ts:13: "Give an address." is handed to a person as a plain string; use t() (rule D8)',
+		]);
+	});
+
+	it("lets messages, names, values and code be handed", () => {
+		const code = [
+			'const SAID = { title: m("Saved"), description: m("Every change was kept.") };',
+			'toasts.add({ title: t("Saved"), description: t(SAID.description), variant: "error" });',
+			"toasts.add({ title: words.title, description: left > 0 ? leftOut(left) : undefined });",
+			'setError(refusalWords(caught, t("The label could not be saved.")));',
+			"setError(null);",
+			"setError(message);",
+			'setError("");',
+			'export const head = () => [{ title: "Podbay" }];',
+			'const page = { meta: { subtitle: "Not a field this reads" } };',
+			`const row = { view: data.title, label: "", description: \`\${count}\` };`,
+			'// setError("in a comment") is prose',
+			'/* toasts.add({ title: "in a block comment" }) */',
+		].join("\n");
+		expect(handedWords("app/components/Saver.tsx", code)).toEqual([]);
 	});
 });
