@@ -137,6 +137,10 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	Refreshing: "Yenileniyor",
 	"Remote images are hidden to protect your privacy.":
 		"Uzak görseller, gizliliğinizi korumak için gizlendi.",
+	"Remote images are shown for no sender without asking.":
+		"Hiçbir gönderenin uzak görselleri sorulmadan gösterilmez.",
+	"Remote images in mail from these senders are shown without asking, for everyone who uses this mailbox, except in Spam. Each sender learns when a message is opened, and from which network. {count} of {limit}.":
+		"Bu gönderenlerden gelen postalardaki uzak görseller, Spam dışında, bu posta kutusunu kullanan herkes için sorulmadan gösterilir. Her gönderen, bir iletinin ne zaman açıldığını ve hangi ağdan açıldığını öğrenir. {count} / {limit}.",
 	Remove: "Kaldır",
 	"Remove formatting": "Biçimlendirmeyi kaldır",
 	"Remove link": "Bağlantıyı kaldır",
@@ -265,6 +269,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	Starts: "Başlangıç",
 	State: "Durum",
 	"Stop generating": "Üretmeyi durdur",
+	"Stop showing them": "Artık gösterme",
 	"Stop this key working?": "Bu anahtar çalışmaz olsun mu?",
 	Strikethrough: "Üstü çizili",
 	Subject: "Konu",

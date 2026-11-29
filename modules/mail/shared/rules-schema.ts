@@ -3,15 +3,16 @@
 
 /**
  * The strict half of the rules of a mailbox (ADR-0008): what `PUT …/rules`, `POST` and
- * `DELETE …/blocked-senders` and `PUT …/auto-reply` take (rule D2). A key the vocabulary does
- * not have refuses the whole request: nothing is stored that the one pure function of
- * `shared/rules.ts` does not know.
+ * `DELETE …/blocked-senders` and `PUT …/auto-reply` take, and the address `POST` and `DELETE
+ * …/image-senders` name (ADR-0021) (rule D2). A key the vocabulary does not have refuses the
+ * whole request: nothing is stored that the one pure function of `shared/rules.ts` does not know.
  *
  * Only the Worker loads this module: the app takes its types from `shared/rules.ts`, so the
  * schema library stays out of its bundle.
  */
 import { z } from "zod";
 import { plainTextOf } from "./html-text";
+import { imageSenderOf } from "./image-senders";
 import { isLabelId } from "./labels";
 import {
 	AUTO_REPLY,
@@ -134,6 +135,18 @@ export function parseSender(body: unknown): string | null {
 	if (parsed.data.kind === "address" && domain) return null;
 	if (parsed.data.kind === "domain" && !domain) return null;
 	return sender;
+}
+
+const ImageSenderBodySchema = z.strictObject({ sender: z.string().max(FACT_LIMITS.address) });
+
+/**
+ * The address a request to `POST` or `DELETE …/image-senders` names (ADR-0021, decision 11),
+ * as it is stored, or `null` when it names none. One whole address only: a domain, a `kind`
+ * or any other key refuses the request.
+ */
+export function parseImageSender(body: unknown): string | null {
+	const parsed = ImageSenderBodySchema.safeParse(body);
+	return parsed.success ? imageSenderOf(parsed.data.sender) : null;
 }
 
 const instant = z.union([z.null(), z.string().max(40)]);

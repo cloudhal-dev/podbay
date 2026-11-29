@@ -3,7 +3,7 @@
 
 import { Button, Input, useKumoToastManager } from "@cloudflare/kumo";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from "@phosphor-icons/react";
-import { blockedSenderOf, RULE_LIMITS, type Rule } from "@podbay/mail/shared";
+import { blockedSenderOf, IMAGE_SENDER_LIMIT, RULE_LIMITS, type Rule } from "@podbay/mail/shared";
 import { type FormEvent, useState } from "react";
 import { useConfirm } from "~/components/Confirm";
 import IconButton from "~/components/IconButton";
@@ -11,15 +11,25 @@ import FilterDialog from "~/components/rules/FilterDialog";
 import { t } from "~/i18n";
 import { actionWords, blockedWords, conditionWords } from "~/lib/rule-words";
 import { useLabels } from "~/queries/labels";
-import { useBlockSender, useRules, useSaveRules, useUnblockSender } from "~/queries/rules";
+import {
+	useBlockSender,
+	useImageSenders,
+	useRemoveImageSender,
+	useRules,
+	useSaveRules,
+	useUnblockSender,
+} from "~/queries/rules";
+import { refusalWords } from "~/services/api";
 
 /** A domain that is nobody's, to show what the field takes. It is not a word of any language. */
 const EXAMPLE_DOMAIN = "example.com";
 
 /**
  * The rules of the mailbox for its incoming mail (ADR-0008): its filters, in the order they
- * run, and its blocked senders. Everyone who reads the mailbox sees them; an owner changes
- * them, because in a shared mailbox a rule decides where everyone's mail goes.
+ * run, and its blocked senders; and the senders whose remote images it shows (ADR-0021,
+ * decision 9), each taken off here. Everyone who reads the mailbox sees them; an owner changes
+ * them, because in a shared mailbox a rule decides where everyone's mail goes, and the list of
+ * senders what every member's browser contacts.
  */
 export default function FilterSettings({
 	mailboxId,
@@ -34,6 +44,8 @@ export default function FilterSettings({
 	const saveRules = useSaveRules();
 	const blockSender = useBlockSender();
 	const unblockSender = useUnblockSender();
+	const imageSenders = useImageSenders(mailboxId);
+	const removeImageSender = useRemoveImageSender();
 	const confirm = useConfirm();
 	const toasts = useKumoToastManager();
 	const [editing, setEditing] = useState<Rule | "new" | null>(null);
@@ -41,6 +53,7 @@ export default function FilterSettings({
 	const [senderError, setSenderError] = useState<string | null>(null);
 	const rules = data?.rules ?? [];
 	const blocked = data?.blocked ?? [];
+	const shownFor = imageSenders.data?.senders ?? [];
 	const labelName = (id: string) => labels.find((label) => label.id === id)?.name;
 
 	async function save(next: Rule[]) {
@@ -92,6 +105,17 @@ export default function FilterSettings({
 			await unblockSender.mutateAsync({ mailboxId, sender: one });
 		} catch {
 			toasts.add({ title: t("The sender could not be unblocked"), variant: "error" });
+		}
+	}
+
+	async function stopShowing(one: string) {
+		try {
+			await removeImageSender.mutateAsync({ mailboxId, sender: one });
+		} catch (caught) {
+			toasts.add({
+				title: refusalWords(caught, t("The sender could not be taken off the list.")),
+				variant: "error",
+			});
 		}
 	}
 
@@ -248,6 +272,50 @@ export default function FilterSettings({
 				{!canChange && (
 					<p className="m-0 pt-4 text-xs text-kumo-subtle">
 						{t("An owner of this mailbox can change its filters and blocked senders.")}
+					</p>
+				)}
+			</section>
+
+			<section aria-labelledby="images-heading">
+				<div className="border-b border-kumo-line pb-4">
+					<h3 id="images-heading" className="m-0 text-sm font-semibold text-kumo-default">
+						{t("Images always shown")}
+					</h3>
+					<p className="m-0 mt-1 text-xs text-kumo-subtle">
+						{t(
+							"Remote images in mail from these senders are shown without asking, for everyone who uses this mailbox, except in Spam. Each sender learns when a message is opened, and from which network. {count} of {limit}.",
+							{ count: shownFor.length, limit: IMAGE_SENDER_LIMIT },
+						)}
+					</p>
+				</div>
+				{imageSenders.isError ? (
+					<p role="alert" className="py-8 text-center text-sm text-kumo-danger">
+						{t("The list could not be loaded.")}
+					</p>
+				) : shownFor.length === 0 ? (
+					<p className="py-8 text-center text-sm text-kumo-subtle">
+						{t("Remote images are shown for no sender without asking.")}
+					</p>
+				) : (
+					<ul className="m-0 list-none p-0">
+						{shownFor.map((one) => (
+							<li
+								key={one.sender}
+								className="flex items-center justify-between gap-3 border-b border-kumo-line py-2 text-sm"
+							>
+								<span className="min-w-0 break-all text-kumo-default">{one.sender}</span>
+								{canChange && (
+									<Button variant="ghost" size="sm" onClick={() => void stopShowing(one.sender)}>
+										{t("Remove")}
+									</Button>
+								)}
+							</li>
+						))}
+					</ul>
+				)}
+				{!canChange && (
+					<p className="m-0 pt-4 text-xs text-kumo-subtle">
+						{t("An owner of this mailbox can take a sender off this list.")}
 					</p>
 				)}
 			</section>

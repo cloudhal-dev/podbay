@@ -215,6 +215,18 @@ beforeAll(async () => {
 			})
 		).status,
 	).toBe(204);
+	// The addresses whose remote images are shown (ADR-0021): recorded by the mailbox only.
+	expect(
+		(await as("owner").post(`${M}/image-senders`, { sender: "grace@sender.test" })).status,
+	).toBe(201);
+	expect(
+		(
+			await as("owner").fetch(`${M}/image-senders`, {
+				method: "DELETE",
+				body: JSON.stringify({ sender: "grace@sender.test" }),
+			})
+		).status,
+	).toBe(204);
 	const reply = await as("owner").fetch(`${M}/auto-reply`, {
 		method: "PUT",
 		body: JSON.stringify({
@@ -332,6 +344,8 @@ describe("what a row says", () => {
 			"mailbox.sender_blocked",
 			"mailbox.sender_unblocked",
 			"mailbox.auto_reply_changed",
+			"mailbox.image_sender_added",
+			"mailbox.image_sender_removed",
 			"mailbox.bulk",
 			"mailbox.bulk_undone",
 			"mailbox.known_addresses_forgotten",

@@ -9,6 +9,7 @@
  * the contract's list, fails `test/unit/refusal-words.test.ts`.
  */
 import { NEEDS_ACKNOWLEDGEMENT_CODE } from "./attachment-risk.ts";
+import { IMAGE_SENDER_CODES } from "./image-senders.ts";
 import { SETTINGS_STALE } from "./mailbox-settings.ts";
 import { NO_ORIGINAL_CODE, ORIGINAL_MISSING_CODE } from "./original.ts";
 import { RULE_CODES } from "./rules.ts";
@@ -60,6 +61,7 @@ export const MAIL_REFUSALS = [
 		...Object.values(SEND_CODES),
 		...Object.values(SNOOZE_CODES),
 		...Object.values(RULE_CODES),
+		...Object.values(IMAGE_SENDER_CODES),
 		NO_ORIGINAL_CODE,
 		ORIGINAL_MISSING_CODE,
 		NEEDS_ACKNOWLEDGEMENT_CODE,

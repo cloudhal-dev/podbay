@@ -9,7 +9,8 @@
  * - the environment the tools run with cannot reach the methods of the mailbox that hold the
  *   rules, nor the ones by which mail arrives: filing an arrival is what the automatic reply
  *   answers, so a tool that could file one could make the mailbox send;
- * - a program's key opens none of the six routes.
+ * - nor the addresses whose remote images are shown (ADR-0021, decision 12);
+ * - a program's key opens none of the nine routes.
  *
  * No test here calls a model, and the send binding is the test's own.
  */
@@ -85,15 +86,25 @@ describe("the tools", () => {
 describe("the environment the tools run with", () => {
 	it("cannot reach the rules of a mailbox, nor file an arrival", async () => {
 		expect([...RULE_METHODS].sort()).toEqual([
+			"addImageSender",
 			"beginArrival",
 			"blockSender",
 			"fileArrival",
 			"getAutoReply",
+			"getImageSenders",
 			"getRules",
+			"removeImageSender",
 			"setAutoReply",
 			"setRules",
 			"unblockSender",
 		]);
+		// One address on the list, so that taking it off would be seen.
+		await inMailbox(MAILBOX, (sql) =>
+			sql.exec(
+				`INSERT INTO rules (id, kind, position, sender, body, set_at, set_by)
+				 VALUES ('img_listed', 'images', 0, 'listed@elsewhere.test', '{}', '2026-11-29T00:00:00.000Z', 'owner')`,
+			),
+		);
 		const before = { rules: await rulesOf(), mail: await mailOf() };
 		const guarded = withoutSend(env as unknown as Env);
 		const handles = [
@@ -155,6 +166,10 @@ describe("the environment the tools run with", () => {
 					}),
 				],
 				["fileArrival", handle.fileArrival?.("by-a-tool", arrival)],
+				// ADR-0021, decision 12: the addresses whose remote images are shown.
+				["getImageSenders", handle.getImageSenders?.()],
+				["addImageSender", handle.addImageSender?.("tracker@elsewhere.test", "a-tool")],
+				["removeImageSender", handle.removeImageSender?.("listed@elsewhere.test")],
 			];
 			for (const [name, attempt] of tried) {
 				await expect(attempt, name).rejects.toBeInstanceOf(AgentSendRefused);
@@ -167,11 +182,17 @@ describe("the environment the tools run with", () => {
 		expect({ rules: await rulesOf(), mail: await mailOf() }).toEqual(before);
 		expect(await inMailbox(MAILBOX, (sql) => [...sql.exec(`SELECT * FROM arrivals`)])).toEqual([]);
 		expect(fake.calls).toHaveLength(0);
+		await inMailbox(MAILBOX, (sql) => sql.exec(`DELETE FROM rules WHERE kind = 'images'`));
 	});
 
 	it("control: the mailbox's own handle has those methods, and filing an arrival is answered", async () => {
 		const real = getMailboxStub(env as unknown as Env, MAILBOX) as unknown as Handle;
 		expect(await real.getRules?.()).toEqual({ rules: [], blocked: [] });
+		expect(await real.addImageSender?.("asker@elsewhere.test", "the-owner")).toMatchObject({
+			made: true,
+		});
+		expect(await real.getImageSenders?.()).toMatchObject([{ sender: "asker@elsewhere.test" }]);
+		expect(await real.removeImageSender?.("asker@elsewhere.test")).toBe(true);
 		expect(await real.getAutoReply?.()).toMatchObject({ reply: { isEnabled: true } });
 		await real.beginArrival?.({
 			id: "by-the-handler",
@@ -210,7 +231,7 @@ describe("the environment the tools run with", () => {
 });
 
 describe("a program's key", () => {
-	it("opens none of the routes of the rules, with or without the app's origin", async () => {
+	it("opens none of the routes of the rules or of the image senders, with or without the app's origin", async () => {
 		const routes: [string, string][] = [
 			["GET", `${M}/rules`],
 			["PUT", `${M}/rules`],
@@ -218,6 +239,9 @@ describe("a program's key", () => {
 			["DELETE", `${M}/blocked-senders`],
 			["GET", `${M}/auto-reply`],
 			["PUT", `${M}/auto-reply`],
+			["GET", `${M}/image-senders`],
+			["POST", `${M}/image-senders`],
+			["DELETE", `${M}/image-senders`],
 		];
 		for (const [method, path] of routes) {
 			for (const origin of [ORIGIN, undefined]) {

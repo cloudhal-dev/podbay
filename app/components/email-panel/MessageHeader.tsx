@@ -57,6 +57,13 @@ export interface MessageActions {
 	onUnblockSender?: () => void;
 	/** Only for an owner: opens a new filter that starts with this sender. */
 	onFilterLikeThis?: () => void;
+	/**
+	 * Only for an owner, beside "Show images" (ADR-0021): the mailbox shows this sender's remote
+	 * images from now on, for everyone who uses it. Offered on the message's bar, not its menu.
+	 */
+	onAlwaysShowImages?: () => void;
+	/** Only for an owner, on a message whose images are shown that way: the sender comes off the list. */
+	onStopShowingImages?: () => void;
 }
 
 interface MessageHeaderProps {

@@ -3,11 +3,12 @@
 
 /**
  * Tier 6: what the mail frame does for an ordinary message (rules S4 and S5): remote images
- * only when the reader asks, embedded images without a request, links that open outside the
- * app and tell the destination nothing.
+ * only when the reader asks, for that message or, by the mailbox's list, for every message of
+ * one sender outside Spam (ADR-0021); embedded images without a request, links that open outside
+ * the app and tell the destination nothing.
  */
 import { MAIL_FRAME_SANDBOX } from "../../modules/mail/shared/mail-frame.ts";
-import { expect, mime, test } from "./fixtures.ts";
+import { asOwner, expect, mime, test } from "./fixtures.ts";
 import { png } from "./png.ts";
 
 test("remote images stay out until the reader asks, and then only images load", async ({
@@ -29,7 +30,7 @@ test("remote images stay out until the reader asks, and then only images load", 
 	await page.waitForTimeout(1000);
 	expect(await app.contacted(), "before the reader asks").toEqual([]);
 
-	await page.getByRole("button", { name: "Show images" }).click();
+	await page.getByRole("button", { name: "Show images", exact: true }).click();
 	await expect(page.getByText("Remote images are hidden")).toBeHidden();
 	// The three https images are asked for. The plain-http one never is: the frame's policy
 	// names `https:` only, so a message cannot make the browser send a request in the clear.
@@ -44,6 +45,108 @@ test("remote images stay out until the reader asks, and then only images load", 
 	]);
 	// What the test could answer itself carried no Referer: the host learns nothing of the app.
 	expect(app.watch.referers.filter((r) => r !== "")).toEqual([]);
+});
+
+// ── Remote images shown always for a sender (ADR-0021) ──────────────────
+
+/** The sender these tests put on the list: no other test writes from it. */
+const LISTED = "grace@listed.test";
+
+/** A message from `from` with one remote picture on `host`. */
+const fromSender = (from: string, subject: string, to: string, host: string) =>
+	mime({
+		subject,
+		to,
+		html: `<p>${subject}</p><img src="https://${host}/pixel.png" alt="">`,
+	}).replace("From: Ada <ada@sender.test>", `From: ${from}`);
+
+test.describe("images shown always for a sender", () => {
+	test.afterEach(async ({ app }) => {
+		// The list is the mailbox's, which the other tests share: what a test put on it comes off.
+		const res = await asOwner(
+			`/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}/image-senders`,
+			"DELETE",
+			{ sender: LISTED },
+		);
+		expect([204, 404]).toContain(res.status);
+	});
+
+	test("after Always show, the sender's next message loads its images, and another sender's stays blocked", async ({
+		page,
+		app,
+	}) => {
+		const to = app.account.mailbox;
+		await app.deliver(
+			fromSender(`Grace <${LISTED}>`, "Always: the first", to, "first.listed.test"),
+		);
+		await app.deliver(
+			fromSender(`Grace <${LISTED}>`, "Always: the second", to, "second.listed.test"),
+		);
+		await app.deliver(
+			fromSender("Bo <bo@unlisted.test>", "Always: another", to, "other.unlisted.test"),
+		);
+		await app.signIn();
+
+		await app.openMessage("Always: the first");
+		await expect(page.getByText("Remote images are hidden")).toBeVisible();
+		await page.waitForTimeout(1000);
+		expect(await app.contacted(), "before the reader asks").toEqual([]);
+		await page.getByRole("button", { name: "Always show images from this sender" }).click();
+		await expect(page.getByText("Images from this sender are always shown.")).toBeVisible();
+		await expect.poll(() => app.contacted(), { timeout: 10_000 }).toEqual(["first.listed.test"]);
+
+		// The second message is shown with its images from the start: no "Show images" to press.
+		await app.openMessage("Always: the second");
+		await expect(page.getByText("Images from this sender are always shown.")).toBeVisible();
+		await expect(page.getByRole("button", { name: "Show images" })).toHaveCount(0);
+		await expect
+			.poll(() => app.contacted(), { timeout: 10_000 })
+			.toEqual(["first.listed.test", "second.listed.test"]);
+
+		// Nothing changes for a sender who was not named.
+		await app.openMessage("Always: another");
+		await expect(page.getByText("Remote images are hidden")).toBeVisible();
+		await page.waitForTimeout(1000);
+		expect(await app.contacted(), "another sender").toEqual([
+			"first.listed.test",
+			"second.listed.test",
+		]);
+	});
+
+	test("a listed sender's message in Spam loads nothing", async ({ page, app }) => {
+		const box = encodeURIComponent(app.account.mailbox);
+		const added = await asOwner(`/api/v1/mailboxes/${box}/image-senders`, "POST", {
+			sender: LISTED,
+		});
+		expect(added.status).toBe(201);
+		const subject = "Always: filed in Spam";
+		await app.deliver(
+			fromSender(`Grace <${LISTED}>`, subject, app.account.mailbox, "spam.listed.test"),
+		);
+		const inbox = (await (
+			await asOwner(`/api/v1/mailboxes/${box}/emails?folder=inbox`, "GET", undefined)
+		).json()) as { emails: { id: string; subject: string }[] };
+		const message = inbox.emails.find((one) => one.subject === subject);
+		expect(message, "the message arrived").toBeDefined();
+		const moved = await asOwner(`/api/v1/mailboxes/${box}/emails/${message?.id}/move`, "POST", {
+			folderId: "spam",
+		});
+		expect(moved.status).toBe(200);
+
+		await app.signIn();
+		await page.goto(`/mailbox/${box}/emails/spam`);
+		await page.getByText(subject).first().click();
+		const element = page.locator('iframe[title="Email content"]').first();
+		await expect(element).toHaveAttribute("data-sized", "true");
+		await expect(page.getByText("Remote images are hidden")).toBeVisible();
+		await expect(page.getByText("Images from this sender are always shown.")).toHaveCount(0);
+		// In Spam the list is not offered either: it would show nothing there.
+		await expect(
+			page.getByRole("button", { name: "Always show images from this sender" }),
+		).toHaveCount(0);
+		await page.waitForTimeout(1000);
+		expect(await app.contacted(), "in Spam").toEqual([]);
+	});
 });
 
 test("a remote picture in a style is offered however it is written, and a fixed box stays in the flow", async ({
@@ -77,7 +180,7 @@ test("a remote picture in a style is offered however it is written, and a fixed 
 		),
 	).toBe("relative");
 
-	await page.getByRole("button", { name: "Show images" }).click();
+	await page.getByRole("button", { name: "Show images", exact: true }).click();
 	await expect(page.getByText("Remote images are hidden")).toBeHidden();
 	await expect
 		.poll(() => app.contacted(), { timeout: 10_000 })
@@ -127,7 +230,7 @@ test("a frame's mark is its own document's: a new document is unmarked until it 
 		});
 	});
 	// Showing the images is a new document, in a new frame element.
-	await page.getByRole("button", { name: "Show images" }).click();
+	await page.getByRole("button", { name: "Show images", exact: true }).click();
 	await expect(page.locator('iframe[title="Email content"]')).toHaveAttribute("data-sized", "true");
 	const marks = await page.evaluate(() => (window as unknown as { __marks: string[] }).__marks);
 	// The new element comes unmarked and is marked later, by its own document. When that is, before

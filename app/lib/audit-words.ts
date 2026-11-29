@@ -28,6 +28,8 @@ export const KIND_LABEL: Record<AuditKind, string> = {
 	"mailbox.sender_blocked": m("Sender blocked"),
 	"mailbox.sender_unblocked": m("Sender unblocked"),
 	"mailbox.auto_reply_changed": m("Automatic reply changed"),
+	"mailbox.image_sender_added": m("Images always shown for a sender"),
+	"mailbox.image_sender_removed": m("Images no longer always shown for a sender"),
 	"mailbox.bulk": m("Many conversations changed"),
 	"mailbox.bulk_undone": m("Change to many conversations taken back"),
 };
@@ -124,6 +126,13 @@ export function auditSentence(row: AuditRow): string {
 			return detail.enabled
 				? t("{by} turned on the automatic reply of {mailbox}", { by, mailbox })
 				: t("{by} turned off the automatic reply of {mailbox}", { by, mailbox });
+		case "mailbox.image_sender_added":
+			return t("{by} chose to always show images from a sender in {mailbox}", { by, mailbox });
+		case "mailbox.image_sender_removed":
+			return t("{by} stopped always showing images from a sender in {mailbox}", {
+				by,
+				mailbox,
+			});
 		case "mailbox.bulk": {
 			const count = detail.conversations ?? 0;
 			return plural(

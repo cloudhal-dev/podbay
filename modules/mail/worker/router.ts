@@ -19,6 +19,7 @@ import { parseListOrder, type SearchFilterOptions } from "./lib/list-options";
 import { mailboxQueries } from "./lib/mailbox-rpc";
 import { deleteMessage } from "./lib/messages";
 import { sendRequest, takeMessage, WAITS } from "./lib/outgoing";
+import { withRemoteImages } from "./lib/remote-images";
 import { bulk } from "./routes/bulk";
 import { drafts } from "./routes/drafts";
 import { keys } from "./routes/keys";
@@ -135,9 +136,12 @@ app.post("/api/v1/mailboxes/:mailboxId/emails", async (c: AppContext) => {
 });
 
 app.get("/api/v1/mailboxes/:mailboxId/emails/:id", async (c: AppContext) => {
-	const email = await c.var.mailboxStub.getEmail(c.req.param("id") ?? "");
+	const stub = c.var.mailboxStub;
+	const email = await stub.getEmail(c.req.param("id") ?? "");
 	if (!email) return c.json({ error: "Email not found", code: "NOT_FOUND" }, 404);
-	return new Response(JSON.stringify(email), {
+	// Whether its remote images are shown is the mailbox's answer (ADR-0021, decision 6).
+	const [shown] = await withRemoteImages(stub, [email]);
+	return new Response(JSON.stringify(shown), {
 		headers: { "Content-Type": "application/json" },
 	});
 });
@@ -177,9 +181,9 @@ app.post("/api/v1/mailboxes/:mailboxId/emails/:id/move", async (c: AppContext) =
 // -- Threads --------------------------------------------------------
 
 app.get("/api/v1/mailboxes/:mailboxId/threads/:threadId", async (c: AppContext) => {
-	return c.json(
-		await mailboxQueries(c.var.mailboxStub).getThreadEmails(c.req.param("threadId") ?? ""),
-	);
+	const stub = c.var.mailboxStub;
+	const messages = await mailboxQueries(stub).getThreadEmails(c.req.param("threadId") ?? "");
+	return c.json(await withRemoteImages(stub, messages));
 });
 
 app.post("/api/v1/mailboxes/:mailboxId/threads/:threadId/read", async (c: AppContext) => {

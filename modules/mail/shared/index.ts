@@ -15,6 +15,7 @@ export type * from "./bulk.ts";
 export type * from "./emptying.ts";
 export * from "./folders.ts";
 export * from "./html-text.ts";
+export * from "./image-senders.ts";
 export * from "./inbound.ts";
 export * from "./known-addresses.ts";
 export * from "./labels.ts";

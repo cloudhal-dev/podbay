@@ -27,6 +27,7 @@ export const queryKeys = {
 	rules: {
 		list: (mailboxId: string) => ["rules", mailboxId] as const,
 		autoReply: (mailboxId: string) => ["rules", mailboxId, "auto-reply"] as const,
+		imageSenders: (mailboxId: string) => ["rules", mailboxId, "image-senders"] as const,
 	},
 	search: {
 		results: (mailboxId: string, query: string, page: number) =>

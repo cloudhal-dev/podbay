@@ -76,6 +76,10 @@ export const RULE_METHODS: readonly string[] = [
 	"unblockSender",
 	"getAutoReply",
 	"setAutoReply",
+	// ADR-0021, decision 12: no tool reads or changes the addresses whose images are shown.
+	"getImageSenders",
+	"addImageSender",
+	"removeImageSender",
 	"beginArrival",
 	"fileArrival",
 ];

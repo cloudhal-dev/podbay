@@ -184,6 +184,11 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "DELETE", path: `${M}/blocked-senders`, right: "mailbox.manage" },
 	{ method: "GET", path: `${M}/auto-reply`, right: "mailbox.read" },
 	{ method: "PUT", path: `${M}/auto-reply`, right: "mailbox.manage", fresh: true },
+	// Remote images shown always for a sender (ADR-0021, decisions 8 and 11): seen like blocked
+	// senders, changed by whoever manages the mailbox, since it is every member's browser.
+	{ method: "GET", path: `${M}/image-senders`, right: "mailbox.read" },
+	{ method: "POST", path: `${M}/image-senders`, right: "mailbox.manage" },
+	{ method: "DELETE", path: `${M}/image-senders`, right: "mailbox.manage" },
 ];
 
 /** The table entry of a matched route, or undefined when the route is not in the table. */

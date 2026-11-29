@@ -485,6 +485,10 @@ describe("what is told", () => {
 		await step("a sender unblocked", ["settings"], () =>
 			ok(put("/blocked-senders", blocked, "DELETE"), 204),
 		);
+		const images = (method: string, code: number) => () =>
+			ok(put("/image-senders", blocked, method), code);
+		await step("an image sender added", ["settings", "mail"], images("POST", 201));
+		await step("an image sender removed", ["settings", "mail"], images("DELETE", 204));
 		await step("the automatic reply saved", ["settings"], () =>
 			ok(put("/auto-reply", { ...reply, subject: MARK, textBody: MARK })),
 		);
@@ -625,6 +629,7 @@ describe("the signal cannot be forgotten", () => {
 			getEmail: ["seed-1"],
 			getEmails: [{ folder: "inbox" }],
 			getFolders: [],
+			getImageSenders: [],
 			getLabels: [],
 			getRules: [],
 			getThreadEmails: ["seed-thread"],
