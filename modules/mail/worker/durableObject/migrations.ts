@@ -414,3 +414,10 @@ export const mailboxMigrations: Migration[] = [
 		`,
 	},
 ];
+
+/**
+ * The schema a mailbox has in this code: the name of its last migration. It is the code's, not
+ * any one mailbox's: a mailbox's object applies the list when it next wakes, and nothing that
+ * reads this wakes one.
+ */
+export const MAILBOX_SCHEMA: string = mailboxMigrations.at(-1)?.name ?? "";
