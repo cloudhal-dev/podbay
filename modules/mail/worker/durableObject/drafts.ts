@@ -93,26 +93,53 @@ export function holdsFiles(storage: Storage, id: string): boolean {
 	);
 }
 
-/** Saves over a draft in place. False when the id is not a draft's: nothing else is ever changed. */
-export function saveDraft(storage: Storage, id: string, fields: DraftFields): boolean {
+/**
+ * Removes the files of a draft that were declared more than an hour ago and whose bytes never
+ * arrived (ADR-0011, decision 11). Gives the files that are left and the keys the removed
+ * ones' bytes would be under. A file still within its hour stays: its bytes may be on the way.
+ */
+function sweepUnfinished(
+	sql: SqlStorage,
+	draftId: string,
+	now: number,
+): { held: FileRow[]; swept: string[] } {
+	const cutoff = new Date(now - UNFINISHED_AFTER_MS).toISOString();
+	const all = filesOf(sql, draftId);
+	const stale = all.filter((one) => one.uploading_since !== null && one.uploading_since < cutoff);
+	return { held: all.filter((one) => !stale.includes(one)), swept: drop(sql, stale) };
+}
+
+/**
+ * Saves over a draft in place, and removes its unfinished files older than an hour (#144).
+ * Gives the keys their bytes would be under, or `null` when the id is not a draft's: nothing
+ * else is ever changed.
+ */
+export function saveDraft(
+	storage: Storage,
+	id: string,
+	fields: DraftFields,
+	now: number,
+): { swept: string[] } | null {
 	const { sql } = storage;
-	if (!isDraft(sql, id)) return false;
-	sql.exec(
-		`UPDATE emails SET subject = ?1, recipient = ?2, cc = ?3, bcc = ?4, body = ?5, date = ?6,
-			in_reply_to = COALESCE(?7, in_reply_to), thread_id = COALESCE(?8, thread_id)
-		 WHERE id = ?9 AND folder_id = ?10`,
-		fields.subject,
-		fields.recipient,
-		fields.cc,
-		fields.bcc,
-		fields.body,
-		fields.date,
-		fields.in_reply_to ?? null,
-		fields.thread_id ?? null,
-		id,
-		Folders.DRAFT,
-	);
-	return true;
+	return storage.transactionSync(() => {
+		if (!isDraft(sql, id)) return null;
+		sql.exec(
+			`UPDATE emails SET subject = ?1, recipient = ?2, cc = ?3, bcc = ?4, body = ?5, date = ?6,
+				in_reply_to = COALESCE(?7, in_reply_to), thread_id = COALESCE(?8, thread_id)
+			 WHERE id = ?9 AND folder_id = ?10`,
+			fields.subject,
+			fields.recipient,
+			fields.cc,
+			fields.bcc,
+			fields.body,
+			fields.date,
+			fields.in_reply_to ?? null,
+			fields.thread_id ?? null,
+			id,
+			Folders.DRAFT,
+		);
+		return { swept: sweepUnfinished(sql, id, now).swept };
+	});
 }
 
 export type Declared =
@@ -133,11 +160,7 @@ export function declareFile(
 	const { sql } = storage;
 	return storage.transactionSync((): Declared => {
 		if (!isDraft(sql, draftId)) return { refused: "not_found" };
-		const cutoff = new Date(now - UNFINISHED_AFTER_MS).toISOString();
-		const all = filesOf(sql, draftId);
-		const stale = all.filter((one) => one.uploading_since !== null && one.uploading_since < cutoff);
-		const swept = drop(sql, stale);
-		const held = all.filter((one) => !stale.includes(one));
+		const { held, swept } = sweepUnfinished(sql, draftId, now);
 
 		if (held.length >= MAX_ATTACHMENTS) return { refused: "too_many" };
 		const total = held.reduce((sum, one) => sum + one.size, 0);

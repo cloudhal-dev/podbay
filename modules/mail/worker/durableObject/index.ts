@@ -348,7 +348,7 @@ export class MailboxDO extends DurableObject<Env> {
 	// ── Drafts and their files (ADR-0011, ./drafts) ────────────────
 
 	async saveDraft(id: string, fields: drafts.DraftFields) {
-		return drafts.saveDraft(this.ctx.storage, id, fields);
+		return drafts.saveDraft(this.ctx.storage, id, fields, Date.now());
 	}
 	async declareFile(draftId: string, file: Parameters<typeof drafts.declareFile>[2]) {
 		return drafts.declareFile(this.ctx.storage, draftId, file, Date.now());
