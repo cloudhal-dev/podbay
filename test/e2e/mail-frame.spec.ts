@@ -30,7 +30,7 @@ test("remote images stay out until the reader asks, and then only images load", 
 	await page.waitForTimeout(1000);
 	expect(await app.contacted(), "before the reader asks").toEqual([]);
 
-	await page.getByRole("button", { name: "Show images" }).click();
+	await page.getByRole("button", { name: "Show images", exact: true }).click();
 	await expect(page.getByText("Remote images are hidden")).toBeHidden();
 	// The three https images are asked for. The plain-http one never is: the frame's policy
 	// names `https:` only, so a message cannot make the browser send a request in the clear.
@@ -180,7 +180,7 @@ test("a remote picture in a style is offered however it is written, and a fixed 
 		),
 	).toBe("relative");
 
-	await page.getByRole("button", { name: "Show images" }).click();
+	await page.getByRole("button", { name: "Show images", exact: true }).click();
 	await expect(page.getByText("Remote images are hidden")).toBeHidden();
 	await expect
 		.poll(() => app.contacted(), { timeout: 10_000 })
@@ -230,7 +230,7 @@ test("a frame's mark is its own document's: a new document is unmarked until it 
 		});
 	});
 	// Showing the images is a new document, in a new frame element.
-	await page.getByRole("button", { name: "Show images" }).click();
+	await page.getByRole("button", { name: "Show images", exact: true }).click();
 	await expect(page.locator('iframe[title="Email content"]')).toHaveAttribute("data-sized", "true");
 	const marks = await page.evaluate(() => (window as unknown as { __marks: string[] }).__marks);
 	// The new element comes unmarked and is marked later, by its own document. When that is, before

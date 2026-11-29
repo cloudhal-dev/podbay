@@ -281,7 +281,7 @@ test.describe("pictures that arrive late", () => {
 		);
 		await app.signIn();
 		await app.openMessage(subject);
-		await page.getByRole("button", { name: "Show images" }).click();
+		await page.getByRole("button", { name: "Show images", exact: true }).click();
 		const live = page.frameLocator(FRAME);
 		await expect
 			.poll(() => live.locator("img").evaluate((image: HTMLImageElement) => image.naturalHeight))
@@ -324,7 +324,7 @@ test.describe("pictures that arrive late", () => {
 		);
 		await app.signIn();
 		await app.openMessage(subject);
-		await page.getByRole("button", { name: "Show images" }).click();
+		await page.getByRole("button", { name: "Show images", exact: true }).click();
 		const live = page.frameLocator(FRAME);
 		await expect
 			.poll(() =>
@@ -365,7 +365,7 @@ test.describe("pictures that arrive late", () => {
 		);
 		await app.signIn();
 		await app.openMessage(subject);
-		await page.getByRole("button", { name: "Show images" }).click();
+		await page.getByRole("button", { name: "Show images", exact: true }).click();
 		await expect
 			.poll(() =>
 				page
@@ -395,7 +395,7 @@ test.describe("a host the proxy answered", () => {
 				}),
 			);
 			await app.openMessage(subject);
-			await page.getByRole("button", { name: "Show images" }).click();
+			await page.getByRole("button", { name: "Show images", exact: true }).click();
 		};
 		await app.signIn();
 		await open("Size: a picture the proxy answers", "a.png");
