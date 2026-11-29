@@ -32,7 +32,7 @@ node scripts/auth-ddl.ts --check   # the auth migrations still produce Better Au
 pnpm format           # Biome formatting and safe fixes
 pnpm static [name]    # one static check: pins, copies, licences, names, secrets, account, imports, sender,
                       #   html, controls, dialogs, messages, hosts, workflows, headers, compat, ledger, vendored, docs, guidance,
-                      #   ratchets, schemas
+                      #   ratchets, schemas, auth-ddl
 node scripts/checks/headers.ts --write   # after changing shared/security-headers.ts
 node scripts/pins.ts --resolve [names]   # newest stable version that is at least 3 days old (network, read-only)
 pnpm pins:outdated                       # pins that are behind (network, read-only)

@@ -1,9 +1,11 @@
 /**
- * Runs the static checks of docs/engineering-rules.md.
+ * Runs the static checks of docs/engineering-rules.md. `pnpm static [name]` is this script and
+ * nothing else, so the name pnpm appends reaches it (test/unit/static-script.test.ts).
  *
- *   node scripts/check-static.ts            every check
+ *   node scripts/check-static.ts            every check, the auth tables' among them
  *   node scripts/check-static.ts copies     one check by name
  */
+import { spawnSync } from "node:child_process";
 import { check as account } from "./checks/account.ts";
 import { check as compat } from "./checks/compat.ts";
 import { check as controls } from "./checks/controls.ts";
@@ -35,6 +37,21 @@ const pins: Check = {
 		return "problems" in read ? read.problems : checkPins(read.workspace, read.packages);
 	},
 };
+/**
+ * The auth tables still equal what Better Auth generates. `scripts/auth-ddl.ts` loads the Worker's
+ * auth configuration, which this program's type check leaves out, so it runs as its own process.
+ */
+const authDdl: Check = {
+	name: "auth-ddl",
+	run() {
+		const run = spawnSync(process.execPath, ["scripts/auth-ddl.ts", "--check"], {
+			encoding: "utf8",
+		});
+		if (run.status === 0) return [];
+		const said = `${run.stderr ?? ""}${run.stdout ?? ""}`.trim();
+		return [said === "" ? `node scripts/auth-ddl.ts --check failed (exit ${run.status})` : said];
+	},
+};
 const ALL: Check[] = [
 	pins,
 	copies,
@@ -58,6 +75,7 @@ const ALL: Check[] = [
 	guidance,
 	ratchets,
 	schemas,
+	authDdl,
 ];
 
 const wanted = process.argv.slice(2);
