@@ -248,6 +248,13 @@ export const ROLES_ON_PURPOSE: readonly RoleOnPurpose[] = [
 		reason:
 			"The addresses the address field offers as one types: the list its combobox controls (aria-controls, aria-activedescendant), which keeps the focus in the field while a suggestion is pressed. It belongs to the field, which stays the browser's own (see ON_PURPOSE), so it cannot be Kumo's Combobox list.",
 	},
+	{
+		file: "app/components/SearchSuggestions.tsx",
+		role: "listbox",
+		count: 1,
+		reason:
+			"What the top bar's search box offers as one types (ADR-0026): the list its combobox controls (aria-controls, aria-activedescendant), which keeps the focus in the box while an offer is pressed, as the address field's list does. It belongs to the box, which stays the browser's own (see ON_PURPOSE for Header.tsx), so it cannot be Kumo's Autocomplete or Combobox list: their input is Kumo's InputGroup, 40 px at its largest with Kumo's corner and line.",
+	},
 ];
 
 /**

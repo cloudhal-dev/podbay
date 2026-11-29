@@ -6,10 +6,12 @@
  * their account, so a second browser of the same person has them, except the ones that belong
  * to the device. A mailbox remembers the addresses it has written to and offers them while an
  * address is typed, whatever is on screen; mail that arrives teaches it nothing. What is folded
- * in the tree of labels belongs to the device (#37).
+ * in the tree of labels belongs to the device (#37). A person's own last searches belong to this
+ * browser and to them: the search box offers them with the operators and known addresses, and
+ * they are gone for anyone else who signs in here and after signing out (ADR-0026).
  */
 import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { BASE, choose, expect, SENT_WITHIN, test } from "./fixtures.ts";
+import { asOwner, BASE, choose, expect, SENT_WITHIN, test } from "./fixtures.ts";
 
 const CHOICES = "/api/v1/me/choices";
 
@@ -324,4 +326,249 @@ test("a label with labels under it folds and unfolds by pointer and by keyboard,
 	}
 	expect(await app.contacted()).toEqual([]);
 	expect(app.watch.errors).toEqual([]);
+});
+
+/** The search box, its list, and one offer of it by the text it puts in the box. */
+const searchBox = (page: Page) => page.getByRole("combobox", { name: "Search emails" });
+const offers = (page: Page) => page.getByRole("listbox", { name: "Search suggestions" });
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const offer = (page: Page, text: string) =>
+	offers(page).getByRole("option", { name: new RegExp(`^${escaped(text)}`) });
+/** The past searches this browser keeps, by key: none of them is on the server. */
+const keptSearches = (page: Page) =>
+	page.evaluate(() =>
+		Object.keys(window.localStorage).filter((key) => key.startsWith("podbay.searches/")),
+	);
+
+test("the search box offers the operators, known addresses and past searches while one types, and forgets past searches one by one and all at once", async ({
+	page,
+	app,
+}) => {
+	const stamp = Date.now();
+	const written = `searched-${stamp}@written.test`;
+	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	// The mailbox writes to an address, so it knows one.
+	await page.goto(`${base}/emails/inbox`);
+	await page.getByRole("button", { name: "Compose" }).click();
+	const compose = page.getByRole("region", { name: "Compose" });
+	await compose.getByRole("combobox", { name: "To" }).fill(written);
+	await compose.getByLabel("Subject").fill(`Searched ${stamp}`);
+	await compose.locator(".ProseMirror").click();
+	await page.keyboard.type("Hello.");
+	await compose.getByRole("button", { name: "Send", exact: true }).click();
+	await expect(page.getByText("Message sent")).toBeVisible(SENT_WITHIN);
+	// From here on, what asks the mailbox for addresses is the search box.
+	let asked = 0;
+	page.on("request", (request) => {
+		if (request.url().includes("/known-addresses")) asked += 1;
+	});
+
+	// Nothing was searched in this browser yet: with focus and nothing typed, nothing is offered.
+	const box = searchBox(page);
+	await box.click();
+	await expect(offers(page)).toHaveCount(0);
+
+	// The operators are offered by name, with what they do; Enter takes the one highlighted and
+	// does not search, so the person goes on typing its value.
+	await box.pressSequentially("fr");
+	await expect(offer(page, "from:")).toContainText("Who sent it");
+	await expect(box).toHaveAttribute("aria-expanded", "true");
+	await box.press("ArrowDown");
+	await expect(offer(page, "from:")).toHaveAttribute("aria-selected", "true");
+	await box.press("Enter");
+	await expect(box).toHaveValue("from:");
+	expect(new URL(page.url()).pathname).toBe(`${base}/emails/inbox`);
+
+	// A known address is offered as from:, after a pause, and chosen the same way.
+	await box.pressSequentially("searched-");
+	await expect(offer(page, `from:${written}`)).toBeVisible();
+	await box.press("ArrowDown");
+	await box.press("Enter");
+	await expect(box).toHaveValue(`from:${written} `);
+	expect(new URL(page.url()).pathname).toBe(`${base}/emails/inbox`);
+	// Escape puts the list away and leaves what is typed; the values of is: come from the grammar.
+	await box.pressSequentially("is:un");
+	await expect(offer(page, "is:unread")).toBeVisible();
+	await expect(offer(page, "is:unstarred")).toBeVisible();
+	await box.press("Escape");
+	await expect(offers(page)).toHaveCount(0);
+	await expect(box).toHaveValue(`from:${written} is:un`);
+
+	// Enter with nothing highlighted searches what is typed, and the search is remembered.
+	await box.fill(`first-${stamp}`);
+	await box.press("Enter");
+	await expect(page).toHaveURL(/\/search\?q=first-/);
+	await page.goto(`${base}/emails/inbox`);
+	await box.click();
+	await box.fill(`second-${stamp}`);
+	await box.press("Enter");
+	await expect(page).toHaveURL(/\/search\?q=second-/);
+	await page.goto(`${base}/emails/inbox`);
+	await box.click();
+	// With nothing typed, the newest first.
+	await expect(offers(page).getByRole("option")).toHaveCount(2);
+	await expect(offers(page).getByRole("option").first()).toHaveText(new RegExp(`^second-${stamp}`));
+	// While one types, those that contain what is typed.
+	await box.pressSequentially("first");
+	await expect(offers(page).getByRole("option")).toHaveCount(1);
+	// A past search chosen searches at once.
+	await box.press("ArrowDown");
+	await box.press("Enter");
+	await expect(page).toHaveURL(new RegExp(`/search\\?q=first-${stamp}`));
+
+	// One is forgotten by its button, another from the keyboard (Shift+Delete).
+	await page.goto(`${base}/emails/inbox`);
+	await box.click();
+	await offer(page, `first-${stamp}`)
+		.getByRole("button", { name: `Forget the search first-${stamp}` })
+		.click();
+	await expect(offer(page, `first-${stamp}`)).toHaveCount(0);
+	await expect(offer(page, `second-${stamp}`)).toBeVisible();
+	await box.press("ArrowDown");
+	await box.press("Shift+Delete");
+	await expect(offers(page)).toHaveCount(0);
+	await page.reload();
+	await box.click();
+	await expect(offers(page)).toHaveCount(0);
+
+	// All of them at once: at the foot of the list, and in the settings' general tab.
+	for (const q of [`third-${stamp}`, `fourth-${stamp}`]) {
+		await box.fill(q);
+		await box.press("Enter");
+		await expect(page).toHaveURL(new RegExp(`q=${q}`));
+		await page.goto(`${base}/emails/inbox`);
+	}
+	await box.click();
+	await expect(offers(page).getByRole("option")).toHaveCount(2);
+	await page.getByRole("button", { name: "Forget past searches" }).click();
+	await expect(offers(page)).toHaveCount(0);
+	expect(await keptSearches(page)).toEqual([]);
+	await box.fill(`fifth-${stamp}`);
+	await box.press("Enter");
+	await expect(page).toHaveURL(new RegExp(`q=fifth-${stamp}`));
+	expect(await keptSearches(page)).toHaveLength(1);
+	await page.goto(`${base}/settings`);
+	await page.getByRole("button", { name: "Forget past searches" }).click();
+	await expect(
+		page.getByRole("status").filter({ hasText: "Past searches are forgotten" }),
+	).toBeVisible();
+	expect(await keptSearches(page)).toEqual([]);
+	await page.goto(`${base}/emails/inbox`);
+	await box.click();
+	await expect(offers(page)).toHaveCount(0);
+
+	// The owner's addresses were asked for; nothing else left the browser for any of it.
+	expect(asked).toBeGreaterThan(0);
+	expect(await app.contacted()).toEqual([]);
+	expect(app.watch.errors).toEqual([]);
+	expect(app.watch.dialogs).toEqual([]);
+});
+
+test("a reader is offered no address and nothing is asked; past searches are not offered to another person signed in on the same browser, and none is left after signing out", async ({
+	page,
+	context,
+	app,
+}) => {
+	const stamp = Date.now();
+	const mailbox = `/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}`;
+	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const reader = { email: `searcher-${stamp}@example.com`, password: `a passphrase ${stamp} long` };
+
+	// Someone who may only read the mailbox: invited, then made a reader by the owner.
+	const invited = await asOwner("/api/v1/invitations", "POST", {
+		email: reader.email,
+		role: "member",
+	});
+	expect(invited.status, "the invitation").toBe(201);
+	const token = ((await invited.json()) as { link: string }).link.split("/accept/")[1] ?? "";
+	const accepted = await fetch(`${BASE}/api/invitations/${token}/accept`, {
+		method: "POST",
+		headers: { origin: BASE, "content-type": "application/json" },
+		body: JSON.stringify({ name: "Rae Reader", password: reader.password }),
+	});
+	expect(accepted.ok, "the invitation accepted").toBe(true);
+	const added = await asOwner(`${mailbox}/members`, "POST", {
+		email: reader.email,
+		role: "reader",
+	});
+	expect(added.ok, "the reader added").toBe(true);
+	const userId =
+		((await added.json()) as { userId: string; email: string }[]).find(
+			(member) => member.email === reader.email,
+		)?.userId ?? "";
+	/** The reader signs in on this same browser: their session takes the place of the one here. */
+	const readerSignsIn = async () => {
+		const signedIn = await fetch(`${BASE}/api/auth/sign-in/email`, {
+			method: "POST",
+			headers: { origin: BASE, "content-type": "application/json" },
+			body: JSON.stringify(reader),
+		});
+		expect(signedIn.ok, "the reader signs in").toBe(true);
+		await context.addCookies(
+			signedIn.headers.getSetCookie().map((line) => {
+				const pair = line.split(";")[0] ?? "";
+				const at = pair.indexOf("=");
+				return { name: pair.slice(0, at), value: pair.slice(at + 1), url: BASE };
+			}),
+		);
+	};
+
+	// The owner runs a search, and it is offered to them again.
+	const box = searchBox(page);
+	await page.goto(inbox);
+	await box.click();
+	await box.fill(`owners-${stamp}`);
+	await box.press("Enter");
+	await expect(page).toHaveURL(new RegExp(`q=owners-${stamp}`));
+	await page.goto(inbox);
+	await box.click();
+	await expect(offer(page, `owners-${stamp}`)).toBeVisible();
+	expect(await keptSearches(page)).toHaveLength(1);
+
+	// The reader signs in on the same browser: the owner's past searches are gone, not offered.
+	await readerSignsIn();
+	let asked = 0;
+	page.on("request", (request) => {
+		if (request.url().includes("/known-addresses")) asked += 1;
+	});
+	await page.goto(inbox);
+	await expect(page.getByRole("heading", { name: "Inbox" })).toBeAttached();
+	await expect.poll(() => keptSearches(page)).toEqual([]);
+	await box.click();
+	await expect(offers(page)).toHaveCount(0);
+
+	// A reader is offered the operators, and no address: the app does not even ask.
+	await box.pressSequentially("fr");
+	await expect(offer(page, "from:")).toBeVisible();
+	await box.fill("");
+	for (const typed of ["from:searched", "to:searched"]) {
+		await box.pressSequentially(typed);
+		await page.waitForTimeout(700);
+		await expect(offers(page)).toHaveCount(0);
+		await box.fill("");
+	}
+	expect(asked).toBe(0);
+
+	// The reader's own search is offered to them, and after they sign out none is kept here.
+	await box.fill(`readers-${stamp}`);
+	await box.press("Enter");
+	await expect(page).toHaveURL(new RegExp(`q=readers-${stamp}`));
+	await page.goto(inbox);
+	await box.click();
+	await expect(offer(page, `readers-${stamp}`)).toBeVisible();
+	await expect(offer(page, `owners-${stamp}`)).toHaveCount(0);
+	await page.goto("/");
+	await page.getByRole("button", { name: "Sign out" }).click();
+	await expect(page).toHaveURL(/\/sign-in/);
+	expect(await keptSearches(page)).toEqual([]);
+	await readerSignsIn();
+	await page.goto(inbox);
+	await box.click();
+	await expect(offers(page)).toHaveCount(0);
+
+	// The reader leaves the mailbox, so the next test finds it as it was.
+	const removed = await asOwner(`${mailbox}/members/${encodeURIComponent(userId)}`, "DELETE", {});
+	expect(removed.ok, "the reader removed").toBe(true);
+	expect(asked).toBe(0);
+	expect(await app.contacted()).toEqual([]);
 });

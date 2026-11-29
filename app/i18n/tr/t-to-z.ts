@@ -112,6 +112,9 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"İstek başka bir siteden geldiği için reddedildi.",
 	"The role could not be changed.": "Rol değiştirilemedi.",
 	"The same password again": "Aynı parola yeniden",
+	"The search box offers your last searches of this mailbox. They are kept in this browser only: one not run for 30 days is forgotten, and all of them are when you sign out.":
+		"Arama kutusu bu posta kutusundaki son aramalarınızı önerir. Yalnızca bu tarayıcıda tutulur: 30 gün çalıştırılmayan bir arama unutulur, oturumu kapattığınızda ise hepsi unutulur.",
+	"The search {search} is forgotten": "{search} araması unutuldu",
 	"The second step could not be turned off.": "İkinci adım kapatılamadı.",
 	"The selected text will open this address. Leave it empty to remove the link.":
 		"Seçili metin bu adresi açar. Bağlantıyı kaldırmak için boş bırakın.",
@@ -240,11 +243,16 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	Unread: "Okunmamış",
 	"Unread first": "Önce okunmamışlar",
 	"Unread only": "Yalnızca okunmamış",
+	"Unread, read, starred or muted": "Okunmamış, okunmuş, yıldızlı ya da sessizde",
 	Unstar: "Yıldızı kaldır",
 	"Unstar this message": "Bu iletinin yıldızını kaldır",
 	Unstarred: "Yıldızsız",
 	Unsubscribe: "Abonelikten çık",
 	"Unsubscribe from this list?": "Bu listenin aboneliğinden çıkılsın mı?",
+	"Who it was sent to": "Kime gönderildiği",
+	"Who sent it": "Kimin gönderdiği",
+	"With an attachment": "Eki olan",
+	"Words in the subject": "Konudaki sözcükler",
 	"You are not allowed to do that here.": "Burada bunu yapma izniniz yok.",
 	"You are signed out. Sign in again.": "Oturumunuz kapandı. Yeniden oturum açın.",
 	"You cannot make a recovery link for yourself. Ask another owner.":

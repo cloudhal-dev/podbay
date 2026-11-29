@@ -38,8 +38,12 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"A mailbox with that address already exists.": "Bu adresle bir posta kutusu zaten var.",
 	"A message from this mailbox must be sent from its own address.":
 		"Bu posta kutusundan giden bir ileti, kutunun kendi adresinden gönderilmelidir.",
+	"A place, such as the inbox": "Gelen Kutusu gibi bir yer",
+	"After a day, written as 2026-01-31": "Bir günden sonra, 2026-01-31 biçiminde",
 	"An automatic reply that is on needs a message.":
 		"Açık olan bir otomatik yanıtın bir iletisi olmalıdır.",
+	"Before a day, written as 2026-01-31": "Bir günden önce, 2026-01-31 biçiminde",
+	"Carries a label": "Bir etiket taşıyan",
 	"Choose a place, a label or a search first.": "Önce bir yer, bir etiket ya da bir arama seçin.",
 	"Confirm it is you to continue.": "Devam etmek için siz olduğunuzu doğrulayın.",
 	"a mailbox": "bir posta kutusu",
@@ -358,7 +362,10 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"{email} için. Bu işlem her yerde oturumunuzu kapatır; kimlik doğrulama uygulamanızı, geçiş anahtarlarınızı ve anahtarlarınızı kaldırır. Böylece hesabı yalnızca yeni parola açar.",
 	"Forget all addresses": "Tüm adresleri unut",
 	"Forget all addresses?": "Tüm adresler unutulsun mu?",
+	"Forget past searches": "Geçmiş aramaları unut",
+	"Forget the search {search}": "{search} aramasını unut",
 	"Forget this address (Shift+Delete)": "Bu adresi unut (Shift+Delete)",
+	"Forget this search (Shift+Delete)": "Bu aramayı unut (Shift+Delete)",
 	"Forget {address}": "{address} adresini unut",
 	Formatting: "Biçimlendirme",
 	Forward: "İlet",

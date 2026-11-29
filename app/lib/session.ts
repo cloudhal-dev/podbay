@@ -9,6 +9,7 @@ import { type QueryClient, type QueryKey, useQuery } from "@tanstack/react-query
 import type { AuditPage } from "shared/audit";
 import type { ChoicesAnswer, ChoicesChange } from "shared/choices";
 import { closeLive } from "~/lib/live";
+import { forgetAllSearches } from "~/lib/past-searches";
 import { ApiError } from "~/services/api";
 
 export interface Me {
@@ -109,6 +110,8 @@ export function signOut(): Promise<unknown> {
 	// Nothing goes on listening for a person who left (ADR-0013, decision 13). The server does
 	// not rely on this: a connection is told nothing five minutes after it was allowed.
 	closeLive();
+	// Signing out forgets every past search of the account in this browser (ADR-0026, decision 6).
+	forgetAllSearches();
 	return call("/api/auth/sign-out", { method: "POST", body: "{}" });
 }
 
