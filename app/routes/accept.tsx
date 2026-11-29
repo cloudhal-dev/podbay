@@ -8,7 +8,7 @@ import { type FormEvent, useState } from "react";
 import { t } from "~/i18n";
 import { rich } from "~/i18n/rich";
 import { acceptInvitation, invitationFor, sessionChanged, signIn } from "~/lib/session";
-import { ApiError } from "~/services/api";
+import { refusalWords } from "~/services/api";
 
 const MIN_PASSWORD_LENGTH = 12;
 
@@ -38,9 +38,7 @@ export default function AcceptRoute() {
 			await sessionChanged(queryClient);
 			await navigate({ to: "/" });
 		} catch (caught) {
-			setError(
-				caught instanceof ApiError ? caught.message : t("The account could not be created."),
-			);
+			setError(refusalWords(caught, t("The account could not be created.")));
 		} finally {
 			setBusy(false);
 		}

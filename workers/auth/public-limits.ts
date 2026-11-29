@@ -71,7 +71,7 @@ export const PUBLIC_LIMITS: Readonly<Record<LimitGroup, Limit>> = {
 };
 
 /** The body of every refused request, whatever the group and whatever the route would say. */
-export const LIMITED = { error: "Too many requests. Try again later." } as const;
+export const LIMITED = { error: "Too many requests. Try again later.", code: "LIMITED" } as const;
 
 /** What the HMAC of a key signs first: this use, and no other use of the instance secret. */
 export const LIMIT_LABEL = "podbay/public-route-limit/v1";

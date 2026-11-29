@@ -206,9 +206,10 @@ The app speaks English and Turkish. Every word a person reads or hears goes thro
 | A date | `dateLanguage()` as the locale; `formatListDate(date, dateLanguage())` | English leaves the date order to the device; another language is named |
 
 - **Never join pieces of a sentence in code** (`{t("Signed in as")} {email}`): word order differs. Put the value in the message.
-- A new message gets its Turkish in the same change; the check fails without it, and fails for a translation the code no longer names. The Turkish catalog is `app/i18n/tr.ts`, which joins two files so that neither passes the size a file may have: `app/i18n/tr/a-to-m.ts` for messages whose English begins, in upper case, before "N", and `app/i18n/tr/n-to-z.ts` for the rest. A message goes into the one its English belongs to, in order.
+- A new message gets its Turkish in the same change; the check fails without it, and fails for a translation the code no longer names. The Turkish catalog is `app/i18n/tr.ts`, which joins three files so that none passes the size a file may have: `app/i18n/tr/a-to-m.ts` for messages whose English begins, in upper case, before "N", `app/i18n/tr/n-to-s.ts` for those from "N" to "S", and `app/i18n/tr/t-to-z.ts` for the rest. A message goes into the one its English belongs to, in order.
 - Names and code are not messages: Podbay, MCP, a header name, a search operator inside `<code>`.
-- Mail is never translated, and neither is a name a person gave (a label, a mailbox). What the Worker answers is English for now.
+- Mail is never translated, and neither is a name a person gave (a label, a mailbox).
+- **A refusal is said in the app's words** (#39). The Worker answers `{ error, code }`: `error` is English for programs and never reaches a screen. Show a failure with `refusalWords(caught, t("…"))` from `app/services/api.ts`: the words for the code from `app/lib/refusal-words.ts`, or the words of the place it happened. A code the Worker can send is in `shared/refusals.ts`, and `test/unit/refusal-words.test.ts` holds that each has words in every language. What the assistant and the MCP tools say is still English.
 - The language is a choice of the person (`language` in `useDisplay`: this device's, English or Türkçe), kept with their account and in the browser's copy, which the first paint is drawn from. Changing it draws the app again (`RootLayout` in `app/router.tsx`).
 
 ## 5. Patterns to reuse

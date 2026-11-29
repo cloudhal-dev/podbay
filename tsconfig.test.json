@@ -16,6 +16,7 @@
 		"app/lib/shortcut-keys.ts",
 		"app/lib/steps.ts",
 		"app/lib/mailbox-settings.ts",
+		"app/lib/refusal-words.ts",
 		"app/lib/original-text.ts",
 		"app/lib/unsubscribe.ts",
 		"app/lib/user-agent.ts",

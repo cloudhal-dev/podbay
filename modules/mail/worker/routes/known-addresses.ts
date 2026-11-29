@@ -50,7 +50,7 @@ knownAddresses.get(`${M}/known-addresses`, async (c) => {
 knownAddresses.delete(`${M}/known-addresses/:knownId`, async (c) => {
 	const id = c.req.param("knownId");
 	if (!isKnownId(id) || !(await c.var.mailboxStub.forgetAddress(id))) {
-		return c.json({ error: "Not found" }, 404);
+		return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 	}
 	return c.body(null, 204);
 });

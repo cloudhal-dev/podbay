@@ -8,7 +8,7 @@ import { type FormEvent, useState } from "react";
 import { t } from "~/i18n";
 import { rich } from "~/i18n/rich";
 import { recoveryFor, redeemRecovery, sessionChanged } from "~/lib/session";
-import { ApiError } from "~/services/api";
+import { refusalWords } from "~/services/api";
 
 const MIN_PASSWORD_LENGTH = 12;
 const PAGE = "min-h-screen bg-kumo-recessed flex items-center justify-center p-4";
@@ -45,7 +45,7 @@ export default function RecoverRoute() {
 			setAgain("");
 			setDone(true);
 		} catch (caught) {
-			setError(caught instanceof ApiError ? caught.message : t("The password could not be set."));
+			setError(refusalWords(caught, t("The password could not be set.")));
 		} finally {
 			setBusy(false);
 		}

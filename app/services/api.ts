@@ -22,6 +22,7 @@ import type {
 	SendAnswer,
 } from "@podbay/mail/shared";
 import { t } from "~/i18n";
+import { SOMETHING_FAILED, wordsForCode } from "~/lib/refusal-words";
 import type {
 	AccessKey,
 	CreatedAccessKey,
@@ -38,16 +39,29 @@ import type {
 
 const REQUEST_TIMEOUT_MS = 30_000;
 
+/**
+ * A refusal from the Worker. Its message is the app's own words for the answer's code, in the
+ * person's language, never the English `error` of the answer (#39): `body` keeps both.
+ */
 export class ApiError extends Error {
 	status: number;
 	body: Record<string, unknown>;
 
 	constructor(status: number, body: Record<string, unknown>) {
-		super((body.error as string) || t("Request failed: {status}", { status }));
+		super(wordsForCode(body.code) ?? t(SOMETHING_FAILED));
 		this.name = "ApiError";
 		this.status = status;
 		this.body = body;
 	}
+}
+
+/**
+ * What to tell a person about a failure: the app's words for the Worker's code when it gave one
+ * the app knows, and otherwise `fallback`, the words of the place it happened. Never the
+ * Worker's English, and never what a script error said.
+ */
+export function refusalWords(error: unknown, fallback: string = t(SOMETHING_FAILED)): string {
+	return (error instanceof ApiError ? wordsForCode(error.body.code) : null) ?? fallback;
 }
 
 async function request<T>(url: string, options: RequestInit = {}): Promise<T> {

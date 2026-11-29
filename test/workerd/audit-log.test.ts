@@ -282,14 +282,14 @@ describe("who may read the log", () => {
 		for (const who of ["member", "lead", "reader"]) {
 			const res = await log(who);
 			expect(res.status, who).toBe(403);
-			expect(await res.json(), who).toEqual({ error: "Forbidden" });
+			expect(await res.json(), who).toEqual({ error: "Forbidden", code: "FORBIDDEN" });
 		}
 	});
 
 	it("nobody signed in, and a forged session, are refused", async () => {
 		const none = await request("/api/v1/audit");
 		expect(none.status).toBe(401);
-		expect(await none.json()).toEqual({ error: "Unauthorized" });
+		expect(await none.json()).toEqual({ error: "Unauthorized", code: "UNAUTHORIZED" });
 		const forged = await request("/api/v1/audit", {
 			cookie: "better-auth.session_token=forged.forged",
 		});

@@ -9,7 +9,7 @@ import { dateLanguage, m, t } from "~/i18n";
 import { changeText } from "~/lib/member-change-words";
 import { sessionKeys, useMe } from "~/lib/session";
 import { queryKeys } from "~/queries/keys";
-import api, { ApiError } from "~/services/api";
+import api, { refusalWords } from "~/services/api";
 import type { MailboxRole, Member } from "~/types";
 import Card from "./Card";
 
@@ -98,7 +98,7 @@ export default function MailboxMembers({
 		try {
 			await withFreshProof(action);
 		} catch (caught) {
-			setError(caught instanceof ApiError ? caught.message : fallback);
+			setError(refusalWords(caught, fallback));
 		} finally {
 			setBusy(null);
 			await Promise.all([

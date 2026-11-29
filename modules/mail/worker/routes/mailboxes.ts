@@ -77,17 +77,28 @@ mailboxes.get("/api/v1/mailboxes", async (c) => {
 
 mailboxes.post("/api/v1/mailboxes", async (c) => {
 	const parsed = CreateBody.safeParse(await c.req.json().catch(() => null));
-	if (!parsed.success) return c.json({ error: "Invalid request" }, 400);
+	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	const address = mailboxAddressFor(parsed.data.email);
-	if (address === null) return c.json({ error: "Not a valid mailbox address" }, 400);
+	if (address === null) {
+		return c.json({ error: "Not a valid mailbox address", code: "MAILBOX_ADDRESS" }, 400);
+	}
 
 	const domain = address.slice(address.indexOf("@") + 1);
 	if (!configuredDomains(c.env).includes(domain)) {
-		return c.json({ error: "This instance does not handle mail for that domain" }, 400);
+		return c.json(
+			{ error: "This instance does not handle mail for that domain", code: "DOMAIN_NOT_HANDLED" },
+			400,
+		);
 	}
 	const allowed = ((c.env.EMAIL_ADDRESSES ?? []) as string[]).map((a) => a.toLowerCase());
 	if (allowed.length > 0 && !allowed.includes(address)) {
-		return c.json({ error: "Mailbox creation is restricted to configured EMAIL_ADDRESSES" }, 403);
+		return c.json(
+			{
+				error: "Mailbox creation is restricted to configured EMAIL_ADDRESSES",
+				code: "ADDRESS_NOT_LISTED",
+			},
+			403,
+		);
 	}
 
 	// A mailbox's settings carry no `forwarding` and no `autoReply` (ADR-0008, decision 12):
@@ -100,7 +111,7 @@ mailboxes.post("/api/v1/mailboxes", async (c) => {
 		...given,
 	};
 	if (JSON.stringify(settings).length > MAX_SETTINGS_BYTES) {
-		return c.json({ error: "Settings are too large" }, 400);
+		return c.json({ error: "Settings are too large", code: "TOO_LARGE" }, 400);
 	}
 	const result = await createMailbox(c.env.DB, {
 		address,
@@ -111,8 +122,8 @@ mailboxes.post("/api/v1/mailboxes", async (c) => {
 	});
 	if (!result.ok) {
 		return result.reason === "exists"
-			? c.json({ error: "Mailbox already exists" }, 409)
-			: c.json({ error: "No such user" }, 400);
+			? c.json({ error: "Mailbox already exists", code: "MAILBOX_EXISTS" }, 409)
+			: c.json({ error: "No such user", code: "NO_SUCH_PERSON" }, 400);
 	}
 	// Create the mailbox object now, so its folders exist before the first message arrives.
 	await c.env.MAILBOX.get(c.env.MAILBOX.idFromName(address)).getFolders();
@@ -125,9 +136,9 @@ mailboxes.get("/api/v1/mailboxes/:mailboxId", (c) =>
 
 mailboxes.put("/api/v1/mailboxes/:mailboxId", async (c) => {
 	const parsed = SettingsBody.safeParse(await c.req.json().catch(() => null));
-	if (!parsed.success) return c.json({ error: "Invalid request" }, 400);
+	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	if (JSON.stringify(parsed.data.settings).length > MAX_SETTINGS_BYTES) {
-		return c.json({ error: "Settings are too large" }, 400);
+		return c.json({ error: "Settings are too large", code: "TOO_LARGE" }, 400);
 	}
 	const mailbox = c.var.mailbox;
 	// A save replaces the whole object, so one made on an older copy would undo what was saved

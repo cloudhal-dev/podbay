@@ -7,6 +7,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { t } from "~/i18n";
 import { LABEL_PALETTE } from "~/lib/labels";
 import { useCreateLabel, useUpdateLabel } from "~/queries/labels";
+import { refusalWords } from "~/services/api";
 import type { Label } from "~/types";
 
 /** Make a label, or change the name and colour of one. */
@@ -45,7 +46,7 @@ export default function LabelDialog({
 			else await createLabel.mutateAsync({ mailboxId, name, color });
 			onOpenChange(false);
 		} catch (failure) {
-			setError(failure instanceof Error ? failure.message : t("The label could not be saved."));
+			setError(refusalWords(failure, t("The label could not be saved.")));
 		}
 	}
 

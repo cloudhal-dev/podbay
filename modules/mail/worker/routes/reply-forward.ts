@@ -17,7 +17,7 @@ export async function handleReplyEmail(c: AppContext) {
 	if (body instanceof Response) return body;
 	const stub = c.var.mailboxStub;
 	const rawOriginal = (await stub.getEmail(c.req.param("id") ?? "")) as EmailFull | null;
-	if (!rawOriginal) return c.json({ error: "Original email not found" }, 404);
+	if (!rawOriginal) return c.json({ error: "Original email not found", code: "NOT_FOUND" }, 404);
 
 	const originalEmail = await resolveOriginalEmail(stub, rawOriginal);
 	const { originalMsgId, references, threadId } = buildReferencesChain(originalEmail);
@@ -35,7 +35,7 @@ export async function handleForwardEmail(c: AppContext) {
 	if (body instanceof Response) return body;
 	const stub = c.var.mailboxStub;
 	const rawOriginal = (await stub.getEmail(c.req.param("id") ?? "")) as EmailFull | null;
-	if (!rawOriginal) return c.json({ error: "Original email not found" }, 404);
+	if (!rawOriginal) return c.json({ error: "Original email not found", code: "NOT_FOUND" }, 404);
 	await resolveOriginalEmail(stub, rawOriginal);
 	return takeMessage(c, body, { inReplyTo: null, references: [], threadId: null });
 }

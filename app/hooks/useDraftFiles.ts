@@ -4,7 +4,7 @@
 import { MAX_ATTACHMENTS, MAX_ATTACHMENTS_BYTES, MAX_COPIED_AT_ONCE } from "@podbay/mail/shared";
 import { useRef, useState } from "react";
 import { t } from "~/i18n";
-import api, { type DraftFileLeft, type DraftFileShown } from "~/services/api";
+import api, { type DraftFileLeft, type DraftFileShown, refusalWords } from "~/services/api";
 import type { Attachment } from "~/types";
 
 /** A file of the message being written. It belongs to the draft once its bytes are stored. */
@@ -226,8 +226,7 @@ export function useDraftFiles(
 						travelling.current.delete(key);
 						if (session !== writing.current) return;
 						patch(key, null);
-						const said = caught instanceof Error && caught.message ? caught.message : null;
-						setError(said ?? t("{name} could not be attached.", { name: file.name }));
+						setError(refusalWords(caught, t("{name} could not be attached.", { name: file.name })));
 						continue;
 					}
 				}
