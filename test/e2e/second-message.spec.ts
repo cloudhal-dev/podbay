@@ -42,12 +42,6 @@ async function expectKept(
 	file?: string,
 ): Promise<void> {
 	// A second message open stays as it is: nothing in it was written, so leaving it keeps nothing.
-	// The note that the first was kept can stand over the window's Discard, and a note under the
-	// pointer does not go away by itself (CI run 46264537670): it is closed first.
-	const notes = page.getByRole("region", { name: "Notifications" }).getByRole("button", {
-		name: "Close",
-	});
-	while ((await notes.count()) > 0) await notes.first().click();
 	if ((await compose(page).count()) > 0)
 		await compose(page).getByRole("button", { name: "Discard" }).click();
 	await expect(compose(page)).toHaveCount(0);
@@ -63,6 +57,18 @@ async function expectKept(
 }
 
 test.beforeEach(async ({ page, app }) => {
+	// The note that a message was kept stands where the window's Discard is, and a note under the
+	// pointer does not go away by itself (CI runs 46264537670 and 46271628245). It comes when the
+	// draft is saved, at no fixed moment, so it is closed whenever it is in the way of an action.
+	await page.addLocatorHandler(
+		page
+			.getByRole("region", { name: "Notifications" })
+			.getByRole("button", { name: "Close" })
+			.first(),
+		async (close) => {
+			await close.click();
+		},
+	);
 	await app.signIn();
 	await page.setViewportSize({ width: 1280, height: 800 });
 });
