@@ -7,6 +7,7 @@ import { useDisplay } from "~/hooks/useDisplay";
 import { type ComposeOptions, useUIStore } from "~/hooks/useUIStore";
 import { t } from "~/i18n";
 import { reasonWords, timeWords } from "~/lib/sending-words";
+import { rememberTold, toldMark, watchSending } from "~/lib/unsent-told";
 import { useInvalidateEmailData } from "~/queries/emails";
 import api, { ApiError } from "~/services/api";
 
@@ -82,8 +83,20 @@ export function useSending(mailboxId: string | undefined) {
 		return true;
 	}
 
-	/** Looks for what the mailbox says of a message until it has left or failed, and says it. */
+	/**
+	 * Looks for what the mailbox says of a message until it has left or failed, and says it.
+	 * While it looks, the notice of messages not sent leaves this one to it (#34).
+	 */
 	async function sayWhenGone(box: string, id: string, said?: string): Promise<void> {
+		const release = watchSending(box, id);
+		try {
+			await lookUntilGone(box, id, said);
+		} finally {
+			release();
+		}
+	}
+
+	async function lookUntilGone(box: string, id: string, said?: string): Promise<void> {
 		for (let look = 0; look < LOOKS; look++) {
 			// The mailbox holds a message two seconds longer than the window; the first look
 			// comes a moment after that.
@@ -98,6 +111,8 @@ export function useSending(mailboxId: string | undefined) {
 				return;
 			}
 			if (submission.state === "failed") {
+				// Told here, so the notice of messages not sent does not tell it again.
+				rememberTold(box, [toldMark(id, submission.send_at)]);
 				invalidate(box);
 				toasts.add({
 					title: t("Message not sent. It is in Drafts again."),

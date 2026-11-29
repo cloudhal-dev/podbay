@@ -251,6 +251,8 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Drafting reply": "Yanıt taslağı hazırlanıyor",
 	"Each invitation is a link that works once, until the date beside it.":
 		"Her davet, yanındaki tarihe kadar bir kez çalışan bir bağlantıdır.",
+	"Each says why when you open it in Drafts.":
+		"Her biri, Taslaklar'da açıldığında neden gönderilmediğini söyler.",
 	Edit: "Düzenle",
 	"Edit & send in composer": "Yazma penceresinde düzenle ve gönder",
 	"Edit filter": "Filtreyi düzenle",

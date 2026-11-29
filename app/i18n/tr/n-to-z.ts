@@ -68,6 +68,7 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	"Only an owner of this mailbox can delete it.":
 		"Bu posta kutusunu yalnızca bir sahibi silebilir.",
 	Open: "Aç",
+	"Open Drafts": "Taslakları aç",
 	"Open in a new tab": "Yeni sekmede aç",
 	"Open in a window": "Pencerede aç",
 	"Open or fold every message of the open conversation":
@@ -547,6 +548,8 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	"{count} message in this conversation": "Bu yazışmada {count} ileti",
 	"{count} messages": "{count} ileti",
 	"{count} messages in this conversation": "Bu yazışmada {count} ileti",
+	"{count} messages not sent. They are in Drafts again.":
+		"{count} ileti gönderilmedi. Yeniden Taslaklar'da.",
 	"{count} owner": "{count} sahip",
 	"{count} owners": "{count} sahip",
 	"{count} selected": "{count} seçili",

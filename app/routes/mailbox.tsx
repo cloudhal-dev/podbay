@@ -11,6 +11,7 @@ import Header, { SEARCH_INPUT_ID } from "~/components/Header";
 import NewMailNotifier from "~/components/NewMailNotifier";
 import ShortcutHelp from "~/components/ShortcutHelp";
 import Sidebar from "~/components/Sidebar";
+import UnsentNotifier from "~/components/UnsentNotifier";
 import { useLive } from "~/hooks/useLive";
 import { useShortcuts } from "~/hooks/useShortcuts";
 import { useUIStore } from "~/hooks/useUIStore";
@@ -125,6 +126,7 @@ export default function MailboxRoute() {
 
 			<ComposeWindow />
 			<NewMailNotifier mailboxId={mailboxId} />
+			<UnsentNotifier mailboxId={mailboxId} />
 			<ShortcutHelp />
 		</div>
 	);
