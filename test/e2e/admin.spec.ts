@@ -288,7 +288,7 @@ test("a mailbox's owner is told when someone who manages the instance adds thems
 			(r) => r.url().endsWith("/manager-changes") && r.request().method() === "GET",
 		);
 	await Promise.all([answered(theirs), theirs.goto(inbox)]);
-	await expect(theirs.getByRole("heading", { name: "Inbox" })).toBeAttached();
+	await expect(theirs.getByRole("heading", { name: "Inbox", exact: true })).toBeAttached();
 	const notice = theirs.getByText("The members of this mailbox were changed");
 	await expect(notice).toHaveCount(0);
 
@@ -318,12 +318,12 @@ test("a mailbox's owner is told when someone who manages the instance adds thems
 	await theirs.getByRole("button", { name: "Got it" }).click();
 	await expect(notice).toHaveCount(0);
 	await Promise.all([answered(theirs), theirs.reload()]);
-	await expect(theirs.getByRole("heading", { name: "Inbox" })).toBeAttached();
+	await expect(theirs.getByRole("heading", { name: "Inbox", exact: true })).toBeAttached();
 	await expect(notice).toHaveCount(0);
 
 	// The one who made the change, now a reader, is shown nothing.
 	await page.goto(inbox);
-	await expect(page.getByRole("heading", { name: "Inbox" })).toBeAttached();
+	await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toBeAttached();
 	await expect(page.getByText("The members of this mailbox were changed")).toHaveCount(0);
 	expect(await app.contacted(), "hosts the browser tried to reach").toEqual([]);
 	await context.close();
