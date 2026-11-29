@@ -131,6 +131,11 @@ export interface Email {
 	muted?: boolean;
 	/** In Snoozed, the time it comes back; `null` everywhere else. */
 	snoozed_until?: string | null;
+	/**
+	 * The mailbox shows this message's remote images without being asked: its sender is on the
+	 * mailbox's list and it is not in Spam (ADR-0021, decision 6). Absent when they stay out.
+	 */
+	remote_images?: "sender";
 	snippet?: string | null;
 	// Thread aggregate fields (only present in threaded list view)
 	thread_count?: number;

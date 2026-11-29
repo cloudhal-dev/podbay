@@ -55,6 +55,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"The filters could not be saved": "Filtreler kaydedilemedi",
 	"The first {shown} of {size}. Download the message to have all of it.":
 		"{size} boyutundaki iletinin ilk {shown} kadarı. Tamamı için iletiyi indirin.",
+	"The images could not be shown always.": "Görseller her zaman gösterilecek biçimde ayarlanamadı.",
 	"The instance at a glance, and what waits for you.":
 		"Kurulumun bir bakışta görünümü ve sizi bekleyenler.",
 	"The invitation could not be created.": "Davet oluşturulamadı.",
@@ -68,6 +69,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Podbay'in kendi metinlerinin dili. Postalar yazıldıkları dilde kalır.",
 	"The link sent to {email} stops working. You can invite them again.":
 		"{email} adresine gönderilen bağlantı artık çalışmaz. Bu kişiyi yeniden davet edebilirsiniz.",
+	"The list could not be loaded.": "Liste yüklenemedi.",
 	"The list of people could not be loaded.": "Kişi listesi yüklenemedi.",
 	"The mailbox and every message in it are deleted. This cannot be undone.":
 		"Posta kutusu ve içindeki her ileti silinir. Bu geri alınamaz.",
@@ -121,6 +123,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"The sender": "Gönderen",
 	"The sender contains {value}": "Gönderen şunu içeriyor: {value}",
 	"The sender could not be blocked.": "Gönderen engellenemedi.",
+	"The sender could not be taken off the list.": "Gönderen listeden çıkarılamadı.",
 	"The sender could not be unblocked": "Gönderenin engeli kaldırılamadı",
 	"The sender is {value}": "Gönderen: {value}",
 	"The session could not be ended.": "Oturum sonlandırılamadı.",

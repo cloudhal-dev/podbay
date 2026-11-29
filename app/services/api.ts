@@ -15,6 +15,8 @@ import type {
 	BulkUnit,
 	EmptyAnswer,
 	EmptyCountAnswer,
+	ImageSender,
+	ImageSendersAnswer,
 	KnownAddressesAnswer,
 	OriginalAnswer,
 	Rule,
@@ -438,6 +440,13 @@ const api = {
 		get<AutoReplyAnswer>(`/api/v1/mailboxes/${mailboxId}/auto-reply`),
 	saveAutoReply: (mailboxId: string, reply: AutoReply) =>
 		put<AutoReplyAnswer>(`/api/v1/mailboxes/${mailboxId}/auto-reply`, reply),
+	// The addresses whose remote images are shown (ADR-0021), named in the body as well.
+	getImageSenders: (mailboxId: string) =>
+		get<ImageSendersAnswer>(`/api/v1/mailboxes/${mailboxId}/image-senders`),
+	addImageSender: (mailboxId: string, sender: string) =>
+		post<ImageSender>(`/api/v1/mailboxes/${mailboxId}/image-senders`, { sender }),
+	removeImageSender: (mailboxId: string, sender: string) =>
+		del<void>(`/api/v1/mailboxes/${mailboxId}/image-senders`, { sender }),
 
 	// Search
 	searchEmails: (mailboxId: string, params: Record<string, string>) =>

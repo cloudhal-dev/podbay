@@ -14,17 +14,34 @@ interface EmailIframeProps {
 	body: string;
 	/** When true, iframe auto-sizes to content height instead of filling parent */
 	autoSize?: boolean;
+	/**
+	 * The mailbox shows this message's remote images without being asked (ADR-0021): its answer
+	 * says so. Nothing else starts the frame with remote content allowed.
+	 */
+	shownForSender?: boolean;
+	/** Beside "Show images", for whoever may change the mailbox's list. */
+	onAlwaysShow?: () => void;
+	/** On a message whose images are shown that way, for whoever may change the list. */
+	onStopShowing?: () => void;
 }
 
 /**
  * Shows a message body. All the safety is in `~/lib/mail-html` (rule S4): the body is
  * sanitised, wrapped in a document with a strict content policy, and shown here in a sandboxed
- * frame without same-origin access. Remote content stays out until the reader asks for it.
+ * frame without same-origin access. Remote content stays out until the reader asks for it, for
+ * this message or, where the mailbox may be changed, for every message from its sender; or until
+ * the mailbox's answer for the message says that its sender's images are shown (ADR-0021).
  *
  * The frame is cross-origin, so its height cannot be read; the one script the policy allows
  * posts it to this component.
  */
-export default function EmailIframe({ body, autoSize }: EmailIframeProps) {
+export default function EmailIframe({
+	body,
+	autoSize,
+	shownForSender = false,
+	onAlwaysShow,
+	onStopShowing,
+}: EmailIframeProps) {
 	const iframeRef = useRef<HTMLIFrameElement>(null);
 	const [height, setHeight] = useState(autoSize ? 100 : 0);
 	/**
@@ -42,7 +59,7 @@ export default function EmailIframe({ body, autoSize }: EmailIframeProps) {
 	const reports = useRef<{ document: string } & FrameReports>({ document: "", counts: new Map() });
 	// Asked for per message: a new body starts with remote content hidden again.
 	const [allowedFor, setAllowedFor] = useState<string | null>(null);
-	const allowRemote = allowedFor === body;
+	const allowRemote = shownForSender || allowedFor === body;
 
 	const handleMessage = useCallback(
 		(event: MessageEvent) => {
@@ -75,6 +92,16 @@ export default function EmailIframe({ body, autoSize }: EmailIframeProps) {
 		() => sanitizeMailHtml(body, { allowRemote, purify: DOMPurify as unknown as Purifier }),
 		[body, allowRemote],
 	);
+	// Shown for its sender: whether the message has remote content at all, to say so above it. The
+	// renderer counts what it holds back, so it is asked once more, holding everything back.
+	const remoteOfSender = useMemo(
+		() =>
+			shownForSender
+				? sanitizeMailHtml(body, { allowRemote: false, purify: DOMPurify as unknown as Purifier })
+						.blockedRemote
+				: 0,
+		[body, shownForSender],
+	);
 
 	// One document per body. It is given to the frame once, as an attribute, and every document
 	// gets its own frame element: assigning a second document to a frame that is still loading
@@ -97,11 +124,28 @@ export default function EmailIframe({ body, autoSize }: EmailIframeProps) {
 	return (
 		<>
 			{sanitized.blockedRemote > 0 && (
-				<div className="flex items-center justify-between gap-3 px-3 py-2 mb-2 rounded-md bg-kumo-tint text-xs text-kumo-strong">
+				<div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 mb-2 rounded-md bg-kumo-tint text-xs text-kumo-strong">
 					<span>{t("Remote images are hidden to protect your privacy.")}</span>
-					<Button variant="secondary" size="sm" onClick={() => setAllowedFor(body)}>
-						{t("Show images")}
-					</Button>
+					<div className="flex flex-wrap items-center gap-2">
+						<Button variant="secondary" size="sm" onClick={() => setAllowedFor(body)}>
+							{t("Show images")}
+						</Button>
+						{onAlwaysShow && (
+							<Button variant="ghost" size="sm" onClick={onAlwaysShow}>
+								{t("Always show images from this sender")}
+							</Button>
+						)}
+					</div>
+				</div>
+			)}
+			{remoteOfSender > 0 && (
+				<div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 mb-2 rounded-md bg-kumo-tint text-xs text-kumo-strong">
+					<span>{t("Images from this sender are always shown.")}</span>
+					{onStopShowing && (
+						<Button variant="secondary" size="sm" onClick={onStopShowing}>
+							{t("Stop showing them")}
+						</Button>
+					)}
 				</div>
 			)}
 			<iframe

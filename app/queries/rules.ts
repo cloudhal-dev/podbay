@@ -1,7 +1,13 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import type { AutoReply, AutoReplyAnswer, Rule, RulesAnswer } from "@podbay/mail/shared";
+import type {
+	AutoReply,
+	AutoReplyAnswer,
+	ImageSendersAnswer,
+	Rule,
+	RulesAnswer,
+} from "@podbay/mail/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "~/services/api";
 import { queryKeys } from "./keys";
@@ -77,3 +83,34 @@ export function useSaveAutoReply() {
 		},
 	});
 }
+
+/** The addresses whose remote images the mailbox shows without being asked (ADR-0021). */
+export function useImageSenders(mailboxId: string | undefined) {
+	return useQuery<ImageSendersAnswer>({
+		queryKey: mailboxId
+			? queryKeys.rules.imageSenders(mailboxId)
+			: ["rules", "_disabled", "image-senders"],
+		queryFn: () => api.getImageSenders(mailboxId ?? ""),
+		enabled: !!mailboxId,
+	});
+}
+
+/**
+ * Puts an address on the list, or takes it off. The answer for a message says whether its images
+ * are shown, so the mailbox's messages are asked for again, with the list.
+ */
+function useImageSenderChange(change: (mailboxId: string, sender: string) => Promise<unknown>) {
+	const client = useQueryClient();
+	return useMutation({
+		mutationFn: ({ mailboxId, sender }: { mailboxId: string; sender: string }) =>
+			change(mailboxId, sender),
+		onSuccess: (_data, { mailboxId }) =>
+			Promise.all([
+				client.invalidateQueries({ queryKey: queryKeys.rules.imageSenders(mailboxId) }),
+				client.invalidateQueries({ queryKey: ["emails", mailboxId] }),
+			]),
+	});
+}
+
+export const useAddImageSender = () => useImageSenderChange(api.addImageSender);
+export const useRemoveImageSender = () => useImageSenderChange(api.removeImageSender);

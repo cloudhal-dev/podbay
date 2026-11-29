@@ -107,6 +107,7 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"All mailboxes": "Tüm posta kutuları",
 	"All spam is deleted": "Tüm spam silindi",
 	"Already set up": "Kurulum zaten yapılmış",
+	"Always show images from this sender": "Bu gönderenin görsellerini her zaman göster",
 	"An AI client can read the mailboxes you choose, organise them and prepare drafts. It can never send: a person opens the draft here and sends it. Each client gets its own key, and a key stops working the moment you revoke it or lose access to a mailbox.":
 		"Bir yapay zekâ istemcisi seçtiğiniz posta kutularını okuyabilir, düzenleyebilir ve taslak hazırlayabilir. Hiçbir zaman gönderemez: taslağı bir kişi burada açar ve gönderir. Her istemcinin kendi anahtarı olur; anahtarı iptal ettiğiniz ya da posta kutusuna erişiminizi yitirdiğiniz anda anahtar çalışmaz.",
 	"An address or a domain": "Bir adres ya da alan adı",
@@ -118,6 +119,8 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"Filtreleri ve engellenen gönderenleri bu posta kutusunun bir sahibi değiştirebilir.",
 	"An owner of this mailbox can have it forget them all.":
 		"Bu posta kutusunun bir sahibi tümünün unutulmasını sağlayabilir.",
+	"An owner of this mailbox can take a sender off this list.":
+		"Bu posta kutusunun bir sahibi bir göndereni bu listeden çıkarabilir.",
 	"An unexpected error occurred. Please try again.":
 		"Beklenmeyen bir hata oluştu. Lütfen yeniden deneyin.",
 	"And {count} more change": "Ve {count} değişiklik daha",
@@ -410,9 +413,15 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"E-postaları okuyabilir, yazışmalarda arama yapabilir ve yanıt taslakları hazırlayabilirim.",
 	"I have copied it": "Kopyaladım",
 	"I have saved them": "Kaydettim",
+	"Images always shown": "Görselleri her zaman gösterilen gönderenler",
 	"Images always shown for a sender": "Bir gönderenin görselleri her zaman gösterilecek",
+	"Images from this sender are always shown.": "Bu gönderenin görselleri her zaman gösterilir.",
 	"Images from this sender are not always shown.":
 		"Bu gönderenin görselleri her zaman gösterilmiyor.",
+	"Images from {address} are always shown":
+		"{address} adresinden gelen görseller her zaman gösterilir",
+	"Images from {address} are no longer shown always":
+		"{address} adresinden gelen görseller artık her zaman gösterilmez",
 	"Images no longer always shown for a sender":
 		"Bir gönderenin görselleri artık her zaman gösterilmeyecek",
 	"In place of the list": "Listenin yerinde",

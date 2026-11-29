@@ -48,7 +48,7 @@ export default function SingleMessageView({
 						onDownloadOriginal={actions?.onDownloadOriginal}
 					/>
 				) : (
-					<MessageBody email={email} mailboxId={mailboxId} autoSize />
+					<MessageBody email={email} mailboxId={mailboxId} autoSize actions={actions} />
 				)}
 			</div>
 
