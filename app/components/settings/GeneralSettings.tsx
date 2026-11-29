@@ -13,6 +13,8 @@ import {
 } from "~/hooks/useDisplay";
 import { useUIStore } from "~/hooks/useUIStore";
 import { LANGUAGE_NAMES, LANGUAGES, m, t } from "~/i18n";
+import { forgetMailboxSearches } from "~/lib/past-searches";
+import { useMe } from "~/lib/session";
 import Row, { Choice } from "./Row";
 
 /**
@@ -33,8 +35,10 @@ const UNDO_WORDS: Record<UndoSeconds, string> = {
 	30: m("30 seconds"),
 };
 
-export default function GeneralSettings() {
+export default function GeneralSettings({ mailboxId }: { mailboxId: string }) {
 	const choices = useDisplay();
+	const { data: me } = useMe();
+	const [searchesForgotten, setSearchesForgotten] = useState(false);
 	const { setShortcutHelpOpen } = useUIStore();
 	// A reading pane this screen has no room for is shown dimmed, with the reason (#52).
 	const paneFitsRight = usePaneFits("right");
@@ -307,6 +311,26 @@ export default function GeneralSettings() {
 					]}
 					onChange={(appearance) => choices.choose({ appearance })}
 				/>
+			</Row>
+
+			<Row
+				name={t("Past searches")}
+				about={t(
+					"The search box offers your last searches of this mailbox. They are kept in this browser only: one not run for 30 days is forgotten, and all of them are when you sign out.",
+				)}
+			>
+				<Button
+					variant="secondary"
+					onClick={() => {
+						if (me) forgetMailboxSearches(me.user.id, mailboxId);
+						setSearchesForgotten(true);
+					}}
+				>
+					{t("Forget past searches")}
+				</Button>
+				<p role="status" className="m-0 mt-2 text-xs text-kumo-subtle">
+					{searchesForgotten ? t("Past searches are forgotten") : ""}
+				</p>
 			</Row>
 		</div>
 	);

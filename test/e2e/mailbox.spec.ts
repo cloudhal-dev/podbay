@@ -172,11 +172,11 @@ test("the keyboard drives the list, the conversation and the compose window", as
 
 	// `/` goes to the search box, where keys are text and not shortcuts.
 	await page.keyboard.press("/");
-	await expect(page.getByRole("searchbox", { name: "Search emails" })).toBeFocused();
+	await expect(page.getByRole("combobox", { name: "Search emails" })).toBeFocused();
 	await page.keyboard.type("c");
 	await expect(page.getByRole("region", { name: "Compose" })).toHaveCount(0);
 	await page.keyboard.press("Escape");
-	await page.getByRole("searchbox", { name: "Search emails" }).blur();
+	await page.getByRole("combobox", { name: "Search emails" }).blur();
 
 	// `g` then `s` goes to Starred, which lists what was starred.
 	await page.keyboard.press("g");
@@ -390,7 +390,7 @@ test("search options write the query a person could type", async ({ page, app })
 	await options.getByRole("button", { name: "Search", exact: true }).click();
 
 	await expect(options).toHaveCount(0);
-	const box = page.getByRole("searchbox", { name: "Search emails" });
+	const box = page.getByRole("combobox", { name: "Search emails" });
 	await expect(box).toHaveValue('subject:"find me by parts" in:inbox needle');
 	await expect(row(page, "Behaviour: find me by parts")).toBeVisible();
 
@@ -476,9 +476,7 @@ test("a conversation carries labels: made in the rail, given, listed, moved to, 
 	// A label's list is a search for it.
 	await label.click();
 	await expect(page.getByRole("heading", { name: "Label Projects" })).toBeAttached();
-	await expect(page.getByRole("searchbox", { name: "Search emails" })).toHaveValue(
-		"label:Projects",
-	);
+	await expect(page.getByRole("combobox", { name: "Search emails" })).toHaveValue("label:Projects");
 	await expect(row(page, "Behaviour: label me")).toBeVisible();
 	await expect(row(page, "Behaviour: file me")).toHaveCount(0);
 
@@ -587,7 +585,7 @@ test("each message has its own menu, and a conversation is read oldest first and
 		.poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed))
 		.toBe(1);
 	await page.emulateMedia({ media: "print" });
-	await expect(page.getByRole("searchbox", { name: "Search emails" })).toBeHidden();
+	await expect(page.getByRole("combobox", { name: "Search emails" })).toBeHidden();
 	await expect(page.getByRole("button", { name: "Back to list" })).toBeHidden();
 	await expect(page.getByRole("navigation", { name: "Folders" })).toBeHidden();
 	await expect(frames.first()).toBeVisible();
@@ -596,7 +594,7 @@ test("each message has its own menu, and a conversation is read oldest first and
 	// Its sender's other mail is a search.
 	await menus.first().click();
 	await page.getByRole("menuitem", { name: "Find messages from this sender" }).click();
-	await expect(page.getByRole("searchbox", { name: "Search emails" })).toHaveValue(
+	await expect(page.getByRole("combobox", { name: "Search emails" })).toHaveValue(
 		"from:ada@sender.test",
 	);
 	await page.goBack();

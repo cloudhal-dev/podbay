@@ -27,6 +27,7 @@ import { FreshProofProvider } from "~/components/FreshProof";
 import { useChoicesSync, useDisplay } from "~/hooks/useDisplay";
 import { useUIStore } from "~/hooks/useUIStore";
 import { currentLanguage, t } from "~/i18n";
+import { keepSearchesOf } from "~/lib/past-searches";
 import { useMe } from "~/lib/session";
 import AcceptRoute from "~/routes/accept";
 import EmailListRoute from "~/routes/email-list";
@@ -103,6 +104,12 @@ function SessionGate() {
 		SIGNED_OUT_PATHS.includes(pathname) || SIGNED_OUT_PREFIXES.some((p) => pathname.startsWith(p));
 	// The person's choices come with their account (ADR-0012); the browser's copy drew the first paint.
 	useChoicesSync(me?.user.id);
+	// Past searches are this account's alone: those of anyone signed in here before are removed
+	// (ADR-0026, decision 4).
+	const userId = me?.user.id;
+	useEffect(() => {
+		if (userId !== undefined) keepSearchesOf(userId);
+	}, [userId]);
 
 	useEffect(() => {
 		if (!isPending && me === null && !signedOutPage)

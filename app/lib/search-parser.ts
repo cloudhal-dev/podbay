@@ -24,6 +24,8 @@
  * Everything that isn't an operator becomes the free-text query.
  */
 
+import { Folders } from "@podbay/mail/shared";
+
 export interface ParsedSearch {
 	query: string;
 	from?: string;
@@ -41,8 +43,48 @@ export interface ParsedSearch {
 	date_end?: string;
 }
 
-// Matches operator:value or operator:"quoted value"
-const OPERATOR_RE = /\b(from|to|subject|in|is|has|label|before|after):(?:"([^"]*?)"|(\S+))/gi;
+/** What each value of `is:` asks for. The parser reads this table; the search box offers it. */
+const IS_VALUES = {
+	unread: { is_read: false },
+	read: { is_read: true },
+	starred: { is_starred: true },
+	unstarred: { is_starred: false },
+	muted: { is_muted: true },
+} as const satisfies Record<string, Partial<ParsedSearch>>;
+
+/** What each value of `has:` asks for. */
+const HAS_VALUES = {
+	attachment: { has_attachment: true },
+} as const satisfies Record<string, Partial<ParsedSearch>>;
+
+/**
+ * The grammar's operators, one list: the parser reads every name from it, and the search box
+ * offers exactly these (ADR-0026, decision 8). `values` are the words an operator takes, where
+ * the grammar has a closed list of them: the places for `in:` (the parser keeps whatever place
+ * is named and the mailbox finds what is there), and the tables above for `is:` and `has:`.
+ */
+export const SEARCH_OPERATORS = [
+	{ name: "from", values: [] },
+	{ name: "to", values: [] },
+	{ name: "subject", values: [] },
+	{ name: "in", values: Object.values(Folders) },
+	{ name: "is", values: Object.keys(IS_VALUES) },
+	{ name: "has", values: Object.keys(HAS_VALUES) },
+	{ name: "label", values: [] },
+	{ name: "before", values: [] },
+	{ name: "after", values: [] },
+] as const satisfies readonly { name: string; values: readonly string[] }[];
+
+export type SearchOperator = (typeof SEARCH_OPERATORS)[number]["name"];
+
+// Matches operator:value or operator:"quoted value", for the operators of the list above.
+const OPERATOR_RE = new RegExp(
+	`\\b(${SEARCH_OPERATORS.map((one) => one.name).join("|")}):(?:"([^"]*?)"|(\\S+))`,
+	"gi",
+);
+
+const meaningOf = <T extends object>(table: T, value: string): Partial<ParsedSearch> | undefined =>
+	Object.hasOwn(table, value) ? (table[value as keyof T] as Partial<ParsedSearch>) : undefined;
 
 export function parseSearchQuery(input: string): ParsedSearch {
 	const result: ParsedSearch = { query: "" };
@@ -82,28 +124,10 @@ export function parseSearchQuery(input: string): ParsedSearch {
 				result.folder = value.toLowerCase();
 				break;
 			case "is":
-				switch (value.toLowerCase()) {
-					case "unread":
-						result.is_read = false;
-						break;
-					case "read":
-						result.is_read = true;
-						break;
-					case "starred":
-						result.is_starred = true;
-						break;
-					case "unstarred":
-						result.is_starred = false;
-						break;
-					case "muted":
-						result.is_muted = true;
-						break;
-				}
+				Object.assign(result, meaningOf(IS_VALUES, value.toLowerCase()));
 				break;
 			case "has":
-				if (value.toLowerCase() === "attachment") {
-					result.has_attachment = true;
-				}
+				Object.assign(result, meaningOf(HAS_VALUES, value.toLowerCase()));
 				break;
 			case "label":
 				result.label = value;
@@ -164,7 +188,7 @@ export const NO_SEARCH_OPTIONS: SearchOptions = {
 };
 
 /** A value as an operator takes it: quoted when it has a space, never with a quote inside. */
-function operand(value: string): string {
+export function operand(value: string): string {
 	const clean = value.replace(/"/g, "").trim();
 	return /\s/.test(clean) ? `"${clean}"` : clean;
 }

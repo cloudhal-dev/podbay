@@ -16,11 +16,15 @@ import {
 } from "@phosphor-icons/react";
 import { Link, useLocation, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { type KeyboardEvent, useEffect, useState } from "react";
+import { useSearchSuggestions } from "~/hooks/useSearchSuggestions";
 import { useUIStore } from "~/hooks/useUIStore";
 import { t } from "~/i18n";
+import { chosen, type Offer } from "~/lib/search-suggestions";
+import { useMe } from "~/lib/session";
 import { useFeatures } from "~/queries/config";
 import DisplayMenu from "./DisplayMenu";
 import SearchOptions from "./SearchOptions";
+import SearchSuggestions from "./SearchSuggestions";
 
 /** The id the `/` shortcut focuses. */
 export const SEARCH_INPUT_ID = "mail-search";
@@ -41,6 +45,8 @@ export default function Header() {
 	const enabled = useFeatures();
 	const hasAssistant = enabled.agent || enabled.mcp;
 	const onSearchPage = location.pathname.includes("/search");
+	const { data: me } = useMe();
+	const suggest = useSearchSuggestions({ mailboxId, accountId: me?.user.id, text: searchQuery });
 
 	// The box shows the search the page is showing.
 	const urlQuery = search.q ?? "";
@@ -64,13 +70,31 @@ export default function Header() {
 		}
 	};
 
+	/** A search run from the box (Enter, or a past search chosen) is remembered in this browser. */
+	const runSearch = (wanted = searchQuery) => {
+		suggest.ran(wanted);
+		performSearch(wanted);
+	};
+
+	/**
+	 * An offer chosen: a past search searches at once; anything else takes the place of the word
+	 * being typed and waits for Enter.
+	 */
+	const choose = (offer: Offer) => {
+		const next = chosen(searchQuery, offer);
+		setSearchQuery(next);
+		if (offer.kind === "past") runSearch(next);
+		else suggest.onType();
+	};
+
 	const clearSearch = () => {
 		setSearchQuery("");
 		if (onSearchPage) toInbox();
 	};
 
 	const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-		if (e.key === "Enter") performSearch();
+		if (suggest.keyDown(e, choose)) return;
+		if (e.key === "Enter") runSearch();
 		if (e.key === "Escape") {
 			if (searchQuery) clearSearch();
 			else e.currentTarget.blur();
@@ -110,12 +134,18 @@ export default function Header() {
 				<input
 					id={SEARCH_INPUT_ID}
 					type="search"
+					{...suggest.inputProps}
 					aria-label={t("Search emails")}
 					placeholder={t("Search mail")}
 					autoComplete="off"
 					value={searchQuery}
-					onChange={(e) => setSearchQuery(e.target.value)}
+					onChange={(e) => {
+						setSearchQuery(e.target.value);
+						suggest.onType();
+					}}
 					onKeyDown={handleKeyDown}
+					onFocus={suggest.onFocus}
+					onBlur={suggest.onBlur}
 					className="h-12 w-full rounded-full border border-transparent bg-kumo-fill pl-12 pr-20 text-sm text-kumo-default placeholder:text-kumo-subtle focus:border-kumo-line focus:bg-kumo-base focus:outline-none focus:ring-1 focus:ring-kumo-ring [&::-webkit-search-cancel-button]:hidden"
 				/>
 				{searchQuery && (
@@ -139,6 +169,20 @@ export default function Header() {
 					title={t("Search options")}
 					onClick={() => setOptionsOpen(true)}
 				/>
+				{suggest.open && (
+					<SearchSuggestions
+						id={suggest.listId}
+						offers={suggest.offers}
+						at={suggest.at}
+						onChoose={choose}
+						onHover={suggest.hover}
+						onForget={suggest.forget}
+						onForgetAll={suggest.forgetAll}
+					/>
+				)}
+				<span className="sr-only" aria-live="polite">
+					{suggest.said}
+				</span>
 				<SearchOptions
 					open={optionsOpen}
 					onOpenChange={setOptionsOpen}

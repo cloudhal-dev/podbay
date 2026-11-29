@@ -82,7 +82,7 @@ export default function SettingsRoute() {
 			</div>
 			<div className="max-w-3xl px-4 py-5 md:px-8">
 				<h2 className="sr-only">{t(tabs.find((tab) => tab.id === current)?.name ?? "")}</h2>
-				{current === "general" && <GeneralSettings />}
+				{current === "general" && <GeneralSettings mailboxId={mailboxId} />}
 				{current === "signature" && <SignatureSettings mailbox={mailbox} />}
 				{current === "labels" && (
 					<LabelSettings mailboxId={mailboxId} canChange={mailbox.role !== "reader"} />
