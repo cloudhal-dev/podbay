@@ -14,6 +14,8 @@ import { describe, expect, it } from "vitest";
 import { FRESH_SECONDS } from "../../workers/auth/fresh.ts";
 import {
 	freshShared,
+	LIMITED_WAIT_MS,
+	LONGEST_RENEWAL_MS,
 	LONGEST_TEST_SECONDS,
 	RENEW_AFTER_SECONDS,
 	readShared,
@@ -94,6 +96,37 @@ describe("renewing the shared session", () => {
 			expect(readShared(path).cookie).toBe("new-1");
 			// The lock is let go: the next renewal can take it.
 			expect(existsSync(`${path}.lock`)).toBe(false);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	it("waits out the sign-in limit and tries again, instead of failing the test", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "podbay-e2e-session-"));
+		try {
+			const path = join(dir, "session.json");
+			writeShared(path, stale);
+			let tries = 0;
+			const waited: number[] = [];
+			const session = await freshShared(path, "http://localhost", account, later, {
+				clock: () => later,
+				wait: async (ms) => {
+					waited.push(ms);
+				},
+				signIn: async () => {
+					tries += 1;
+					if (tries < 3) throw new Error("e2e: signing in answered 429");
+					return "after-the-limit";
+				},
+			});
+			expect(session.cookie).toBe("after-the-limit");
+			expect(waited.filter((ms) => ms === LIMITED_WAIT_MS)).toHaveLength(2);
+			// The test that renews gets the wait on top of the config's timeout, and stays inside
+			// the longest test, so the session is still fresh when it ends.
+			const config = /\btimeout: ([\d_]+),/.exec(read("playwright.config.ts"));
+			expect(seconds(config?.[1] ?? "0") + LONGEST_RENEWAL_MS / 1000).toBeLessThanOrEqual(
+				LONGEST_TEST_SECONDS,
+			);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}

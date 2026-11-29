@@ -13,6 +13,9 @@ import { closeSync, openSync, readFileSync, rmSync, writeFileSync } from "node:f
 
 /** A shared session is made again once it is this old. */
 export const RENEW_AFTER_SECONDS = 300;
+/** A renewal refused by the sign-in limit tries again this often, and this many times. */
+export const LIMITED_WAIT_MS = 10_000;
+export const LIMITED_TRIES = 9;
 /** The longest a browser test may run (`test.setTimeout`), held by the unit test. */
 export const LONGEST_TEST_SECONDS = 180;
 
@@ -42,6 +45,13 @@ export const readShared = (path: string): SharedSession =>
 export const writeShared = (path: string, shared: SharedSession): void =>
 	writeFileSync(path, JSON.stringify(shared), { mode: 0o600 });
 
+/** Whether the shared session must be made again before it is used. */
+export const isStale = (path: string, now = Date.now()): boolean =>
+	now - readShared(path).at > RENEW_AFTER_SECONDS * 1000;
+
+/** The longest a renewal can wait out the sign-in limit, in milliseconds. */
+export const LONGEST_RENEWAL_MS = (LIMITED_TRIES - 1) * LIMITED_WAIT_MS + 10_000;
+
 /** How the renewal signs in, and waits: the real ones, or stand-ins in the unit test. */
 export interface Renewal {
 	signIn?: (base: string, email: string, password: string) => Promise<string>;
@@ -68,6 +78,21 @@ export async function freshShared(
 	const wait = renewal.wait ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
 	const clock = renewal.clock ?? Date.now;
 	const young = (shared: SharedSession, at: number) => at - shared.at <= RENEW_AFTER_SECONDS * 1000;
+	/**
+	 * Signs in, and waits out the limit when the minute's sign-ins are spent: other tests sign in
+	 * through the page, and the renewal must not be the one that fails (CI run 46244504626). Ten
+	 * seconds apart, nine tries: a minute and a half, inside the longest test.
+	 */
+	const signInPatiently = async (): Promise<string> => {
+		for (let attempt = 1; ; attempt++) {
+			try {
+				return await signIn(base, account.email, account.password);
+			} catch (error) {
+				if (attempt >= LIMITED_TRIES || !/\b429\b/.test(String(error))) throw error;
+				await wait(LIMITED_WAIT_MS);
+			}
+		}
+	};
 
 	const shared = readShared(path);
 	if (young(shared, now)) return shared;
@@ -88,7 +113,7 @@ export async function freshShared(
 			const now2 = clock();
 			const again = readShared(path);
 			if (young(again, now2)) return again;
-			const renewed = { cookie: await signIn(base, account.email, account.password), at: now2 };
+			const renewed = { cookie: await signInPatiently(), at: now2 };
 			writeShared(path, renewed);
 			return renewed;
 		} finally {

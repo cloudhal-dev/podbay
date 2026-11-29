@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { test as base, expect, type Frame, type Locator, type Page } from "@playwright/test";
 import type { Account } from "./global-setup.ts";
 import { PROXY } from "./proxy-address.ts";
-import { freshShared } from "./session.ts";
+import { freshShared, isStale, LONGEST_RENEWAL_MS } from "./session.ts";
 
 export { expect };
 export const BASE = "http://localhost:4174";
@@ -217,7 +217,10 @@ export const test = base.extend<{ app: App }>({
 			watch,
 			async signIn() {
 				// The run's one session, made again when it is too old to stay fresh through this test.
-				const { cookie } = await freshShared(root(".e2e/session.json"), BASE, account);
+				// A renewal may wait out the sign-in limit: the test that renews gets that time too.
+				const path = root(".e2e/session.json");
+				if (isStale(path)) test.info().setTimeout(test.info().timeout + LONGEST_RENEWAL_MS);
+				const { cookie } = await freshShared(path, BASE, account);
 				await context.addCookies(
 					cookie.split("; ").map((pair) => {
 						const at = pair.indexOf("=");
