@@ -24,3 +24,4 @@ Decisions are immutable once accepted. A later ADR supersedes an earlier one; th
 | [0018](0018-one-workspace-one-worker-many-modules.md) | One workspace, one Worker, many modules: the shape that leaves room for a suite | Accepted, 2026-11-19 |
 | [0019](0019-figures-in-the-administration-area.md) | Figures in the administration area: an instance's counts, a mailbox's own figures, and charts by echarts | Accepted, 2026-11-20 |
 | [0021](0021-remote-images-shown-for-a-sender.md) | Remote images can be shown always for a sender, and the mailbox keeps the answer | Proposed, 2026-11-29 |
+| [0022](0022-more-than-one-signature.md) | A mailbox has several signatures, one chosen for new messages and one for answers | Proposed, 2026-11-29 |
