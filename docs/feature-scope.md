@@ -43,7 +43,7 @@ A complete mail product is large, and the seed is small (70 files, no tests). Th
 | MCP | AI tools connect with a key limited to chosen mailboxes, to read or to read and draft; they never send. Consent by OAuth with per-tool grants follows in phase B | Yes, without limits | A |
 | Keyboard and mobile | Shortcuts for every common action; a phone layout | Partly | A |
 | Languages | English and Turkish, with message keys everywhere | English and Turkish in the app; the Worker's own words are English | A; a wider list in B |
-| Rules | Filters that sort incoming mail (skip the inbox, mark as read, star, label, Trash, Spam), blocked senders and an automatic reply while away: built on 2026-11-18 ([ADR-0008](adr/0008-rules-for-incoming-mail.md)). Forwarding and rejecting incoming mail, with a forwarding loop guard, stay in phase B | None | A; forwarding and rejecting in B |
+| Rules | Filters that sort incoming mail (skip the inbox, mark as read, star, label, Trash, Spam), blocked senders and an automatic reply while away: built on 2026-11-18 ([ADR-0008](adr/0008-rules-for-incoming-mail.md)). Since 2026-11-29 the automatic reply can answer only people the mailbox has written to ([ADR-0023](adr/0023-automatic-reply-to-known-addresses-only.md)). Forwarding and rejecting incoming mail, with a forwarding loop guard, stay in phase B | None | A; forwarding and rejecting in B |
 | Contacts | An address book and notes on a conversation | None | B |
 | Import and export | IMAP, mailbox archives, `.eml` and `.mbox` | None | B |
 | Mail apps | JMAP (RFC 8620 and 8621) with app passwords, so mail apps that speak it can connect | None | B |
