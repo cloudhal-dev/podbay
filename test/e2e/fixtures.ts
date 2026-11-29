@@ -177,7 +177,7 @@ function record(): void {
 
 export const test = base.extend<{ app: App }>({
 	app: async ({ page, context }, use) => {
-		const account = JSON.parse(readFileSync(root(".e2e/account.json"), "utf8")) as Account;
+		const account = runAccount();
 		const watch: Watch = { external: [], referers: [], dialogs: [], popups: [], errors: [] };
 
 		// A request to another origin that the test can see is answered here with a pixel. One it
@@ -216,11 +216,7 @@ export const test = base.extend<{ app: App }>({
 			account,
 			watch,
 			async signIn() {
-				// The run's one session, made again when it is too old to stay fresh through this test.
-				// A renewal may wait out the sign-in limit: the test that renews gets that time too.
-				const path = root(".e2e/session.json");
-				if (isStale(path)) test.info().setTimeout(test.info().timeout + LONGEST_RENEWAL_MS);
-				const { cookie } = await freshShared(path, BASE, account);
+				const cookie = await sharedCookie();
 				await context.addCookies(
 					cookie.split("; ").map((pair) => {
 						const at = pair.indexOf("=");
@@ -243,13 +239,7 @@ export const test = base.extend<{ app: App }>({
 					expect(res.status, "taking back the choices of the test before").toBe(200);
 				}
 			},
-			async deliver(raw) {
-				const res = await fetch(
-					`${BASE}/cdn-cgi/local/email?from=ada@sender.test&to=${encodeURIComponent(account.mailbox)}`,
-					{ method: "POST", body: raw },
-				);
-				expect(res.status, "delivering a message").toBe(200);
-			},
+			deliver: deliverToRun,
 			async openMessage(subject) {
 				await page.goto(`/mailbox/${encodeURIComponent(account.mailbox)}/emails/inbox`);
 				await page.getByText(subject, { exact: false }).first().click();
@@ -286,3 +276,52 @@ export const test = base.extend<{ app: App }>({
 		});
 	},
 });
+
+/**
+ * The run's own files (`.e2e/`, written by the app's server and the global setup) are read here
+ * and nowhere else, and so are the requests that carry what they hold (#63): a test file takes
+ * the account, the session and the state directory from these helpers. Code scanning judges a
+ * read of a file sent to a server once, here, and a new test file does not raise it again.
+ * `test/unit/e2e-files.test.ts` fails when a test file names `.e2e/` itself.
+ */
+const run = (name: string) => root(`.e2e/${name}`);
+
+/** The run's local state directory (D1, the Durable Objects, R2), for `wrangler --persist-to`. */
+export const RUN_STATE = run("state");
+
+/** The run's account: the owner the global setup made, their password and their one mailbox. */
+export function runAccount(): Account {
+	return JSON.parse(readFileSync(run("account.json"), "utf8")) as Account;
+}
+
+/**
+ * The cookie of the run's one session, made again first when it is too old to stay fresh
+ * through this test (`freshShared`). A renewal may wait out the sign-in limit: the test or hook
+ * that renews gets that time too.
+ */
+async function sharedCookie(): Promise<string> {
+	const path = run("session.json");
+	if (isStale(path)) test.info().setTimeout(test.info().timeout + LONGEST_RENEWAL_MS);
+	return (await freshShared(path, BASE, runAccount())).cookie;
+}
+
+/** Delivers a raw message to the run's mailbox at the instance's local mail endpoint. */
+export async function deliverToRun(raw: string): Promise<void> {
+	const res = await fetch(
+		`${BASE}/cdn-cgi/local/email?from=ada@sender.test&to=${encodeURIComponent(runAccount().mailbox)}`,
+		{ method: "POST", body: raw },
+	);
+	expect(res.status, "delivering a message").toBe(200);
+}
+
+/**
+ * A JSON request to the app as the run's owner, with the shared session and the app's own
+ * `Origin`, for a hook that has no page (`beforeAll`) or a request the page would not make.
+ */
+export async function asOwner(path: string, method: string, body: unknown): Promise<Response> {
+	return fetch(`${BASE}${path}`, {
+		method,
+		headers: { cookie: await sharedCookie(), origin: BASE, "content-type": "application/json" },
+		body: JSON.stringify(body),
+	});
+}

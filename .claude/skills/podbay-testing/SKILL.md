@@ -23,7 +23,7 @@ Put a test in the lowest tier that can prove the rule. A rule about access is pr
 
 **Doubles, `test/helpers/`:** `authenticator.ts` (a software passkey that makes real attestations and signatures, and `totpCode`), `fake-ai.ts` (the model; no test ever calls a real one).
 
-**Tier 6, `test/e2e/fixtures.ts`:** the `app` fixture gives a page that is watched from outside. `app.signIn()` uses the run's one session; `app.deliver(mime(...))` delivers a message; `app.openMessage(subject)` returns the mail frame; `app.contacted()` is every host the browser tried to reach; `app.seen()` and `app.frameViolations(frame)` are policy violations and messages; `app.watch` has dialogs, new windows and errors. `scripts/e2e-server.ts` builds the app and serves it on a throwaway instance with secrets of its own.
+**Tier 6, `test/e2e/fixtures.ts`:** the `app` fixture gives a page that is watched from outside. `app.signIn()` uses the run's one session; `app.deliver(mime(...))` delivers a message; `app.openMessage(subject)` returns the mail frame; `app.contacted()` is every host the browser tried to reach; `app.seen()` and `app.frameViolations(frame)` are policy violations and messages; `app.watch` has dialogs, new windows and errors. A hook without a page (`beforeAll`) uses the module's own helpers: `runAccount()` (the run's account), `deliverToRun(raw)`, `asOwner(path, method, body)` (a request with the shared session, renewed when old) and `RUN_STATE` (the state directory). A test file never names `.e2e/` itself (#63; `test/unit/e2e-files.test.ts`). `scripts/e2e-server.ts` builds the app and serves it on a throwaway instance with secrets of its own.
 
 ## 3. Rules for a test
 

@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures.ts";
+import { expect, RUN_STATE, test } from "./fixtures.ts";
 
 const ADA = { email: "ada@example.com", name: "Ada", password: "a long passphrase for ada" };
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -165,7 +165,7 @@ test("a person is invited, adds an authenticator app and a passkey, and is asked
 				"DB",
 				"--local",
 				"--persist-to",
-				".e2e/state",
+				RUN_STATE,
 				"--command",
 				`update "session" set "createdAt" = '${old}'`,
 			],

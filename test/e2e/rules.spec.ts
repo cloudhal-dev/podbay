@@ -16,10 +16,8 @@
  * The tests have a mailbox of their own: a blocked sender or an automatic reply in the mailbox
  * the other tests share would change what they see.
  */
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { BASE, choose, expect, test } from "./fixtures.ts";
+import { asOwner, BASE, choose, expect, test } from "./fixtures.ts";
 
 const MAILBOX = "rules@example.com";
 const box = encodeURIComponent(MAILBOX);
@@ -68,13 +66,7 @@ const subjects = async (page: Page, folder: string) =>
 	(await listed(page, folder)).map((email) => email.subject);
 
 test.beforeAll(async () => {
-	const session = fileURLToPath(new URL("../../.e2e/session.json", import.meta.url));
-	const { cookie } = JSON.parse(readFileSync(session, "utf8")) as { cookie: string };
-	const made = await fetch(`${BASE}/api/v1/mailboxes`, {
-		method: "POST",
-		headers: { cookie, origin: BASE, "content-type": "application/json" },
-		body: JSON.stringify({ email: MAILBOX, name: "Rules" }),
-	});
+	const made = await asOwner("/api/v1/mailboxes", "POST", { email: MAILBOX, name: "Rules" });
 	expect([201, 409], "making the mailbox of these tests").toContain(made.status);
 });
 
