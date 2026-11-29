@@ -616,6 +616,7 @@ describe("the signal cannot be forgotten", () => {
 			countEmails: [{ folder: "inbox" }],
 			countSearchResults: [{ query: "seed" }],
 			countThreadedEmails: ["inbox"],
+			countToEmpty: ["trash", new Date().toISOString(), { subject: "Seed" }],
 			draftFile: ["seed-draft", "seed-file"],
 			findThreadBySubject: ["Seed"],
 			findThreadOfReferences: [["<seed@sender.test>"], "Seed"],

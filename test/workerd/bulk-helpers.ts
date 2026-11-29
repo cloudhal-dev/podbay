@@ -1,8 +1,9 @@
 /**
- * What the tests of ADR-0014 (`bulk.test.ts`) are built from: a mailbox of its own for each
- * test, mail put straight into its database, and its state read back as one line a message.
+ * What the tests of ADR-0014 (`bulk.test.ts`, `bulk-left.test.ts`) and of deleting for good
+ * (`deleting.test.ts`) are built from: a mailbox of its own for each test, mail put straight
+ * into its database, and its state read back as one line a message.
  */
-import { runInDurableObject } from "cloudflare:test";
+import { env, runInDurableObject } from "cloudflare:test";
 import { expect } from "vitest";
 import { Browser, createMailbox, json, migrate, seedUser, setupOwner, testEnv } from "./helpers.ts";
 
@@ -66,6 +67,10 @@ export async function mailbox(name: string) {
 		run: (deed: string, who = "owner") => as(who).post(`${base}/bulk/${deed}/run`),
 		undo: (deed: string, who = "owner") => as(who).post(`${base}/bulk/${deed}/undo`),
 		seed: (list: Seed[]) => seed(address, list),
+		/** Gives each message a file and an original, both in the bucket. */
+		withFiles: (ids: string[]) => withFiles(address, ids),
+		/** What of these messages is left in the bucket, by message. */
+		inBucket: (ids: string[]) => inBucket(address, ids),
 		state: () => state(address),
 		sql: <T>(run: (sql: SqlStorage, storage: DurableObjectStorage) => T) => inMailbox(address, run),
 	};
@@ -90,6 +95,39 @@ async function seed(address: string, list: Seed[]) {
 			);
 		});
 	});
+}
+
+const bucket = (env as unknown as { BUCKET: R2Bucket }).BUCKET;
+/** A file's id names its mailbox too, so two tests' messages of one id have two objects. */
+const fileId = (address: string, id: string) => `file-${address}-${id}`;
+const fileOf = (address: string, id: string) => `attachments/${id}/${fileId(address, id)}/a.txt`;
+const originalOf = (address: string, id: string) => `originals/${address}/${id}`;
+
+async function withFiles(address: string, ids: string[]) {
+	await inMailbox(address, (sql) => {
+		for (const id of ids) {
+			sql.exec(
+				`INSERT INTO attachments (id, email_id, filename, mimetype, size) VALUES (?, ?, 'a.txt', 'text/plain', 1)`,
+				fileId(address, id),
+				id,
+			);
+			sql.exec(`UPDATE emails SET raw_key = ? WHERE id = ?`, originalOf(address, id), id);
+		}
+	});
+	for (const id of ids) {
+		await bucket.put(fileOf(address, id), "x");
+		await bucket.put(originalOf(address, id), "raw");
+	}
+}
+
+async function inBucket(address: string, ids: string[]): Promise<string[]> {
+	const left: string[] = [];
+	for (const id of ids) {
+		const file = await bucket.head(fileOf(address, id));
+		const original = await bucket.head(originalOf(address, id));
+		if (file !== null || original !== null) left.push(id);
+	}
+	return left;
 }
 
 /** Every message as `place`, with `r` when read and `*` when starred, and its labels. */

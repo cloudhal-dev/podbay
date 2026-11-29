@@ -1,11 +1,21 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { log } from "@podbay/platform/log";
 /**
  * The steps of a deed on everything a filter finds, and of taking any deed back (ADR-0014,
  * decisions 9 to 20). A step is one call and one transaction: it reads the next found messages,
  * acts on their lines, moves the deed's position, and writes all of it or none. The mailbox
  * keeps the position, so a step that is sent twice continues and does nothing twice.
+ *
+ * **Who steps it** (issue #35). The page that started a deed, or its undo, steps it while it is
+ * open. Once the page has not stepped it for `LEFT_AFTER_MS`, the mailbox's alarm takes it on
+ * (`./alarm`, the entry `deeds`) and goes on one step at a time until it is done, so leaving the
+ * page no longer leaves a place half done. A step is one synchronous transaction, so the page
+ * and the alarm can never run one at the same time, and either continues from the kept
+ * position. The alarm never starts a deed (only a person's second call does, after the count
+ * they were shown), and never steps one whose hour is over: what it does can always be taken
+ * back.
  */
 import {
 	BULK_LIMITS,
@@ -28,6 +38,12 @@ import {
 	scopeOf,
 	snoozeWas,
 } from "./deeds";
+
+/** Who takes a step: the page that started it, or the mailbox's alarm once it was left. */
+export type Stepper = "page" | "alarm";
+
+/** How long a deed may go without a step from its page before the mailbox takes it on. */
+export const LEFT_AFTER_MS = 30_000;
 
 /** Why a step was refused. Nothing was changed. */
 export type DeedRefusal =
@@ -58,11 +74,18 @@ export type UndoAnswer = BulkUndoAnswer & { began?: DeedNotice };
  * One step of a filter deed. The first step is refused when it comes too late or when the scope
  * grew since the person was shown its size; a deed that is done answers that nothing is left.
  */
-export function run(storage: DeedStorage, deedId: string, now: number): RunAnswer | DeedRefusal {
+export function run(
+	storage: DeedStorage,
+	deedId: string,
+	now: number,
+	by: Stepper = "page",
+): RunAnswer | DeedRefusal {
 	const { sql } = storage;
 	return storage.transactionSync(() => {
 		const deed = loadDeed(sql, deedId);
 		if (deed === null || deed.filter === null) return "not_found";
+		// Only a person starts a deed, after the count they were shown (decision 9).
+		if (by === "alarm" && deed.startedAt === null) return "not_found";
 		if (deed.undoStartedAt !== null) return "undone";
 		const nothing = {
 			deed: deed.id,
@@ -120,6 +143,7 @@ export function run(storage: DeedStorage, deedId: string, now: number): RunAnswe
 			more ? null : iso(now),
 			deed.id,
 		);
+		if (by === "page") stepped(sql, deed.id, now);
 		return { deed: deed.id, ...done, more, ...(began ? { began } : {}) };
 	});
 }
@@ -263,7 +287,12 @@ function putBack(
  * that is still as the deed left it, and ends the deed: a deed that was taken back runs no
  * further step.
  */
-export function undo(storage: DeedStorage, deedId: string, now: number): UndoAnswer | DeedRefusal {
+export function undo(
+	storage: DeedStorage,
+	deedId: string,
+	now: number,
+	by: Stepper = "page",
+): UndoAnswer | DeedRefusal {
 	const { sql } = storage;
 	return storage.transactionSync(() => {
 		const deed = loadDeed(sql, deedId);
@@ -271,6 +300,8 @@ export function undo(storage: DeedStorage, deedId: string, now: number): UndoAns
 
 		let began: DeedNotice | undefined;
 		if (deed.undoStartedAt === null) {
+			// Only a person starts taking a deed back.
+			if (by === "alarm") return "not_found";
 			const acted = Date.parse(deed.startedAt ?? deed.askedAt);
 			if (now - acted > BULK_LIMITS.keptForMs) return "expired";
 			sql.exec(`UPDATE deeds SET undo_started_at = ? WHERE id = ?`, iso(now), deed.id);
@@ -300,6 +331,78 @@ export function undo(storage: DeedStorage, deedId: string, now: number): UndoAns
 		for (const chunk of chunks(recorded.slice(0, BULK_LIMITS.step))) {
 			messages += putBack(sql, deed, chunk, labels);
 		}
+		if (by === "page") stepped(sql, deed.id, now);
 		return { messages, more: recorded.length > BULK_LIMITS.step, ...(began ? { began } : {}) };
 	});
+}
+
+// ── A deed whose page was left (issue #35) ─────────────────────────
+
+/** The page stepped the deed now: the alarm leaves it alone for `LEFT_AFTER_MS`. */
+function stepped(sql: SqlStorage, deedId: string, now: number): void {
+	sql.exec(`UPDATE deeds SET stepped_at = ? WHERE id = ?`, iso(now), deedId);
+}
+
+interface Left {
+	id: string;
+	undoing: number;
+	/** When its page stepped it last, or when it was started. */
+	at: string;
+}
+
+/**
+ * The deeds that were started and are not done, and the undos that were started and are not
+ * done, within the hour their record is kept: what the mailbox finishes once the page is left.
+ */
+function unfinished(sql: SqlStorage, now: number): Left[] {
+	return rows<Left>(
+		sql.exec(
+			`SELECT id, undo_started_at IS NOT NULL AS undoing,
+				COALESCE(stepped_at, undo_started_at, started_at) AS at
+			FROM deeds
+			WHERE (undo_started_at IS NULL AND started_at IS NOT NULL AND finished_at IS NULL
+					AND started_at > ?1)
+				OR (undo_started_at IS NOT NULL AND undo_started_at > ?1
+					AND EXISTS (SELECT 1 FROM deed_changes c WHERE c.deed_id = deeds.id))
+			ORDER BY at, id`,
+			iso(now - BULK_LIMITS.keptForMs),
+		),
+	);
+}
+
+const dueAt = (left: Left) => Date.parse(left.at) + LEFT_AFTER_MS;
+
+/** The times the alarm waits for: when each unfinished deed counts as left by its page. */
+export function leftTimes(sql: SqlStorage, now: number): number[] {
+	return unfinished(sql, now)
+		.map(dueAt)
+		.filter((time) => !Number.isNaN(time));
+}
+
+/**
+ * What the alarm does for deeds: one step of the deed, or of the undo, that was left first, and
+ * only one, so a run stays as small as the page's own call. Nothing is due while a page steps it.
+ */
+export async function stepLeft(
+	object: { ctx: DurableObjectState },
+	clock: () => number,
+): Promise<number | undefined> {
+	const now = clock();
+	const left = unfinished(object.ctx.storage.sql, now).find((one) => dueAt(one) <= now);
+	if (left === undefined) return undefined;
+	const storage = object.ctx.storage;
+	const step = left.undoing
+		? undo(storage, left.id, now, "alarm")
+		: run(storage, left.id, now, "alarm");
+	if (typeof step === "string") {
+		log.info("bulk.left_refused", { deed: left.id, why: step });
+		return undefined;
+	}
+	log.info(left.undoing ? "bulk.undone" : "bulk.step", {
+		deed: left.id,
+		messages: step.messages,
+		more: step.more,
+		by: "alarm",
+	});
+	return undefined;
 }

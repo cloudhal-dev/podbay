@@ -413,4 +413,12 @@ export const mailboxMigrations: Migration[] = [
 			CREATE INDEX idx_emails_snoozed ON emails(folder_id, snoozed_until);
 		`,
 	},
+	{
+		// Issue #35: a deed whose page was left is finished by the mailbox's alarm. `stepped_at`
+		// is when the page last took a step of the deed or of its undo; the alarm takes the deed
+		// on once that is long enough ago. A deed of the release before has none, and counts from
+		// the time it was started. Nothing is rewritten.
+		name: "21_deeds_stepped",
+		sql: `ALTER TABLE deeds ADD COLUMN stepped_at TEXT;`,
+	},
 ];

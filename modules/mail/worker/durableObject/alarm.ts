@@ -10,9 +10,17 @@
  * end of every run.
  *
  * **Each kind of waiting is one entry of `TIMED`**: the times it waits for, and what it does
- * when the alarm runs. Snoozed mail comes back first (ADR-0010, decision 3; `./snooze`): it is
- * local and safe to repeat, so nothing outgoing mail does can hold it up. Outgoing mail leaves
- * after it (ADR-0016). `set` and `wake` know neither.
+ * when the alarm runs, in this order. Snoozed mail comes back first (ADR-0010, decision 3;
+ * `./snooze`): it is local and safe to repeat, so nothing outgoing mail does can hold it up.
+ * Outgoing mail leaves after it (ADR-0016), so mail leaves at its time whatever else waits. A deed
+ * on many conversations whose page was left (ADR-0014; issue #35) is third: its time is when the
+ * page last stepped it and a little more, and a run takes one step of it (`./deed-steps`). `set`
+ * and `wake` know none of them.
+ *
+ * **A kind that was held back holds back only itself.** A run of a kind may answer a time
+ * before which it need not be woken again (the cap for the whole instance, an error); the alarm
+ * is then set to the earliest of every other kind's times and that one, so a send held for an
+ * hour does not hold a deed that was left, and the other way round.
  *
  * **Asleep, late, twice, lost.** Asleep: nothing is in memory, a run reads rows. Late: a run
  * acts on the state it finds, never on the clock alone. Twice: a run that finds nothing due
@@ -21,6 +29,7 @@
  * wakes for any reason, `repair` sets the alarm again when something waits and none is set.
  */
 import { errorFields, log } from "@podbay/platform/log";
+import { leftTimes, stepLeft } from "./deed-steps";
 import { type Leaver, leave } from "./leaving";
 import { wake as wakeSnoozed, wakingTimes } from "./snooze";
 import { leavingTimes } from "./submissions";
@@ -37,40 +46,50 @@ interface Timed {
 	run(object: Leaver, clock: () => number): Promise<number | undefined>;
 }
 
-/** Everything the mailbox waits for, in the order a run takes it: snoozed mail, then outgoing. */
+/** Everything the mailbox waits for, in the order a run takes it: snoozed mail, outgoing, deeds. */
 const TIMED: readonly Timed[] = [
 	{ name: "waking", times: wakingTimes, run: wakeSnoozed },
 	{ name: "leaving", times: leavingTimes, run: leave },
+	{ name: "deeds", times: leftTimes, run: stepLeft },
 ];
 
 /** The kinds, in the order a run takes them. */
 export const TIMED_KINDS: readonly string[] = TIMED.map((kind) => kind.name);
 
+/** For each kind that was held back, the time before which it need not be woken again. */
+export type Holds = ReadonlyMap<string, number>;
+
 /** How soon a kind that threw is looked at again. */
 const AFTER_AN_ERROR_MS = 60_000;
 
-/** The earliest of all the times the mailbox waits for, or `null` when it waits for nothing. */
-export function nextTime(sql: SqlStorage, now: number): number | null {
-	const times = TIMED.flatMap((kind) => kind.times(sql, now));
+/**
+ * The earliest of all the times the mailbox waits for, or `null` when it waits for nothing. A
+ * kind in `holds` counts from no earlier than its hold.
+ */
+export function nextTime(sql: SqlStorage, now: number, holds?: Holds): number | null {
+	const times = TIMED.flatMap((kind) => {
+		const own = kind.times(sql, now);
+		if (own.length === 0) return [];
+		return [Math.max(Math.min(...own), holds?.get(kind.name) ?? 0)];
+	});
 	return times.length === 0 ? null : Math.min(...times);
 }
 
 /**
  * Sets the alarm to the earliest time the mailbox waits for, or takes it off when it waits
- * for nothing. `notBefore` holds it back after a run that could not do its work. Returns the
+ * for nothing. `holds` holds a kind back after a run that could not do its work. Returns the
  * time it is set to.
  */
 export async function set(
 	storage: DurableObjectStorage,
 	now: number,
-	notBefore?: number,
+	holds?: Holds,
 ): Promise<number | null> {
-	const earliest = nextTime(storage.sql, now);
-	if (earliest === null) {
+	const at = nextTime(storage.sql, now, holds);
+	if (at === null) {
 		await storage.deleteAlarm();
 		return null;
 	}
-	const at = Math.max(earliest, notBefore ?? 0);
 	await storage.setAlarm(at);
 	return at;
 }
@@ -81,20 +100,20 @@ export async function set(
  */
 export async function wake(object: Leaver, clock: () => number = Date.now): Promise<void> {
 	const mailbox = object.ctx.id.toString();
-	let notBefore: number | undefined;
-	const hold = (until: number | undefined) => {
-		if (until !== undefined) notBefore = Math.max(notBefore ?? 0, until);
+	const holds = new Map<string, number>();
+	const hold = (kind: string, until: number | undefined) => {
+		if (until !== undefined) holds.set(kind, Math.max(holds.get(kind) ?? 0, until));
 	};
 	for (const kind of TIMED) {
 		try {
-			hold(await kind.run(object, clock));
+			hold(kind.name, await kind.run(object, clock));
 		} catch (error) {
 			log.error("alarm.run_failed", { mailbox, kind: kind.name, ...errorFields(error) });
-			hold(clock() + AFTER_AN_ERROR_MS);
+			hold(kind.name, clock() + AFTER_AN_ERROR_MS);
 		}
 	}
 	try {
-		await set(object.ctx.storage, clock(), notBefore);
+		await set(object.ctx.storage, clock(), holds);
 	} catch (error) {
 		log.error("alarm.not_set", { mailbox, ...errorFields(error) });
 		// The times could not be read. The mailbox is woken again all the same, so that what

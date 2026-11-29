@@ -595,12 +595,16 @@
 		{
 			"id": "limit.durable_objects.bound_parameters",
 			"kind": "limit",
-			"relies": "One query in a Durable Object takes at most 100 bound parameters and a statement is at most 100 KB, so a change to many messages at once (labelling a selection) is made in batches. A known address is recorded one statement at a time, each with three values (ADR-0012).",
+			"relies": "One query in a Durable Object takes at most 100 bound parameters and a statement is at most 100 KB, so a change to many messages at once (labelling a selection) is made in batches. A known address is recorded one statement at a time, each with three values (ADR-0012). Deleting lines for good names at most 90 of them in a statement, with the place and the moment beside them (issue #35).",
 			"source": "https://developers.cloudflare.com/durable-objects/platform/limits/",
 			"pageUpdated": "2026-11-13",
-			"verifiedAt": "2026-11-17",
+			"verifiedAt": "2026-11-29",
 			"evidence": "| Maximum bound parameters per query | 100 |",
-			"code": ["docs/adr/0007-places-and-labels.md", "modules/mail/worker/durableObject/known.ts"]
+			"code": [
+				"docs/adr/0007-places-and-labels.md",
+				"modules/mail/worker/durableObject/known.ts",
+				"modules/mail/worker/durableObject/emptying.ts"
+			]
 		},
 		{
 			"id": "limit.durable_objects.like_pattern",
@@ -842,13 +846,17 @@
 		{
 			"id": "limit.workers.subrequests",
 			"kind": "limit",
-			"relies": "Copying the files of a forwarded message into a draft is a read and a write to the bucket for each file; one request copies at most 16, to stay under the number of calls a request may make on the Free plan.",
+			"relies": "Copying the files of a forwarded message into a draft is a read and a write to the bucket for each file; one request copies at most 16, to stay under the number of calls a request may make on the Free plan. Deleting the ticked lines of Trash for good takes at most four batches in one request, each two calls to the mailbox and one to the bucket.",
 			"source": "https://developers.cloudflare.com/workers/platform/limits/",
-			"pageUpdated": "2026-11-13",
-			"verifiedAt": "2026-11-17",
+			"pageUpdated": "2026-11-25",
+			"verifiedAt": "2026-11-29",
 			"evidence": "Subrequests per invocation | 50 | 10,000 (up to 10M)",
-			"code": ["modules/mail/shared/sending-limits.ts", "modules/mail/worker/routes/drafts.ts"],
-			"note": "The page does not say plainly whether a call to a bucket counts against this number or against the larger one for internal services; the limit is chosen under the smaller."
+			"code": [
+				"modules/mail/shared/sending-limits.ts",
+				"modules/mail/worker/routes/drafts.ts",
+				"modules/mail/worker/routes/places.ts"
+			],
+			"note": "Read again on 2026-11-29: the page counts a call to R2 as a subrequest (\"A subrequest is any request a Worker makes using the Fetch API or to Cloudflare services like R2, KV, or D1.\"). It does not say whether a call to a Durable Object counts; the limits are chosen as if it did, under the smaller number."
 		},
 		{
 			"id": "limit.workers.request_body",
@@ -1298,12 +1306,15 @@
 		{
 			"id": "runtime.durable_objects.alarm.past",
 			"kind": "runtime",
-			"relies": "An alarm set to a time that has come runs at once. A run that leaves mail due (more than ten messages) sets the alarm to their time and is run again.",
+			"relies": "An alarm set to a time that has come runs at once. A run that leaves mail due (more than ten messages) sets the alarm to their time and is run again. A deed whose page was left is due from then on, so the alarm runs again after each of its steps until it is done (issue #35).",
 			"source": "https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/",
 			"pageUpdated": "2026-09-21",
-			"verifiedAt": "2026-11-18",
+			"verifiedAt": "2026-11-29",
 			"evidence": "If `setAlarm()` is called with a time equal to or before `Date.now()`, the alarm will be scheduled for asynchronous execution in the immediate future.",
-			"code": ["modules/mail/worker/durableObject/alarm.ts"]
+			"code": [
+				"modules/mail/worker/durableObject/alarm.ts",
+				"modules/mail/worker/durableObject/deed-steps.ts"
+			]
 		},
 		{
 			"id": "runtime.durable_objects.alarm.getAlarm",
