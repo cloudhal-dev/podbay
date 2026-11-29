@@ -19,7 +19,7 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { AUTHENTICATION_SHOWN } from "../../modules/mail/shared/original.ts";
-import { type App, BASE, expect, mime, test } from "./fixtures.ts";
+import { type App, asOwner, deliverToRun, expect, mime, runAccount, test } from "./fixtures.ts";
 
 /** A script that reports itself in every way a script could. */
 const BEACON =
@@ -29,30 +29,11 @@ const HOSTILE = "Original: markup and a script";
 const WITH_FILES = "Original: with a program";
 const TOO_LARGE = "Original: larger than a row";
 
-const account = () =>
-	JSON.parse(readFileSync(new URL("../../.e2e/account.json", import.meta.url), "utf8")) as {
-		mailbox: string;
-	};
-const session = () =>
-	(
-		JSON.parse(readFileSync(new URL("../../.e2e/session.json", import.meta.url), "utf8")) as {
-			cookie: string;
-		}
-	).cookie;
-
 /** The messages of this file, as the bytes that are delivered. */
 const raw: Record<string, string> = {};
 
-async function deliver(text: string): Promise<void> {
-	const res = await fetch(
-		`${BASE}/cdn-cgi/local/email?from=ada@sender.test&to=${encodeURIComponent(account().mailbox)}`,
-		{ method: "POST", body: text },
-	);
-	expect(res.status, "delivering a message").toBe(200);
-}
-
 test.beforeAll(async () => {
-	const to = account().mailbox;
+	const to = runAccount().mailbox;
 	raw[HOSTILE] = mime({
 		subject: HOSTILE,
 		to,
@@ -75,7 +56,7 @@ test.beforeAll(async () => {
 		to,
 		text: "A long line of ordinary words, again and again.\r\n".repeat(172_000),
 	});
-	for (const text of Object.values(raw)) await deliver(text);
+	for (const text of Object.values(raw)) await deliverToRun(text);
 });
 
 /** Opens the menu of the open message. */
@@ -296,15 +277,11 @@ test("a message Podbay could not read says so and offers its original", async ({
 test("a sent message offers neither, and says what its headers are", async ({ page, app }) => {
 	await app.signIn();
 	const mailbox = app.account.mailbox;
-	const sent = await fetch(`${BASE}/api/v1/mailboxes/${encodeURIComponent(mailbox)}/emails`, {
-		method: "POST",
-		headers: { "content-type": "application/json", origin: BASE, cookie: session() },
-		body: JSON.stringify({
-			to: "someone@elsewhere.test",
-			from: mailbox,
-			subject: "Original: sent from here",
-			text: "No bytes come back from the sending service.",
-		}),
+	const sent = await asOwner(`/api/v1/mailboxes/${encodeURIComponent(mailbox)}/emails`, "POST", {
+		to: "someone@elsewhere.test",
+		from: mailbox,
+		subject: "Original: sent from here",
+		text: "No bytes come back from the sending service.",
 	});
 	expect(sent.status).toBe(202);
 
