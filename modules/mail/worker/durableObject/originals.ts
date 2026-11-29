@@ -123,7 +123,8 @@ const tooBig = (error: unknown): boolean =>
  * `outcome` is what the mailbox's rules decided for the message (ADR-0008, decision 5): the
  * place it is filed in, whether it is read or starred, and the labels it gets. Without one it
  * is unread in the Inbox. A label is given only when it is a label of this mailbox, and never
- * to a message that is filed in Spam or Trash.
+ * to a message that is filed in Spam or Trash. `muted` marks a message that arrives in a muted
+ * conversation (ADR-0010, decision 6): the conversation stays muted.
  *
  * `gone` when there is no such arrival: it was filed or removed already, and nothing is
  * written. `too_large` when the row would not fit: the caller files the message as unparsed.
@@ -133,7 +134,7 @@ export function fileArrival(
 	id: string,
 	filed: Filed,
 	now: number,
-	outcome?: Pick<Outcome, "place" | "read" | "starred" | "labels">,
+	outcome?: Pick<Outcome, "place" | "read" | "starred" | "labels"> & { muted?: boolean },
 ): FiledAs {
 	const { sql } = storage;
 	if (filed.kind === "parsed" && rowWeight(filed.email) > MAX_ROW_BYTES) return "too_large";
@@ -146,8 +147,8 @@ export function fileArrival(
 			sql.exec(
 				`INSERT INTO emails (id, folder_id, subject, sender, recipient, cc, bcc, date, read, starred,
 					body, in_reply_to, email_references, thread_id, message_id, raw_headers,
-					raw_key, raw_size, unparsed, auth_results)
-				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?19, ?20, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)`,
+					raw_key, raw_size, unparsed, auth_results, muted)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?19, ?20, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?21)`,
 				arrival.id,
 				place,
 				email?.subject ?? "",
@@ -171,6 +172,7 @@ export function fileArrival(
 				filed.auth_results,
 				outcome?.read === true ? 1 : 0,
 				outcome?.starred === true ? 1 : 0,
+				outcome?.muted === true ? 1 : 0,
 			);
 			if (place !== Folders.SPAM && place !== Folders.TRASH) {
 				for (const label of outcome?.labels ?? []) {

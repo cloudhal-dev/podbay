@@ -31,6 +31,7 @@ import { places } from "./routes/places";
 import { handleForwardEmail, handleReplyEmail } from "./routes/reply-forward";
 import { rules } from "./routes/rules";
 import { sending } from "./routes/sending";
+import { snooze } from "./routes/snooze";
 
 type AppContext = Context<ApiContext>;
 
@@ -77,6 +78,7 @@ app.route("/", knownAddresses);
 app.route("/", live);
 app.route("/", sending);
 app.route("/", rules);
+app.route("/", snooze);
 
 // -- Config ---------------------------------------------------------
 
@@ -206,6 +208,7 @@ app.get("/api/v1/mailboxes/:mailboxId/search", async (c: AppContext) => {
 		is_read: boolQuery(c, "is_read"),
 		is_starred: boolQuery(c, "is_starred"),
 		has_attachment: boolQuery(c, "has_attachment"),
+		is_muted: boolQuery(c, "is_muted"),
 		label: isLabelId(c.req.query("label")) ? c.req.query("label") : undefined,
 	};
 	// A label that is asked for and is not one finds nothing, never everything.

@@ -480,6 +480,14 @@ export default function EmailPanel({
 				}
 				allExpanded={allExpanded}
 				onFindFromSender={() => findFrom(lastReceivedMessage ?? email)}
+				onSnooze={(until) => away(actions.snooze([email], until))}
+				onUnsnooze={() => away(actions.unsnooze([email]))}
+				muted={email.muted === true}
+				// Muting archives what is in the Inbox: from there the conversation is filed away.
+				onMute={() =>
+					place === Folders.INBOX ? away(actions.mute([email])) : actions.mute([email])
+				}
+				onUnmute={() => actions.unmute([email])}
 			/>
 
 			<EmailPanelHeader
@@ -487,6 +495,8 @@ export default function EmailPanel({
 				subject={email.subject}
 				messageCount={allMessages.length}
 				showThreadCount={hasThread}
+				muted={email.muted === true}
+				snoozedUntil={email.snoozed_until}
 			/>
 
 			{allMessages

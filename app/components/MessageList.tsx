@@ -5,11 +5,13 @@ import { Badge, Button, Checkbox, Tooltip } from "@cloudflare/kumo";
 import {
 	ArchiveIcon,
 	ArrowBendUpLeftIcon,
+	BellSlashIcon,
 	EnvelopeOpenIcon,
 	EnvelopeSimpleIcon,
 	PaperclipIcon,
 	StarIcon,
 	TrashIcon,
+	TrayIcon,
 } from "@phosphor-icons/react";
 import { formatListDate } from "@podbay/i18n/dates";
 import type { BulkFilter } from "@podbay/mail/shared";
@@ -29,6 +31,7 @@ import { useShortcuts } from "~/hooks/useShortcuts";
 import { useUIStore } from "~/hooks/useUIStore";
 import { dateLanguage, t } from "~/i18n";
 import { placeName } from "~/lib/places";
+import { timeWords } from "~/lib/sending-words";
 import { TOUCH_BOX, TOUCH_SMALL_BUTTON } from "~/lib/touch";
 import { getSnippetText } from "~/lib/utils";
 import api from "~/services/api";
@@ -38,6 +41,7 @@ import IconButton from "./IconButton";
 import { LabelChips } from "./LabelChip";
 import MessageListToolbar from "./MessageListToolbar";
 import SelectEverything from "./SelectEverything";
+import SnoozeMenu, { SnoozeDialog } from "./SnoozeMenu";
 import { ROOM_FOR_WRITING } from "./WriteButton";
 
 interface MessageListProps {
@@ -149,6 +153,11 @@ export default function MessageList({
 	const density = useDisplay((state) => state.density);
 	const showSnippets = useDisplay((state) => state.snippets);
 	const showActions = useDisplay((state) => state.hoverActions);
+	/**
+	 * The line whose Snooze menu is open. Its quick actions stay shown while the pointer goes to
+	 * the menu: hidden, the button the menu hangs from would take the menu with it.
+	 */
+	const [menuOn, setMenuOn] = useState<string | null>(null);
 	const split = useSplit();
 	const base = useConversationActions(mailboxId, folder);
 	/** Beside the list, a conversation that was filed away must not stay open. */
@@ -165,6 +174,10 @@ export default function MessageList({
 		reportSpam: (list) => closeIfOpen(list, base.reportSpam(list)),
 		notSpam: (list) => closeIfOpen(list, base.notSpam(list)),
 		remove: async (list) => closeIfOpen(list, await base.remove(list)),
+		// A snooze takes the line out of the place, and so does muting in the Inbox (ADR-0010).
+		snooze: (list, until) => closeIfOpen(list, base.snooze(list, until)),
+		unsnooze: (list) => closeIfOpen(list, base.unsnooze(list)),
+		mute: (list) => (base.inInbox ? closeIfOpen(list, base.mute(list)) : base.mute(list)),
 	};
 	const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
 	/** Whether everything of the place or the search is chosen, and not only the ticked page. */
@@ -174,6 +187,8 @@ export default function MessageList({
 	const [cursor, setCursor] = useState(0);
 	/** The line whose menu is open, and where it was opened. */
 	const [menu, setMenu] = useState<{ email: Email; at: MenuPoint } | null>(null);
+	/** The lines a date and time to snooze until is being asked for, from a line's menu. */
+	const [snoozing, setSnoozing] = useState<Email[] | null>(null);
 	const navigate = useNavigate();
 	const startCompose = useUIStore((state) => state.startCompose);
 	const mark = highlight ?? ((text: string) => text);
@@ -411,6 +426,17 @@ export default function MessageList({
 												{email.thread_count}
 											</span>
 										)}
+										{/* A muted conversation says so, so mute hides nothing without a trace (ADR-0010). */}
+										{email.muted && (
+											<span
+												role="img"
+												aria-label={t("Muted")}
+												title={t("Muted")}
+												className="shrink-0 text-kumo-subtle"
+											>
+												<BellSlashIcon size={13} aria-hidden="true" />
+											</span>
+										)}
 										{email.has_draft && (
 											<span className="shrink-0 text-xs font-medium text-kumo-danger">
 												{t("Draft")}
@@ -463,14 +489,26 @@ export default function MessageList({
 								)}
 								<span
 									className={`w-16 shrink-0 text-right text-xs ${
-										showActions ? "group-hover:hidden group-focus-within:hidden" : ""
+										menuOn === email.id
+											? "hidden"
+											: showActions
+												? "group-hover:hidden group-focus-within:hidden"
+												: ""
 									} ${unread ? "font-semibold text-kumo-default" : "text-kumo-subtle"}`}
+									// In Snoozed a line says when it comes back, soonest first (ADR-0010).
+									title={
+										email.snoozed_until
+											? t("Comes back {time}", { time: timeWords(email.snoozed_until) })
+											: undefined
+									}
 								>
-									{formatListDate(email.date, dateLanguage())}
+									{formatListDate(email.snoozed_until ?? email.date, dateLanguage())}
 								</span>
 								<span
-									className={`hidden shrink-0 items-center ${
-										showActions ? "group-hover:flex group-focus-within:flex" : ""
+									className={`shrink-0 items-center ${
+										menuOn === email.id
+											? "flex"
+											: `hidden ${showActions ? "group-hover:flex group-focus-within:flex" : ""}`
 									}`}
 								>
 									{folder !== Folders.ARCHIVE && !actions.fromSent && (
@@ -485,6 +523,21 @@ export default function MessageList({
 										icon={<TrashIcon size={16} />}
 										onClick={() => void actions.remove([email])}
 									/>
+									{(email.folder_id || folder) === Folders.INBOX && (
+										<SnoozeMenu
+											onSnooze={(until) => actions.snooze([email], until)}
+											onOpenChange={(open) =>
+												setMenuOn((was) => (open ? email.id : was === email.id ? null : was))
+											}
+										/>
+									)}
+									{(email.folder_id || folder) === Folders.SNOOZED && (
+										<IconButton
+											label={t("Unsnooze")}
+											icon={<TrayIcon size={16} />}
+											onClick={() => actions.unsnooze([email])}
+										/>
+									)}
 									{!actions.inDrafts && (
 										<IconButton
 											label={unread ? t("Mark as read") : t("Mark as unread")}
@@ -512,6 +565,9 @@ export default function MessageList({
 					onClose={() => setMenu(null)}
 					onOpen={() => open(menu.email)}
 					onAnswer={(mode) => void answer(menu.email, mode)}
+					onPickSnooze={() =>
+						setSnoozing(selected.has(menu.email.id) && chosen.length > 1 ? chosen : [menu.email])
+					}
 					onFindFromSender={() => {
 						if (!mailboxId) return;
 						void navigate({
@@ -524,6 +580,15 @@ export default function MessageList({
 						...Object.fromEntries(new URLSearchParams(window.location.search)),
 						open: menu.email.id,
 					})}`}
+				/>
+			)}
+			{snoozing && (
+				<SnoozeDialog
+					open
+					onOpenChange={(open) => {
+						if (!open) setSnoozing(null);
+					}}
+					onSnooze={(until) => actions.snooze(snoozing, until)}
 				/>
 			)}
 		</>

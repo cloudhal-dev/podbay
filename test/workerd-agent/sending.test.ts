@@ -170,6 +170,9 @@ describe("no tool sends, schedules, takes back or changes a time", () => {
 			"move_email",
 			"move_to_trash",
 			"label_email",
+			"snooze_conversation",
+			"unsnooze_conversation",
+			"mute_conversation",
 		]);
 		expect([...AGENT_TOOL_NAMES]).toEqual([
 			"list_emails",
@@ -183,6 +186,9 @@ describe("no tool sends, schedules, takes back or changes a time", () => {
 			"discard_draft",
 			"list_labels",
 			"label_email",
+			"snooze_conversation",
+			"unsnooze_conversation",
+			"mute_conversation",
 		]);
 		for (const name of [...MCP_TOOL_NAMES, ...AGENT_TOOL_NAMES]) expect(name).not.toMatch(SENDS);
 		for (const tool of MCP_TOOLS) expect(tool.summary, tool.name).not.toMatch(SENDS);
@@ -293,6 +299,13 @@ describe("a tool reads Scheduled and changes nothing in it", () => {
 			["move_to_trash", { emailId: waiting }],
 			["mark_email_read", { emailId: waiting, read: false }],
 			["label_email", { emailId: waiting, add: [LABEL] }],
+			// Snooze and mute (ADR-0010) name it no more than anything else does.
+			[
+				"snooze_conversation",
+				{ emailId: waiting, until: new Date(Date.now() + HOUR).toISOString() },
+			],
+			["unsnooze_conversation", { emailId: waiting }],
+			["mute_conversation", { emailId: waiting, muted: true }],
 			// Scheduled is no target either.
 			["move_email", { emailId: "asked", folderId: "scheduled" }],
 		];
@@ -329,6 +342,12 @@ describe("a tool reads Scheduled and changes nothing in it", () => {
 			["move_email", { emailId: "asked", folderId: "scheduled" }],
 			["mark_email_read", { emailId: waiting, read: false }],
 			["label_email", { emailId: waiting, add: [LABEL], remove: [] }],
+			[
+				"snooze_conversation",
+				{ emailId: waiting, until: new Date(Date.now() + HOUR).toISOString() },
+			],
+			["unsnooze_conversation", { emailId: waiting }],
+			["mute_conversation", { emailId: waiting, muted: true }],
 		];
 		for (const [name, input] of refused) {
 			const output = (await assistant(name, input)) as Record<string, unknown>;

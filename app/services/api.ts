@@ -284,6 +284,26 @@ const api = {
 	/** One step of taking a deed back, from the mailbox's record; call again while `more`. */
 	undoDeed: (mailboxId: string, deed: string) =>
 		post<BulkUndoAnswer>(`/api/v1/mailboxes/${mailboxId}/bulk/${deed}/undo`),
+	/** Takes what of a conversation is in the Inbox to Snoozed until a time (ADR-0010). */
+	snooze: (mailboxId: string, id: string, until: string) =>
+		post<{ status: "snoozed"; messages: number; until: string }>(
+			`/api/v1/mailboxes/${mailboxId}/emails/${id}/snooze`,
+			{ until },
+		),
+	/** Brings what of a conversation is in Snoozed back now. */
+	unsnooze: (mailboxId: string, id: string) =>
+		post<{ status: "unsnoozed"; messages: number }>(
+			`/api/v1/mailboxes/${mailboxId}/emails/${id}/unsnooze`,
+		),
+	/** Mutes a conversation: every message carries the mark, and the Inbox's go to Archive. */
+	mute: (mailboxId: string, id: string) =>
+		post<{ status: "muted"; messages: number; archived: number }>(
+			`/api/v1/mailboxes/${mailboxId}/emails/${id}/mute`,
+		),
+	unmute: (mailboxId: string, id: string) =>
+		post<{ status: "unmuted"; messages: number }>(
+			`/api/v1/mailboxes/${mailboxId}/emails/${id}/unmute`,
+		),
 	moveEmail: (mailboxId: string, id: string, folderId: string) =>
 		post<void>(`/api/v1/mailboxes/${mailboxId}/emails/${id}/move`, { folderId }),
 	getThread: (mailboxId: string, threadId: string, opts?: { signal?: AbortSignal }) =>

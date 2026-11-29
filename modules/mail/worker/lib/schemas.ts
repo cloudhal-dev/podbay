@@ -112,3 +112,8 @@ export const SendEmailResponseSchema = z.object({
 export const RescheduleRequestSchema = z.strictObject({
 	send_at: z.string().max(40).datetime().optional(),
 });
+
+/** `POST …/emails/:emailId/snooze`: the time the conversation comes back (ADR-0010). */
+export const SnoozeRequestSchema = z.strictObject({
+	until: z.string().max(40).datetime(),
+});

@@ -50,6 +50,7 @@ export const BulkFilterSchema = z.strictObject({
 	is_read: z.boolean().optional(),
 	is_starred: z.boolean().optional(),
 	has_attachment: z.boolean().optional(),
+	is_muted: z.boolean().optional(),
 });
 export type BulkFilter = z.infer<typeof BulkFilterSchema>;
 
@@ -122,7 +123,8 @@ export function namesSomething(filter: BulkFilter): boolean {
 		texts.some((value) => value !== undefined && value !== "") ||
 		filter.is_read !== undefined ||
 		filter.is_starred !== undefined ||
-		filter.has_attachment === true
+		filter.has_attachment === true ||
+		filter.is_muted !== undefined
 	);
 }
 

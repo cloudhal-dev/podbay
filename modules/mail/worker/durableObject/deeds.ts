@@ -32,6 +32,19 @@ import {
 import { Folders } from "../../shared/folders";
 import { isLabelId, LABEL_LIMITS } from "../../shared/labels";
 import { buildSearchConditions } from "./search";
+import { OUT_OF_SNOOZED } from "./snooze";
+
+/**
+ * What a snoozed message had, as one value of the record: its time to come back, a line feed,
+ * and the place it came from. `deed-steps.ts` reads it back with `snoozeWas`.
+ */
+const SNOOZE_WAS = `COALESCE(snoozed_until, '') || char(10) || COALESCE(snoozed_from, '')`;
+
+/** A snoozed message's time and place, from its value in the record. */
+export function snoozeWas(was: string): { until: string | null; from: string | null } {
+	const [until = "", from = ""] = was.split("\n");
+	return { until: until === "" ? null : until, from: from === "" ? null : from };
+}
 
 /** What a transaction needs: the object's storage. */
 export interface DeedStorage {
@@ -341,7 +354,18 @@ function write(sql: SqlStorage, deed: Pick<Deed, "id" | "change">, plan: Plan): 
 
 	each(plan.move, (chunk, here, first) => {
 		sql.exec(record("place", "folder_id", first, here), ...chunk, deed.id);
-		sql.exec(`UPDATE emails SET folder_id = ${first} ${here}`, ...chunk, deed.change.move);
+		// A snoozed message that is moved is no longer snoozed (ADR-0010, decision 5); the record
+		// keeps its time and where it came from, so undoing the move snoozes it again.
+		sql.exec(
+			`${record("snooze", SNOOZE_WAS, first, here)} AND folder_id = '${Folders.SNOOZED}'`,
+			...chunk,
+			deed.id,
+		);
+		sql.exec(
+			`UPDATE emails SET folder_id = ${first}, ${OUT_OF_SNOOZED} ${here}`,
+			...chunk,
+			deed.change.move,
+		);
 	});
 	const mark = (column: "read" | "starred", ids: ReadonlySet<string>, to: 0 | 1) =>
 		each(ids, (chunk, here, first) => {

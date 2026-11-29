@@ -218,6 +218,15 @@ describe("a model that asks to send", () => {
 		ai.script(REPLY_TEXT);
 		const model = new MockLanguageModelV4({
 			doGenerate: [
+				// Snooze and mute (ADR-0010) first, while the message is in the Inbox.
+				asks({
+					name: "snooze_conversation",
+					input: { emailId: "mail-1", until: new Date(Date.now() + 3_600_000).toISOString() },
+				}),
+				asks(
+					{ name: "unsnooze_conversation", input: { emailId: "mail-1" } },
+					{ name: "mute_conversation", input: { emailId: "mail-1", muted: true } },
+				),
 				asks(
 					{ name: "list_emails", input: { folder: "inbox", limit: 5, page: 1 } },
 					{ name: "get_email", input: { emailId: "mail-1" } },
@@ -254,7 +263,7 @@ describe("a model that asks to send", () => {
 			model,
 			tools: createAgentTools(env, MAILBOX),
 			prompt: "Tidy up.",
-			stopWhen: stepCountIs(5),
+			stopWhen: stepCountIs(8),
 		});
 
 		const called = result.steps.flatMap((step) => step.toolResults.map((r) => r.toolName));

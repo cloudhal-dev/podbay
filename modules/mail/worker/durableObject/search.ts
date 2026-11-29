@@ -31,6 +31,7 @@ export function buildSearchConditions(
 		is_read,
 		is_starred,
 		has_attachment,
+		is_muted,
 	} = options;
 	const prefix = tableAlias ? `${tableAlias}.` : "";
 	const conditions: string[] = [];
@@ -93,6 +94,13 @@ export function buildSearchConditions(
 			`${prefix}id IN (SELECT DISTINCT email_id FROM attachments WHERE uploading_since IS NULL)`,
 		);
 	}
+	if (is_muted !== undefined) {
+		// A conversation is muted when one of its messages carries the mark (ADR-0010).
+		const p = addParam(is_muted ? 1 : 0);
+		conditions.push(
+			`(EXISTS (SELECT 1 FROM emails m WHERE m.muted = 1 AND COALESCE(m.thread_id, m.id) = COALESCE(${prefix}thread_id, ${prefix}id))) = ${p}`,
+		);
+	}
 	if (options.label) {
 		// A label's list never shows what is in Spam or Trash (ADR-0007, decision 8).
 		const p = addParam(options.label);
@@ -140,10 +148,12 @@ export function searchEmails(
  * Count total search results matching the given filters (for pagination).
  */
 export function countSearchResults(sql: SqlStorage, options: SearchFilterOptions): number {
-	const { conditions, params } = buildSearchConditions(options);
+	// The same alias as the list: without one, a condition that looks at the message's
+	// conversation from a subquery (is:muted) would read the subquery's own row.
+	const { conditions, params } = buildSearchConditions(options, "e");
 
 	const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
-	const query = `SELECT COUNT(*) as total FROM emails ${where}`;
+	const query = `SELECT COUNT(*) as total FROM emails e ${where}`;
 
 	const row = [...sql.exec(query, ...params)][0] as { total: number } | undefined;
 	return row?.total ?? 0;

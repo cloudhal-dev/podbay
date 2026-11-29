@@ -527,4 +527,19 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"Daha sonra gönderdiğiniz bir ileti, zamanı gelene kadar burada bekler.",
 	"Earlier sections": "Önceki bölümler",
 	"Later sections": "Sonraki bölümler",
+	// Snooze and mute (ADR-0010)
+	"A conversation you snooze waits here, and comes back to the Inbox at its time.":
+		"Ertelediğiniz bir yazışma burada bekler ve zamanı gelince Gelen Kutusu'na döner.",
+	"Back in the Inbox": "Gelen Kutusu'na geri döndü",
+	"Comes back {time}": "Geri geliş: {time}",
+	"Conversation muted": "Yazışma sessize alındı",
+	"Conversation unmuted": "Yazışmanın sesi açıldı",
+	"It comes back {time}.": "Şu zamanda geri gelir: {time}.",
+	"Later mail of it goes to Archive, unless it is sent to this mailbox directly.":
+		"Sonraki iletileri, doğrudan bu posta kutusuna gönderilmedikçe Arşiv'e gider.",
+	"Later today": "Bugün daha sonra",
+	Mute: "Sessize al",
+	Muted: "Sessizde",
+	"Muted. Later mail of it goes to Archive, unless it is sent to this mailbox directly.":
+		"Sessizde. Sonraki iletileri, doğrudan bu posta kutusuna gönderilmedikçe Arşiv'e gider.",
 };

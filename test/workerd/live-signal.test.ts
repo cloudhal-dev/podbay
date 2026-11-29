@@ -20,7 +20,6 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
 	LIVE_KINDS,
-	LIVE_LIMITS,
 	type LiveKind,
 	type LiveState,
 	liveMessage,
@@ -44,14 +43,21 @@ import {
 	settingsRev,
 	setupOwner,
 } from "./helpers.ts";
-import { counters, inObject, mailboxStub, open, quiet, settled, type Tab } from "./live-helpers.ts";
+import {
+	counters,
+	expectOnlyCounters,
+	inObject,
+	mailboxStub,
+	open,
+	quiet,
+	settled,
+} from "./live-helpers.ts";
 import { HANDLERS, READS, WRITES } from "./live-methods.ts";
 import { age, wake, wakeNow } from "./sending-helpers.ts";
 
 /** Words that stand for mail: wherever a test can put content, it puts this. */
 const MARK = "QZXMARKQZX";
-const SHAPE =
-	/^\{"v":1,"type":"state","state":\{"delivery":"\d+","mail":"\d+","labels":"\d+","settings":"\d+"\}\}$/;
+const at = (ms: number) => new Date(Date.now() + ms).toISOString();
 
 const browsers: Record<string, Browser> = {};
 const as = (who: string) => browsers[who] as Browser;
@@ -97,31 +103,6 @@ const idOf = (address: string, subject: string) =>
 				?.id,
 		),
 	);
-
-/** Every text a tab was sent is the one shape, small, and free of anything that is mail. */
-function expectOnlyCounters(tab: Tab, address: string) {
-	expect(tab.texts.length).toBeGreaterThan(0);
-	for (const text of tab.texts) {
-		expect(text).toMatch(SHAPE);
-		expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(LIVE_LIMITS.messageBytes);
-		expect(text).not.toContain(MARK);
-		expect(text.toLowerCase()).not.toContain(MARK.toLowerCase());
-		expect(text).not.toContain("@");
-		expect(text).not.toContain(address);
-	}
-	// Never the same state twice, and no counter ever went back.
-	const states = tab.states;
-	for (let n = 1; n < states.length; n++) {
-		const before = states[n - 1] as LiveState;
-		const after = states[n] as LiveState;
-		expect(after, `message ${n + 1}`).not.toEqual(before);
-		for (const kind of LIVE_KINDS) {
-			expect(Number(after[kind]), `${kind} in message ${n + 1}`).toBeGreaterThanOrEqual(
-				Number(before[kind]),
-			);
-		}
-	}
-}
 
 beforeAll(async () => {
 	await migrate();
@@ -391,6 +372,30 @@ describe("what is told", () => {
 			expect(await wake(address)).toBe(true);
 		});
 		await step("the alarm, when nothing is due", [], () => wakeNow(address));
+
+		// ── Snooze and mute (ADR-0010) ──
+		const quietly = (route: string, status = 200) =>
+			ok(owner.post(`${base}/emails/${snoozed}/${route}`, { until: at(3_600_000) }), status);
+		await step("mail arrives to be snoozed", ["delivery", "mail"], () =>
+			deliver(address, marked(address, "Snoozed")),
+		);
+		const snoozed = await idOf(address, "Snoozed");
+		await step("a conversation snoozed", ["mail"], () => quietly("snooze"));
+		await step("a snooze with nothing in the Inbox", [], () => quietly("snooze", 409));
+		await step("a conversation unsnoozed", ["mail"], () => quietly("unsnooze"));
+		await step("an unsnooze with nothing snoozed", [], () => quietly("unsnooze", 409));
+		await step("a conversation snoozed again", ["mail"], () => quietly("snooze"));
+		// Mail that comes back counts as new mail, as mail that arrives does.
+		await step("the alarm, when snoozed mail comes back", ["delivery", "mail"], async () => {
+			await inObject(address, (state) =>
+				state.storage.sql.exec(`UPDATE emails SET snoozed_until = ?`, at(-1000)),
+			);
+			await wakeNow(address);
+		});
+		await step("a conversation muted", ["mail"], () => quietly("mute"));
+		await step("a conversation that is muted already", [], () => quietly("mute"));
+		await step("a conversation unmuted", ["mail"], () => quietly("unmute"));
+		await step("a conversation that is not muted", [], () => quietly("unmute"));
 		await step("a draft discarded", ["mail"], async () => {
 			const made = await ok(
 				owner.post(`${base}/drafts`, { subject: `${MARK} gone`, body: MARK }),
@@ -491,8 +496,8 @@ describe("what is told", () => {
 		);
 
 		// Everything both tabs were ever sent.
-		expectOnlyCounters(mine, address);
-		expectOnlyCounters(theirs, address);
+		expectOnlyCounters(mine, address, MARK);
+		expectOnlyCounters(theirs, address, MARK);
 		expect(theirs.texts).toEqual(mine.texts);
 		// Every kind of write was fed through: the methods of the object that change mail and
 		// did not run here are the ones about a failure on the way, tested where they belong.
@@ -722,7 +727,7 @@ describe("the signal cannot be forgotten", () => {
 		// The write moved `mail`, the read moved nothing, and the write that failed is told too.
 		expect(await counters(address)).toEqual({ delivery: 0, mail: 2, labels: 0, settings: 0 });
 		expect(tab.states.map((state) => state.mail)).toEqual(["0", "1", "2"]);
-		expectOnlyCounters(tab, address);
+		expectOnlyCounters(tab, address, MARK);
 		tab.socket.close(1000);
 	});
 });

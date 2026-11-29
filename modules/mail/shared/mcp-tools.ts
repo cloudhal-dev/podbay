@@ -19,6 +19,9 @@ export const MCP_TOOLS = [
 	{ name: "move_email", summary: "Move an email to a folder", changes: true },
 	{ name: "move_to_trash", summary: "Move an email to Trash", changes: true },
 	{ name: "label_email", summary: "Give or take labels on a conversation", changes: true },
+	{ name: "snooze_conversation", summary: "Snooze a conversation until a time", changes: true },
+	{ name: "unsnooze_conversation", summary: "Bring a snoozed conversation back", changes: true },
+	{ name: "mute_conversation", summary: "Mute or unmute a conversation", changes: true },
 ] as const;
 
 export type McpToolName = (typeof MCP_TOOLS)[number]["name"];

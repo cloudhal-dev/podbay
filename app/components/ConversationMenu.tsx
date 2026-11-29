@@ -3,10 +3,13 @@
 
 import { DropdownMenu } from "@cloudflare/kumo";
 import {
+	AlarmIcon,
 	ArchiveIcon,
 	ArrowBendUpLeftIcon,
 	ArrowBendUpRightIcon,
 	ArrowSquareOutIcon,
+	BellIcon,
+	BellSlashIcon,
 	ChatCircleIcon,
 	EnvelopeOpenIcon,
 	EnvelopeSimpleIcon,
@@ -20,6 +23,7 @@ import {
 } from "@phosphor-icons/react";
 import { Folders } from "@podbay/mail/shared";
 import { useMemo } from "react";
+import { SnoozeChoices } from "~/components/SnoozeMenu";
 import type { ConversationActions } from "~/hooks/useConversationActions";
 import { t } from "~/i18n";
 import { labelDot } from "~/lib/labels";
@@ -47,6 +51,7 @@ export default function ConversationMenu({
 	onOpen,
 	onAnswer,
 	onFindFromSender,
+	onPickSnooze,
 	href,
 }: {
 	at: MenuPoint;
@@ -61,6 +66,8 @@ export default function ConversationMenu({
 	onOpen: () => void;
 	onAnswer: (mode: "reply" | "reply-all" | "forward") => void;
 	onFindFromSender: () => void;
+	/** Asks for a date and a time to snooze the targets until; the dialog outlives the menu. */
+	onPickSnooze: () => void;
 	/** The address of the conversation, to open it in a new tab. */
 	href: string;
 }) {
@@ -72,6 +79,9 @@ export default function ConversationMenu({
 	);
 	const one = targets.length === 1;
 	const onAll = (labelId: string) => targets.every((target) => target.labels?.includes(labelId));
+	/** Snooze takes what is in the Inbox; what is in Snoozed can be brought back (ADR-0010). */
+	const all = (place: string) => targets.every((target) => (target.folder_id || folder) === place);
+	const loud = targets.some((target) => !target.muted);
 
 	return (
 		<DropdownMenu
@@ -130,6 +140,30 @@ export default function ConversationMenu({
 							{t("Report spam")}
 						</DropdownMenu.Item>
 					)
+				)}
+				{all(Folders.INBOX) && (
+					<DropdownMenu.Sub>
+						<DropdownMenu.SubTrigger icon={AlarmIcon}>{t("Snooze")}</DropdownMenu.SubTrigger>
+						<DropdownMenu.SubContent>
+							<SnoozeChoices
+								onSnooze={(until) => actions.snooze(targets, until)}
+								onPick={onPickSnooze}
+							/>
+						</DropdownMenu.SubContent>
+					</DropdownMenu.Sub>
+				)}
+				{all(Folders.SNOOZED) && (
+					<DropdownMenu.Item icon={TrayIcon} onClick={() => actions.unsnooze(targets)}>
+						{t("Unsnooze")}
+					</DropdownMenu.Item>
+				)}
+				{!all(Folders.SCHEDULED) && (
+					<DropdownMenu.Item
+						icon={loud ? BellSlashIcon : BellIcon}
+						onClick={() => (loud ? actions.mute(targets) : actions.unmute(targets))}
+					>
+						{loud ? t("Mute") : t("Unmute")}
+					</DropdownMenu.Item>
 				)}
 				<DropdownMenu.Separator />
 				<DropdownMenu.Sub>

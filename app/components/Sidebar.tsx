@@ -5,6 +5,7 @@
 
 import { Button, Tooltip } from "@cloudflare/kumo";
 import {
+	AlarmIcon,
 	ArchiveIcon,
 	ClockIcon,
 	FileIcon,
@@ -35,6 +36,8 @@ const INACTIVE = "text-kumo-strong hover:bg-kumo-tint";
 /** The folders every mailbox has, in the order of the rail. Starred is a search, not a folder. */
 const SYSTEM_FOLDERS: { id: string; icon: ReactNode }[] = [
 	{ id: Folders.INBOX, icon: <TrayIcon size={18} /> },
+	// Under Starred, which the rail draws after the Inbox (ADR-0010, decision 1).
+	{ id: Folders.SNOOZED, icon: <AlarmIcon size={18} /> },
 	{ id: Folders.SENT, icon: <PaperPlaneTiltIcon size={18} /> },
 	{ id: Folders.DRAFT, icon: <FileIcon size={18} /> },
 	// What was sent and has not left yet (ADR-0016): under Drafts.
@@ -108,10 +111,15 @@ function Item({
 }
 
 /**
- * Only a real send fills Sent and Scheduled, and drafts are made by writing: nothing is
- * dropped on them.
+ * Only a real send fills Sent and Scheduled, drafts are made by writing, and Snoozed takes a
+ * time (ADR-0010): nothing is dropped on them.
  */
-const NO_DROP: readonly string[] = [Folders.SENT, Folders.DRAFT, Folders.SCHEDULED];
+const NO_DROP: readonly string[] = [
+	Folders.SENT,
+	Folders.DRAFT,
+	Folders.SCHEDULED,
+	Folders.SNOOZED,
+];
 
 /** One place of the rail. Conversations dragged from a list can be dropped on it. */
 function Place({

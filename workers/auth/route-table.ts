@@ -118,6 +118,12 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "PUT", path: `${M}/emails/:id`, right: "mailbox.write" },
 	{ method: "DELETE", path: `${M}/emails/:id`, right: "mailbox.write" },
 	{ method: "POST", path: `${M}/emails/:id/move`, right: "mailbox.write" },
+	// Snooze and mute (ADR-0010, decision 9) are the mailbox's, and need the right to change it,
+	// as moving does: a reader sees a conversation snoozed or muted and changes neither.
+	{ method: "POST", path: `${M}/emails/:emailId/snooze`, right: "mailbox.write" },
+	{ method: "POST", path: `${M}/emails/:emailId/unsnooze`, right: "mailbox.write" },
+	{ method: "POST", path: `${M}/emails/:emailId/mute`, right: "mailbox.write" },
+	{ method: "POST", path: `${M}/emails/:emailId/unmute`, right: "mailbox.write" },
 	{ method: "POST", path: `${M}/emails/:id/reply`, right: "mailbox.send" },
 	{ method: "POST", path: `${M}/emails/:id/forward`, right: "mailbox.send" },
 	// A message between the press and the handover (ADR-0016): taking it back and giving it a

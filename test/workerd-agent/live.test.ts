@@ -182,6 +182,23 @@ describe("what an MCP client writes", () => {
 			mcp("move_email", { emailId: "one", folderId: "archive" }),
 		);
 		await step("move_to_trash", ["mail"], () => mcp("move_to_trash", { emailId: "one" }));
+		// Snooze and mute (ADR-0010, decision 9) are changes, told like any other.
+		await step("a message back in the Inbox", ["mail"], () =>
+			mcp("move_email", { emailId: "one", folderId: "inbox" }),
+		);
+		await step("snooze_conversation", ["mail"], () =>
+			mcp("snooze_conversation", {
+				emailId: "one",
+				until: new Date(Date.now() + 3_600_000).toISOString(),
+			}),
+		);
+		await step("unsnooze_conversation", ["mail"], () =>
+			mcp("unsnooze_conversation", { emailId: "one" }),
+		);
+		await step("mute_conversation", ["mail"], () => mcp("mute_conversation", { emailId: "one" }));
+		await step("mute_conversation, to unmute", ["mail"], () =>
+			mcp("mute_conversation", { emailId: "one", muted: false }),
+		);
 	});
 
 	it("names every tool that changes something here", () => {
@@ -199,7 +216,10 @@ describe("what an MCP client writes", () => {
 				"mark_email_read",
 				"move_email",
 				"move_to_trash",
+				"mute_conversation",
 				"search_emails",
+				"snooze_conversation",
+				"unsnooze_conversation",
 				"update_draft",
 			].sort(),
 		);
@@ -242,6 +262,24 @@ describe("what the assistant writes", () => {
 			assistant("move_email", { emailId: "two", folderId: "archive" }),
 		);
 		await step("discard_draft", ["mail"], () => assistant("discard_draft", { draftId: draft }));
+		await step("a message back in the Inbox", ["mail"], () =>
+			assistant("move_email", { emailId: "two", folderId: "inbox" }),
+		);
+		await step("snooze_conversation", ["mail"], () =>
+			assistant("snooze_conversation", {
+				emailId: "two",
+				until: new Date(Date.now() + 3_600_000).toISOString(),
+			}),
+		);
+		await step("unsnooze_conversation", ["mail"], () =>
+			assistant("unsnooze_conversation", { emailId: "two" }),
+		);
+		await step("mute_conversation", ["mail"], () =>
+			assistant("mute_conversation", { emailId: "two", muted: true }),
+		);
+		await step("mute_conversation, to unmute", ["mail"], () =>
+			assistant("mute_conversation", { emailId: "two", muted: false }),
+		);
 	});
 
 	it("names every tool of the assistant here", () => {
@@ -257,7 +295,10 @@ describe("what the assistant writes", () => {
 				"list_labels",
 				"mark_email_read",
 				"move_email",
+				"mute_conversation",
 				"search_emails",
+				"snooze_conversation",
+				"unsnooze_conversation",
 			].sort(),
 		);
 	});

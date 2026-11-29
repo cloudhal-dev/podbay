@@ -20,6 +20,8 @@ export interface SearchFilterOptions {
 	is_read?: boolean;
 	is_starred?: boolean;
 	has_attachment?: boolean;
+	/** Only messages of muted conversations: `is:muted` (ADR-0010, decision 7). */
+	is_muted?: boolean;
 	/** A label id: only messages that carry it, outside Spam and Trash. */
 	label?: string;
 }

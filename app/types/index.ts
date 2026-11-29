@@ -115,6 +115,10 @@ export interface Email {
 	 * in Scheduled, has left, or came back to Drafts with the reason.
 	 */
 	submission?: Submission;
+	/** Whether its conversation is muted (ADR-0010, decision 7). */
+	muted?: boolean;
+	/** In Snoozed, the time it comes back; `null` everywhere else. */
+	snoozed_until?: string | null;
 	snippet?: string | null;
 	// Thread aggregate fields (only present in threaded list view)
 	thread_count?: number;

@@ -25,6 +25,7 @@ export function filterOf(query: string, labels: readonly Label[]): BulkFilter {
 	if (parsed.is_read !== undefined) filter.is_read = parsed.is_read;
 	if (parsed.is_starred !== undefined) filter.is_starred = parsed.is_starred;
 	if (parsed.has_attachment) filter.has_attachment = true;
+	if (parsed.is_muted) filter.is_muted = true;
 	if (parsed.label !== undefined) {
 		const wanted = labelKey(parsed.label);
 		filter.label = labels.find((label) => labelKey(label.name) === wanted)?.id ?? "none";

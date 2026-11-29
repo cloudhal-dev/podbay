@@ -24,6 +24,12 @@ const NORMALIZED_SUBJECT_SQL = `LOWER(TRIM(
 		're: ', ''), 'fwd: ', ''), 'fw: ', '')
 ))`;
 
+/**
+ * When a message is shown as having come: its date, or the time it came back from Snoozed when
+ * that is later (ADR-0010), so a conversation that comes back is at the top of its place.
+ */
+const SHOWN_AT = `MAX(COALESCE(date, ''), COALESCE(snoozed_until, ''))`;
+
 /** The conversations of a place, one line each, with what the line needs of its conversation. */
 export function listConversations(
 	sql: SqlStorage,
@@ -111,7 +117,8 @@ export function listConversations(
 		folder_emails AS (
 			SELECT *,
 				COALESCE(thread_id, id) as raw_thread_id,
-				${NORMALIZED_SUBJECT_SQL} as normalized_subject
+				${NORMALIZED_SUBJECT_SQL} as normalized_subject,
+				${SHOWN_AT} as shown_at
 			FROM emails
 			WHERE folder_id = (SELECT id FROM folders WHERE name = ?1 OR id = ?1 LIMIT 1)
 		),
@@ -163,7 +170,7 @@ export function listConversations(
 				COALESCE(tc.conversation_id, fe.raw_thread_id) as conversation_id,
 				ROW_NUMBER() OVER (
 					PARTITION BY COALESCE(tc.conversation_id, fe.raw_thread_id)
-					ORDER BY fe.date DESC
+					ORDER BY fe.shown_at DESC
 				) as rn
 			FROM folder_emails fe
 			LEFT JOIN thread_to_conversation tc
@@ -185,11 +192,16 @@ export function listConversations(
 		LEFT JOIN latest_message_per_conversation lmc
 			ON lmc.conversation_id = lif.conversation_id AND lmc.rn = 1
 		WHERE lif.rn = 1
-		ORDER BY ${conversationOrderSql(order, {
-			unread: "cs.thread_unread_count",
-			starred: "cs.thread_starred_count",
-			date: "lif.date",
-		})}
+		ORDER BY ${
+			// What is snoozed is listed by the time it comes back, soonest first (ADR-0010).
+			folder === Folders.SNOOZED
+				? "lif.snoozed_until ASC, lif.date DESC"
+				: conversationOrderSql(order, {
+						unread: "cs.thread_unread_count",
+						starred: "cs.thread_starred_count",
+						date: "lif.shown_at",
+					})
+		}
 		LIMIT ?2 OFFSET ?3`,
 		folder,
 		limit,

@@ -24,10 +24,12 @@ import * as known from "./known";
 import * as labels from "./labels";
 import * as live from "./live";
 import { applyMigrations, mailboxMigrations } from "./migrations";
+import * as mute from "./mute";
 import * as originals from "./originals";
 import * as rules from "./rules";
 import { countSearchResults, searchEmails } from "./search";
 import type { AttachmentData, EmailData, GetEmailsOptions } from "./shapes";
+import * as snooze from "./snooze";
 import * as submissions from "./submissions";
 import { threadOfReferences, threadOfSubject } from "./threads";
 
@@ -109,13 +111,19 @@ export class MailboxDO extends DurableObject<Env> {
 		}
 
 		// Unread or starred messages first when asked, newest first inside each group (ADR-0014).
-		const newest = desc(schema.emails.date);
+		// A message that came back from Snoozed is as new as the time it came back (ADR-0010).
+		const newest = desc(
+			sql`MAX(COALESCE(${schema.emails.date}, ''), COALESCE(${schema.emails.snoozed_until}, ''))`,
+		);
+		// What is snoozed is listed by the time it comes back, soonest first (ADR-0010).
 		const orderBy =
-			order === "unread"
-				? [asc(schema.emails.read), newest]
-				: order === "starred"
-					? [desc(schema.emails.starred), newest]
-					: [newest];
+			folder === Folders.SNOOZED
+				? [asc(schema.emails.snoozed_until), desc(schema.emails.date)]
+				: order === "unread"
+					? [asc(schema.emails.read), newest]
+					: order === "starred"
+						? [desc(schema.emails.starred), newest]
+						: [newest];
 
 		const result = this.db
 			.select({
@@ -420,6 +428,28 @@ export class MailboxDO extends DurableObject<Env> {
 		return autoReply.save(this.ctx.storage.sql, reply, by, Date.now());
 	}
 
+	// ── Snooze and mute (ADR-0010, ./snooze, ./mute) ───────────────
+	// Waking snoozed mail is the first entry of the alarm (`./alarm`).
+
+	/** Snoozes a message's conversation until a time still to come; the route checked it. */
+	async snooze(emailId: string, until: number) {
+		const done = snooze.snooze(this.ctx.storage, emailId, until);
+		if (typeof done === "object") await alarm.set(this.ctx.storage, Date.now());
+		return done;
+	}
+	/** Brings a message's snoozed conversation back now. */
+	async unsnooze(emailId: string) {
+		const done = snooze.unsnooze(this.ctx.storage, emailId, Date.now());
+		if (typeof done === "object") await alarm.set(this.ctx.storage, Date.now());
+		return done;
+	}
+	async mute(emailId: string) {
+		return mute.mute(this.ctx.storage, emailId);
+	}
+	async unmute(emailId: string) {
+		return mute.unmute(this.ctx.storage, emailId);
+	}
+
 	// ── Known addresses (ADR-0012, ./known) ────────────────────────
 	// A mailbox learns an address in one place: where a message has left (`./leaving`).
 
@@ -473,12 +503,16 @@ export class MailboxDO extends DurableObject<Env> {
 
 	/**
 	 * The same rows, each with the labels its conversation carries, whether it carries files
-	 * (#114), and with what a message says about its way out when it has a row in `submissions`
-	 * (ADR-0016).
+	 * (#114), with what a message says about its way out when it has a row in `submissions`
+	 * (ADR-0016), and whether its conversation is muted and when it comes back from Snoozed
+	 * (ADR-0010).
 	 */
 	#shown<T extends object>(list: T[]) {
 		const { sql } = this.ctx.storage;
-		return files.withFiles(sql, submissions.withSubmissions(sql, labels.withLabels(sql, list)));
+		return snooze.withQuiet(
+			sql,
+			files.withFiles(sql, submissions.withSubmissions(sql, labels.withLabels(sql, list))),
+		);
 	}
 
 	async getLabels() {
@@ -506,12 +540,13 @@ export class MailboxDO extends DurableObject<Env> {
 	 * Moves one message. Scheduled is neither a source nor a target: a message enters and
 	 * leaves it only by being sent, taken back or let go (ADR-0016, decision 2). Sent is never a
 	 * target, since a message is there because the sending service took it, and Drafts takes
-	 * back only a draft, which is how the app undoes deleting one (issue #31).
+	 * back only a draft, which is how the app undoes deleting one (issue #31). Snoozed is filled
+	 * only by snoozing, which takes a time, and a move out of it ends the snooze (ADR-0010).
 	 */
 	async moveEmail(id: string, folderId: string) {
 		if (folderId === Folders.SCHEDULED) return SCHEDULED;
 		if (submissions.inScheduled(this.ctx.storage.sql, id)) return SCHEDULED;
-		if (folderId === Folders.SENT) return NOT_A_TARGET;
+		if (folderId === Folders.SENT || folderId === Folders.SNOOZED) return NOT_A_TARGET;
 		if (folderId === Folders.DRAFT && !drafts.writtenHere(this.ctx.storage.sql, id)) {
 			return NOT_A_TARGET;
 		}
@@ -523,11 +558,11 @@ export class MailboxDO extends DurableObject<Env> {
 
 		if (!folder) return false;
 
-		this.db
-			.update(schema.emails)
-			.set({ folder_id: folderId })
-			.where(eq(schema.emails.id, id))
-			.run();
+		this.ctx.storage.sql.exec(
+			`UPDATE emails SET folder_id = ?1, ${snooze.OUT_OF_SNOOZED} WHERE id = ?2`,
+			folderId,
+			id,
+		);
 
 		return true;
 	}
@@ -542,9 +577,11 @@ export class MailboxDO extends DurableObject<Env> {
 	async runDeed(deedId: string) {
 		return steps.run(this.ctx.storage, deedId, Date.now());
 	}
-	/** One step of taking a deed back. */
+	/** One step of taking a deed back. A conversation it puts back into Snoozed keeps its time. */
 	async undoDeed(deedId: string) {
-		return steps.undo(this.ctx.storage, deedId, Date.now());
+		const undone = steps.undo(this.ctx.storage, deedId, Date.now());
+		if (typeof undone === "object") await alarm.set(this.ctx.storage, Date.now());
+		return undone;
 	}
 
 	// ── Search (./search) ──────────────────────────────────────────
@@ -620,9 +657,13 @@ export class MailboxDO extends DurableObject<Env> {
 		}
 
 		const folderId = folderRow.id;
-		// Sent holds only mail that left, and Scheduled only mail on its way: neither is filled
-		// by storing a message (ADR-0016, decision 2).
-		if (folderId === Folders.SENT || folderId === Folders.SCHEDULED) {
+		// Sent holds only mail that left, Scheduled only mail on its way, and Snoozed only mail
+		// with a time to come back: none is filled by storing a message (ADR-0016, ADR-0010).
+		if (
+			folderId === Folders.SENT ||
+			folderId === Folders.SCHEDULED ||
+			folderId === Folders.SNOOZED
+		) {
 			throw new Error(`createEmail: nothing is stored into "${folderId}".`);
 		}
 

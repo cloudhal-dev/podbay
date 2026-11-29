@@ -165,6 +165,34 @@ export class FakeMailbox {
 		email.folder_id = folderId;
 		return true;
 	}
+	/** Snooze and mute (ADR-0010), as the tools call them: on the message named. */
+	async snooze(id: string, until: number) {
+		const email = this.emails.get(id);
+		if (!email) return "not_found" as const;
+		if (email.folder_id !== "inbox") return "not_in_inbox" as const;
+		email.folder_id = "snoozed";
+		return { conversation: email.thread_id, messages: 1, until: new Date(until).toISOString() };
+	}
+	async unsnooze(id: string) {
+		const email = this.emails.get(id);
+		if (!email) return "not_found" as const;
+		if (email.folder_id !== "snoozed") return "not_snoozed" as const;
+		email.folder_id = "inbox";
+		return { conversation: email.thread_id, messages: 1 };
+	}
+	readonly muted = new Set<string>();
+	async mute(id: string) {
+		const email = this.emails.get(id);
+		if (!email) return "not_found" as const;
+		this.muted.add(id);
+		return { conversation: email.thread_id, messages: 1, archived: 0 };
+	}
+	async unmute(id: string) {
+		const email = this.emails.get(id);
+		if (!email) return "not_found" as const;
+		this.muted.delete(id);
+		return { conversation: email.thread_id, messages: 1 };
+	}
 	/** The objects a message has in the bucket, as the mailbox names them; this fake keeps none. */
 	async messageKeys(id: string): Promise<string[] | null> {
 		return this.emails.has(id) ? [] : null;

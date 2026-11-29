@@ -5,6 +5,7 @@
 
 import { Button } from "@cloudflare/kumo";
 import {
+	AlarmIcon,
 	ArchiveIcon,
 	ClockIcon,
 	EnvelopeSimpleIcon,
@@ -65,6 +66,13 @@ const FOLDER_EMPTY_STATES: Record<
 		icon: <ClockIcon size={48} weight="thin" className="text-kumo-subtle" />,
 		title: m("Nothing is waiting to be sent"),
 		description: m("A message you send later waits here until its time."),
+	},
+	[Folders.SNOOZED]: {
+		icon: <AlarmIcon size={48} weight="thin" className="text-kumo-subtle" />,
+		title: m("Nothing is snoozed"),
+		description: m(
+			"A conversation you snooze waits here, and comes back to the Inbox at its time.",
+		),
 	},
 	[Folders.ARCHIVE]: {
 		icon: <ArchiveIcon size={48} weight="thin" className="text-kumo-subtle" />,
