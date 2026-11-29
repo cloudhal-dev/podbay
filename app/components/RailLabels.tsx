@@ -194,11 +194,6 @@ function FoldButton({
 				size="sm"
 				icon={folded ? <CaretRightIcon size={16} /> : <CaretDownIcon size={16} />}
 				onClick={onFold}
-				// The list's shortcuts listen on the window, and Enter there opens the conversation
-				// under the cursor and keeps the key from the button. Enter on this button presses it.
-				onKeyDown={(event) => {
-					if (event.key === "Enter") event.stopPropagation();
-				}}
 				aria-label={words}
 				aria-expanded={!folded}
 			/>

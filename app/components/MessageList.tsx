@@ -95,6 +95,13 @@ const LINE: Record<Density, string> = {
 	compact: "min-h-8 @2xl:h-8",
 };
 
+/**
+ * The button of a line. Enter opens the conversation under the cursor there, or with the focus on
+ * nothing; on any other link, button or box, a line's own star and box included, Enter does what
+ * that control does (#159).
+ */
+const LINE_BUTTON = "[data-line]";
+
 const SKELETON_ROWS = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
 
 function Skeleton() {
@@ -276,6 +283,7 @@ export default function MessageList({
 			"* n": () => select(new Set()),
 		},
 		emails.length > 0,
+		LINE_BUTTON,
 	);
 
 	return (
@@ -384,6 +392,7 @@ export default function MessageList({
 								<button
 									type="button"
 									id={`conversation-${email.id}`}
+									data-line=""
 									onClick={() => open(email)}
 									onFocus={() => setCursor(index)}
 									className="min-w-0 flex-1 cursor-pointer self-stretch border-0 bg-transparent p-0 py-1 text-left text-sm @2xl:flex @2xl:items-center @2xl:gap-3 @2xl:py-0"

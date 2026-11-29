@@ -169,7 +169,7 @@ The mailbox tells the open app that something changed, and nothing more. What ch
 
 ### The keyboard
 
-The keyboard does everything common: `c`, `/`, `j` `k`, `o`, `u`, `x`, `*` then `a` or `n`, `e`, `#`, `!`, `s`, `Shift+I` `Shift+U`, `r` `a` `f`, `k` `j`, `]` `[` (archive and go on) and `;` `:` (open or fold all) in an open conversation, `z` to take back the last move while its note is on screen, `g` then a letter, `?` (`useShortcuts`). Shortcuts never fire while typing, with a modifier held, or while a dialog or a menu is open.
+The keyboard does everything common: `c`, `/`, `j` `k`, `o`, `u`, `x`, `*` then `a` or `n`, `e`, `#`, `!`, `s`, `Shift+I` `Shift+U`, `r` `a` `f`, `k` `j`, `]` `[` (archive and go on) and `;` `:` (open or fold all) in an open conversation, `z` to take back the last move while its note is on screen, `g` then a letter, `?` (`useShortcuts`). Shortcuts never fire while typing, with a modifier held, or while a dialog or a menu is open. Enter opens the conversation under the list's cursor only from a line of the list or with the focus on nothing; on any other link, button or control, in the rail or in a line, it does what that control does, so no control keeps Enter to itself (#159; `shortcutTakes` in `app/lib/shortcut-keys.ts`, `test/unit/shortcut-keys.test.ts`, `test/e2e/choices.spec.ts`).
 
 ### Not built yet
 
