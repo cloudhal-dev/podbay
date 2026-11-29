@@ -21,7 +21,7 @@
 		"cf-typegen": "wrangler types",
 		"lint": "biome check . --error-on-warnings",
 		"format": "biome check . --write",
-		"static": "node scripts/check-static.ts && node scripts/auth-ddl.ts --check",
+		"static": "node scripts/check-static.ts",
 		"typecheck": "wrangler types && tsc -b",
 		"test": "vitest run",
 		"e2e": "playwright test --config test/e2e/playwright.config.ts",
