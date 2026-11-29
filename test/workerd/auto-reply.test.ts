@@ -51,7 +51,9 @@ describe("the automatic reply of a mailbox", () => {
 			subject: null,
 			textBody: null,
 			htmlBody: null,
+			knownSendersOnly: false,
 			stopped: false,
+			knowsAnyone: false,
 		});
 		expect(await arrives("Before it is on")).toMatchObject({ folder_id: "inbox" });
 		expect(fake.calls).toEqual([]);

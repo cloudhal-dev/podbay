@@ -126,6 +126,8 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"And {count} more change": "Ve {count} değişiklik daha",
 	"And {count} more changes": "Ve {count} değişiklik daha",
 	"Answer mail that arrives": "Gelen postayı yanıtla",
+	"Answer only people this mailbox has written to":
+		"Yalnızca bu posta kutusunun yazdığı kişileri yanıtla",
 	Any: "Herhangi biri",
 	"Any unread emails?": "Okunmamış e-posta var mı?",
 	Appearance: "Görünüm",

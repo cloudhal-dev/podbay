@@ -146,12 +146,13 @@ rules.get(`${M}/auto-reply`, async (c) => {
 				(await standingOf(c.env.DB, c.var.mailbox.address, held.by, held.at, AUTO_REPLY_RIGHT)) !==
 					"ok"
 			: false;
-	const answer: AutoReplyAnswer = { ...held.reply, stopped };
+	const answer: AutoReplyAnswer = { ...held.reply, stopped, knowsAnyone: held.knowsAnyone };
 	return c.json(answer);
 });
 
 rules.put(`${M}/auto-reply`, async (c) => {
-	const parsed = parseAutoReply(await bodyOf(c.req.raw));
+	const body = await bodyOf(c.req.raw);
+	const parsed = parseAutoReply(body);
 	if ("refused" in parsed) {
 		return parsed.refused === "empty"
 			? c.json(
@@ -163,20 +164,30 @@ rules.put(`${M}/auto-reply`, async (c) => {
 				)
 			: c.json(INVALID, 400);
 	}
-	const { was } = await c.var.mailboxStub.setAutoReply(parsed.reply, c.var.user.id);
-	// Whether it is on and between which dates. Never its words.
+	// A save that leaves the choice of ADR-0023 out keeps it as it is: a client written before it
+	// must not quietly widen who the mailbox answers.
+	const given = body !== null && typeof body === "object" && "knownSendersOnly" in body;
+	const reply = given
+		? parsed.reply
+		: {
+				...parsed.reply,
+				knownSendersOnly: (await c.var.mailboxStub.getAutoReply()).reply.knownSendersOnly,
+			};
+	const { was, knowsAnyone } = await c.var.mailboxStub.setAutoReply(reply, c.var.user.id);
+	// Whether it is on, whom it answers and between which dates. Never its words.
 	await writeAudit(c.env.DB, {
 		actorUserId: c.var.user.id,
 		action: "mailbox.auto_reply_changed",
 		target: c.var.mailbox.address,
 		detail: JSON.stringify({
 			was,
-			enabled: parsed.reply.isEnabled,
-			from: parsed.reply.fromDate,
-			until: parsed.reply.toDate,
+			enabled: reply.isEnabled,
+			knownOnly: reply.knownSendersOnly,
+			from: reply.fromDate,
+			until: reply.toDate,
 		}),
 	});
-	const answer: AutoReplyAnswer = { ...parsed.reply, stopped: false };
+	const answer: AutoReplyAnswer = { ...reply, stopped: false, knowsAnyone };
 	return c.json(answer);
 });
 

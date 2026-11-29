@@ -158,6 +158,8 @@ const AutoReplySchema = z.strictObject({
 	subject: z.union([z.null(), z.string().max(AUTO_REPLY.subject * 2)]),
 	textBody: z.union([z.null(), z.string().max(AUTO_REPLY.text)]),
 	htmlBody: z.union([z.null(), z.string().max(AUTO_REPLY.html)]),
+	// ADR-0023. Left out, the route keeps the stored choice; a stored object without it reads `false`.
+	knownSendersOnly: z.boolean().optional(),
 });
 
 /** An instant as it is stored: UTC, in one form. `undefined` when the text is not a date. */
@@ -200,6 +202,7 @@ export function parseAutoReply(body: unknown): ParsedAutoReply {
 		subject: subject === "" ? null : subject,
 		textBody: lines(parsed.data.textBody),
 		htmlBody: lines(parsed.data.htmlBody),
+		knownSendersOnly: parsed.data.knownSendersOnly === true,
 	};
 	if (reply.isEnabled && reply.textBody === null && reply.htmlBody === null) {
 		return { refused: "empty" };

@@ -399,6 +399,7 @@ describe("what a row says", () => {
 		expect(rows.find((row) => row.action === "mailbox.bulk")?.detail).toEqual({ conversations: 1 });
 		expect(rows.find((row) => row.action === "mailbox.auto_reply_changed")?.detail).toEqual({
 			enabled: true,
+			knownOnly: false,
 		});
 		expect(rows.find((row) => row.action === "mailbox.sender_blocked")?.detail).toEqual({
 			sender: "address",

@@ -41,6 +41,7 @@ export default function AutoReplySettings({
 	const [until, setUntil] = useState("");
 	const [subject, setSubject] = useState("");
 	const [text, setText] = useState("");
+	const [knownOnly, setKnownOnly] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	// Filled once, when the stored reply arrives (#124). Until then nothing can be typed, so it
@@ -55,6 +56,7 @@ export default function AutoReplySettings({
 		setUntil(shown(data.toDate));
 		setSubject(data.subject ?? "");
 		setText(shownText(data));
+		setKnownOnly(data.knownSendersOnly);
 	}, [data]);
 
 	const backwards = from !== "" && until !== "" && new Date(until) <= new Date(from);
@@ -72,6 +74,7 @@ export default function AutoReplySettings({
 			toDate: instantOf(until),
 			subject,
 			text,
+			knownSendersOnly: knownOnly,
 		});
 		try {
 			await withFreshProof(() => saveAutoReply.mutateAsync({ mailboxId, reply }));
@@ -114,6 +117,26 @@ export default function AutoReplySettings({
 						checked={enabled}
 						onCheckedChange={(checked) => setEnabled(checked === true)}
 					/>
+				</Row>
+				<Row
+					name={t("Who is answered")}
+					about={t(
+						"Only people this mailbox has written to are answered. An address that was forgotten is not.",
+					)}
+				>
+					<Checkbox
+						label={t("Answer only people this mailbox has written to")}
+						disabled={!canChange || !data}
+						checked={knownOnly}
+						onCheckedChange={(checked) => setKnownOnly(checked === true)}
+					/>
+					{data && !data.knowsAnyone && (
+						<p className="m-0 mt-2 max-w-xl text-xs text-kumo-subtle">
+							{t(
+								"This mailbox has not written to anyone it remembers, so with this choice nobody would be answered.",
+							)}
+						</p>
+					)}
 				</Row>
 				<Row
 					name={t("Between")}

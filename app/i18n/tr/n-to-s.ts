@@ -80,6 +80,8 @@ export const trNtoS: Readonly<Record<string, string>> = {
 		"Bir sahibi ya da yöneticiyi yalnızca bir sahip kurtarabilir.",
 	"Only an owner of this mailbox can delete it.":
 		"Bu posta kutusunu yalnızca bir sahibi silebilir.",
+	"Only people this mailbox has written to are answered. An address that was forgotten is not.":
+		"Yalnızca bu posta kutusunun daha önce yazdığı kişilere yanıt verilir. Unutulmuş bir adrese verilmez.",
 	Open: "Aç",
 	"Open Drafts": "Taslakları aç",
 	"Open in a new tab": "Yeni sekmede aç",

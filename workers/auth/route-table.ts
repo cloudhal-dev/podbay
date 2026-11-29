@@ -170,7 +170,8 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "GET", path: `${M}/search`, right: "mailbox.read" },
 
 	// The addresses a mailbox has written to (ADR-0012). Completing one is part of writing, so
-	// a reader gets nothing; forgetting them all is the owner's.
+	// a reader gets none; forgetting them all is the owner's. (The automatic reply's answer tells
+	// a reader one yes or no, whether any is known: ADR-0023, decision 6.)
 	{ method: "GET", path: `${M}/known-addresses`, right: "mailbox.write" },
 	{ method: "DELETE", path: `${M}/known-addresses/:knownId`, right: "mailbox.write" },
 	{ method: "DELETE", path: `${M}/known-addresses`, right: "mailbox.manage" },

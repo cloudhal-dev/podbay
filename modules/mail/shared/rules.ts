@@ -12,7 +12,8 @@
  *   pattern and no expression, and it never throws: a rule that cannot be evaluated is skipped
  *   and counted.
  * - `replyOwed` says whether the automatic reply is owed for a message, and to whom. Each of
- *   its refusals is a line of RFC 3834 as the record lists them.
+ *   its refusals is a line of RFC 3834 as the record lists them, or the choice to answer only
+ *   addresses the mailbox has written to (ADR-0023).
  *
  * Nothing here needs the schema library, so the app imports this module as it is. The strict
  * schemas of the routes are in `shared/rules-schema.ts`, which only the Worker loads.
@@ -449,6 +450,11 @@ export interface AutoReply {
 	subject: string | null;
 	textBody: string | null;
 	htmlBody: string | null;
+	/**
+	 * Only an envelope sender the mailbox has written to is answered (ADR-0023). Podbay's own
+	 * field: JMAP's object has none. A stored object without it reads as `false`.
+	 */
+	knownSendersOnly: boolean;
 }
 
 /** What `GET …/auto-reply` answers: the object, and whether the mailbox would answer now. */
@@ -458,6 +464,12 @@ export interface AutoReplyAnswer extends AutoReply {
 	 * their account was recovered since), so nothing is answered until an owner saves it again.
 	 */
 	stopped: boolean;
+	/**
+	 * Whether the mailbox knows any address it has written to, so that the screen can say that a
+	 * reply for known senders only would answer nobody (ADR-0023, decision 6). One yes or no:
+	 * never an address and never a count.
+	 */
+	knowsAnyone: boolean;
 }
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -488,6 +500,7 @@ export const NO_AUTO_REPLY: AutoReply = {
 	subject: null,
 	textBody: null,
 	htmlBody: null,
+	knownSendersOnly: false,
 };
 
 const hasText = (value: string | null): boolean => value !== null && value.trim() !== "";
@@ -521,6 +534,8 @@ export type NoReply =
 	| "not_addressed"
 	/** There is no envelope sender to answer: a bounce, a program's address, or the mailbox itself. */
 	| "no_sender"
+	/** The reply answers known senders only, and the mailbox has not written to this one (ADR-0023). */
+	| "not_known"
 	/** This sender was answered within seven days. */
 	| "recent"
 	/** The reply's own caps, or the mailbox's, are full. */
@@ -546,6 +561,11 @@ export interface ReplyQuestion {
 	 * the reply goes to the envelope sender, so that address is asked of the list as well.
 	 */
 	blocked: readonly string[];
+	/**
+	 * Whether the mailbox has written to an address, as it knows it now (ADR-0023). Asked once,
+	 * with the address the reply would go to, and only when the reply answers known senders only.
+	 */
+	isKnown: (address: string) => boolean;
 	/** When this sender was last answered, in milliseconds, or `null` for never. */
 	lastAnsweredAt: number | null;
 	/** Replies made in the last hour and the last day. */
@@ -575,7 +595,8 @@ function autoToken(value: string): string {
 
 /**
  * The envelope sender as it is answered and remembered: one form, so that the address a reply
- * goes to and the address the seven days are counted for are always the same text.
+ * goes to, the address the seven days are counted for and the address a mailbox learns when it
+ * writes to it (`learn`, ADR-0023, decision 4) are always the same text.
  */
 export function replySender(envelopeFrom: string): string {
 	return fold(envelopeFrom.trim());
@@ -609,6 +630,9 @@ export function replyOwed(question: ReplyQuestion): { to: string } | { no: NoRep
 		return { no: "no_sender" };
 	}
 	if (isBlocked(question.blocked, to)) return { no: "filed_away" };
+	// Asked with the value the reply goes to, and nothing else: a known From, Reply-To or Cc
+	// does not make a stranger's envelope sender known (ADR-0023, decision 3).
+	if (reply.knownSendersOnly === true && !question.isKnown(to)) return { no: "not_known" };
 	if (
 		question.lastAnsweredAt !== null &&
 		now - question.lastAnsweredAt < AUTO_REPLY.oncePerSenderMs

@@ -188,8 +188,13 @@ export function projectDetail(
 			return kind === "address" || kind === "domain" ? { sender: kind } : {};
 		}
 		case "mailbox.auto_reply_changed": {
-			const enabled = field(json(detail), "enabled");
-			return typeof enabled === "boolean" ? { enabled } : {};
+			const parsed = json(detail);
+			const enabled = field(parsed, "enabled");
+			const knownOnly = field(parsed, "knownOnly");
+			return {
+				...(typeof enabled === "boolean" ? { enabled } : {}),
+				...(typeof knownOnly === "boolean" ? { knownOnly } : {}),
+			};
 		}
 		case "mailbox.bulk":
 		case "mailbox.bulk_undone": {

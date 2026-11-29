@@ -8,8 +8,10 @@
  * it stores a message a person sent. Nothing on the way of incoming mail, of a draft, of the
  * assistant or of MCP calls it, so nothing a stranger sends can add an address or a name.
  *
- * What is kept for an address is the address in lower case, a name that may be absent, how
- * many messages went to it, and when it was first and last written to. Nothing of a message.
+ * What is kept for an address is the address in one form and lower case, a name that may be
+ * absent, how many messages went to it, and when it was first and last written to. Nothing of
+ * a message. The form is the one the automatic reply answers and asks in (`replySender`), so an
+ * address written to is known by exactly the text a reply would go to (ADR-0023, decision 4).
  */
 import {
 	KNOWN_LIMITS,
@@ -17,6 +19,7 @@ import {
 	typedForCompletion,
 	typedLength,
 } from "../../shared/known-addresses";
+import { replySender } from "../../shared/rules";
 
 /** The recipients of a stored sent message, as its row has them, and who sent it. */
 export interface SentTo {
@@ -45,14 +48,14 @@ function keepable(address: string): boolean {
 	);
 }
 
-/** Everyone a message went to, in lower case and each once, without the mailbox itself. */
+/** Everyone a message went to, in one form and each once, without the mailbox itself. */
 function recipientsOf(message: SentTo): { addresses: string[]; unkeepable: number } {
-	const own = message.sender.trim().toLowerCase();
+	const own = replySender(message.sender);
 	const addresses = new Set<string>();
 	let unkeepable = 0;
 	for (const field of [message.recipient, message.cc, message.bcc]) {
 		for (const piece of (field ?? "").split(",")) {
-			const address = piece.trim().toLowerCase();
+			const address = replySender(piece);
 			if (address === "" || address === own) continue;
 			if (keepable(address)) addresses.add(address);
 			else unkeepable += 1;
@@ -150,6 +153,22 @@ export function complete(sql: SqlStorage, typed: string): KnownAddress[] {
 		address: String(row.address),
 		name: row.name === null ? null : String(row.name),
 	}));
+}
+
+/**
+ * Whether the mailbox knows exactly this address now (ADR-0023, decision 5). The automatic reply
+ * asks it with the address it would go to, already in the form `learn` keeps; an address that
+ * was forgotten is not known until the mailbox writes to it again.
+ */
+export function isKnown(sql: SqlStorage, address: string): boolean {
+	return (
+		[...sql.exec(`SELECT 1 FROM known_addresses WHERE address = ?1 LIMIT 1`, address)].length > 0
+	);
+}
+
+/** Whether the mailbox knows any address. Says nothing about which, or how many. */
+export function knowsAnyone(sql: SqlStorage): boolean {
+	return [...sql.exec(`SELECT 1 FROM known_addresses LIMIT 1`)].length > 0;
 }
 
 /** Forgets one address. False when there is none with this id. */

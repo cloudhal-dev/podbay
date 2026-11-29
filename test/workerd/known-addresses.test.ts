@@ -3,7 +3,8 @@
  * B4 and B6; rule S13).
  *
  * - mail that arrives teaches nothing, whatever its From, Reply-To and Cc say, in the inbox
- *   and in Spam; neither does a draft;
+ *   and in Spam, and with an automatic reply for known senders only it draws no reply
+ *   (ADR-0023); neither does a draft;
  * - each of the three sending routes, with and without a draft, records To, Cc and Bcc once,
  *   and never the mailbox's own address; a recording that fails still sends;
  * - an address is learned when the message has left (ADR-0016): not when it is taken, taken
@@ -24,6 +25,8 @@ import {
 } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { KNOWN_LIMITS } from "../../modules/mail/shared/known-addresses.ts";
+import { replySender } from "../../modules/mail/shared/rules.ts";
+import { isKnown, learn } from "../../modules/mail/worker/durableObject/known.ts";
 import {
 	applyMigrations,
 	mailboxMigrations,
@@ -201,6 +204,31 @@ beforeAll(async () => {
 
 describe("what teaches a mailbox nothing", () => {
 	it("is mail that arrives, in the inbox and in Spam, whatever its From, Reply-To and Cc say", async () => {
+		// An automatic reply for known senders only is on (ADR-0023): a stranger who could make
+		// an address known would be answered by it.
+		const fake = await fakeSender(DESK);
+		const autoReply = (knownSendersOnly: boolean, isEnabled = true) =>
+			as("owner").fetch(`${M}/auto-reply`, {
+				method: "PUT",
+				body: JSON.stringify({
+					isEnabled,
+					fromDate: null,
+					toDate: null,
+					subject: "Away",
+					textBody: "Away for a while.",
+					htmlBody: null,
+					knownSendersOnly,
+				}),
+			});
+		expect((await autoReply(true)).status).toBe(200);
+		try {
+			await plantAndLook(fake);
+		} finally {
+			expect((await autoReply(false, false)).status).toBe(200);
+		}
+	});
+
+	async function plantAndLook(fake: Awaited<ReturnType<typeof fakeSender>>) {
 		for (const subject of ["Planted: stays", "Planted: unwanted"]) {
 			await deliver(
 				DESK,
@@ -234,7 +262,15 @@ describe("what teaches a mailbox nothing", () => {
 		]) {
 			expect(await complete("owner", typed), typed).toEqual([]);
 		}
-	});
+		// And no reply was drawn: nothing waits, nothing left, nobody is on the reply's record.
+		await letLeave(DESK);
+		expect(fake.calls).toEqual([]);
+		expect(
+			await inMailbox((sql) => [
+				...sql.exec(`SELECT 1 FROM submissions UNION ALL SELECT 1 FROM auto_reply_log`),
+			]),
+		).toEqual([]);
+	}
 
 	it("is a draft, however often it is saved", async () => {
 		const id = await draft("drafted@elsewhere.test");
@@ -363,6 +399,29 @@ describe("what teaches a mailbox an address", () => {
 		const first = await offered("owner", "to-");
 		expect(first[0]).toBe("to-2@plain.test");
 		expect(first).toHaveLength(6);
+	});
+
+	it("keeps an address in the one form the automatic reply asks it in (ADR-0023, decision 4)", async () => {
+		// Written with a letter in two parts and in capitals; the envelope of an answer gives it in
+		// one part. Both are the same text once folded, so the address written to is known.
+		const written = "JOSE\u0301@Plain.test";
+		const answering = " jos\u00e9@plain.TEST ";
+		const asked = await inMailbox((sql) => {
+			learn(sql, { sender: DESK, recipient: written }, Date.now());
+			return {
+				known: isKnown(sql, replySender(answering)),
+				// A tag is not folded away: another address is not known by this one.
+				tagged: isKnown(sql, replySender("jos\u00e9+news@plain.test")),
+			};
+		});
+		expect((await known()).filter((row) => row.address.startsWith("jos"))).toEqual([
+			{ address: "jos\u00e9@plain.test", name: null, use_count: 1 },
+		]);
+		expect(asked).toEqual({ known: true, tagged: false });
+		// The other tests here count what is sent; this row was put there by hand, and goes.
+		await inMailbox((sql) =>
+			sql.exec(`DELETE FROM known_addresses WHERE address = ?1`, "jos\u00e9@plain.test"),
+		);
 	});
 
 	it("still sends when the recording fails, and skips what it cannot keep", async () => {
