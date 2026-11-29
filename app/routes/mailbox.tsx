@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import AgentSidebar from "~/components/AgentSidebar";
 import ComposeWindow from "~/components/ComposeWindow";
 import Header, { SEARCH_INPUT_ID } from "~/components/Header";
+import ManagerChangesNotice from "~/components/ManagerChangesNotice";
 import NewMailNotifier from "~/components/NewMailNotifier";
 import ShortcutHelp from "~/components/ShortcutHelp";
 import Sidebar from "~/components/Sidebar";
@@ -113,8 +114,12 @@ export default function MailboxRoute() {
 					<Sidebar />
 				</div>
 
-				<main className="min-w-0 flex-1 overflow-hidden bg-kumo-base md:mb-2 md:mr-2 md:rounded-2xl md:border md:border-kumo-line print:m-0 print:overflow-visible print:border-0">
-					<Outlet />
+				<main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-kumo-base md:mb-2 md:mr-2 md:rounded-2xl md:border md:border-kumo-line print:m-0 print:block print:overflow-visible print:border-0">
+					{/* An owner is told, above every screen of the mailbox, of member changes made by someone who was not an owner (#13). */}
+					<ManagerChangesNotice mailboxId={mailboxId} />
+					<div className="min-h-0 flex-1 print:block">
+						<Outlet />
+					</div>
 				</main>
 
 				{hasAssistant && isAgentPanelOpen && (

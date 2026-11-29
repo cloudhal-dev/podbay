@@ -6,10 +6,11 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
 import { dateLanguage, m, t } from "~/i18n";
+import { changeText } from "~/lib/member-change-words";
 import { sessionKeys, useMe } from "~/lib/session";
 import { queryKeys } from "~/queries/keys";
 import api, { ApiError } from "~/services/api";
-import type { MailboxRole, Member, MemberChange } from "~/types";
+import type { MailboxRole, Member } from "~/types";
 import Card from "./Card";
 
 const ROLES: { value: MailboxRole; label: string; means: string }[] = [
@@ -51,33 +52,6 @@ function RoleSelect({
 			items={ROLES.map((role) => ({ label: t(role.label), value: role.value }))}
 		/>
 	);
-}
-
-const MADE: Record<MailboxRole | "member", string> = {
-	owner: m("{by} made {person} an owner"),
-	sender: m("{by} made {person} a sender"),
-	reader: m("{by} made {person} a reader"),
-	member: m("{by} made {person} a member"),
-};
-const MADE_THEMSELVES: Record<MailboxRole | "member", string> = {
-	owner: m("{by} made themselves an owner"),
-	sender: m("{by} made themselves a sender"),
-	reader: m("{by} made themselves a reader"),
-	member: m("{by} made themselves a member"),
-};
-
-/** One line of the record: who changed whose membership, and in which capacity. */
-function changeText(change: MemberChange): string {
-	const by = change.by ?? t("A person whose account is gone");
-	const person = change.person ?? t("a person whose account is gone");
-	if (change.change === "removed") {
-		return change.self
-			? t("{by} left the mailbox", { by })
-			: t("{by} removed {person}", { by, person });
-	}
-	// Each is a whole sentence, so a language can order it its own way.
-	const made = change.self ? MADE_THEMSELVES : MADE;
-	return t(made[change.role ?? "member"], { by, person });
 }
 
 /**

@@ -37,6 +37,7 @@ export const queryKeys = {
 	members: {
 		list: (mailboxId: string) => ["members", mailboxId] as const,
 		history: (mailboxId: string) => ["members", mailboxId, "history"] as const,
+		managerChanges: (mailboxId: string) => ["members", mailboxId, "manager-changes"] as const,
 	},
 	registry: ["registry"] as const,
 };

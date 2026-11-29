@@ -8,7 +8,9 @@
  * one, and has a page for each with its members, the record of their changes and deleting it;
  * the Audit log lists what was done, newest first, and filters it by kind. A person who only has
  * a mailbox sees no way in, and the area's addresses answer as not found; the old members
- * address keeps working for a mailbox's own owner.
+ * address keeps working for a mailbox's own owner. When whoever manages the instance adds
+ * themselves to a mailbox they are not an owner of, its owners are told above its mail until
+ * they say they saw it (#13).
  */
 import type { Page } from "@playwright/test";
 import { BASE, choose, expect, makeMailbox, test } from "./fixtures.ts";
@@ -243,4 +245,86 @@ test("the Audit log lists what was done, newest first, in words, and filters it 
 	await choose(kind, "Mailbox created");
 	await expect(row).toBeVisible();
 	expect(await app.contacted(), "hosts the browser tried to reach").toEqual([]);
+});
+
+test("a mailbox's owner is told when someone who manages the instance adds themselves, until they say Got it", async ({
+	page,
+	browser,
+	app,
+	baseURL,
+}) => {
+	await app.signIn();
+	await page.goto("/admin/people");
+	const person = { email: `told-${Date.now()}@example.com`, password: "a long passphrase here" };
+	const link = await invite(page, person.email);
+	const context = await browser.newContext({ baseURL });
+	const theirs = await context.newPage();
+	await theirs.goto(link);
+	await theirs.getByLabel("Your name").fill("An owner");
+	await theirs.getByLabel("Password").fill(person.password);
+	await theirs.getByRole("button", { name: "Create account" }).click();
+	await expect(theirs.getByText(`Signed in as ${person.email}`)).toBeVisible();
+
+	// The mailbox becomes the person's alone: the run's owner hands it over and leaves it.
+	const mailbox = await makeMailbox(page, `theirs-${Date.now()}@example.com`, "Theirs");
+	const members = `${BASE}/api/v1/mailboxes/${encodeURIComponent(mailbox)}/members`;
+	const call = { headers: { origin: BASE } };
+	const me = (await (await page.request.get(`${BASE}/api/v1/me`)).json()) as {
+		user: { id: string };
+	};
+	const handed = await page.request.post(members, {
+		...call,
+		data: { email: person.email, role: "owner" },
+	});
+	expect(handed.ok(), "the person is made an owner").toBe(true);
+	const left = await page.request.delete(`${members}/${encodeURIComponent(me.user.id)}`, call);
+	expect(left.ok(), "the run's owner leaves the mailbox").toBe(true);
+
+	// Nothing to tell yet: every change so far was made by an owner of the mailbox.
+	const inbox = `/mailbox/${encodeURIComponent(mailbox)}/emails/inbox`;
+	// An absence is looked for once the app has its answer, not before it asked.
+	const answered = (on: Page) =>
+		on.waitForResponse(
+			(r) => r.url().endsWith("/manager-changes") && r.request().method() === "GET",
+		);
+	await Promise.all([answered(theirs), theirs.goto(inbox)]);
+	await expect(theirs.getByRole("heading", { name: "Inbox" })).toBeAttached();
+	const notice = theirs.getByText("The members of this mailbox were changed");
+	await expect(notice).toHaveCount(0);
+
+	// Whoever manages the instance adds themselves, without being an owner of the mailbox.
+	const added = await page.request.post(members, {
+		...call,
+		data: { email: app.account.email, role: "reader" },
+	});
+	expect(added.ok(), "the run's owner adds themselves as a reader").toBe(true);
+	// They may not read the notice, nor put it away for the owner.
+	const changes = `${BASE}/api/v1/mailboxes/${encodeURIComponent(mailbox)}/manager-changes`;
+	expect((await page.request.get(changes)).status()).toBe(403);
+	const marked = await page.request.post(`${changes}/seen`, {
+		...call,
+		data: { upTo: new Date().toISOString() },
+	});
+	expect(marked.status()).toBe(403);
+
+	await theirs.goto(inbox);
+	await expect(notice).toBeVisible();
+	await expect(theirs.getByText(`${app.account.email} made themselves a reader`)).toBeVisible();
+	// It leads to the members, and is there again when the mailbox is opened again.
+	await theirs.getByRole("button", { name: "See the members" }).click();
+	await expect(theirs.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
+	await theirs.goto(inbox);
+	await expect(notice).toBeVisible();
+	await theirs.getByRole("button", { name: "Got it" }).click();
+	await expect(notice).toHaveCount(0);
+	await Promise.all([answered(theirs), theirs.reload()]);
+	await expect(theirs.getByRole("heading", { name: "Inbox" })).toBeAttached();
+	await expect(notice).toHaveCount(0);
+
+	// The one who made the change, now a reader, is shown nothing.
+	await page.goto(inbox);
+	await expect(page.getByRole("heading", { name: "Inbox" })).toBeAttached();
+	await expect(page.getByText("The members of this mailbox were changed")).toHaveCount(0);
+	expect(await app.contacted(), "hosts the browser tried to reach").toEqual([]);
+	await context.close();
 });

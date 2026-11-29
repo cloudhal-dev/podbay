@@ -52,6 +52,18 @@ export interface MemberChange {
 	asManager: boolean;
 }
 
+/**
+ * What a mailbox's owner is told of member changes made by someone who was not one of its owners
+ * (#13): the ones this owner has not marked seen, newest first.
+ */
+export interface ManagerChanges {
+	changes: MemberChange[];
+	/** How many are not seen yet, those in `changes` included. */
+	total: number;
+	/** The time of the newest change: what "seen" is marked up to. */
+	upTo: string | null;
+}
+
 /** A mailbox as whoever manages the instance sees it: who owns it, never its mail. */
 export interface RegistryMailbox {
 	address: string;

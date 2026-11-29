@@ -91,6 +91,8 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"Bu posta kutusunun bir sahibi tümünün unutulmasını sağlayabilir.",
 	"An unexpected error occurred. Please try again.":
 		"Beklenmeyen bir hata oluştu. Lütfen yeniden deneyin.",
+	"And {count} more change": "Ve {count} değişiklik daha",
+	"And {count} more changes": "Ve {count} değişiklik daha",
 	"Answer mail that arrives": "Gelen postayı yanıtla",
 	Any: "Herhangi biri",
 	"Any unread emails?": "Okunmamış e-posta var mı?",
@@ -353,6 +355,7 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Go to Sent": "Gönderilenler'e git",
 	"Go to Starred": "Yıldızlı'ya git",
 	"Go to sign in": "Oturum açmaya git",
+	"Got it": "Anladım",
 	Green: "Yeşil",
 	Grey: "Gri",
 	"Has an attachment": "Eki var",
