@@ -300,7 +300,8 @@ test("a line is snoozed from its quick actions, waits in Snoozed with its time, 
 	// The line is the parent of its own button: an outer element may carry the same class.
 	const line = row(page, "Snooze: later").locator("xpath=..");
 	await line.hover();
-	await line.getByRole("button", { name: "Snooze" }).click();
+	// Exact: the line's own button is named after its subject, "Snooze: later".
+	await line.getByRole("button", { name: "Snooze", exact: true }).click();
 	await page.getByRole("menuitem", { name: /^Tomorrow/ }).click();
 	await expect(note(page, /Snoozed until/)).toBeVisible();
 	await expect(row(page, "Snooze: later")).toHaveCount(0);
@@ -325,13 +326,13 @@ test("a line is snoozed from its quick actions, waits in Snoozed with its time, 
 
 	// A date and a time of one's own, shown back before it is taken.
 	await line.hover();
-	await line.getByRole("button", { name: "Snooze" }).click();
+	await line.getByRole("button", { name: "Snooze", exact: true }).click();
 	await page.getByRole("menuitem", { name: "Pick a date and time" }).click();
 	const dialog = page.getByRole("dialog", { name: "Snooze until" });
 	await expect(dialog.getByText(/^It comes back/)).toBeVisible();
-	await dialog.getByRole("button", { name: "Snooze" }).click();
+	await dialog.getByRole("button", { name: "Snooze", exact: true }).click();
 	await expect(row(page, "Snooze: later")).toHaveCount(0);
-	expect(app.contacted()).toEqual([]);
+	expect(await app.contacted()).toEqual([]);
 });
 
 test("a muted conversation leaves the Inbox, says so, and its later mail goes to Archive", async ({
@@ -373,5 +374,5 @@ test("a muted conversation leaves the Inbox, says so, and its later mail goes to
 	await page.getByRole("menuitem", { name: "Unmute" }).click();
 	await expect(note(page, "Conversation unmuted")).toBeVisible();
 	await expect(page.getByText(/^Muted\. Later mail/)).toHaveCount(0);
-	expect(app.contacted()).toEqual([]);
+	expect(await app.contacted()).toEqual([]);
 });
