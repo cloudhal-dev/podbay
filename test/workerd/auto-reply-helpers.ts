@@ -30,6 +30,7 @@ export const REPLY = {
 	subject: "Away until Monday",
 	textBody: "I am away and will answer when I am back.",
 	htmlBody: null,
+	knownSendersOnly: false,
 };
 
 /** The send binding of the tests, made once for the file. */

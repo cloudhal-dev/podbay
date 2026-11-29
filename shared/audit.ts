@@ -86,6 +86,8 @@ export interface AuditDetail {
 	readonly sender?: "address" | "domain";
 	/** `mailbox.auto_reply_changed`: whether it is on after the change. */
 	readonly enabled?: boolean;
+	/** `mailbox.auto_reply_changed`: whether it answers only addresses written to (ADR-0023). */
+	readonly knownOnly?: boolean;
 	/** `mailbox.bulk`, `mailbox.bulk_undone`: how many conversations. */
 	readonly conversations?: number;
 }

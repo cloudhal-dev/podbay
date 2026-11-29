@@ -160,6 +160,21 @@ describe("an automatic reply for known senders only (ADR-0023)", () => {
 		expect(answered()).toEqual(["older@unknown.test"]);
 	});
 
+	it("keeps the choice when a save leaves it out, so an older client does not widen who is answered", async () => {
+		await on(KNOWN_ONLY);
+		const { knownSendersOnly: _left, ...older } = KNOWN_ONLY;
+		await signedInAgain("owner");
+		expect(await json(await save({ ...older, subject: "Saved by an older client" }))).toMatchObject(
+			{ knownSendersOnly: true, subject: "Saved by an older client" },
+		);
+		expect(await read()).toMatchObject({ knownSendersOnly: true });
+		await arrives("A stranger, after an older client saved", {}, "older-client@unknown.test");
+		expect(answered()).toEqual([]);
+		// Saying it is off still turns it off.
+		await on(REPLY);
+		expect(await read()).toMatchObject({ knownSendersOnly: false });
+	});
+
 	it("says whether it is on, and whether the mailbox knows anyone, and nothing more", async () => {
 		await on(KNOWN_ONLY);
 		const before = await read();

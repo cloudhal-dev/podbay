@@ -158,7 +158,7 @@ const AutoReplySchema = z.strictObject({
 	subject: z.union([z.null(), z.string().max(AUTO_REPLY.subject * 2)]),
 	textBody: z.union([z.null(), z.string().max(AUTO_REPLY.text)]),
 	htmlBody: z.union([z.null(), z.string().max(AUTO_REPLY.html)]),
-	// ADR-0023. Left out, it is `false`, as a stored object without it reads.
+	// ADR-0023. Left out, the route keeps the stored choice; a stored object without it reads `false`.
 	knownSendersOnly: z.boolean().optional(),
 });
 
