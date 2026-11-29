@@ -16,7 +16,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type DraftFile, useDraftFiles } from "~/hooks/useDraftFiles";
 import api from "~/services/api";
 
-vi.mock("~/services/api", () => ({
+// The module's own exports stay (`refusalWords` among them); only the calls that reach the
+// network are stood in for.
+vi.mock("~/services/api", async (importOriginal) => ({
+	...(await importOriginal<object>()),
 	default: {
 		declareDraftFile: vi.fn(),
 		uploadDraftFile: vi.fn(),
