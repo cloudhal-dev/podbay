@@ -197,6 +197,15 @@ async function pressArea(control: Locator) {
 				const hit = document.elementFromPoint(x, y);
 				return hit !== null && element.contains(hit);
 			}),
+			// Each point that misses, and what it reaches instead, so a failure says where.
+			missed: points.flatMap(([x, y]) => {
+				const hit = document.elementFromPoint(x, y);
+				if (hit !== null && element.contains(hit)) return [];
+				const what = hit
+					? `${hit.tagName.toLowerCase()}${hit.getAttribute("aria-label") ? ` "${hit.getAttribute("aria-label")}"` : ""} .${String(hit.className).slice(0, 60)}`
+					: "nothing";
+				return [`(${Math.round(x)}, ${Math.round(y)}) reaches ${what}`];
+			}),
 		};
 	});
 }
@@ -253,11 +262,11 @@ test("on a phone the box and the star of a line and every button of a conversati
 		await expect(button, `${name} is wholly on the screen`).toBeInViewport({ ratio: 1 });
 		// Asked again for a moment: a part of the page that is still settling is not the rule.
 		await expect
-			.poll(async () => (await pressArea(button)).reached, {
+			.poll(async () => (await pressArea(button)).missed, {
 				message: `a press anywhere on the area of ${name} reaches it`,
 				timeout: 3_000,
 			})
-			.toBe(true);
+			.toEqual([]);
 		const area = await pressArea(button);
 		expect(area.width, `${name} is wide enough for a finger`).toBeGreaterThanOrEqual(FINGER);
 		expect(area.height, `${name} is tall enough for a finger`).toBeGreaterThanOrEqual(FINGER);
