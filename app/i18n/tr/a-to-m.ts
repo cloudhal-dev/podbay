@@ -42,6 +42,7 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"Bu posta kutusundan giden bir ileti, kutunun kendi adresinden gönderilmelidir.",
 	"A place, such as the inbox": "Gelen Kutusu gibi bir yer",
 	"After a day, written as 2026-01-31": "Bir günden sonra, 2026-01-31 biçiminde",
+	"Add a signature": "İmza ekle",
 	"An automatic reply that is on needs a message.":
 		"Açık olan bir otomatik yanıtın bir iletisi olmalıdır.",
 	"Before a day, written as 2026-01-31": "Bir günden önce, 2026-01-31 biçiminde",
@@ -83,7 +84,6 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	Add: "Ekle",
 	"Add a passkey": "Geçiş anahtarı ekle",
 	"Add a person": "Kişi ekle",
-	"Add a signature to new messages": "Yeni iletilere imza ekle",
 	"Add a star": "Yıldız ekle",
 	"Add at least one recipient.": "En az bir alıcı ekleyin.",
 	"Add it anyway": "Yine de ekle",
@@ -249,6 +249,7 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	Date: "Tarih",
 	"Date:": "Tarih:",
 	Default: "Varsayılan",
+	"Defaults saved": "Varsayılanlar kaydedildi",
 	Delete: "Sil",
 	"Delete all spam": "Tüm spam'i sil",
 	"Delete all spam now": "Tüm spam'i şimdi sil",
@@ -258,12 +259,14 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Delete label": "Etiketi sil",
 	"Delete mailbox": "Posta kutusunu sil",
 	'Delete the label "{name}"?': '"{name}" etiketi silinsin mi?',
+	"Delete signature": "İmzayı sil",
 	"Delete this conversation forever?": "Bu yazışma kalıcı olarak silinsin mi?",
 	"Delete this filter?": "Bu filtre silinsin mi?",
 	"Delete this mailbox": "Bu posta kutusunu sil",
 	"Delete this mailbox?": "Bu posta kutusu silinsin mi?",
 	"Delete this message": "Bu iletiyi sil",
 	"Delete this message forever": "Bu iletiyi kalıcı olarak sil",
+	"Delete this signature?": "Bu imza silinsin mi?",
 	"Delete {count} conversations forever?": "{count} yazışma kalıcı olarak silinsin mi?",
 	"Delete {holds} forever?": "{holds} kalıcı olarak silinsin mi?",
 	"Deleted emails will appear here. You can restore them or permanently delete them.":
@@ -361,6 +364,8 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"For an hour you can take it back.": "Bir saat boyunca geri alabilirsiniz.",
 	"For example: laptop": "Örneğin: dizüstü bilgisayar",
 	"For new mail": "Yeni posta için",
+	"For new messages": "Yeni iletiler için",
+	"For replies and forwards": "Yanıtlar ve iletmeler için",
 	"For the person who deployed this instance. It needs the setup token, the secret named {secret} on the deployment, and makes a one-time link that lets an owner choose a new password.":
 		"Bu kurulumu yapan kişi içindir. Kurulum anahtarını, yani dağıtımdaki {secret} adlı gizli değeri ister ve bir sahibin yeni parola seçmesini sağlayan tek kullanımlık bir bağlantı oluşturur.",
 	"For {email}. This signs you out everywhere and removes your authenticator app, passkeys and keys, so only the new password opens the account.":
@@ -527,6 +532,8 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Message sent and conversation archived": "İleti gönderildi ve yazışma arşivlendi",
 	"Message starred": "İletiye yıldız eklendi",
 	Messages: "İletiler",
+	"Messages already written keep it. New ones can no longer choose it.":
+		"Önceden yazılmış iletiler onu korur. Yeni iletilerde artık seçilemez.",
 	"Minimise the compose window": "Yazma penceresini simge durumuna küçült",
 	More: "Diğer",
 	"More for this message": "Bu ileti için diğer işlemler",

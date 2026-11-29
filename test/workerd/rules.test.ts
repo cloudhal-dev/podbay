@@ -84,7 +84,11 @@ describe("without a rule", () => {
 
 	it("a new mailbox's settings carry neither forwarding nor an automatic reply", async () => {
 		const mailbox = await json<{ settings: Record<string, unknown> }>(await as("owner").fetch(M));
-		expect(Object.keys(mailbox.settings).sort()).toEqual(["fromName", "signature"]);
+		expect(Object.keys(mailbox.settings).sort()).toEqual([
+			"fromName",
+			"signatureFor",
+			"signatures",
+		]);
 	});
 });
 

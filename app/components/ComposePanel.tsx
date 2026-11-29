@@ -15,6 +15,7 @@ import AddressField from "./AddressField";
 import { useConfirm } from "./Confirm";
 import RichTextEditor from "./RichTextEditor";
 import SendLater from "./SendLater";
+import SignatureMenu from "./SignatureMenu";
 
 /** Why a file of a forwarded message was not carried into the draft. */
 const LEFT_BEHIND = {
@@ -303,6 +304,13 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 						aria-label={t("Save draft")}
 					/>
 				</Tooltip>
+				{form.signatures.length > 0 && (
+					<SignatureMenu
+						signatures={form.signatures}
+						onChoose={form.chooseSignature}
+						disabled={form.isSending}
+					/>
+				)}
 				{form.isSaved && (
 					<span className="ml-1 min-w-0 truncate text-xs text-kumo-subtle">{t("Saved")}</span>
 				)}

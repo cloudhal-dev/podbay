@@ -15,6 +15,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { type FormEvent, useEffect, useState } from "react";
 import { t } from "~/i18n";
+import { SignatureNode } from "./editor/signature-node";
 import Toolbar from "./editor/Toolbar";
 
 interface RichTextEditorProps {
@@ -40,6 +41,7 @@ export default function RichTextEditor({
 			FontSize,
 			Color,
 			Highlight.configure({ multicolor: true }),
+			SignatureNode,
 		],
 		content: value,
 		editorProps: {

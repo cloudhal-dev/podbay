@@ -15,6 +15,8 @@ import {
 } from "../../../../workers/auth/store";
 import { mailboxAddressFor } from "../../shared/inbound";
 import { SETTINGS_STALE } from "../../shared/mailbox-settings";
+import { signaturesOf, withSignatures } from "../../shared/signatures";
+import { parseSignatures } from "../../shared/signatures-schema";
 import { deleteObjects } from "../lib/messages";
 import { settingsSaved } from "./live";
 
@@ -37,15 +39,22 @@ const STALE = {
 	code: SETTINGS_STALE,
 };
 
-const MAX_SETTINGS_BYTES = 16 * 1024;
+/** Room for ten full signatures beside the other settings (ADR-0022, decision 4). */
+const MAX_SETTINGS_BYTES = 64 * 1024;
 
-/** The shape the app has always used: the address is the public id of a mailbox. */
+/** A save whose signatures are not what a save may carry (ADR-0022, decision 5). */
+const INVALID = { error: "Invalid request", code: "INVALID" };
+
+/**
+ * The shape the app has always used: the address is the public id of a mailbox. Its signatures
+ * are shown in the new form, whichever form is stored (ADR-0022, decision 6).
+ */
 function view(mailbox: MailboxRow, role?: string) {
 	return {
 		id: mailbox.address,
 		email: mailbox.address,
 		name: mailbox.displayName,
-		settings: mailbox.settings,
+		settings: withSignatures(mailbox.settings, signaturesOf(mailbox.settings)),
 		rev: mailbox.rev,
 		...(role ? { role } : {}),
 	};
@@ -105,11 +114,10 @@ mailboxes.post("/api/v1/mailboxes", async (c) => {
 	// nothing forwards, and the automatic reply is an object of its own in the mailbox
 	// (`./rules`). A value an older mailbox has stored under either key is read by nothing.
 	const { forwarding: _forwarding, autoReply: _autoReply, ...given } = parsed.data.settings ?? {};
-	const settings = {
-		fromName: parsed.data.name,
-		signature: { enabled: false, text: "" },
-		...given,
-	};
+	// A new mailbox has no signature, and its settings are held to what a save is (ADR-0022).
+	const signatures = parseSignatures(given, {});
+	if (signatures === null) return c.json(INVALID, 400);
+	const settings = withSignatures({ fromName: parsed.data.name, ...given }, signatures);
 	if (JSON.stringify(settings).length > MAX_SETTINGS_BYTES) {
 		return c.json({ error: "Settings are too large", code: "TOO_LARGE" }, 400);
 	}
@@ -145,6 +153,11 @@ mailboxes.put("/api/v1/mailboxes/:mailboxId", async (c) => {
 	// since (#32). It must be made on the copy the guard read, so the forwarding compare below
 	// is against what is replaced; the write compares the same `rev` again, in one transaction.
 	if (parsed.data.rev !== mailbox.rev) return c.json(STALE, 409);
+	// The signatures are checked whole, against the ones stored (ADR-0022, decision 5): a save
+	// that names an id the Worker did not make, or a default that names no signature, changes
+	// nothing. They are written in the new form only, so the old key goes at this save.
+	const signatures = parseSignatures(parsed.data.settings, mailbox.settings);
+	if (signatures === null) return c.json(INVALID, 400);
 	// Changing where a mailbox forwards its mail is how mail is quietly taken: it needs fresh
 	// proof. The other settings do not.
 	const before = forwardingOf(mailbox.settings);
@@ -153,7 +166,10 @@ mailboxes.put("/api/v1/mailboxes/:mailboxId", async (c) => {
 		return c.json(NOT_FRESH, 403);
 	}
 	// What is stored is what was compared: forwarding in its one shape, never the raw value.
-	const settings = { ...parsed.data.settings, forwarding: after };
+	const settings = withSignatures({ ...parsed.data.settings, forwarding: after }, signatures);
+	if (JSON.stringify(settings).length > MAX_SETTINGS_BYTES) {
+		return c.json({ error: "Settings are too large", code: "TOO_LARGE" }, 400);
+	}
 	const saved = await updateMailboxSettings(
 		c.env.DB,
 		mailbox.id,

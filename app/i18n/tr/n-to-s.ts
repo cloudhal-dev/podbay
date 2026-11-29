@@ -19,6 +19,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"New password": "Yeni parola",
 	"New recovery codes": "Yeni kurtarma kodları",
 	"New recovery codes could not be made.": "Yeni kurtarma kodları oluşturulamadı.",
+	"New signature": "Yeni imza",
 	Newer: "Daha yeni",
 	"Newer or older conversation, when one is open":
 		"Bir yazışma açıkken daha yeni ya da daha eski yazışma",
@@ -165,6 +166,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	Save: "Kaydet",
 	"Save and close": "Kaydet ve kapat",
 	"Save automatic reply": "Otomatik yanıtı kaydet",
+	"Save defaults": "Varsayılanları kaydet",
 	"Save draft": "Taslağı kaydet",
 	"Save prompt": "İstemi kaydet",
 	"Save signature": "İmzayı kaydet",
@@ -240,7 +242,11 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Sign-in and security": "Oturum açma ve güvenlik",
 	"Sign-in is not set up on this instance yet.": "Bu kurulumda oturum açma henüz ayarlanmadı.",
 	Signature: "İmza",
+	"Signature deleted": "İmza silindi",
 	"Signature saved": "İmza kaydedildi",
+	"Signature to start with": "Başlangıç imzası",
+	"Signatures belong to the mailbox: everyone who writes from it chooses among the same ones, and a message already written keeps what it has.":
+		"İmzalar posta kutusuna aittir: ondan yazan herkes aynı imzalar arasından seçer ve önceden yazılmış bir ileti kendi imzasını korur.",
 	"Signed in as": "Oturum açan",
 	"Signed in as {email}.": "{email} olarak oturum açıldı.",
 	"Signed in {date}": "Oturum açıldı: {date}",

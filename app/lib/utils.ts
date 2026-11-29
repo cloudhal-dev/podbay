@@ -11,7 +11,6 @@ import { oneLineTextOf, plainTextOf } from "@podbay/mail/shared";
  * Date formatting has been consolidated into `shared/dates.ts`.
  * Re-export for backwards compatibility with existing imports.
  */
-import DOMPurify from "dompurify";
 import { quoteLanguage, t } from "../i18n/index";
 
 export {
@@ -91,23 +90,6 @@ export function escapeHtml(text: string): string {
 		.replace(/>/g, "&gt;")
 		.replace(/"/g, "&quot;")
 		.replace(/'/g, "&#39;");
-}
-
-/**
- * Generate the HTML signature block for compose forms.
- */
-export function getSignatureBlock(settings?: {
-	signature?: { enabled: boolean; text?: string; html?: string };
-}): string {
-	const sig = settings?.signature;
-	if (sig?.enabled && (sig?.html || sig?.text)) {
-		// Sanitize HTML signatures with DOMPurify to allow safe formatting
-		// (bold, italic, links, etc.) while stripping scripts and event handlers.
-		// Text signatures are HTML-escaped since they have no formatting.
-		const content = sig.html ? DOMPurify.sanitize(sig.html) : escapeHtml(sig.text || "");
-		return `<div style="border-top: 1px solid #ccc; margin-top: 16px; padding-top: 12px;">${content}</div>`;
-	}
-	return "";
 }
 
 /**
