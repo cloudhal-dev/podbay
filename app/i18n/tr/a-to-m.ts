@@ -401,7 +401,6 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"E-postaları okuyabilir, yazışmalarda arama yapabilir ve yanıt taslakları hazırlayabilirim.",
 	"I have copied it": "Kopyaladım",
 	"I have saved them": "Kaydettim",
-	Image: "Görsel",
 	"In place of the list": "Listenin yerinde",
 	"In the inbox": "Gelen Kutusu'nda",
 	"In this device's time zone. Leave a field empty for no beginning or no end.":
@@ -460,6 +459,7 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Links not used yet": "Henüz kullanılmamış bağlantılar",
 	"Loading agent...": "Asistan yükleniyor...",
 	"Loading the original": "Özgün ileti yükleniyor",
+	"Loading the picture": "Görsel yükleniyor",
 	"Loading thread": "Yazışma yükleniyor",
 	Mail: "Posta",
 	"Mail from a blocked sender goes to Spam when it arrives. Nobody is told that they are blocked. {count} of {limit}.":

@@ -20,6 +20,19 @@ export function attachmentUrl(mailboxId: string, emailId: string, attachmentId: 
 	return `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/emails/${encodeURIComponent(emailId)}/attachments/${encodeURIComponent(attachmentId)}`;
 }
 
+/**
+ * Downloads a plain file the way its chip does: a link to the attachment route with the file's
+ * name, which the route answers as `Content-Disposition: attachment`.
+ */
+export function downloadPlain(url: string, filename: string): void {
+	const link = document.createElement("a");
+	link.href = url;
+	link.download = filename;
+	document.body.appendChild(link);
+	link.click();
+	document.body.removeChild(link);
+}
+
 /** Hands bytes the app holds to the browser as a file to save, under a name the app gives. */
 export function saveBlob(blob: Blob, filename: string): void {
 	const url = URL.createObjectURL(blob);

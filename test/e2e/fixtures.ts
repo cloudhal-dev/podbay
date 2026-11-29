@@ -74,6 +74,11 @@ export interface Part {
 	content: string | Buffer;
 	/** Set for an image the message embeds: the Content-ID, without angle brackets. */
 	cid?: string;
+	/**
+	 * `7bit` sends text content as it is, in lines, for a file too large to arrive once base64
+	 * has made it a third larger (a message is at most 25 MiB).
+	 */
+	encoding?: "7bit";
 }
 
 let sequence = 0;
@@ -117,9 +122,11 @@ export function mime(input: {
 			`Content-Type: ${part.type}; name="${part.filename}"`,
 			`Content-Disposition: ${part.cid ? "inline" : "attachment"}; filename="${part.filename}"`,
 			...(part.cid ? [`Content-ID: <${part.cid}>`] : []),
-			"Content-Transfer-Encoding: base64",
+			`Content-Transfer-Encoding: ${part.encoding ?? "base64"}`,
 			"",
-			Buffer.from(part.content).toString("base64"),
+			part.encoding === "7bit"
+				? String(part.content)
+				: Buffer.from(part.content).toString("base64"),
 		);
 	}
 	lines.push(`--${boundary}--`, "");

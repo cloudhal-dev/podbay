@@ -132,14 +132,3 @@ export function buildQuotedReplyBlock(
 
 	return `<br><blockquote style="border-left: 2px solid #ccc; margin: 0; padding-left: 1em; color: #666;">${t("On {date}, {sender} wrote:", { date: formattedDate, sender: escapedSender })}<br><br>${bodyToQuote}</blockquote>`;
 }
-
-export function downloadFile(url: string, filename: string) {
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = filename;
-	link.target = "_blank";
-	link.rel = "noopener noreferrer";
-	document.body.appendChild(link);
-	link.click();
-	document.body.removeChild(link);
-}

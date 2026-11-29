@@ -213,6 +213,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Bu ileti gönderilmeyi bekliyor. Değiştirmeden önce geri alın.",
 	"This opens {host} in a new tab, where the list takes you off. Podbay sends nothing by itself.":
 		"{host} yeni bir sekmede açılır; listeden orada çıkarsınız. Podbay kendiliğinden hiçbir şey göndermez.",
+	"This picture cannot be shown.": "Bu görsel gösterilemiyor.",
 	"This recovery link is not valid any more.": "Bu kurtarma bağlantısı artık geçerli değil.",
 	"This reply was saved with formatting this screen does not show. Saved here, it keeps its words and loses the formatting.":
 		"Bu yanıt, bu ekranın göstermediği bir biçimlendirmeyle kaydedildi. Burada kaydedilirse sözcükleri kalır, biçimlendirmesi gider.",
@@ -445,6 +446,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"{holds}, içlerindeki tüm dosyalarla birlikte kalıcı olarak silinecek. Bu işlem geri alınamaz.",
 	"{holds} with this label. Emptying it moves them to Trash.":
 		"Bu etiketi taşıyan {holds} var. Etiketi boşaltmak bunları Çöp Kutusu'na taşır.",
+	"{index} of {count}": "{index} / {count}",
 	"{mailbox} and every message in it will be deleted. This cannot be undone.":
 		"{mailbox} ve içindeki tüm iletiler silinir. Bu işlem geri alınamaz.",
 	"{name} ({count})": "{name} ({count})",
