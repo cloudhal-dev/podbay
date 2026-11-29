@@ -31,6 +31,7 @@ export function buildSearchConditions(
 		is_read,
 		is_starred,
 		has_attachment,
+		is_muted,
 	} = options;
 	const prefix = tableAlias ? `${tableAlias}.` : "";
 	const conditions: string[] = [];
@@ -91,6 +92,13 @@ export function buildSearchConditions(
 	if (has_attachment) {
 		conditions.push(
 			`${prefix}id IN (SELECT DISTINCT email_id FROM attachments WHERE uploading_since IS NULL)`,
+		);
+	}
+	if (is_muted !== undefined) {
+		// A conversation is muted when one of its messages carries the mark (ADR-0010).
+		const p = addParam(is_muted ? 1 : 0);
+		conditions.push(
+			`(EXISTS (SELECT 1 FROM emails m WHERE m.muted = 1 AND COALESCE(m.thread_id, m.id) = COALESCE(${prefix}thread_id, ${prefix}id))) = ${p}`,
 		);
 	}
 	if (options.label) {

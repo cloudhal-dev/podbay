@@ -10,9 +10,9 @@
  * end of every run.
  *
  * **Each kind of waiting is one entry of `TIMED`**: the times it waits for, and what it does
- * when the alarm runs. Outgoing mail is the only kind today. Snooze ([ADR-0010]) adds an entry
- * before it (waking snoozed mail is local and safe to repeat, so it goes first), with the
- * `snoozed_until` of each snoozed message as its times; `set` and `wake` stay as they are.
+ * when the alarm runs. Snoozed mail comes back first (ADR-0010, decision 3; `./snooze`): it is
+ * local and safe to repeat, so nothing outgoing mail does can hold it up. Outgoing mail leaves
+ * after it (ADR-0016). `set` and `wake` know neither.
  *
  * **Asleep, late, twice, lost.** Asleep: nothing is in memory, a run reads rows. Late: a run
  * acts on the state it finds, never on the clock alone. Twice: a run that finds nothing due
@@ -22,6 +22,7 @@
  */
 import { errorFields, log } from "@podbay/platform/log";
 import { type Leaver, leave } from "./leaving";
+import { wake as wakeSnoozed, wakingTimes } from "./snooze";
 import { leavingTimes } from "./submissions";
 
 /** One kind of thing the mailbox waits for. */
@@ -36,8 +37,14 @@ interface Timed {
 	run(object: Leaver, clock: () => number): Promise<number | undefined>;
 }
 
-/** Everything the mailbox waits for, in the order a run takes it. ADR-0010 adds snooze first. */
-const TIMED: readonly Timed[] = [{ name: "leaving", times: leavingTimes, run: leave }];
+/** Everything the mailbox waits for, in the order a run takes it: snoozed mail, then outgoing. */
+const TIMED: readonly Timed[] = [
+	{ name: "waking", times: wakingTimes, run: wakeSnoozed },
+	{ name: "leaving", times: leavingTimes, run: leave },
+];
+
+/** The kinds, in the order a run takes them. */
+export const TIMED_KINDS: readonly string[] = TIMED.map((kind) => kind.name);
 
 /** How soon a kind that threw is looked at again. */
 const AFTER_AN_ERROR_MS = 60_000;

@@ -154,6 +154,11 @@ describe("route table", () => {
 			"PUT /api/v1/mailboxes/:mailboxId/emails/:id mailbox.write",
 			"DELETE /api/v1/mailboxes/:mailboxId/emails/:id mailbox.write",
 			"POST /api/v1/mailboxes/:mailboxId/emails/:id/move mailbox.write",
+			// Snooze and mute (ADR-0010, decision 9): the mailbox's, as moving is.
+			"POST /api/v1/mailboxes/:mailboxId/emails/:emailId/snooze mailbox.write",
+			"POST /api/v1/mailboxes/:mailboxId/emails/:emailId/unsnooze mailbox.write",
+			"POST /api/v1/mailboxes/:mailboxId/emails/:emailId/mute mailbox.write",
+			"POST /api/v1/mailboxes/:mailboxId/emails/:emailId/unmute mailbox.write",
 			"POST /api/v1/mailboxes/:mailboxId/emails/:id/reply mailbox.send",
 			"POST /api/v1/mailboxes/:mailboxId/emails/:id/forward mailbox.send",
 			"POST /api/v1/mailboxes/:mailboxId/emails/:id/unsend mailbox.send",

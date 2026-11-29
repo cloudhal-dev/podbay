@@ -42,6 +42,15 @@ export const emails = sqliteTable("emails", {
 	unparsed: text("unparsed"),
 	/** The platform's own `Authentication-Results` field, as it stood when the message arrived. */
 	auth_results: text("auth_results"),
+	/**
+	 * In Snoozed, the time the message comes back (ADR-0010); once it is back, the time it came
+	 * back. Empty for a message that was never snoozed, or was moved out of Snoozed by a person.
+	 */
+	snoozed_until: text("snoozed_until"),
+	/** In Snoozed, the place the message came from and goes back to. Empty everywhere else. */
+	snoozed_from: text("snoozed_from"),
+	/** The mark of a muted conversation, on each of its messages (ADR-0010, decision 6). */
+	muted: integer("muted").notNull().default(0),
 });
 
 export const attachments = sqliteTable("attachments", {

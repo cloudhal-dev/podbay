@@ -135,3 +135,32 @@ export function ageConnections(mailbox: string, minutes: number): Promise<number
 }
 
 export const GOOD_FOR_MINUTES = LIVE_LIMITS.goodForMs / 60_000;
+
+/** The one shape of what a mailbox tells a tab: a version and four counters (ADR-0013). */
+export const SHAPE =
+	/^\{"v":1,"type":"state","state":\{"delivery":"\d+","mail":"\d+","labels":"\d+","settings":"\d+"\}\}$/;
+
+/** Every text a tab was sent is the one shape, small, and free of anything that is mail. */
+export function expectOnlyCounters(tab: Tab, address: string, mark: string) {
+	expect(tab.texts.length).toBeGreaterThan(0);
+	for (const text of tab.texts) {
+		expect(text).toMatch(SHAPE);
+		expect(new TextEncoder().encode(text).length).toBeLessThanOrEqual(LIVE_LIMITS.messageBytes);
+		expect(text).not.toContain(mark);
+		expect(text.toLowerCase()).not.toContain(mark.toLowerCase());
+		expect(text).not.toContain("@");
+		expect(text).not.toContain(address);
+	}
+	// Never the same state twice, and no counter ever went back.
+	const states = tab.states;
+	for (let n = 1; n < states.length; n++) {
+		const before = states[n - 1] as LiveState;
+		const after = states[n] as LiveState;
+		expect(after, `message ${n + 1}`).not.toEqual(before);
+		for (const kind of LIVE_KINDS) {
+			expect(Number(after[kind]), `${kind} in message ${n + 1}`).toBeGreaterThanOrEqual(
+				Number(before[kind]),
+			);
+		}
+	}
+}

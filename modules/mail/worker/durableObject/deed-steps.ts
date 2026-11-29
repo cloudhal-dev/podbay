@@ -26,6 +26,7 @@ import {
 	noneSkipped,
 	rows,
 	scopeOf,
+	snoozeWas,
 } from "./deeds";
 
 /** Why a step was refused. Nothing was changed. */
@@ -149,6 +150,8 @@ function asLeft(
 		if (one.kind === "starred") return state.starred === (change.starred ? 1 : 0);
 		if (one.kind === "gained") return carried?.has(one.was) === true;
 		if (one.kind === "lost") return carried?.has(one.was) !== true;
+		// What a snoozed message had goes with its place, which the record above holds.
+		if (one.kind === "snooze") return true;
 		return false;
 	});
 }
@@ -214,6 +217,18 @@ function putBack(
 		if (kind === "place") {
 			// Also a sent message back into Sent: from the record, never from a request.
 			sql.exec(`UPDATE emails SET folder_id = ${value} WHERE id IN ${these}`, ...group, was);
+		} else if (kind === "snooze") {
+			// Back into Snoozed with its time and its place, from the record (ADR-0010): it is
+			// woken by the alarm, at once when its time has come meanwhile.
+			const { until, from } = snoozeWas(was);
+			sql.exec(
+				`UPDATE emails SET folder_id = ?${group.length + 1}, snoozed_until = ?${group.length + 2},
+					snoozed_from = ?${group.length + 3} WHERE id IN ${these}`,
+				...group,
+				Folders.SNOOZED,
+				until,
+				from,
+			);
 		} else if (kind === "read" || kind === "starred") {
 			sql.exec(
 				`UPDATE emails SET ${kind} = ${value} WHERE id IN ${these}`,

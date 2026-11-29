@@ -30,7 +30,10 @@ import {
 	toolListLabels,
 	toolMarkEmailRead,
 	toolMoveEmail,
+	toolMuteConversation,
 	toolSearchEmails,
+	toolSnoozeConversation,
+	toolUnsnoozeConversation,
 } from "../lib/tools";
 
 /** What a draft tool tells the model after it saved a draft. */
@@ -170,6 +173,9 @@ export const AGENT_TOOL_NAMES = [
 	"discard_draft",
 	"list_labels",
 	"label_email",
+	"snooze_conversation",
+	"unsnooze_conversation",
+	"mute_conversation",
 ] as const;
 
 export type AgentToolName = (typeof AGENT_TOOL_NAMES)[number];
@@ -317,6 +323,33 @@ export function createAgentTools(callerEnv: Env, mailboxId: string): Record<Agen
 			}),
 			execute: ({ emailId, add, remove }) =>
 				toolLabelEmail(env, mailboxId, emailId, { add, remove }),
+		}),
+
+		// Snooze and mute (ADR-0010, decision 9): the assistant may do both, as a key may.
+		snooze_conversation: tool({
+			description:
+				"Take what of the conversation an email belongs to is in the Inbox out of it until a time, in ISO 8601 and still to come. It comes back to the Inbox then, unread.",
+			inputSchema: z.object({
+				emailId: z.string().describe("The email ID"),
+				until: z.string().describe("When it comes back, e.g. 2026-12-01T08:00:00Z"),
+			}),
+			execute: ({ emailId, until }) => toolSnoozeConversation(env, mailboxId, emailId, until),
+		}),
+
+		unsnooze_conversation: tool({
+			description: "Bring what of a snoozed conversation is in Snoozed back now.",
+			inputSchema: z.object({ emailId: z.string().describe("The email ID") }),
+			execute: ({ emailId }) => toolUnsnoozeConversation(env, mailboxId, emailId),
+		}),
+
+		mute_conversation: tool({
+			description:
+				"Mute the conversation an email belongs to, or unmute it. Muting archives what of it is in the Inbox, and later mail of it that is not sent to the mailbox directly goes to Archive. The app shows every muted conversation as muted.",
+			inputSchema: z.object({
+				emailId: z.string().describe("The email ID"),
+				muted: z.boolean().describe("true to mute, false to unmute"),
+			}),
+			execute: ({ emailId, muted }) => toolMuteConversation(env, mailboxId, emailId, muted),
 		}),
 	};
 }

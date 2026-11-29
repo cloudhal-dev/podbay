@@ -17,6 +17,11 @@ export const Folders = {
 	DRAFT: "draft",
 	/** Mail that was sent and has not left yet (ADR-0016). Only a send puts a message there. */
 	SCHEDULED: "scheduled",
+	/**
+	 * A conversation taken out of the Inbox until a time (ADR-0010). Only snoozing puts a
+	 * message there, with the time it comes back and the place it came from.
+	 */
+	SNOOZED: "snoozed",
 	ARCHIVE: "archive",
 	TRASH: "trash",
 	SPAM: "spam",
@@ -30,6 +35,7 @@ export type FolderId = (typeof Folders)[keyof typeof Folders];
  */
 export const SYSTEM_FOLDER_IDS: readonly FolderId[] = [
 	Folders.INBOX,
+	Folders.SNOOZED,
 	Folders.SENT,
 	Folders.DRAFT,
 	Folders.SCHEDULED,
@@ -46,6 +52,7 @@ export const FOLDER_DISPLAY_NAMES: Record<string, string> = {
 	[Folders.SENT]: "Sent",
 	[Folders.DRAFT]: "Drafts",
 	[Folders.SCHEDULED]: "Scheduled",
+	[Folders.SNOOZED]: "Snoozed",
 	[Folders.ARCHIVE]: "Archive",
 	[Folders.TRASH]: "Trash",
 	[Folders.SPAM]: "Spam",
@@ -53,7 +60,7 @@ export const FOLDER_DISPLAY_NAMES: Record<string, string> = {
 
 /** Formatted string for tool parameter descriptions (agent + MCP). */
 export const FOLDER_TOOL_DESCRIPTION =
-	"Folder to list: inbox, sent, draft, scheduled, archive, spam, trash";
+	"Folder to list: inbox, snoozed, sent, draft, scheduled, archive, spam, trash";
 
 /** Formatted string for move-email tool descriptions. */
 export const MOVE_FOLDER_TOOL_DESCRIPTION = "Target folder: inbox, archive, spam, trash";

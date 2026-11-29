@@ -41,7 +41,10 @@ import {
 	toolListLabels,
 	toolMarkEmailRead,
 	toolMoveEmail,
+	toolMuteConversation,
 	toolSearchEmails,
+	toolSnoozeConversation,
+	toolUnsnoozeConversation,
 	toolUpdateDraft,
 } from "../lib/tools";
 
@@ -327,6 +330,56 @@ export function buildMcpServer(callerEnv: Env, caller: KeyCaller): McpServer {
 			const to = await reach(raw, "write");
 			if ("refused" in to) return to.refused;
 			return outcome(await toolLabelEmail(env, to.address, emailId, { add, remove }));
+		},
+	);
+
+	// Snooze and mute (ADR-0010, decision 9): a key that may change the mailbox may do both.
+	server.registerTool(
+		"snooze_conversation",
+		{
+			description:
+				"Take what of the conversation an email belongs to is in the Inbox out of it until a time, in ISO 8601 and still to come. It comes back to the Inbox then, unread.",
+			inputSchema: z.object({
+				mailboxId,
+				emailId: z.string().max(128),
+				until: z.string().max(40).describe("When it comes back, e.g. 2026-12-01T08:00:00Z"),
+			}),
+		},
+		async ({ mailboxId: raw, emailId, until }) => {
+			const to = await reach(raw, "write");
+			if ("refused" in to) return to.refused;
+			return outcome(await toolSnoozeConversation(env, to.address, emailId, until));
+		},
+	);
+
+	server.registerTool(
+		"unsnooze_conversation",
+		{
+			description: "Bring what of a snoozed conversation is in Snoozed back now.",
+			inputSchema: z.object({ mailboxId, emailId: z.string().max(128) }),
+		},
+		async ({ mailboxId: raw, emailId }) => {
+			const to = await reach(raw, "write");
+			if ("refused" in to) return to.refused;
+			return outcome(await toolUnsnoozeConversation(env, to.address, emailId));
+		},
+	);
+
+	server.registerTool(
+		"mute_conversation",
+		{
+			description:
+				"Mute the conversation an email belongs to, or unmute it. Muting archives what of it is in the Inbox, and later mail of it that is not sent to the mailbox directly goes to Archive. The app shows every muted conversation as muted.",
+			inputSchema: z.object({
+				mailboxId,
+				emailId: z.string().max(128),
+				muted: z.boolean().default(true),
+			}),
+		},
+		async ({ mailboxId: raw, emailId, muted }) => {
+			const to = await reach(raw, "write");
+			if ("refused" in to) return to.refused;
+			return outcome(await toolMuteConversation(env, to.address, emailId, muted));
 		},
 	);
 

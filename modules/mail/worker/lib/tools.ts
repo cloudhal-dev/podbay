@@ -17,6 +17,7 @@
 
 import { Folders } from "../../shared/folders";
 import { isLabelId } from "../../shared/labels";
+import { snoozeRefusal } from "../../shared/snooze";
 import type { MailEnv as Env } from "../env";
 import { verifyDraft } from "./ai";
 import {
@@ -488,4 +489,49 @@ export async function toolLabelEmail(
 		return { error: "No such label or email. Call list_labels to see the labels of this mailbox." };
 	}
 	return { status: "labelled", emailId, labels: done.labels };
+}
+
+// ── snooze and mute (ADR-0010, decision 9) ─────────────────────────
+// A key or the assistant that may change the mailbox may snooze and mute: both are changes of
+// the mailbox, told to the open app like any other, and the line of a muted conversation says
+// so in the app (decision 7), whoever muted it.
+
+/** Takes what of a conversation is in the Inbox to Snoozed until a time still to come. */
+export async function toolSnoozeConversation(
+	env: Env,
+	mailboxId: string,
+	emailId: string,
+	until: string,
+) {
+	if (snoozeRefusal(until, Date.now()) !== null) {
+		return { error: "The time to come back at must be a time still to come, in ISO 8601." };
+	}
+	const done = await getMailboxStub(env, mailboxId).snooze(emailId, Date.parse(until));
+	if (done === "scheduled") return { error: WAITING };
+	if (done === "not_found") return { error: "Email not found" };
+	if (done === "not_in_inbox") return { error: "Nothing of this conversation is in the Inbox." };
+	return { status: "snoozed", emailId, until: done.until, messages: done.messages };
+}
+
+/** Brings what of a conversation is in Snoozed back now. */
+export async function toolUnsnoozeConversation(env: Env, mailboxId: string, emailId: string) {
+	const done = await getMailboxStub(env, mailboxId).unsnooze(emailId);
+	if (done === "scheduled") return { error: WAITING };
+	if (done === "not_found") return { error: "Email not found" };
+	if (done === "not_snoozed") return { error: "Nothing of this conversation is snoozed." };
+	return { status: "unsnoozed", emailId, messages: done.messages };
+}
+
+/** Mutes a conversation (and archives what of it is in the Inbox), or unmutes it. */
+export async function toolMuteConversation(
+	env: Env,
+	mailboxId: string,
+	emailId: string,
+	muted: boolean,
+) {
+	const stub = getMailboxStub(env, mailboxId);
+	const done = muted ? await stub.mute(emailId) : await stub.unmute(emailId);
+	if (done === "scheduled") return { error: WAITING };
+	if (done === "not_found") return { error: "Email not found" };
+	return { status: muted ? "muted" : "unmuted", emailId, messages: done.messages };
 }

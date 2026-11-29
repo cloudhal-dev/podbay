@@ -21,8 +21,9 @@ import { errorFields, log } from "@podbay/platform/log";
  *
  * **No timer and no alarm of its own.** A connection is good for five minutes; the ones that
  * are older are closed whenever the object is awake to tell something or to take a new
- * connection, and before anything is sent. (The object's one alarm is for outgoing mail,
- * `./alarm`; it is watched like any method, so mail that leaves is told.) `ping` is answered by the platform without waking the object.
+ * connection, and before anything is sent. (The object's one alarm wakes snoozed mail and lets
+ * outgoing mail leave, `./alarm`; it is watched like any method, so both are told, and snoozed
+ * mail that comes back also moves `delivery`, as new mail does: `./snooze`.) `ping` is answered by the platform without waking the object.
  */
 import {
 	LIVE_CLOSE_CODE,

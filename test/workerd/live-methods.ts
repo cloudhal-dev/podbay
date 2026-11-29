@@ -55,6 +55,12 @@ export const WRITES: Record<string, LiveKind[]> = {
 	reschedule: ["mail"],
 	submit: ["mail"],
 	unsend: ["mail"],
+	// Snooze and mute (ADR-0010): a conversation out of the Inbox until a time, a mark on it.
+	// Mail that comes back is new mail: the alarm moves `delivery` itself when it wakes some.
+	mute: ["mail"],
+	snooze: ["mail"],
+	unmute: ["mail"],
+	unsnooze: ["mail"],
 	// Mail, when lines were ticked; nothing, when a filter was only counted
 	bulk: ["mail"],
 	// Arrival

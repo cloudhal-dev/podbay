@@ -395,4 +395,22 @@ export const mailboxMigrations: Migration[] = [
 		name: "19_drafts_read",
 		sql: `UPDATE emails SET read = 1 WHERE folder_id = 'draft' AND read = 0;`,
 	},
+	{
+		// ADR-0010: a conversation can be snoozed, and a conversation can be muted. Snoozed is
+		// a seventh place. A message in it has `snoozed_until`, the time it comes back, and
+		// `snoozed_from`, the place it came from; once it is back, `snoozed_until` is the time it
+		// came back, and `snoozed_from` is empty. `muted` is the mark of a muted conversation on
+		// each of its messages. The index serves the mailbox's alarm, which looks for the
+		// earliest time in Snoozed. Nothing is rewritten: no message is snoozed or muted.
+		name: "20_snooze_mute",
+		sql: `
+			INSERT INTO folders (id, name, is_deletable) VALUES ('snoozed', 'Snoozed', 0);
+
+			ALTER TABLE emails ADD COLUMN snoozed_until TEXT;
+			ALTER TABLE emails ADD COLUMN snoozed_from TEXT;
+			ALTER TABLE emails ADD COLUMN muted INTEGER NOT NULL DEFAULT 0;
+
+			CREATE INDEX idx_emails_snoozed ON emails(folder_id, snoozed_until);
+		`,
+	},
 ];

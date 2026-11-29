@@ -30,9 +30,12 @@ import {
 	type RulesAnswer,
 	shownRule,
 } from "../../shared/rules";
+import { placeOfArrival } from "../../shared/snooze";
 import * as alarm from "./alarm";
 import * as autoReply from "./auto-reply";
+import * as mute from "./mute";
 import * as originals from "./originals";
+import * as snooze from "./snooze";
 
 interface Storage {
 	sql: SqlStorage;
@@ -196,9 +199,41 @@ function envelopeOf(sql: SqlStorage, id: string): string {
 export type Filing = originals.FiledAs | "filed_away";
 
 /**
+ * What mute says about an arriving message (ADR-0010, decision 6). The conversation was matched
+ * before the message came here (`arrival.ts`). Never throws: when it cannot be read, the
+ * message is filed as if its conversation were not muted, and the failure is logged.
+ */
+function quietOf(
+	sql: SqlStorage,
+	filed: originals.Filed,
+	id: string,
+	mailbox: string,
+	address: string | undefined,
+): { conversation: string | null; muted: boolean; direct: boolean } {
+	// One that could not be read joins no conversation: it is its own.
+	if (filed.kind !== "parsed") return { conversation: null, muted: false, direct: false };
+	const conversation = filed.email.thread_id ?? id;
+	try {
+		return {
+			conversation,
+			...mute.atArrival(sql, conversation, filed.email.recipient, address ?? ""),
+		};
+	} catch (error) {
+		log.error("mute.not_read", { mailbox, ...errorFields(error) });
+		return { conversation, muted: false, direct: false };
+	}
+}
+
+/**
  * Files an arrival with the rules applied (ADR-0015, step f; ADR-0008, decision 5), and then
  * asks whether the automatic reply is owed. The message is stored whatever the rules and the
  * reply do: neither can fail the delivery, and a reply that cannot be made is not made.
+ *
+ * **The order** (ADR-0010, decision 8): the conversation is matched first, then mute, then the
+ * rules. A message that comes into a muted conversation carries the mark, and is filed in
+ * Archive instead of the Inbox unless the mailbox's address is in its To; a rule that sends it
+ * to Spam or Trash still does (`placeOfArrival`). A message filed in the Inbox of a snoozed
+ * conversation wakes it at once (decision 4).
  */
 export async function file(
 	ctx: DurableObjectState,
@@ -214,8 +249,20 @@ export async function file(
 		filed.kind === "parsed" && filed.facts !== undefined
 			? factsOf(filed.facts)
 			: factsOf({ from: envelopeFrom });
-	const outcome = outcomeFor(storage.sql, facts, mailbox);
-	const stored = originals.fileArrival(storage, id, filed, now, outcome);
+	const quiet = quietOf(storage.sql, filed, id, mailbox, ctx.id.name);
+	const ruled = outcomeFor(storage.sql, facts, mailbox);
+	const outcome = { ...ruled, place: placeOfArrival(ruled.place, quiet.muted, quiet.direct) };
+	const stored = originals.fileArrival(storage, id, filed, now, { ...outcome, muted: quiet.muted });
+	if (stored === "filed" && quiet.conversation !== null && outcome.place === "inbox") {
+		try {
+			if (snooze.wakeConversation(storage, quiet.conversation, now) > 0) {
+				await alarm.set(storage, now);
+			}
+		} catch (error) {
+			// The alarm still wakes it at its time.
+			log.error("snooze.not_woken", { mailbox, ...errorFields(error) });
+		}
+	}
 	const result: Filing =
 		stored === "filed" && (outcome.blocked || outcome.place !== "inbox") ? "filed_away" : stored;
 	// Only a message that was read can be answered: of any other nothing is known.

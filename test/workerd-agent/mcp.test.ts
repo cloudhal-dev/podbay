@@ -380,6 +380,9 @@ describe("the shared tool list and the server agree on what changes a mailbox", 
 		move_to_trash: { mailboxId: TEAM, emailId: "none" },
 		list_labels: { mailboxId: TEAM },
 		label_email: { mailboxId: TEAM, emailId: "none", add: [], remove: [] },
+		snooze_conversation: { mailboxId: TEAM, emailId: "none", until: "2099-01-01T00:00:00Z" },
+		unsnooze_conversation: { mailboxId: TEAM, emailId: "none" },
+		mute_conversation: { mailboxId: TEAM, emailId: "none", muted: true },
 	};
 	let readOnly: string;
 
@@ -454,6 +457,77 @@ describe("labels through a key (ADR-0007)", () => {
 	it("no tool makes, renames or deletes a label", () => {
 		const names = MCP_TOOLS.map((t) => t.name).filter((name) => name.includes("label"));
 		expect(names.sort()).toEqual(["label_email", "list_labels"]);
+	});
+});
+
+describe("snooze and mute through a key (ADR-0010, decision 9)", () => {
+	const place = (id: string) =>
+		runInDurableObject(testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(TEAM)), (_o, state) => {
+			const row = [
+				...state.storage.sql.exec(`SELECT folder_id, muted FROM emails WHERE id = ?1`, id),
+			][0];
+			return { folder_id: row?.folder_id, muted: row?.muted };
+		});
+
+	beforeAll(async () => {
+		await runInDurableObject(
+			testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(TEAM)),
+			(_object, state) => {
+				state.storage.sql.exec(
+					`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body, thread_id)
+					 VALUES ('quiet-1', 'inbox', 'Quiet', 'ada@sender.test', ?1, ?2, 'Hello', 'quiet-1')`,
+					TEAM,
+					new Date().toISOString(),
+				);
+			},
+		);
+	});
+
+	it("a key that may change the mailbox snoozes, unsnoozes, mutes and unmutes", async () => {
+		const key = (await newKey("sender", [TEAM], "write")).body.token;
+		const later = new Date(Date.now() + 3_600_000).toISOString();
+		const snoozed = await tool(key, "snooze_conversation", {
+			mailboxId: TEAM,
+			emailId: "quiet-1",
+			until: later,
+		});
+		expect(snoozed.value).toMatchObject({ status: "snoozed", messages: 1 });
+		expect(await place("quiet-1")).toMatchObject({ folder_id: "snoozed" });
+		const past = await tool(key, "snooze_conversation", {
+			mailboxId: TEAM,
+			emailId: "quiet-1",
+			until: "2020-01-01T00:00:00Z",
+		});
+		expect(past.isError).toBe(true);
+		expect(
+			(await tool(key, "unsnooze_conversation", { mailboxId: TEAM, emailId: "quiet-1" })).value,
+		).toMatchObject({ status: "unsnoozed" });
+		expect(await place("quiet-1")).toMatchObject({ folder_id: "inbox" });
+		const muted = await tool(key, "mute_conversation", { mailboxId: TEAM, emailId: "quiet-1" });
+		expect(muted.value).toMatchObject({ status: "muted", messages: 1 });
+		expect(await place("quiet-1")).toEqual({ folder_id: "archive", muted: 1 });
+		await tool(key, "mute_conversation", { mailboxId: TEAM, emailId: "quiet-1", muted: false });
+		expect(await place("quiet-1")).toEqual({ folder_id: "archive", muted: 0 });
+		await tool(key, "move_email", { mailboxId: TEAM, emailId: "quiet-1", folderId: "inbox" });
+	});
+
+	it("a reader's write key, and a key of another mailbox, change nothing", async () => {
+		const reader = (await newKey("reader", [TEAM], "write")).body.token;
+		for (const [name, args] of [
+			["snooze_conversation", { until: new Date(Date.now() + 3_600_000).toISOString() }],
+			["unsnooze_conversation", {}],
+			["mute_conversation", { muted: true }],
+		] as const) {
+			const refused = await tool(reader, name, { mailboxId: TEAM, emailId: "quiet-1", ...args });
+			expect(refused.isError, name).toBe(true);
+		}
+		const other = (await newKey("owner", [PRIVATE], "write")).body.token;
+		const elsewhere = await tool(other, "mute_conversation", {
+			mailboxId: TEAM,
+			emailId: "quiet-1",
+		});
+		expect(elsewhere.isError).toBe(true);
+		expect(await place("quiet-1")).toEqual({ folder_id: "inbox", muted: 0 });
 	});
 });
 
