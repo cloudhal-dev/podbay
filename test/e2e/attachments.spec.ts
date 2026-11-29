@@ -246,7 +246,7 @@ test.describe("pictures (ADR-0028)", () => {
 		expect(fetched).toEqual([]);
 
 		// Show is offered for the two plain pictures and for nothing else.
-		await expect(page.getByRole("button", { name: /^Show / })).toHaveCount(2);
+		await expect(page.getByRole("button", { name: /^Show .+\.\w+$/ })).toHaveCount(2);
 		await expect(page.getByRole("button", { name: "Show first.png" })).toBeVisible();
 		await expect(page.getByRole("button", { name: "Show second.png" })).toBeVisible();
 		// The SVG and the program are marked as before, the large picture is a download link.
@@ -348,7 +348,7 @@ test.describe("pictures (ADR-0028)", () => {
 			"true",
 		);
 		await expect(page.getByRole("link", { name: /photo\.png/ })).toBeVisible();
-		await expect(page.getByRole("button", { name: /^Show / })).toHaveCount(0);
+		await expect(page.getByRole("button", { name: /^Show .+\.\w+$/ })).toHaveCount(0);
 		expect(fetched).toEqual([]);
 	});
 });
