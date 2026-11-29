@@ -14,6 +14,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { isMailboxRole } from "../auth/authorize";
 import { AuthNotConfigured, authFor } from "../auth/instance";
+import { managerChanges, markManagerChangesSeen, seenMark } from "../auth/manager-changes";
 import type { ApiContext } from "../auth/middleware";
 import { MIN_PASSWORD_LENGTH } from "../auth/options";
 import {
@@ -148,6 +149,25 @@ people.get("/api/v1/mailboxes/:mailboxId/members", async (c) =>
 people.get("/api/v1/mailboxes/:mailboxId/members/history", async (c) =>
 	c.json(await memberHistory(c.env.DB, c.var.mailboxRow.id)),
 );
+
+// What the mailbox's owners are told of changes made by someone who was not an owner (#13). Both
+// routes are an owner's (`mailbox.manage`): whoever manages the instance without a membership is
+// told the mailbox does not exist, and the mark is the session's person's own and nobody else's.
+
+people.get("/api/v1/mailboxes/:mailboxId/manager-changes", async (c) =>
+	c.json(await managerChanges(c.env.DB, c.var.mailboxRow.id, c.var.user.id)),
+);
+
+people.post("/api/v1/mailboxes/:mailboxId/manager-changes/seen", async (c) => {
+	const body: unknown = await c.req.json().catch(() => null);
+	const upTo = seenMark(
+		body !== null && typeof body === "object" ? (body as { upTo?: unknown }).upTo : undefined,
+		new Date(),
+	);
+	if (upTo === null) return c.json({ error: "Invalid request" }, 400);
+	await markManagerChangesSeen(c.env.DB, c.var.mailboxRow.id, c.var.user.id, upTo);
+	return c.json(await managerChanges(c.env.DB, c.var.mailboxRow.id, c.var.user.id));
+});
 
 /** Add a person by their address. They must already have an account on this instance. */
 people.post("/api/v1/mailboxes/:mailboxId/members", async (c) => {

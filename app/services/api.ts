@@ -30,6 +30,7 @@ import type {
 	Label,
 	Mailbox,
 	MailboxRole,
+	ManagerChanges,
 	Member,
 	MemberChange,
 	RegistryMailbox,
@@ -211,6 +212,15 @@ const api = {
 		get<Member[]>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/members`),
 	memberHistory: (mailboxId: string) =>
 		get<MemberChange[]>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/members/history`),
+	/** Member changes made by someone who was not an owner, not yet seen by this owner (#13). */
+	managerChanges: (mailboxId: string) =>
+		get<ManagerChanges>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/manager-changes`),
+	/** Marks them seen up to `upTo`, for the signed-in owner only. */
+	managerChangesSeen: (mailboxId: string, upTo: string) =>
+		post<ManagerChanges>(
+			`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/manager-changes/seen`,
+			{ upTo },
+		),
 	addMember: (mailboxId: string, email: string, role: MailboxRole) =>
 		post<Member[]>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/members`, { email, role }),
 	setMemberRole: (mailboxId: string, userId: string, role: MailboxRole) =>

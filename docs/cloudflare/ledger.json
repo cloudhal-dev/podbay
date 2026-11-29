@@ -751,7 +751,7 @@
 		{
 			"id": "runtime.d1.foreign_keys",
 			"kind": "runtime",
-			"relies": "Foreign keys are enforced, so deleting a mailbox removes its memberships and deleting a user removes their roles, their memberships and their choices (ADR-0012).",
+			"relies": "Foreign keys are enforced, so deleting a mailbox removes its memberships and its owners' marks of the member changes they saw (#13), and deleting a user removes their roles, their memberships, their choices (ADR-0012) and their marks.",
 			"source": "https://developers.cloudflare.com/d1/sql-api/foreign-keys/",
 			"pageUpdated": "2026-11-10",
 			"verifiedAt": "2026-11-17",
@@ -759,7 +759,8 @@
 			"code": [
 				"migrations/0002_index.sql",
 				"migrations/0003_invitations.sql",
-				"migrations/0007_user_choices.sql"
+				"migrations/0007_user_choices.sql",
+				"migrations/0010_manager_changes_seen.sql"
 			]
 		},
 		{

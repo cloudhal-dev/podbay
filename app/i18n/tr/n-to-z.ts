@@ -229,6 +229,8 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	"Skip the Inbox": "Gelen Kutusu'nu atla",
 	Small: "Küçük",
 	Snippets: "Önizleme metni",
+	"Someone who manages this instance, and was not an owner of this mailbox, changed who has access to it.":
+		"Bu kurulumu yöneten ve bu posta kutusunun sahibi olmayan biri, posta kutusuna kimin erişebileceğini değiştirdi.",
 	"Something went wrong": "Bir sorun oluştu",
 	Star: "Yıldızla",
 	"Star a conversation to find it here again.":
@@ -307,6 +309,7 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 	'The marked actions need a key with "Read, organise, draft" and a mailbox you can write in.':
 		'İşaretli işlemler için "Okuma, düzenleme, taslak" yetkili bir anahtar ve yazabildiğiniz bir posta kutusu gerekir.',
 	"The member could not be removed.": "Üye çıkarılamadı.",
+	"The members of this mailbox were changed": "Bu posta kutusunun üyeleri değiştirildi",
 	"The message as it arrived, before Podbay read it.":
 		"İletinin, Podbay onu okumadan önce geldiği hali.",
 	"The message has the words": "İletide şu sözcükler var",
@@ -377,6 +380,8 @@ export const trNtoZ: Readonly<Record<string, string>> = {
 		"Bu değişiklik için yeniden oturum açmanız gerekir. Birkaç dakikada bir kez sorulur.",
 	"This changed while you were asked. Nothing was changed: choose again.":
 		"Size sorulurken burası değişti. Hiçbir şey değiştirilmedi: yeniden seçin.",
+	"This could not be marked as seen. Try again.":
+		"Bu, görüldü olarak işaretlenemedi. Yeniden deneyin.",
 	"This does not look like an address": "Bu bir adrese benzemiyor",
 	"This file can do harm": "Bu dosya zarar verebilir",
 	"This folder is empty.": "Bu klasör boş.",

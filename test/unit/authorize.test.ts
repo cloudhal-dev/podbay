@@ -142,6 +142,8 @@ describe("route table", () => {
 			"POST /api/v1/mailboxes/:mailboxId/members mailbox.members.manage fresh",
 			"PUT /api/v1/mailboxes/:mailboxId/members/:userId mailbox.members.manage fresh",
 			"DELETE /api/v1/mailboxes/:mailboxId/members/:userId mailbox.members.manage fresh",
+			"GET /api/v1/mailboxes/:mailboxId/manager-changes mailbox.manage",
+			"POST /api/v1/mailboxes/:mailboxId/manager-changes/seen mailbox.manage",
 			"GET /api/v1/mailboxes/:mailboxId/emails mailbox.read",
 			"POST /api/v1/mailboxes/:mailboxId/emails mailbox.send",
 			"POST /api/v1/mailboxes/:mailboxId/drafts mailbox.write",

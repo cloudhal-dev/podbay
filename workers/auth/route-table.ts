@@ -100,6 +100,10 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "POST", path: `${M}/members`, right: "mailbox.members.manage", fresh: true },
 	{ method: "PUT", path: `${M}/members/:userId`, right: "mailbox.members.manage", fresh: true },
 	{ method: "DELETE", path: `${M}/members/:userId`, right: "mailbox.members.manage", fresh: true },
+	// What the owners are told of member changes made by someone who was not an owner (#13): an
+	// owner's, so whoever made such a change without a membership neither reads nor clears it.
+	{ method: "GET", path: `${M}/manager-changes`, right: "mailbox.manage" },
+	{ method: "POST", path: `${M}/manager-changes/seen`, right: "mailbox.manage" },
 
 	{ method: "GET", path: `${M}/emails`, right: "mailbox.read" },
 	{ method: "POST", path: `${M}/emails`, right: "mailbox.send" },
