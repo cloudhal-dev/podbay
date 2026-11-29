@@ -28,6 +28,18 @@ export async function migrate(): Promise<void> {
 	await applyD1Migrations(testEnv.DB, testEnv.TEST_MIGRATIONS);
 }
 
+let nextCaller = 0;
+
+/**
+ * A client address no other caller has. Every request from `request` that names none comes from
+ * one of these, as from a caller of its own, so the per-address limits of the public routes and
+ * of sign-in do not couple one request to the next; a test about a limit names its address.
+ */
+export function freshAddress(): string {
+	nextCaller += 1;
+	return `2001:db8:${(nextCaller >> 16).toString(16)}:${(nextCaller & 0xffff).toString(16)}::1`;
+}
+
 /** A request from the app's own origin, as the browser sends it. */
 export function request(
 	path: string,
@@ -35,6 +47,7 @@ export function request(
 ): Promise<Response> {
 	const headers = new Headers(init.headers);
 	if (!headers.has("origin")) headers.set("origin", ORIGIN);
+	if (!headers.has("cf-connecting-ip")) headers.set("cf-connecting-ip", freshAddress());
 	if (init.cookie) headers.set("cookie", init.cookie);
 	if (init.body !== undefined && !headers.has("content-type")) {
 		headers.set("content-type", "application/json");
@@ -101,9 +114,10 @@ export class Browser {
 	readonly jar = new Map<string, string>();
 	readonly address: string;
 
-	constructor() {
+	/** `address` puts this browser behind the address of another, for a test about a limit. */
+	constructor(address?: string) {
 		Browser.next += 1;
-		this.address = `203.0.113.${(Browser.next % 250) + 1}`;
+		this.address = address ?? `203.0.113.${(Browser.next % 250) + 1}`;
 	}
 
 	get cookie(): string {

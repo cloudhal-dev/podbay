@@ -104,18 +104,19 @@ describe("route table", () => {
 				r.path,
 				r.right,
 				...(["fresh", "upgrade", "sensitive"] as const).filter((f) => r[f]),
+				...(r.limit === undefined ? [] : [`limit:${r.limit}`]),
 			].join(" "),
 		);
 		expect(written).toEqual([
 			"ALL /api/auth/* public",
-			"GET /api/health public",
-			"GET /api/setup/status public",
-			"POST /api/setup/owner public",
-			"GET /api/invitations/:token public",
-			"POST /api/invitations/:token/accept public",
-			"GET /api/recovery/:token public",
-			"POST /api/recovery/:token public",
-			"POST /api/setup/recovery public",
+			"GET /api/health public limit:status",
+			"GET /api/setup/status public limit:status",
+			"POST /api/setup/owner public limit:setup",
+			"GET /api/invitations/:token public limit:invitation",
+			"POST /api/invitations/:token/accept public limit:invitation",
+			"GET /api/recovery/:token public limit:recovery",
+			"POST /api/recovery/:token public limit:recovery",
+			"POST /api/setup/recovery public limit:setup",
 			"GET /api/v1/me session",
 			"GET /api/v1/me/choices session",
 			"PUT /api/v1/me/choices session",
@@ -218,6 +219,16 @@ describe("route table", () => {
 			"POST /api/recovery/:token",
 			"POST /api/setup/recovery",
 		]);
+	});
+
+	it("limits every public route but Better Auth's, which limits its own, and no other route", () => {
+		const limited = ROUTE_TABLE.filter((r) => r.limit !== undefined);
+		expect(limited.every((r) => r.right === "public")).toBe(true);
+		expect(
+			ROUTE_TABLE.filter((r) => r.right === "public" && r.limit === undefined).map(
+				(r) => `${r.method} ${r.path}`,
+			),
+		).toEqual(["ALL /api/auth/*"]);
 	});
 
 	it("gives every mailbox route a mailbox right", () => {
