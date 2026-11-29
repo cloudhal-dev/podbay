@@ -116,11 +116,14 @@ export default function SnoozeMenu({
 	onSnooze,
 	onOpenChange,
 	size = 16,
+	className,
 }: {
 	onSnooze: (until: string) => void;
 	/** Told when the menu opens and closes: a line keeps the button it hangs from shown. */
 	onOpenChange?: (open: boolean) => void;
 	size?: number;
+	/** The button's own classes: above an open conversation, its area for a finger on a phone. */
+	className?: string;
 }) {
 	const [picking, setPicking] = useState(false);
 	return (
@@ -135,6 +138,7 @@ export default function SnoozeMenu({
 							icon={<AlarmIcon size={size} />}
 							aria-label={t("Snooze")}
 							title={t("Snooze")}
+							className={className}
 						/>
 					}
 				/>

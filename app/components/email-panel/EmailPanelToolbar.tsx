@@ -31,8 +31,8 @@ import { Folders } from "@podbay/mail/shared";
 import IconButton from "~/components/IconButton";
 import LabelMenu from "~/components/LabelMenu";
 import MoveMenu from "~/components/MoveMenu";
-import { usePhone } from "~/hooks/useDisplay";
 import SnoozeMenu from "~/components/SnoozeMenu";
+import { usePhone } from "~/hooks/useDisplay";
 import { t } from "~/i18n";
 import { TOUCH_SMALL_BUTTON as TOUCH, TOUCH_ROW_GAP } from "~/lib/touch";
 import type { Email, Folder, Label } from "~/types";
@@ -205,9 +205,16 @@ export default function EmailPanelToolbar({
 						className={TOUCH}
 					/>
 					<span className="mx-1 h-5 w-px bg-kumo-line max-md:hidden" aria-hidden="true" />
-					{folder === Folders.INBOX && <SnoozeMenu size={18} onSnooze={onSnooze} />}
+					{folder === Folders.INBOX && (
+						<SnoozeMenu size={18} onSnooze={onSnooze} className={TOUCH} />
+					)}
 					{folder === Folders.SNOOZED && (
-						<IconButton label={t("Unsnooze")} icon={<TrayIcon size={18} />} onClick={onUnsnooze} />
+						<IconButton
+							label={t("Unsnooze")}
+							icon={<TrayIcon size={18} />}
+							onClick={onUnsnooze}
+							className={TOUCH}
+						/>
 					)}
 					{!isDraftFolder && (
 						<IconButton
