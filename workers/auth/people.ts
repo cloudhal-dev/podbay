@@ -328,8 +328,25 @@ export async function memberHistory(
 			 order by a."at" desc limit 100`,
 		)
 		.bind(mailboxId)
-		.all<{ at: string; action: string; detail: string | null; by: string | null }>();
-	const parsed = rows.results.map((row) => ({ row, detail: parseMembershipDetail(row.detail) }));
+		.all<MembershipRow>();
+	return changeViews(db, rows.results);
+}
+
+/** An audit row of a membership change, as `memberHistory` and the owners' notice read it. */
+export interface MembershipRow {
+	readonly at: string;
+	readonly action: string;
+	readonly detail: string | null;
+	/** Who made the change: an address, or null when that account is gone. */
+	readonly by: string | null;
+}
+
+/** The rows as their readers see them: whose membership, by its address, and in which capacity. */
+export async function changeViews(
+	db: D1Database,
+	rows: readonly MembershipRow[],
+): Promise<MemberChangeView[]> {
+	const parsed = rows.map((row) => ({ row, detail: parseMembershipDetail(row.detail) }));
 	const ids = [...new Set(parsed.flatMap((p) => (p.detail ? [p.detail.userId] : [])))];
 	const emails = new Map<string, string>();
 	if (ids.length > 0) {
