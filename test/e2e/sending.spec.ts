@@ -9,10 +9,12 @@
  * - without Undo the message is in Sent after the window, and the app says "sent" only then;
  * - "Send later" puts a message in Scheduled with its time, where it is given a new time,
  *   sent now or cancelled;
- * - a message that could not leave comes back to Drafts with the reason.
+ * - a message that could not leave comes back to Drafts with the reason, and the app says so:
+ *   at once when it is open, and the next time it is opened when it was not, once (#34).
  */
 import type { Page } from "@playwright/test";
 import { BASE, expect, SENT_WITHIN, test } from "./fixtures.ts";
+import type { Account } from "./global-setup.ts";
 
 const row = (page: Page, subject: string) =>
 	page.getByRole("button", { name: new RegExp(subject) });
@@ -37,6 +39,47 @@ async function shown(page: Page, mailbox: string, subject: string): Promise<Show
 			return (await (await page.request.get(`${base}/emails/${found.id}`)).json()) as Shown;
 	}
 	return undefined;
+}
+
+/** A request as the app's own page would make it, with a session of its own. */
+async function call(path: string, cookie: string, body?: unknown, method = "POST") {
+	const res = await fetch(`${BASE}${path}`, {
+		method,
+		headers: { "content-type": "application/json", origin: BASE, cookie },
+		body: body === undefined ? undefined : JSON.stringify(body),
+	});
+	expect(res.status, `${method} ${path}`).toBeLessThan(300);
+	return res;
+}
+
+const signedIn = async (email: string, password: string) =>
+	(await call("/api/auth/sign-in/email", "", { email, password })).headers
+		.getSetCookie()
+		.map((line) => line.split(";")[0])
+		.join("; ");
+
+/**
+ * Someone who may send from the mailbox: invited, then made a sender by the owner. A message
+ * of theirs does not leave once the owner makes them a reader, so a send fails for real.
+ */
+async function aSender(account: Account, stamp: number) {
+	const mailbox = `/api/v1/mailboxes/${encodeURIComponent(account.mailbox)}`;
+	const person = { email: `sender-${stamp}@example.com`, password: `a passphrase ${stamp} long` };
+	const owner = await signedIn(account.email, account.password);
+	const invited = (await (
+		await call("/api/v1/invitations", owner, { email: person.email, role: "member" })
+	).json()) as { link: string };
+	const token = invited.link.split("/accept/")[1] ?? "";
+	await call(`/api/invitations/${token}/accept`, "", {
+		name: "Sam Sender",
+		password: person.password,
+	});
+	const members = (await (
+		await call(`${mailbox}/members`, owner, { email: person.email, role: "sender" })
+	).json()) as { userId: string; email: string }[];
+	const userId = members.find((member) => member.email === person.email)?.userId ?? "";
+	const theirs = await signedIn(person.email, person.password);
+	return { mailbox, owner, theirs, userId };
 }
 
 /** Starts a new message with a recipient, a subject and a few words. */
@@ -235,39 +278,7 @@ test("a message that could not leave comes back to Drafts with the reason", asyn
 }) => {
 	const stamp = Date.now();
 	const subject = `Sending ${stamp}: refused`;
-	const mailbox = `/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}`;
-	const person = { email: `sender-${stamp}@example.com`, password: `a passphrase ${stamp} long` };
-	/** A request as the app's own page would make it, with a session of its own. */
-	const call = async (path: string, cookie: string, body?: unknown, method = "POST") => {
-		const res = await fetch(`${BASE}${path}`, {
-			method,
-			headers: { "content-type": "application/json", origin: BASE, cookie },
-			body: body === undefined ? undefined : JSON.stringify(body),
-		});
-		expect(res.status, `${method} ${path}`).toBeLessThan(300);
-		return res;
-	};
-	const signedIn = async (email: string, password: string) =>
-		(await call("/api/auth/sign-in/email", "", { email, password })).headers
-			.getSetCookie()
-			.map((line) => line.split(";")[0])
-			.join("; ");
-
-	// Someone who may send from the mailbox: invited, then made a sender by the owner.
-	const owner = await signedIn(app.account.email, app.account.password);
-	const invited = (await (
-		await call("/api/v1/invitations", owner, { email: person.email, role: "member" })
-	).json()) as { link: string };
-	const token = invited.link.split("/accept/")[1] ?? "";
-	await call(`/api/invitations/${token}/accept`, "", {
-		name: "Sam Sender",
-		password: person.password,
-	});
-	const members = (await (
-		await call(`${mailbox}/members`, owner, { email: person.email, role: "sender" })
-	).json()) as { userId: string; email: string }[];
-	const userId = members.find((member) => member.email === person.email)?.userId ?? "";
-	const theirs = await signedIn(person.email, person.password);
+	const { mailbox, owner, theirs, userId } = await aSender(app.account, stamp);
 
 	// The owner has the mailbox open while it happens.
 	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
@@ -291,7 +302,13 @@ test("a message that could not leave comes back to Drafts with the reason", asyn
 		"failed",
 		"right",
 	]);
-	await rail(page, /Drafts/).click();
+	// It is brought to the owner, not only marked, with the reason and a way to it.
+	const told = page.getByText("Message not sent. It is in Drafts again.");
+	await expect(told).toBeVisible();
+	await expect(page.getByText(/may no longer send from this mailbox/)).toBeVisible();
+	await page.getByRole("button", { name: "Open Drafts" }).click();
+	await expect(told).toHaveCount(0);
+	await expect(page.getByRole("heading", { name: "Drafts", exact: true })).toBeAttached();
 	await expect(row(page, subject)).toContainText("Not sent");
 	// Opened, it says why in the app's own words, and offers to send again, to edit, to discard.
 	await row(page, subject).click();
@@ -324,4 +341,74 @@ test("a message that could not leave comes back to Drafts with the reason", asyn
 		}
 	).emails.find((email) => email.subject === subject)?.id;
 	await call(`${mailbox}/emails/${id}`, owner, undefined, "DELETE");
+});
+
+test("a scheduled message that failed while the app was closed is told the next time it opens, once", async ({
+	page,
+	app,
+}) => {
+	const stamp = Date.now();
+	const subject = `Sending ${stamp}: failed while away`;
+	const { mailbox, owner, theirs, userId } = await aSender(app.account, stamp);
+	// Nobody has the app open.
+	await page.goto("about:blank");
+
+	// They schedule a message, and before its time they may no longer send from here.
+	await call(`${mailbox}/emails`, theirs, {
+		to: "someone@elsewhere.test",
+		from: app.account.mailbox,
+		subject,
+		html: "<p>Written for later.</p>",
+		undo_seconds: 5,
+		send_at: new Date(Date.now() + 8_000).toISOString(),
+	});
+	expect((await shown(page, app.account.mailbox, subject))?.folder_id).toBe("scheduled");
+	await call(`${mailbox}/members/${userId}`, owner, { role: "reader" }, "PUT");
+	// Its time comes and goes while the app is closed: it is in Drafts again, marked.
+	await expect
+		.poll(async () => (await shown(page, app.account.mailbox, subject))?.submission?.state, {
+			timeout: 30_000,
+			intervals: [1_000],
+		})
+		.toBe("failed");
+
+	// The app is opened: the failure is brought to the person, with the reason and a way to it.
+	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	const told = page.getByText("Message not sent. It is in Drafts again.");
+	await expect(told).toBeVisible();
+	await expect(page.getByText(/may no longer send from this mailbox/)).toBeVisible();
+	await page.getByRole("button", { name: "Open Drafts" }).click();
+	await expect(told).toHaveCount(0);
+	await expect(page).toHaveURL(/\/emails\/draft$/);
+	await expect(page.getByRole("heading", { name: "Drafts", exact: true })).toBeAttached();
+	await expect(row(page, subject)).toContainText("Not sent");
+
+	// A reload does not tell it again, though the mark stays and the app read it again.
+	const looked = page.waitForResponse(
+		(res) => res.url().includes("folder=draft") && res.url().includes("limit=100"),
+	);
+	await page.reload();
+	const drafts = (await (await looked).json()) as {
+		emails: { subject: string; submission?: { state: string } }[];
+	};
+	expect(drafts.emails.find((email) => email.subject === subject)?.submission?.state).toBe(
+		"failed",
+	);
+	await expect(rail(page, /Drafts/)).toContainText("1 not sent");
+	await expect(row(page, subject)).toContainText("Not sent");
+	// Only to prove that nothing comes: the notice came within a moment of the list above.
+	await page.waitForTimeout(1_500);
+	await expect(told).toHaveCount(0);
+	expect(app.watch.dialogs).toEqual([]);
+	expect(await app.contacted()).toEqual([]);
+
+	// The person and what the test made are taken away again.
+	const id = (
+		(await (await page.request.get(`${mailbox}/emails?folder=draft`)).json()) as {
+			emails: { id: string; subject: string }[];
+		}
+	).emails.find((email) => email.subject === subject)?.id;
+	await call(`${mailbox}/emails/${id}/unsend`, owner);
+	await call(`${mailbox}/emails/${id}`, owner, undefined, "DELETE");
+	await call(`${mailbox}/members/${userId}`, owner, undefined, "DELETE");
 });
