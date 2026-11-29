@@ -284,7 +284,9 @@ test("the sender's name opens what can be done with the sender, and the settings
 	await sender.click();
 	await page.getByRole("menuitem", { name: "Find messages from this sender" }).click();
 	await expect(page).toHaveURL(/search/);
-	await expect(page.getByRole("searchbox")).toHaveValue(/from:ada@sender\.test/);
+	await expect(page.getByRole("combobox", { name: "Search emails" })).toHaveValue(
+		/from:ada@sender\.test/,
+	);
 
 	// The settings of a mailbox say where the account's own settings are.
 	await page.goto(`${base}/settings?tab=account`);

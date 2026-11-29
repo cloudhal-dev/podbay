@@ -469,6 +469,8 @@ test("a reader is offered no address and nothing is asked; past searches are not
 	context,
 	app,
 }) => {
+	// Room to wait out the sign-in limit on both sign-ins (see `readerSignsIn`).
+	test.setTimeout(240_000);
 	const stamp = Date.now();
 	const mailbox = `/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}`;
 	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
@@ -498,11 +500,17 @@ test("a reader is offered no address and nothing is asked; past searches are not
 		)?.userId ?? "";
 	/** The reader signs in on this same browser: their session takes the place of the one here. */
 	const readerSignsIn = async () => {
-		const signedIn = await fetch(`${BASE}/api/auth/sign-in/email`, {
-			method: "POST",
-			headers: { origin: BASE, "content-type": "application/json" },
-			body: JSON.stringify(reader),
-		});
+		// Waiting out the sign-in limit (ten a minute for the whole run's address): other tests
+		// sign in through the page in the same minute.
+		let signedIn = new Response(null, { status: 429 });
+		for (let tries = 0; tries < 9 && signedIn.status === 429; tries++) {
+			if (tries > 0) await new Promise((done) => setTimeout(done, 10_000));
+			signedIn = await fetch(`${BASE}/api/auth/sign-in/email`, {
+				method: "POST",
+				headers: { origin: BASE, "content-type": "application/json" },
+				body: JSON.stringify(reader),
+			});
+		}
 		expect(signedIn.ok, "the reader signs in").toBe(true);
 		await context.addCookies(
 			signedIn.headers.getSetCookie().map((line) => {
