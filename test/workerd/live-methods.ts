@@ -23,6 +23,7 @@ export const READS = [
 	"getEmail",
 	"getEmails",
 	"getFolders",
+	"getImageSenders",
 	"getLabels",
 	"getRules",
 	"getThreadEmails",
@@ -77,6 +78,9 @@ export const WRITES: Record<string, LiveKind[]> = {
 	setAutoReply: ["settings"],
 	setRules: ["settings"],
 	unblockSender: ["settings"],
+	// The addresses whose remote images are shown (ADR-0021): a setting, and what a message says
+	addImageSender: ["settings", "mail"],
+	removeImageSender: ["settings", "mail"],
 	// Rows no read of mail shows
 	beginArrival: [],
 	claimArrival: [],

@@ -1,7 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import { LABEL_LIMITS, RULE_LIMITS } from "@podbay/mail/shared";
+import { IMAGE_SENDER_LIMIT, LABEL_LIMITS, RULE_LIMITS } from "@podbay/mail/shared";
 import type { RefusalCode } from "shared/refusals";
 import { m, t } from "~/i18n";
 
@@ -82,6 +82,8 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 	RULE_LIMIT: m("A mailbox has at most {filters} filters."),
 	BLOCKED_LIMIT: m("A mailbox blocks at most {blocked} senders."),
 	NOT_BLOCKED: m("This sender is not blocked."),
+	IMAGE_SENDERS_LIMIT: m("A mailbox shows images always for at most {images} senders."),
+	NOT_AN_IMAGE_SENDER: m("Images from this sender are not always shown."),
 	AUTO_REPLY_EMPTY: m("An automatic reply that is on needs a message."),
 	NO_ORIGINAL: m("This message has no original."),
 	ORIGINAL_MISSING: m("The original of this message is no longer in storage."),
@@ -106,6 +108,7 @@ const VALUES = {
 	length: LABEL_LIMITS.nameLength,
 	filters: RULE_LIMITS.rules,
 	blocked: RULE_LIMITS.blocked,
+	images: IMAGE_SENDER_LIMIT,
 };
 
 /** What the app says when nothing more is known. */

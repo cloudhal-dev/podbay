@@ -56,7 +56,9 @@ describe("the words of a refusal", () => {
 		setLanguage("tr");
 		for (const code of REFUSAL_CODES) {
 			const words = REFUSAL_WORDS[code];
-			expect(wordsForCode(code), code).toBe(t(words, { length: 64, filters: 100, blocked: 500 }));
+			expect(wordsForCode(code), code).toBe(
+				t(words, { length: 64, filters: 100, blocked: 500, images: 500 }),
+			);
 			expect(wordsForCode(code), code).not.toContain("{");
 		}
 	});

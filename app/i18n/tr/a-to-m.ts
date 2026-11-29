@@ -35,6 +35,8 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"A mailbox has at most {filters} filters.":
 		"Bir posta kutusunun en çok {filters} filtresi olabilir.",
 	"A mailbox must keep an owner.": "Bir posta kutusunun bir sahibi kalmalıdır.",
+	"A mailbox shows images always for at most {images} senders.":
+		"Bir posta kutusu en çok {images} gönderenin görsellerini her zaman gösterebilir.",
 	"A mailbox with that address already exists.": "Bu adresle bir posta kutusu zaten var.",
 	"A message from this mailbox must be sent from its own address.":
 		"Bu posta kutusundan giden bir ileti, kutunun kendi adresinden gönderilmelidir.",
@@ -408,6 +410,11 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"E-postaları okuyabilir, yazışmalarda arama yapabilir ve yanıt taslakları hazırlayabilirim.",
 	"I have copied it": "Kopyaladım",
 	"I have saved them": "Kaydettim",
+	"Images always shown for a sender": "Bir gönderenin görselleri her zaman gösterilecek",
+	"Images from this sender are not always shown.":
+		"Bu gönderenin görselleri her zaman gösterilmiyor.",
+	"Images no longer always shown for a sender":
+		"Bir gönderenin görselleri artık her zaman gösterilmeyecek",
 	"In place of the list": "Listenin yerinde",
 	"In the inbox": "Gelen Kutusu'nda",
 	"In this device's time zone. Leave a field empty for no beginning or no end.":

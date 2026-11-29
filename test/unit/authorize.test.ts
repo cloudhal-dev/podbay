@@ -191,6 +191,9 @@ describe("route table", () => {
 			"DELETE /api/v1/mailboxes/:mailboxId/blocked-senders mailbox.manage",
 			"GET /api/v1/mailboxes/:mailboxId/auto-reply mailbox.read",
 			"PUT /api/v1/mailboxes/:mailboxId/auto-reply mailbox.manage fresh",
+			"GET /api/v1/mailboxes/:mailboxId/image-senders mailbox.read",
+			"POST /api/v1/mailboxes/:mailboxId/image-senders mailbox.manage",
+			"DELETE /api/v1/mailboxes/:mailboxId/image-senders mailbox.manage",
 		]);
 	});
 

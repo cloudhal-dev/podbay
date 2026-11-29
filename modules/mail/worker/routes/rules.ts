@@ -9,6 +9,8 @@
  * - `POST …/blocked-senders` blocks an address, or everything at a domain; `DELETE` unblocks
  *   it. The sender is named in the body, never in the address of the request.
  * - `GET …/auto-reply` answers the automatic reply; `PUT` saves it.
+ * - `GET …/image-senders` answers the addresses whose remote images are shown (ADR-0021);
+ *   `POST` puts one on the list and `DELETE` takes it off, named in the body, one whole address.
  *
  * Seeing them needs `mailbox.read`. Changing them needs `mailbox.manage`: in a shared mailbox
  * a rule decides where everyone's mail goes. The automatic reply makes the mailbox send, so
@@ -23,8 +25,18 @@
 import { Hono } from "hono";
 import type { ApiContext } from "../../../../workers/auth/middleware";
 import { writeAudit } from "../../../../workers/auth/store";
+import {
+	IMAGE_SENDER_CODES,
+	IMAGE_SENDER_LIMIT,
+	type ImageSendersAnswer,
+} from "../../shared/image-senders";
 import { type AutoReplyAnswer, RULE_CODES, RULE_LIMITS } from "../../shared/rules";
-import { parseAutoReply, parseRules, parseSender } from "../../shared/rules-schema";
+import {
+	parseAutoReply,
+	parseImageSender,
+	parseRules,
+	parseSender,
+} from "../../shared/rules-schema";
 import { bodyWithin } from "../lib/body";
 import { AUTO_REPLY_RIGHT, standingOf } from "../standing";
 
@@ -38,6 +50,7 @@ const NO_SENDER = {
 	error: "Give an address, or a domain such as example.com.",
 	code: RULE_CODES.invalid,
 } as const;
+const NO_ADDRESS = { error: "Give one whole address.", code: RULE_CODES.invalid } as const;
 
 /**
  * The JSON of a request's body, or `null` when it is too large or is not JSON. Reading stops
@@ -165,4 +178,57 @@ rules.put(`${M}/auto-reply`, async (c) => {
 	});
 	const answer: AutoReplyAnswer = { ...parsed.reply, stopped: false };
 	return c.json(answer);
+});
+
+// ── Remote images shown for a sender (ADR-0021, decisions 7 to 11) ──
+// The list is the mailbox's, so in a shared mailbox it changes what every member's browser
+// contacts: changing it is `mailbox.manage`. The record names the mailbox and never the address
+// (the audit table holds "never an address of a correspondent").
+
+rules.get(`${M}/image-senders`, async (c) => {
+	const answer: ImageSendersAnswer = { senders: await c.var.mailboxStub.getImageSenders() };
+	return c.json(answer);
+});
+
+rules.post(`${M}/image-senders`, async (c) => {
+	const sender = parseImageSender(await bodyOf(c.req.raw));
+	if (sender === null) return c.json(NO_ADDRESS, 400);
+	const made = await c.var.mailboxStub.addImageSender(sender, c.var.user.id);
+	if (made === "limit") {
+		return c.json(
+			{
+				error: `A mailbox shows images always for at most ${IMAGE_SENDER_LIMIT} senders.`,
+				code: IMAGE_SENDER_CODES.limit,
+			},
+			409,
+		);
+	}
+	if (made.made) {
+		await writeAudit(c.env.DB, {
+			actorUserId: c.var.user.id,
+			action: "mailbox.image_sender_added",
+			target: c.var.mailbox.address,
+		});
+	}
+	return c.json(made.added, made.made ? 201 : 200);
+});
+
+rules.delete(`${M}/image-senders`, async (c) => {
+	const sender = parseImageSender(await bodyOf(c.req.raw));
+	if (sender === null) return c.json(NO_ADDRESS, 400);
+	if (!(await c.var.mailboxStub.removeImageSender(sender))) {
+		return c.json(
+			{
+				error: "Images from this sender are not always shown.",
+				code: IMAGE_SENDER_CODES.notListed,
+			},
+			404,
+		);
+	}
+	await writeAudit(c.env.DB, {
+		actorUserId: c.var.user.id,
+		action: "mailbox.image_sender_removed",
+		target: c.var.mailbox.address,
+	});
+	return c.body(null, 204);
 });

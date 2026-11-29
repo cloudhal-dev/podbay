@@ -358,6 +358,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"{by}, {mailbox} posta kutusunda {count} yazışmayı tek seferde değiştirdi",
 	"{by} changed {count} conversations in {mailbox} at once":
 		"{by}, {mailbox} posta kutusunda {count} yazışmayı tek seferde değiştirdi",
+	"{by} chose to always show images from a sender in {mailbox}":
+		"{by}, {mailbox} posta kutusunda bir gönderenin görsellerinin her zaman gösterilmesini seçti",
 	"{by} created {mailbox}": "{by}, {mailbox} posta kutusunu oluşturdu",
 	"{by} created {mailbox} for another person":
 		"{by}, {mailbox} posta kutusunu başka bir kişi için oluşturdu",
@@ -397,6 +399,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"{by} revoked a key for programs": "{by}, programlar için bir anahtarı iptal etti",
 	"{by} set up this instance and became its first owner":
 		"{by} bu kurulumu yaptı ve ilk sahibi oldu",
+	"{by} stopped always showing images from a sender in {mailbox}":
+		"{by}, {mailbox} posta kutusunda bir gönderenin görsellerini her zaman göstermeyi bıraktı",
 	"{by} took back a change to {count} conversation in {mailbox}":
 		"{by}, {mailbox} posta kutusunda {count} yazışmadaki bir değişikliği geri aldı",
 	"{by} took back a change to {count} conversations in {mailbox}":

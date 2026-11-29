@@ -21,6 +21,7 @@ import * as deeds from "./deeds";
 import * as drafts from "./drafts";
 import * as emptying from "./emptying";
 import * as files from "./files";
+import * as imageSenders from "./image-senders";
 import * as known from "./known";
 import * as labels from "./labels";
 import * as live from "./live";
@@ -427,6 +428,16 @@ export class MailboxDO extends DurableObject<Env> {
 	}
 	async setAutoReply(reply: Parameters<typeof autoReply.save>[1], by: string) {
 		return autoReply.save(this.ctx.storage.sql, reply, by, Date.now());
+	}
+	// The addresses whose remote images are shown (ADR-0021, ./image-senders): no tool's either.
+	async getImageSenders() {
+		return imageSenders.list(this.ctx.storage.sql);
+	}
+	async addImageSender(sender: string, by: string) {
+		return imageSenders.add(this.ctx.storage, sender, by, Date.now());
+	}
+	async removeImageSender(sender: string) {
+		return imageSenders.remove(this.ctx.storage.sql, sender);
 	}
 
 	// ── Snooze and mute (ADR-0010, ./snooze, ./mute) ───────────────

@@ -33,6 +33,8 @@ export const AUDIT_KINDS = [
 	"mailbox.sender_blocked",
 	"mailbox.sender_unblocked",
 	"mailbox.auto_reply_changed",
+	"mailbox.image_sender_added",
+	"mailbox.image_sender_removed",
 	"mailbox.bulk",
 	"mailbox.bulk_undone",
 ] as const;

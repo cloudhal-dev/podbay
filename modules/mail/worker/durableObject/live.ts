@@ -106,6 +106,10 @@ export const ABOUT: Readonly<Record<string, Kinds | ((answer: unknown) => Kinds)
 	blockSender: ["settings"],
 	unblockSender: ["settings"],
 	setAutoReply: ["settings"],
+	// The addresses whose remote images are shown (ADR-0021) are a setting of the mailbox, and a
+	// message from one of them is answered with another field: an open message is read again.
+	addImageSender: ["settings", "mail"],
+	removeImageSender: ["settings", "mail"],
 	// An arrival before it is filed, and a file before its bytes are there, are not mail yet.
 	beginArrival: NOTHING,
 	dropArrival: NOTHING,
