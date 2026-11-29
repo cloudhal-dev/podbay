@@ -23,6 +23,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Newer or older conversation, when one is open":
 		"Bir yazışma açıkken daha yeni ya da daha eski yazışma",
 	"Newest first": "Önce en yeniler",
+	Next: "Sonraki",
 	"Next or previous conversation in the list": "Listede sonraki ya da önceki yazışma",
 	"No conversation is open.": "Açık bir yazışma yok.",
 	"No drafts": "Taslak yok",
@@ -105,6 +106,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Podbay could not read this message.": "Podbay bu iletiyi okuyamadı.",
 	"Podbay was stopped twice while reading it, and did not try again.":
 		"Podbay onu okurken iki kez durduruldu ve yeniden denemedi.",
+	Previous: "Önceki",
 	Print: "Yazdır",
 	"Print all": "Tümünü yazdır",
 	Prompt: "İstem",
@@ -204,6 +206,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Set up an authenticator app": "Kimlik doğrulama uygulaması kur",
 	Settings: "Ayarlar",
 	"Setup token": "Kurulum anahtarı",
+	Show: "Göster",
 	"Show agent panel": "Asistan panelini göster",
 	"Show details": "Ayrıntıları göster",
 	"Show headers": "Üstbilgileri göster",
@@ -221,6 +224,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Show this list": "Bu listeyi göster",
 	"Show {count} older message": "{count} eski iletiyi göster",
 	"Show {count} older messages": "{count} eski iletiyi göster",
+	"Show {name}": "Göster: {name}",
 	"Sign in": "Oturum aç",
 	"Sign in with it. Your authenticator app, passkeys and keys were removed; set them up again on the sign-in and security page.":
 		"Onunla oturum açın. Kimlik doğrulama uygulamanız, geçiş anahtarlarınız ve anahtarlarınız kaldırıldı; oturum açma ve güvenlik sayfasından yeniden kurun.",

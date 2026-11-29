@@ -16,7 +16,6 @@ interface SingleMessageViewProps {
 	isDraft?: boolean;
 	inTrash?: boolean;
 	actions?: MessageActions;
-	onPreviewImage: (url: string, filename: string) => void;
 }
 
 /** A conversation of one message: its header, its body, its attachments. */
@@ -27,7 +26,6 @@ export default function SingleMessageView({
 	isDraft,
 	inTrash,
 	actions,
-	onPreviewImage,
 }: SingleMessageViewProps) {
 	return (
 		<div className="flex flex-col">
@@ -58,7 +56,7 @@ export default function SingleMessageView({
 				mailboxId={mailboxId}
 				emailId={email.id}
 				attachments={email.attachments}
-				onPreviewImage={onPreviewImage}
+				folderId={email.folder_id}
 				className="px-4 py-3 border-t border-kumo-line shrink-0 md:px-6"
 				showHeading
 			/>

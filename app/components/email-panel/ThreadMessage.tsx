@@ -35,7 +35,6 @@ interface ThreadMessageProps {
 	inTrash?: boolean;
 	/** Left out of a print of another message of the conversation. */
 	hiddenInPrint?: boolean;
-	onPreviewImage?: (url: string, filename: string) => void;
 }
 
 function Avatar({
@@ -77,7 +76,6 @@ export default function ThreadMessage({
 	actions,
 	inTrash,
 	hiddenInPrint,
-	onPreviewImage,
 }: ThreadMessageProps) {
 	const isSelf = email.sender === mailboxEmail;
 	const containerClassName = `${!isLast ? "border-b border-kumo-line" : ""} ${isDraft ? "border-l-2 border-l-kumo-warning bg-kumo-warning/[0.02]" : ""} ${hiddenInPrint ? "print:hidden" : ""}`;
@@ -178,7 +176,7 @@ export default function ThreadMessage({
 					mailboxId={mailboxId}
 					emailId={email.id}
 					attachments={email.attachments}
-					onPreviewImage={onPreviewImage}
+					folderId={email.folder_id}
 					className="mt-3 md:ml-[52px]"
 				/>
 			</div>

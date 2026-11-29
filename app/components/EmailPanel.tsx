@@ -104,7 +104,6 @@ export default function EmailPanel({
 	const [originalOf, setOriginalOf] = useState<Email | null>(null);
 	const [savingOf, setSavingOf] = useState<Email | null>(null);
 	const [expandedMessages, setExpandedMessages] = useState<Set<string>>(new Set());
-	const [previewImage, setPreviewImage] = useState<{ url: string; filename: string } | null>(null);
 	const isDraftFolder = folder === Folders.DRAFT;
 	/** What waits to leave is read, and nothing but its own deeds changes it (ADR-0016). */
 	const waits = (msg: Email) =>
@@ -554,7 +553,6 @@ export default function EmailPanel({
 								actions={isDraft || waits(msg) ? undefined : messageActions(msg)}
 								inTrash={msg.folder_id === Folders.TRASH}
 								hiddenInPrint={printing !== null && printing !== "all" && printing !== msg.id}
-								onPreviewImage={(url, filename) => setPreviewImage({ url, filename })}
 							/>
 						);
 					})
@@ -566,7 +564,6 @@ export default function EmailPanel({
 						isDraft={isDraftFolder}
 						inTrash={place === Folders.TRASH}
 						actions={isDraftFolder || isScheduled ? undefined : messageActions(email)}
-						onPreviewImage={(url, filename) => setPreviewImage({ url, filename })}
 					/>
 				)}
 				{answering && <InlineReply />}
@@ -615,9 +612,7 @@ export default function EmailPanel({
 			<EmailPanelDialogs
 				sourceViewEmail={sourceViewEmail}
 				mailboxEmail={currentMailbox?.email}
-				previewImage={previewImage}
 				onCloseSource={() => setSourceViewEmail(null)}
-				onClosePreview={() => setPreviewImage(null)}
 			/>
 		</div>
 	);

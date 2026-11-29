@@ -111,9 +111,9 @@ export const ON_PURPOSE: readonly OnPurpose[] = [
 	{
 		file: "app/components/EmailAttachmentList.tsx",
 		element: "button",
-		count: 2,
+		count: 1,
 		reason:
-			"An attached file under a message is a chip with its icon, its name and its size, 34 px. A plain file is a link that downloads it, which Kumo's Button is not; a picture, which opens a preview, and a file that can do harm, which asks first, are buttons drawn as the same chip, so the three read alike. Kumo's Button holds a label in one row of 26 or 36 px.",
+			"An attached file under a message is a chip with its icon, its name and its size, 34 px. A plain file is a link that downloads it, which Kumo's Button is not; a file that can do harm, which asks first, is a button drawn as the same chip, so the two read alike. Kumo's Button holds a label in one row of 26 or 36 px. The Show beside a picture's chip (ADR-0028) is Kumo's Button.",
 	},
 	{
 		file: "app/components/EmailPanel.tsx",

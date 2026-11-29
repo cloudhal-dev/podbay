@@ -5,22 +5,14 @@
 
 import { LayerDialog } from "@cloudflare/kumo";
 import { t } from "~/i18n";
-import { downloadFile } from "~/lib/utils";
 import type { Email } from "~/types";
-
-interface PreviewImage {
-	url: string;
-	filename: string;
-}
 
 interface EmailPanelDialogsProps {
 	/** A message without an original: a sent message, or mail from before originals were kept. */
 	sourceViewEmail: Email | null;
 	/** The address of the mailbox on screen: a message from it was sent from here. */
 	mailboxEmail?: string;
-	previewImage: PreviewImage | null;
 	onCloseSource: () => void;
-	onClosePreview: () => void;
 }
 
 function getSourceHeaders(msg: Email): { key: string; value: string }[] {
@@ -63,96 +55,61 @@ function getSourceHeaders(msg: Email): { key: string; value: string }[] {
 export default function EmailPanelDialogs({
 	sourceViewEmail,
 	mailboxEmail,
-	previewImage,
 	onCloseSource,
-	onClosePreview,
 }: EmailPanelDialogsProps) {
 	const sourceHeaders = sourceViewEmail ? getSourceHeaders(sourceViewEmail) : [];
 
 	return (
-		<>
-			<LayerDialog.Root
-				open={sourceViewEmail !== null}
-				onOpenChange={(open) => {
-					if (!open) onCloseSource();
-				}}
-			>
-				<LayerDialog.Content size="xl">
-					<LayerDialog.Title>{t("Message headers")}</LayerDialog.Title>
-					<LayerDialog.Description>
-						{sourceViewEmail?.subject || t("(no subject)")}
-					</LayerDialog.Description>
-					<LayerDialog.Body>
-						{/* Why there is no original to show, and what the list is instead (ADR-0015). */}
-						<p className="mb-3 text-sm text-kumo-subtle">
-							{sourceViewEmail?.sender === mailboxEmail
-								? t(
-										"These are the fields Podbay handed to the sending service. The service gave the message its own date and message id, and those are not kept here, so a sent message has no original.",
-									)
-								: t(
-										"This message arrived before Podbay kept originals, so it has none. These are the header fields that were stored.",
-									)}
-						</p>
-						<table className="w-full text-sm border-collapse">
-							<tbody>
-								{sourceHeaders.map((header, idx) => (
-									<tr
-										// biome-ignore lint/suspicious/noArrayIndexKey: the rows are a message's fields in their order, made once and never reordered, and two fields can share a name
-										key={`${header.key}-${idx}`}
-										className={idx % 2 === 0 ? "bg-kumo-tint/50" : ""}
+		<LayerDialog.Root
+			open={sourceViewEmail !== null}
+			onOpenChange={(open) => {
+				if (!open) onCloseSource();
+			}}
+		>
+			<LayerDialog.Content size="xl">
+				<LayerDialog.Title>{t("Message headers")}</LayerDialog.Title>
+				<LayerDialog.Description>
+					{sourceViewEmail?.subject || t("(no subject)")}
+				</LayerDialog.Description>
+				<LayerDialog.Body>
+					{/* Why there is no original to show, and what the list is instead (ADR-0015). */}
+					<p className="mb-3 text-sm text-kumo-subtle">
+						{sourceViewEmail?.sender === mailboxEmail
+							? t(
+									"These are the fields Podbay handed to the sending service. The service gave the message its own date and message id, and those are not kept here, so a sent message has no original.",
+								)
+							: t(
+									"This message arrived before Podbay kept originals, so it has none. These are the header fields that were stored.",
+								)}
+					</p>
+					<table className="w-full text-sm border-collapse">
+						<tbody>
+							{sourceHeaders.map((header, idx) => (
+								<tr
+									// biome-ignore lint/suspicious/noArrayIndexKey: the rows are a message's fields in their order, made once and never reordered, and two fields can share a name
+									key={`${header.key}-${idx}`}
+									className={idx % 2 === 0 ? "bg-kumo-tint/50" : ""}
+								>
+									<th
+										scope="row"
+										className="py-1.5 px-3 text-left font-mono font-semibold text-kumo-default whitespace-nowrap align-top w-[160px]"
 									>
-										<th
-											scope="row"
-											className="py-1.5 px-3 text-left font-mono font-semibold text-kumo-default whitespace-nowrap align-top w-[160px]"
-										>
-											{header.key}
-										</th>
-										<td className="py-1.5 px-3 font-mono text-kumo-subtle break-all">
-											{header.value}
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-						{sourceHeaders.length === 0 && (
-							<p className="text-sm text-kumo-subtle text-center py-8">
-								{t("This message has no header data.")}
-							</p>
-						)}
-					</LayerDialog.Body>
-				</LayerDialog.Content>
-			</LayerDialog.Root>
-
-			<LayerDialog.Root
-				open={previewImage !== null}
-				onOpenChange={(open) => {
-					if (!open) onClosePreview();
-				}}
-			>
-				<LayerDialog.Content size="xl">
-					<LayerDialog.Title>{previewImage?.filename ?? t("Image")}</LayerDialog.Title>
-					<LayerDialog.Body>
-						{previewImage && (
-							<div className="flex min-h-[200px] items-center justify-center rounded-lg bg-kumo-tint/30 p-4">
-								<img
-									src={previewImage.url}
-									alt={previewImage.filename}
-									className="max-w-full max-h-[60vh] object-contain rounded"
-								/>
-							</div>
-						)}
-					</LayerDialog.Body>
-					<LayerDialog.Actions dismissLabel={t("Close")}>
-						<LayerDialog.Action
-							onClick={() => {
-								if (previewImage) downloadFile(previewImage.url, previewImage.filename);
-							}}
-						>
-							{t("Download")}
-						</LayerDialog.Action>
-					</LayerDialog.Actions>
-				</LayerDialog.Content>
-			</LayerDialog.Root>
-		</>
+										{header.key}
+									</th>
+									<td className="py-1.5 px-3 font-mono text-kumo-subtle break-all">
+										{header.value}
+									</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+					{sourceHeaders.length === 0 && (
+						<p className="text-sm text-kumo-subtle text-center py-8">
+							{t("This message has no header data.")}
+						</p>
+					)}
+				</LayerDialog.Body>
+			</LayerDialog.Content>
+		</LayerDialog.Root>
 	);
 }

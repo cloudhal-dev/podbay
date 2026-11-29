@@ -3,18 +3,16 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified by the Podbay contributors.
 
-import { LayerDialog } from "@cloudflare/kumo";
+import { Button, LayerDialog } from "@cloudflare/kumo";
 import { FileIcon, ImageIcon, PaperclipIcon, WarningIcon } from "@phosphor-icons/react";
-import {
-	type AttachmentRisk,
-	type AttachmentRiskKind,
-	attachmentRisk,
-	isShowableImage,
-} from "@podbay/mail/shared";
+import { type AttachmentRisk, type AttachmentRiskKind, attachmentRisk } from "@podbay/mail/shared";
 import { useState } from "react";
+import PictureViewer from "~/components/PictureViewer";
+import { usePictures } from "~/hooks/usePictures";
 import { m, plural, t } from "~/i18n";
 import { attachmentUrl, downloadAcknowledged } from "~/lib/attachments";
 import { inlineImages } from "~/lib/inline-images";
+import { offersShow } from "~/lib/pictures";
 import { formatBytes } from "~/lib/utils";
 import type { Attachment } from "~/types";
 
@@ -36,7 +34,8 @@ interface EmailAttachmentListProps {
 	mailboxId?: string;
 	emailId: string;
 	attachments?: Attachment[];
-	onPreviewImage?: (url: string, filename: string) => void;
+	/** The place of the message: in Spam no picture is shown (ADR-0028, decision 8). */
+	folderId?: string | null;
 	className?: string;
 	showHeading?: boolean;
 }
@@ -58,30 +57,40 @@ function Label({ attachment }: { attachment: Attachment }) {
 /**
  * The files of a message (rule S5). Every one is a download. A file that can do harm when
  * opened is marked, and is handed over only after the reader has read why and asked for it;
- * the Worker refuses a plain link to it.
+ * the Worker refuses a plain link to it. A picture of a plain kind also offers "Show"
+ * (ADR-0028), and nothing of it is fetched until the reader presses it.
  */
-export default function EmailAttachmentList({
+export default function EmailAttachmentList(props: EmailAttachmentListProps) {
+	if (!props.mailboxId) return null;
+	// One message's pictures are held by one list: another message starts with none.
+	return (
+		<Files key={`${props.mailboxId}/${props.emailId}`} {...props} mailboxId={props.mailboxId} />
+	);
+}
+
+function Files({
 	mailboxId,
 	emailId,
 	attachments,
-	onPreviewImage,
+	folderId,
 	className,
 	showHeading = false,
-}: EmailAttachmentListProps) {
+}: EmailAttachmentListProps & { mailboxId: string }) {
 	const [asking, setAsking] = useState<{ attachment: Attachment; risk: AttachmentRisk } | null>(
 		null,
 	);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	if (!mailboxId) return null;
 
 	// Everything but the images the message shows in its own body.
 	const embedded = new Set(inlineImages(attachments).map((a) => a.id));
 	const files = (attachments ?? []).filter((a) => !embedded.has(a.id));
+	const offered = files.filter((file) => offersShow(file, folderId));
+	const pictures = usePictures(mailboxId, emailId, offered);
 	if (files.length === 0) return null;
 
 	async function download() {
-		if (!asking || !mailboxId) return;
+		if (!asking) return;
 		setBusy(true);
 		setError(null);
 		try {
@@ -128,17 +137,40 @@ export default function EmailAttachmentList({
 						);
 					}
 
-					if (isShowableImage(attachment.mimetype) && onPreviewImage) {
+					const index = offered.indexOf(attachment);
+					if (index >= 0) {
+						const held = pictures.held.get(attachment.id);
 						return (
-							<button
+							<div
 								key={attachment.id}
-								type="button"
-								onClick={() => onPreviewImage(url, attachment.filename)}
-								className={`${CHIP} border-kumo-line`}
+								className="flex items-center gap-1 rounded-md border border-kumo-line pr-1"
 							>
-								<ImageIcon size={16} className="text-kumo-subtle shrink-0" />
-								<Label attachment={attachment} />
-							</button>
+								<a
+									href={url}
+									download={attachment.filename}
+									className={`${CHIP} border-transparent no-underline`}
+								>
+									{held?.state === "ready" ? (
+										<img src={held.small} alt="" className="size-6 shrink-0 rounded object-cover" />
+									) : (
+										<ImageIcon size={16} className="text-kumo-subtle shrink-0" />
+									)}
+									<Label attachment={attachment} />
+								</a>
+								{held?.state === "refused" && (
+									<span className="px-1 text-xs text-kumo-danger">
+										{t("This picture cannot be shown.")}
+									</span>
+								)}
+								<Button
+									variant="ghost"
+									size="sm"
+									aria-label={t("Show {name}", { name: attachment.filename })}
+									onClick={() => pictures.show(index)}
+								>
+									{t("Show")}
+								</Button>
+							</div>
 						);
 					}
 
@@ -155,6 +187,12 @@ export default function EmailAttachmentList({
 					);
 				})}
 			</div>
+
+			<PictureViewer
+				offered={offered}
+				pictures={pictures}
+				downloadUrl={(attachment) => attachmentUrl(mailboxId, emailId, attachment.id)}
+			/>
 
 			<LayerDialog.Alert
 				open={asking !== null}
