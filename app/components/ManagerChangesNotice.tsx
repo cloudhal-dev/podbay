@@ -6,6 +6,7 @@ import { UsersIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { usePhone } from "~/hooks/useDisplay";
 import { dateLanguage, plural, t } from "~/i18n";
 import { changeText } from "~/lib/member-change-words";
 import { queryKeys } from "~/queries/keys";
@@ -31,6 +32,7 @@ const day = (value: string) =>
 export default function ManagerChangesNotice({ mailboxId }: { mailboxId: string | undefined }) {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
+	const phone = usePhone();
 	const { data: mailbox } = useMailbox(mailboxId);
 	const owner = mailbox?.role === "owner";
 	const [busy, setBusy] = useState(false);
@@ -60,6 +62,19 @@ export default function ManagerChangesNotice({ mailboxId }: { mailboxId: string 
 		}
 	}
 
+	const actions = (
+		<>
+			<Banner.Action
+				variant="secondary"
+				onClick={() => void navigate({ to: "/members/$mailboxId", params: { mailboxId } })}
+			>
+				{t("See the members")}
+			</Banner.Action>
+			<Banner.Action variant="primary" loading={busy} onClick={() => void gotIt()}>
+				{t("Got it")}
+			</Banner.Action>
+		</>
+	);
 	return (
 		<div className="shrink-0 border-b border-kumo-line p-2 print:hidden">
 			<Banner
@@ -86,6 +101,8 @@ export default function ManagerChangesNotice({ mailboxId }: { mailboxId: string 
 								{plural(rest, "And {count} more change", "And {count} more changes")}
 							</p>
 						)}
+						{/* On a phone the buttons go under the words: beside them they leave no room. */}
+						{phone && <div className="flex flex-wrap gap-2 pt-1">{actions}</div>}
 						{failed && (
 							<p role="alert" className="m-0 text-kumo-danger">
 								{t("This could not be marked as seen. Try again.")}
@@ -93,19 +110,7 @@ export default function ManagerChangesNotice({ mailboxId }: { mailboxId: string 
 						)}
 					</div>
 				}
-				action={
-					<>
-						<Banner.Action
-							variant="secondary"
-							onClick={() => void navigate({ to: "/members/$mailboxId", params: { mailboxId } })}
-						>
-							{t("See the members")}
-						</Banner.Action>
-						<Banner.Action variant="primary" loading={busy} onClick={() => void gotIt()}>
-							{t("Got it")}
-						</Banner.Action>
-					</>
-				}
+				action={phone ? undefined : actions}
 			/>
 		</div>
 	);
