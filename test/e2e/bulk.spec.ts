@@ -297,7 +297,8 @@ test("a line is snoozed from its quick actions, waits in Snoozed with its time, 
 	await app.deliver(mime({ subject: "Snooze: later", to: app.account.mailbox, text: "Not now" }));
 	const box = encodeURIComponent(app.account.mailbox);
 	await page.goto(`/mailbox/${box}/emails/inbox`);
-	const line = page.locator("div.group").filter({ has: row(page, "Snooze: later") });
+	// The line is the parent of its own button: an outer element may carry the same class.
+	const line = row(page, "Snooze: later").locator("xpath=..");
 	await line.hover();
 	await line.getByRole("button", { name: "Snooze" }).click();
 	await page.getByRole("menuitem", { name: /^Tomorrow/ }).click();
@@ -310,7 +311,7 @@ test("a line is snoozed from its quick actions, waits in Snoozed with its time, 
 	const starred = names.findIndex((name) => name.includes("Starred"));
 	expect(names[starred + 1]).toContain("Snoozed");
 	await rail.getByRole("link", { name: /Snoozed/ }).click();
-	const snoozed = page.locator("div.group").filter({ has: row(page, "Snooze: later") });
+	const snoozed = row(page, "Snooze: later").locator("xpath=..");
 	await expect(snoozed).toBeVisible();
 	await expect(snoozed.locator("[title^='Comes back']")).toBeVisible();
 
@@ -361,7 +362,8 @@ test("a muted conversation leaves the Inbox, says so, and its later mail goes to
 
 	// Its line says it is muted, and is:muted finds it.
 	await page.goto(`/mailbox/${box}/search?q=${encodeURIComponent("is:muted")}`);
-	const line = page.locator("div.group").filter({ has: row(page, "Mute: noisy thread") });
+	// A search lists messages: the first one and its answer are two lines, both muted.
+	const line = row(page, "Mute: noisy thread").first().locator("xpath=..");
 	await expect(line.getByRole("img", { name: "Muted" })).toBeVisible();
 
 	// Opened, its header says so; Unmute takes the mark off.
