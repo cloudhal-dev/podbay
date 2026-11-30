@@ -9,13 +9,14 @@ import {
 	EnvelopeOpenIcon,
 	EnvelopeSimpleIcon,
 	PaperclipIcon,
+	ShieldWarningIcon,
 	StarIcon,
 	TrashIcon,
 	TrayIcon,
 } from "@phosphor-icons/react";
 import { formatListDate } from "@podbay/i18n/dates";
 import type { BulkFilter } from "@podbay/mail/shared";
-import { Folders } from "@podbay/mail/shared";
+import { Folders, nameOf } from "@podbay/mail/shared";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
@@ -72,23 +73,42 @@ interface MessageListProps {
 	everything?: { filter: BulkFilter; offer: string; chosen: string };
 }
 
-/** Names from a list of addresses: the first part of each, once each, three at most shown. */
-function names(addresses: string): string {
+/**
+ * Names from a list of addresses: each sender's name where the mailbox gives one (ADR-0033),
+ * else the first part of the address; once each, three at most shown.
+ */
+function names(addresses: string, given: Readonly<Record<string, string>> = {}): string {
 	const all = addresses
 		.split(",")
-		.map((p) => p.trim().split("@")[0] ?? "")
+		.map((p) => nameOf(given, p.trim()) ?? p.trim().split("@")[0] ?? "")
 		.filter((name, index, list) => name !== "" && list.indexOf(name) === index);
 	return all.length <= 3 ? all.join(", ") : `${all.slice(0, 2).join(", ")} +${all.length - 2}`;
 }
 
 function participants(email: Email): string {
-	if (!email.participants) return email.sender.split("@")[0] ?? email.sender;
-	return names(email.participants);
+	if (!email.participants) {
+		return email.sender_name ?? email.sender.split("@")[0] ?? email.sender;
+	}
+	return names(email.participants, email.sender_names);
+}
+
+/** The whole addresses of whoever a line names: its name for a screen reader, and its tooltip. */
+function addressesOf(email: Email, folder: string | undefined): string {
+	const field =
+		folder === Folders.DRAFT || folder === Folders.SENT
+			? (email.recipient ?? "")
+			: (email.participants ?? email.sender);
+	return field
+		.split(",")
+		.map((one) => one.trim())
+		.filter((one, index, list) => one !== "" && list.indexOf(one) === index)
+		.join(", ");
 }
 
 /**
  * Who a line names. In Drafts and Sent everything was written by the mailbox's own people, so
- * a line says whom the message is to, as Scheduled does (#123); elsewhere, who wrote in it.
+ * a line says whom the message is to, as Scheduled does (#123); elsewhere, who wrote in it, by
+ * the names the senders gave where the mailbox keeps them (ADR-0033, decision 5).
  */
 function whoOf(email: Email, folder: string | undefined): string {
 	if (folder !== Folders.DRAFT && folder !== Folders.SENT) return participants(email);
@@ -450,7 +470,12 @@ export default function MessageList({
 													unread ? "font-semibold text-kumo-default" : "text-kumo-strong"
 												}`}
 											>
-												<span className="truncate">{mark(whoOf(email, folder))}</span>
+												{/* A sender's name is a stranger's words: the whole address is always in the
+												line's name and its tooltip (ADR-0033, decision 5). */}
+												<span className="truncate" title={addressesOf(email, folder)}>
+													{mark(whoOf(email, folder))}
+													<span className="sr-only"> ({addressesOf(email, folder)})</span>
+												</span>
 												{(email.thread_count ?? 1) > 1 && (
 													<span className="shrink-0 text-xs font-normal text-kumo-subtle">
 														{email.thread_count}
@@ -465,6 +490,17 @@ export default function MessageList({
 														className="shrink-0 text-kumo-subtle"
 													>
 														<BellSlashIcon size={13} aria-hidden="true" />
+													</span>
+												)}
+												{/* Reported as phishing: every member sees it, wherever it is (ADR-0034). */}
+												{email.phishing && (
+													<span
+														role="img"
+														aria-label={t("Reported as phishing")}
+														title={t("Reported as phishing")}
+														className="shrink-0 text-kumo-danger"
+													>
+														<ShieldWarningIcon size={13} weight="fill" aria-hidden="true" />
 													</span>
 												)}
 												{email.has_draft && (

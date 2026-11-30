@@ -30,10 +30,12 @@ import * as live from "./live";
 import { applyMigrations, mailboxMigrations } from "./migrations";
 import * as mute from "./mute";
 import * as originals from "./originals";
+import * as phishing from "./phishing";
 import * as ringing from "./ringing";
 import * as rules from "./rules";
 import { countSearchResults, searchEmails } from "./search";
 import { indexWritten, unindexedCount } from "./search-index";
+import { withSenderNames } from "./sender-names";
 import type { AttachmentData, EmailData, GetEmailsOptions } from "./shapes";
 import * as snooze from "./snooze";
 import * as submissions from "./submissions";
@@ -233,11 +235,7 @@ export class MailboxDO extends DurableObject<Env> {
 		return this.#shown([{ ...one, attachments: emailAttachments }])[0] ?? null;
 	}
 
-	/**
-	 * Fetch all emails in a thread with full bodies and attachments in
-	 * two queries (one for emails, one for attachments) instead of
-	 * N+1 individual getEmail calls.
-	 */
+	/** A thread's messages with their bodies and files, in two queries rather than one a message. */
 	async getThreadEmails(threadId: string) {
 		const emailRows = [
 			...this.ctx.storage.sql.exec(
@@ -512,6 +510,17 @@ export class MailboxDO extends DurableObject<Env> {
 		return mute.unmute(this.ctx.storage, emailId);
 	}
 
+	// ── Reporting phishing (ADR-0034, ./phishing): no tool's, and nothing leaves ──
+
+	/** Marks a received message as reported by a person, and moves it to Spam. */
+	async reportPhishing(emailId: string, by: string) {
+		return phishing.report(this.ctx.storage, emailId, by, Date.now());
+	}
+	/** Takes the mark off and moves nothing. */
+	async clearPhishing(emailId: string) {
+		return phishing.clear(this.ctx.storage.sql, emailId);
+	}
+
 	// ── Known addresses (ADR-0012, ./known) ────────────────────────
 	// A mailbox learns an address in one place: where a message has left (`./leaving`).
 
@@ -568,15 +577,16 @@ export class MailboxDO extends DurableObject<Env> {
 
 	/**
 	 * The same rows, each with the labels its conversation carries, whether it carries files
-	 * (#114), with what a message says about its way out when it has a row in `submissions`
-	 * (ADR-0016), and whether its conversation is muted and when it comes back from Snoozed
-	 * (ADR-0010).
+	 * (#114), what a message says about its way out (ADR-0016), whether its conversation is muted
+	 * and when it comes back from Snoozed (ADR-0010), its sender's name (ADR-0033) and whether it
+	 * was reported as phishing, without who reported it (ADR-0034).
 	 */
 	#shown<T extends object>(list: T[]) {
 		const { sql } = this.ctx.storage;
+		const marked = phishing.withPhishing(sql, withSenderNames(sql, list));
 		return snooze.withQuiet(
 			sql,
-			files.withFiles(sql, submissions.withSubmissions(sql, labels.withLabels(sql, list))),
+			files.withFiles(sql, submissions.withSubmissions(sql, labels.withLabels(sql, marked))),
 		);
 	}
 
@@ -670,10 +680,7 @@ export class MailboxDO extends DurableObject<Env> {
 		return countSearchResults(this.ctx.storage.sql, options);
 	}
 
-	/**
-	 * How many messages the index has not reached yet (ADR-0031, decision 11): the search answer
-	 * says it as `indexing`, and the app that older mail is still being prepared for search.
-	 */
+	/** How many messages the index has not reached yet (ADR-0031, decision 11). */
 	async searchIndexing() {
 		return unindexedCount(this.ctx.storage.sql);
 	}
@@ -691,10 +698,7 @@ export class MailboxDO extends DurableObject<Env> {
 
 	// ── Emptying (ADR-0009, ./emptying) ────────────────────────────
 
-	/**
-	 * Names one batch of what a scope of Trash or Spam held at `before`, and its objects: all of
-	 * the place, the ticked lines, or what a search finds there (./emptying).
-	 */
+	/** One batch of what a scope of Trash or Spam held at `before`, and its objects. */
 	async batchToEmpty(place: string, before: string, scope?: emptying.EmptyScope, expect?: number) {
 		return emptying.batchToEmpty(this.ctx.storage, place, before, scope, expect);
 	}
@@ -742,12 +746,7 @@ export class MailboxDO extends DurableObject<Env> {
 			.limit(1)
 			.get();
 
-		if (!folderRow) {
-			throw new Error(
-				`createEmail: folder "${folder}" not found. ` +
-					"Ensure the folder exists before inserting an email.",
-			);
-		}
+		if (!folderRow) throw new Error(`createEmail: folder "${folder}" not found.`);
 
 		const folderId = folderRow.id;
 		// Sent holds only mail that left, Scheduled only mail on its way, and Snoozed only mail

@@ -178,6 +178,10 @@ describe("route table", () => {
 			"POST /api/v1/mailboxes/:mailboxId/emails/:emailId/unsnooze mailbox.write",
 			"POST /api/v1/mailboxes/:mailboxId/emails/:emailId/mute mailbox.write",
 			"POST /api/v1/mailboxes/:mailboxId/emails/:emailId/unmute mailbox.write",
+			// Reporting phishing (ADR-0034, decision 7): reporting moves to Spam, as moving does;
+			// taking the mark off is an owner's.
+			"POST /api/v1/mailboxes/:mailboxId/emails/:emailId/phishing mailbox.write",
+			"DELETE /api/v1/mailboxes/:mailboxId/emails/:emailId/phishing mailbox.manage",
 			"POST /api/v1/mailboxes/:mailboxId/emails/:id/reply mailbox.send",
 			"POST /api/v1/mailboxes/:mailboxId/emails/:id/forward mailbox.send",
 			"POST /api/v1/mailboxes/:mailboxId/emails/:id/unsend mailbox.send",

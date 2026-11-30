@@ -17,8 +17,10 @@ import {
 const dom = new JSDOM("");
 const purify = createDOMPurify(dom.window) as unknown as Purifier;
 
-const blocked = (body: string) => sanitizeMailHtml(body, { allowRemote: false, purify });
-const allowed = (body: string) => sanitizeMailHtml(body, { allowRemote: true, purify });
+const blocked = (body: string) =>
+	sanitizeMailHtml(body, { allowRemote: false, links: true, purify });
+const allowed = (body: string) =>
+	sanitizeMailHtml(body, { allowRemote: true, links: true, purify });
 
 /** Parse the sanitised output so assertions are about the DOM, not about string shapes. */
 function parse(html: string): Document {
@@ -258,9 +260,9 @@ describe("the ways a message is known to move by itself are taken out of its sty
 				return node.outerHTML;
 			},
 		} as Purifier & { hook?: (node: Element) => void };
-		expect(sanitizeMailHtml("<p>x</p>", { allowRemote: false, purify: odd }).html).not.toContain(
-			"style",
-		);
+		expect(
+			sanitizeMailHtml("<p>x</p>", { allowRemote: false, links: true, purify: odd }).html,
+		).not.toContain("style");
 	});
 });
 
@@ -437,6 +439,106 @@ describe("links", () => {
 		expect(anchor?.getAttribute("href")).toBe("https://example.org/page");
 		expect(anchor?.getAttribute("target")).toBe("_blank");
 		expect(anchor?.getAttribute("rel")).toBe("noopener noreferrer nofollow");
+	});
+});
+
+/**
+ * ADR-0034, decision 5 (boundary B2): a message reported as phishing is shown with `links: false`
+ * until the reader insists. Nothing in the result can be followed, and its words stay.
+ */
+describe("links: false, for a message reported as phishing", () => {
+	const withoutLinks = (body: string, allowRemote = false) =>
+		sanitizeMailHtml(body, { allowRemote, links: false, purify });
+	/** Every element of the result that names somewhere to go. */
+	const linking = (html: string) =>
+		[...parse(html).querySelectorAll("*")].filter(
+			(element) =>
+				element.hasAttribute("href") ||
+				element.hasAttribute("xlink:href") ||
+				element.hasAttributeNS("http://www.w3.org/1999/xlink", "href") ||
+				element.hasAttribute("target") ||
+				element.tagName === "AREA",
+		);
+
+	it.each([
+		["https:", '<a href="https://bank.example.test/sign-in">Sign in to your bank</a>'],
+		["http:", '<a href="http://bank.example.test/">Sign in</a>'],
+		["mailto:", '<a href="mailto:ceo@example.test">Write to the CEO</a>'],
+		["javascript:", '<a href="javascript:steal()">Click</a>'],
+		["data:", '<a href="data:text/html,<p>x</p>">Open</a>'],
+		["a relative address", '<a href="/api/v1/me">Your account</a>'],
+		["a fragment", '<a href="#top">Top</a>'],
+		["a target and a rel", '<a href="https://x.test" target="_self" rel="opener">Go</a>'],
+		[
+			"an image map",
+			'<img src="data:image/gif;base64,AA==" usemap="#m"><map name="m"><area href="https://x.test" shape="rect" coords="0,0,1,1"></map>',
+		],
+		[
+			"an SVG link",
+			'<svg><a xlink:href="https://x.test"><text>Go</text></a><a href="https://y.test"><text>Go</text></a></svg>',
+		],
+		[
+			"a link around a picture",
+			'<a href="https://x.test/claim"><img src="https://pictures.example.test/prize.png" alt="Claim your prize"></a>',
+		],
+	])("no element of the result has an address to follow: %s", (_kind, body) => {
+		for (const allowRemote of [false, true]) {
+			const { html } = withoutLinks(body, allowRemote);
+			expect(linking(html), html).toEqual([]);
+			expect(parse(html).querySelectorAll("a"), html).toHaveLength(0);
+			expect(html).not.toMatch(/href|xlink|<area/i);
+		}
+	});
+
+	it("keeps the words of a link as plain text: no <a> survives, so nothing looks like a link", () => {
+		const document = parse(
+			withoutLinks(
+				'<p>Please <a href="https://bank.example.test/" style="color:blue" class="cta" id="lure"><b>sign in</b> here</a> today.</p>',
+			).html,
+		);
+		expect(document.body.textContent).toBe("Please sign in here today.");
+		expect(document.querySelectorAll("a")).toHaveLength(0);
+		const span = document.querySelector("p > span");
+		expect(span?.textContent).toBe("sign in here");
+		expect(span?.attributes).toHaveLength(0);
+		// What the link held is kept, and cleaned as anything else is.
+		expect(span?.querySelector("b")?.textContent).toBe("sign in");
+	});
+
+	it("cleans what a link held after it becomes text: a nested link and a handler go too", () => {
+		const { html } = withoutLinks(
+			'<a href="https://x.test"><img src="data:image/gif;base64,AA==" onerror="steal()"><a href="https://y.test">inner</a><script>steal()</script></a>',
+		);
+		const document = parse(html);
+		expect(document.querySelectorAll("a, script, [onerror]")).toHaveLength(0);
+		expect(html).not.toMatch(/href|onerror|steal/);
+		expect(document.body.textContent).toContain("inner");
+	});
+
+	it("still takes a remote picture out and counts it, and active content still goes", () => {
+		const result = withoutLinks(
+			'<a href="https://x.test"><img src="https://pictures.example.test/p.png"></a><script>steal()</script>',
+		);
+		expect(result.blockedRemote).toBe(1);
+		expect(result.html).not.toContain("pictures.example.test");
+		expect(result.html).not.toContain("<script");
+	});
+
+	it("with links: true the result is as it was", () => {
+		const body =
+			'<p><a href="https://example.org/page">read</a></p><map name="m"><area href="https://x.test"></map>';
+		const before = sanitizeMailHtml(body, { allowRemote: false, links: true, purify }).html;
+		expect(before).toBe(blocked(body).html);
+		const anchor = parse(before).querySelector("a");
+		expect(anchor?.getAttribute("href")).toBe("https://example.org/page");
+		expect(anchor?.getAttribute("target")).toBe("_blank");
+		expect(parse(before).querySelector("area")).not.toBeNull();
+	});
+
+	it("does not leak into the next call: a message read after it keeps its links", () => {
+		withoutLinks('<a href="https://x.test">x</a>');
+		const anchor = parse(blocked('<a href="https://example.org/">y</a>').html).querySelector("a");
+		expect(anchor?.getAttribute("href")).toBe("https://example.org/");
 	});
 });
 

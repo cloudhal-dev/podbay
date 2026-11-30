@@ -74,13 +74,20 @@ const UNSEEN = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/u;
 /** A space character: only the plain space U+0020 is taken in a name. */
 const SPACE = /\p{Zs}/u;
 
+/**
+ * Whether one character hides or bends what a line says: a control character, one that changes
+ * how a line reads, or one that is not shown. A recipient's name refuses it, and so does a
+ * sender's (ADR-0033, decision 2): the one test both names share.
+ */
+export function hidesWhatTextSays(character: string): boolean {
+	const code = character.codePointAt(0) ?? 0;
+	return isControl(code) || changesHowTextReads(code) || UNSEEN.test(character);
+}
+
 /** Whether one character is refused in a name (decision 5, and what the review added). */
 function refusedInName(character: string): boolean {
-	const code = character.codePointAt(0) ?? 0;
 	return (
-		isControl(code) ||
-		changesHowTextReads(code) ||
-		UNSEEN.test(character) ||
+		hidesWhatTextSays(character) ||
 		(character !== " " && SPACE.test(character)) ||
 		REFUSED_IN_NAME.has(character)
 	);

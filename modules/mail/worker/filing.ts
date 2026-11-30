@@ -40,6 +40,7 @@
 import { errorFields, log } from "@podbay/platform/log";
 import PostalMime, { type Email } from "postal-mime";
 import type { Unparsed } from "../shared/original";
+import { senderNameBeside } from "../shared/sender-names";
 import { fileKey } from "./durableObject/drafts";
 import type { MailboxDO } from "./durableObject/index";
 import { type Arrival, type Filed, MAX_ROW_BYTES, rowWeight } from "./durableObject/originals";
@@ -112,9 +113,13 @@ async function rowOf(stub: Stub, mailboxAddress: string, id: string, parsed: Ema
 		);
 		if (bySubject) threadId = bySubject;
 	}
+	const sender = (parsed.from?.address || "").toLowerCase();
 	return {
 		subject: parsed.subject || "",
-		sender: (parsed.from?.address || "").toLowerCase(),
+		sender,
+		// The name in From, cleaned once, here, and never written by anything else; only beside a
+		// whole address (ADR-0033).
+		sender_name: senderNameBeside(sender, parsed.from?.name),
 		recipient: addresses(parsed.to) || mailboxAddress,
 		cc: addresses(parsed.cc) || null,
 		bcc: addresses(parsed.bcc) || null,

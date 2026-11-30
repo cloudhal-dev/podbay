@@ -66,7 +66,8 @@ export interface Arrival {
 export type Filed =
 	| {
 			kind: "parsed";
-			email: Omit<EmailData, "id" | "date">;
+			/** With the sender's name, which only this step writes (ADR-0033, decision 1). */
+			email: Omit<EmailData, "id" | "date"> & { sender_name?: string | null };
 			attachments: Omit<AttachmentData, "email_id">[];
 			auth_results: string | null;
 			/** What the rules are told about the message (ADR-0008); without them it is not answered. */
@@ -131,10 +132,13 @@ const bytesOf = (text: string | null | undefined): number =>
 	text === null || text === undefined ? 0 : new TextEncoder().encode(text).length;
 
 /** What the text of a message's row weighs, in bytes. */
-export function rowWeight(email: Omit<EmailData, "id" | "date">): number {
+export function rowWeight(
+	email: Omit<EmailData, "id" | "date"> & { sender_name?: string | null },
+): number {
 	return (
 		bytesOf(email.subject) +
 		bytesOf(email.sender) +
+		bytesOf(email.sender_name) +
 		bytesOf(email.recipient) +
 		bytesOf(email.cc) +
 		bytesOf(email.bcc) +
@@ -181,8 +185,8 @@ export function fileArrival(
 			sql.exec(
 				`INSERT INTO emails (id, folder_id, subject, sender, recipient, cc, bcc, date, read, starred,
 					body, in_reply_to, email_references, thread_id, message_id, raw_headers,
-					raw_key, raw_size, unparsed, auth_results, muted)
-				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?19, ?20, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?21)`,
+					raw_key, raw_size, unparsed, auth_results, muted, sender_name)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?19, ?20, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?21, ?22)`,
 				arrival.id,
 				place,
 				email?.subject ?? "",
@@ -207,6 +211,8 @@ export function fileArrival(
 				outcome?.read === true ? 1 : 0,
 				outcome?.starred === true ? 1 : 0,
 				outcome?.muted === true ? 1 : 0,
+				// The sender's name, as the consumer cleaned it; one that could not be read has none.
+				email?.sender_name ?? null,
 			);
 			// Its words, in the same transaction, wherever it is filed (ADR-0031, decisions 3 and 5).
 			indexWritten(sql, arrival.id);

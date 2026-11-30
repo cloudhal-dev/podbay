@@ -22,54 +22,79 @@ const LIST = ["ada@sender.test", "news@letters.test"];
 
 describe("whose images are shown (decision 3)", () => {
 	it("a listed address in the Inbox, and in any other case", () => {
-		expect(imagesShownFor(LIST, "ada@sender.test", Folders.INBOX)).toBe(true);
-		expect(imagesShownFor(LIST, "Ada@Sender.TEST", Folders.INBOX)).toBe(true);
-		expect(imagesShownFor(LIST, " ada@sender.test ", Folders.ARCHIVE)).toBe(true);
+		expect(imagesShownFor(LIST, "ada@sender.test", Folders.INBOX, null)).toBe(true);
+		expect(imagesShownFor(LIST, "Ada@Sender.TEST", Folders.INBOX, null)).toBe(true);
+		expect(imagesShownFor(LIST, " ada@sender.test ", Folders.ARCHIVE, null)).toBe(true);
 	});
 
 	it("nothing changes for a sender who was not named: an empty list shows nothing", () => {
-		expect(imagesShownFor([], "ada@sender.test", Folders.INBOX)).toBe(false);
-		expect(imagesShownFor(LIST, "grace@elsewhere.test", Folders.INBOX)).toBe(false);
+		expect(imagesShownFor([], "ada@sender.test", Folders.INBOX, null)).toBe(false);
+		expect(imagesShownFor(LIST, "grace@elsewhere.test", Folders.INBOX, null)).toBe(false);
 	});
 
 	it("never another address at the same domain, nor a part of one", () => {
-		expect(imagesShownFor(LIST, "bob@sender.test", Folders.INBOX)).toBe(false);
-		expect(imagesShownFor(LIST, "ada@sender.test.evil.test", Folders.INBOX)).toBe(false);
-		expect(imagesShownFor(LIST, "xada@sender.test", Folders.INBOX)).toBe(false);
-		expect(imagesShownFor(LIST, "ada@sub.sender.test", Folders.INBOX)).toBe(false);
+		expect(imagesShownFor(LIST, "bob@sender.test", Folders.INBOX, null)).toBe(false);
+		expect(imagesShownFor(LIST, "ada@sender.test.evil.test", Folders.INBOX, null)).toBe(false);
+		expect(imagesShownFor(LIST, "xada@sender.test", Folders.INBOX, null)).toBe(false);
+		expect(imagesShownFor(LIST, "ada@sub.sender.test", Folders.INBOX, null)).toBe(false);
 	});
 
 	it("never by a domain, even one written on the list", () => {
-		expect(imagesShownFor(["@sender.test"], "ada@sender.test", Folders.INBOX)).toBe(false);
-		expect(imagesShownFor(["sender.test"], "ada@sender.test", Folders.INBOX)).toBe(false);
-		expect(imagesShownFor(LIST, "@sender.test", Folders.INBOX)).toBe(false);
-		expect(imagesShownFor(LIST, "sender.test", Folders.INBOX)).toBe(false);
+		expect(imagesShownFor(["@sender.test"], "ada@sender.test", Folders.INBOX, null)).toBe(false);
+		expect(imagesShownFor(["sender.test"], "ada@sender.test", Folders.INBOX, null)).toBe(false);
+		expect(imagesShownFor(LIST, "@sender.test", Folders.INBOX, null)).toBe(false);
+		expect(imagesShownFor(LIST, "sender.test", Folders.INBOX, null)).toBe(false);
 		// A row whose sender is a domain, matched by a domain on the list, is not a sender either.
-		expect(imagesShownFor(["@sender.test"], "@sender.test", Folders.INBOX)).toBe(false);
+		expect(imagesShownFor(["@sender.test"], "@sender.test", Folders.INBOX, null)).toBe(false);
 	});
 
 	it("never for a name equal to a listed address beside another address", () => {
-		expect(imagesShownFor(LIST, '"ada@sender.test" <evil@other.test>', Folders.INBOX)).toBe(false);
-		expect(imagesShownFor(LIST, "ada@sender.test <evil@other.test>", Folders.INBOX)).toBe(false);
-		expect(imagesShownFor(LIST, "ada@sender.test, evil@other.test", Folders.INBOX)).toBe(false);
+		expect(imagesShownFor(LIST, '"ada@sender.test" <evil@other.test>', Folders.INBOX, null)).toBe(
+			false,
+		);
+		expect(imagesShownFor(LIST, "ada@sender.test <evil@other.test>", Folders.INBOX, null)).toBe(
+			false,
+		);
+		expect(imagesShownFor(LIST, "ada@sender.test, evil@other.test", Folders.INBOX, null)).toBe(
+			false,
+		);
 	});
 
 	it("never for a sender that is not text", () => {
 		for (const sender of [undefined, null, 1, ["ada@sender.test"], { sender: "ada@sender.test" }]) {
-			expect(imagesShownFor(LIST, sender, Folders.INBOX)).toBe(false);
+			expect(imagesShownFor(LIST, sender, Folders.INBOX, null)).toBe(false);
 		}
 	});
 });
 
 describe("never in Spam (decision 5)", () => {
 	it("a listed address in Spam shows nothing", () => {
-		expect(imagesShownFor(LIST, "ada@sender.test", Folders.SPAM)).toBe(false);
-		expect(imagesShownFor(LIST, "ADA@SENDER.TEST", Folders.SPAM)).toBe(false);
+		expect(imagesShownFor(LIST, "ada@sender.test", Folders.SPAM, null)).toBe(false);
+		expect(imagesShownFor(LIST, "ADA@SENDER.TEST", Folders.SPAM, null)).toBe(false);
 	});
 
 	it("a message without a place shows nothing", () => {
-		expect(imagesShownFor(LIST, "ada@sender.test", undefined)).toBe(false);
-		expect(imagesShownFor(LIST, "ada@sender.test", null)).toBe(false);
+		expect(imagesShownFor(LIST, "ada@sender.test", undefined, null)).toBe(false);
+		expect(imagesShownFor(LIST, "ada@sender.test", null, null)).toBe(false);
+	});
+});
+
+describe("never for a message reported as phishing (ADR-0034, decision 6)", () => {
+	it("a listed sender's reported message shows nothing, in the Inbox or wherever it is", () => {
+		const mark = { at: "2026-11-30T10:00:00.000Z" };
+		for (const place of [Folders.INBOX, Folders.ARCHIVE, Folders.SPAM, "a-label-place"]) {
+			expect(imagesShownFor(LIST, "ada@sender.test", place, mark), place).toBe(false);
+		}
+	});
+
+	it("any mark is a mark: only null and nothing at all are none", () => {
+		for (const mark of [{}, "2026-11-30", 1, true, false, 0, ""]) {
+			expect(imagesShownFor(LIST, "ada@sender.test", Folders.INBOX, mark), String(mark)).toBe(
+				false,
+			);
+		}
+		expect(imagesShownFor(LIST, "ada@sender.test", Folders.INBOX, null)).toBe(true);
+		expect(imagesShownFor(LIST, "ada@sender.test", Folders.INBOX, undefined)).toBe(true);
 	});
 });
 

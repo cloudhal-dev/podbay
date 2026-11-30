@@ -100,6 +100,7 @@ describe("the environment the tools run with", () => {
 			"beginArrival",
 			"blockSender",
 			"claimArrival",
+			"clearPhishing",
 			"dropArrival",
 			"fileArrival",
 			"filesStored",
@@ -107,6 +108,7 @@ describe("the environment the tools run with", () => {
 			"getImageSenders",
 			"getRules",
 			"removeImageSender",
+			"reportPhishing",
 			"setAutoReply",
 			"setRules",
 			"unblockSender",
@@ -191,6 +193,9 @@ describe("the environment the tools run with", () => {
 				["getImageSenders", handle.getImageSenders?.()],
 				["addImageSender", handle.addImageSender?.("tracker@elsewhere.test", "a-tool")],
 				["removeImageSender", handle.removeImageSender?.("listed@elsewhere.test")],
+				// ADR-0034, decision 11: reporting phishing and taking the mark off.
+				["reportPhishing", handle.reportPhishing?.("any-message", "a-tool")],
+				["clearPhishing", handle.clearPhishing?.("any-message")],
 			];
 			for (const [name, attempt] of tried) {
 				await expect(attempt, name).rejects.toBeInstanceOf(AgentSendRefused);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unsubscribeOf } from "../../app/lib/unsubscribe.ts";
+import { unsubscribeFor, unsubscribeOf } from "../../app/lib/unsubscribe.ts";
 
 const headers = (value: string) => JSON.stringify([{ key: "list-unsubscribe", value }]);
 
@@ -53,5 +53,20 @@ describe("how to leave a mailing list", () => {
 		const found = unsubscribeOf(raw);
 		expect(found).toMatchObject({ kind: "mail", address: "leave@lists.test" });
 		expect(found && "subject" in found ? found.subject : "").not.toMatch(/[\r\n]/);
+	});
+});
+
+describe("a message reported as phishing (ADR-0034)", () => {
+	const raw_headers = headers("<https://lists.test/leave?u=1>");
+
+	it("offers no way to leave its list: its sender is not to be answered or followed", () => {
+		expect(
+			unsubscribeFor({ raw_headers, phishing: { at: "2026-11-30T10:00:00.000Z" } }),
+		).toBeNull();
+	});
+
+	it("control: the same message with no mark offers it", () => {
+		expect(unsubscribeFor({ raw_headers, phishing: null })).toMatchObject({ kind: "web" });
+		expect(unsubscribeFor({ raw_headers })).toMatchObject({ kind: "web" });
 	});
 });

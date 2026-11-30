@@ -138,6 +138,19 @@ export interface Email {
 	 * mailbox's list and it is not in Spam (ADR-0021, decision 6). Absent when they stay out.
 	 */
 	remote_images?: "sender";
+	/**
+	 * The name the sender gave in From, cleaned when the message arrived and asked again when it
+	 * is read (ADR-0033). A stranger's words: shown beside the address, never instead of it.
+	 * `null` for mail sent from here, drafts, older mail and a name that is not taken.
+	 */
+	sender_name?: string | null;
+	/** On a conversation's line: each participant's address, in lower case, to its sender's name. */
+	sender_names?: Record<string, string>;
+	/**
+	 * The message was reported as phishing, and when (ADR-0034); on a line, a message of the
+	 * conversation in that place was. Who reported it is never answered.
+	 */
+	phishing?: { at: string } | null;
 	snippet?: string | null;
 	// Thread aggregate fields (only present in threaded list view)
 	thread_count?: number;

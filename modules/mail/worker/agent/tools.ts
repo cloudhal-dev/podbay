@@ -89,6 +89,9 @@ export const RULE_METHODS: readonly string[] = [
 	"claimArrival",
 	"dropArrival",
 	"filesStored",
+	// ADR-0034, decision 11: no tool reports a message as phishing or takes the mark off.
+	"reportPhishing",
+	"clearPhishing",
 ];
 
 /**

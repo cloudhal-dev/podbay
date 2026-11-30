@@ -153,6 +153,11 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "POST", path: `${M}/emails/:emailId/unsnooze`, right: "mailbox.write" },
 	{ method: "POST", path: `${M}/emails/:emailId/mute`, right: "mailbox.write" },
 	{ method: "POST", path: `${M}/emails/:emailId/unmute`, right: "mailbox.write" },
+	// Reporting phishing (ADR-0034, decisions 7 and 11) moves the message to Spam, as reporting
+	// spam does, so it needs the right to change mail. The mark protects every member, so taking
+	// it off is an owner's: a sender who was fooled does not clear it for the others.
+	{ method: "POST", path: `${M}/emails/:emailId/phishing`, right: "mailbox.write" },
+	{ method: "DELETE", path: `${M}/emails/:emailId/phishing`, right: "mailbox.manage" },
 	{ method: "POST", path: `${M}/emails/:id/reply`, right: "mailbox.send" },
 	{ method: "POST", path: `${M}/emails/:id/forward`, right: "mailbox.send" },
 	// A message between the press and the handover (ADR-0016): taking it back and giving it a

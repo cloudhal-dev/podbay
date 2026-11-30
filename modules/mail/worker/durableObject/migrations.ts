@@ -497,6 +497,24 @@ export const mailboxMigrations: Migration[] = [
 		name: "26_submissions_sent_at",
 		sql: `CREATE INDEX idx_submissions_state_sent_at ON submissions(state, sent_at);`,
 	},
+	{
+		// ADR-0033: a received message keeps its sender's name, cleaned by `senderName`
+		// (`shared/sender-names.ts`) and written once, when the message is filed, by nothing else.
+		// A message that was sent, a draft and one the parser refused have none. Nothing is
+		// rewritten: mail already stored is shown as before, with its address.
+		name: "27_sender_name",
+		sql: `ALTER TABLE emails ADD COLUMN sender_name TEXT;`,
+	},
+	{
+		// ADR-0034: a message reported as phishing carries the mark on its row: when, and the id of
+		// the person who reported it, which only the audit log reads. The mark follows the message
+		// wherever it is moved and goes with its row. Nothing is rewritten: nothing is reported.
+		name: "28_phishing_mark",
+		sql: `
+			ALTER TABLE emails ADD COLUMN phishing_reported_at TEXT;
+			ALTER TABLE emails ADD COLUMN phishing_reported_by TEXT;
+		`,
+	},
 ];
 
 /**

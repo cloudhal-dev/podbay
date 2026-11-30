@@ -609,14 +609,21 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	// Snooze and mute (ADR-0010)
 	"A conversation you snooze waits here, and comes back to the Inbox at its time.":
 		"Ertelediğiniz bir yazışma burada bekler ve zamanı gelince Gelen Kutusu'na döner.",
+	"A message that pretends to be someone else may carry their real address. Blocking it sends their real mail to Spam too.":
+		"Başka biri gibi görünen bir ileti o kişinin gerçek adresini taşıyabilir. Bu adresi engellemek o kişinin gerçek postalarını da Spam'e gönderir.",
+	"Also block {address}": "{address} adresini de engelle",
 	"Back in the Inbox": "Gelen Kutusu'na geri döndü",
 	"Comes back {time}": "Geri geliş: {time}",
 	"Conversation muted": "Yazışma sessize alındı",
 	"Conversation unmuted": "Yazışmanın sesi açıldı",
 	"It comes back {time}.": "Şu zamanda geri gelir: {time}.",
+	"It moves to Spam and is marked for everyone who uses this mailbox, with its links and pictures off wherever it opens. Nothing is sent to anyone.":
+		"İleti Spam'e taşınır ve bu posta kutusunu kullanan herkes için işaretlenir; nerede açılırsa açılsın bağlantıları ve görselleri kapalı kalır. Kimseye bir şey gönderilmez.",
+	"Its links and pictures are off.": "Bağlantıları ve görselleri kapalı.",
 	"Later mail of it goes to Archive, unless it is sent to this mailbox directly.":
 		"Sonraki iletileri, doğrudan bu posta kutusuna gönderilmedikçe Arşiv'e gider.",
 	"Later today": "Bugün daha sonra",
+	"Message reported as phishing": "İleti kimlik avı olarak bildirildi",
 	Mute: "Sessize al",
 	Muted: "Sessizde",
 	"Muted. Later mail of it goes to Archive, unless it is sent to this mailbox directly.":

@@ -23,13 +23,15 @@ import { ROOM_FOR_WRITING } from "~/components/WriteButton";
 import { useConversationActions } from "~/hooks/useConversationActions";
 import { useDisplay } from "~/hooks/useDisplay";
 import { useOpenConversation } from "~/hooks/useOpenConversation";
+import { usePhishing } from "~/hooks/usePhishing";
 import { useSenderRules } from "~/hooks/useSenderRules";
 import { useSending } from "~/hooks/useSending";
 import { useShortcuts } from "~/hooks/useShortcuts";
 import { type ListPaging, useSteps } from "~/hooks/useSteps";
 import { useUIStore } from "~/hooks/useUIStore";
 import { plural, t } from "~/i18n";
-import { unsubscribeOf } from "~/lib/unsubscribe";
+import { heldUntilAnswered } from "~/lib/held-images";
+import { unsubscribeFor } from "~/lib/unsubscribe";
 import { htmlToPlainText, splitEmailList, toEmailListValue } from "~/lib/utils";
 import { useDeleteEmail, useEmail, useThreadReplies } from "~/queries/emails";
 import { useMailbox } from "~/queries/mailboxes";
@@ -74,16 +76,37 @@ export default function EmailPanel({
 	inPane = false,
 }: EmailPanelProps) {
 	const { mailboxId, folder } = useParams({ strict: false });
-	const { data: email } = useEmail(mailboxId, emailId) as { data?: Email };
-	const { data: threadRepliesRaw } = useThreadReplies(mailboxId, email?.thread_id) as {
-		data?: Email[];
-	};
+	const asked = useEmail(mailboxId, emailId);
+	const askedThread = useThreadReplies(mailboxId, (asked.data as Email | undefined)?.thread_id);
+	/**
+	 * Whether the mailbox has answered for this conversation since it was opened (ADR-0034): a copy
+	 * the app kept from before may predate a report, so the pictures of a sender wait for a fresh
+	 * answer. Once it came, later refreshes of the open conversation change nothing here.
+	 */
+	const fresh = !asked.isStale && (askedThread.data === undefined || !askedThread.isStale);
+	const [answeredFor, setAnsweredFor] = useState<string | null>(null);
+	useEffect(() => {
+		if (fresh && asked.data !== undefined) setAnsweredFor(emailId);
+	}, [fresh, asked.data, emailId]);
+	const answered = fresh || answeredFor === emailId;
+	const email = useMemo(
+		() => (asked.data === undefined ? undefined : heldUntilAnswered(asked.data as Email, answered)),
+		[asked.data, answered],
+	);
+	const threadRepliesRaw = useMemo(
+		() => (askedThread.data as Email[] | undefined)?.map((one) => heldUntilAnswered(one, answered)),
+		[askedThread.data, answered],
+	);
 	const deleteEmailMut = useDeleteEmail();
 	const sending = useSending(mailboxId);
 	const { data: currentMailbox } = useMailbox(mailboxId) as {
 		data?: Mailbox;
 	};
 	const senderRules = useSenderRules(mailboxId, currentMailbox);
+	// A message reported as phishing leaves for Spam: off the screen, unless Spam is on it (ADR-0034).
+	const phishing = usePhishing(mailboxId, currentMailbox, (msg) => {
+		if (msg.folder_id !== Folders.SPAM && place !== Folders.SPAM) afterLeaving(msg)(true);
+	});
 	const { closePanel, startCompose } = useUIStore();
 	const toastManager = useKumoToastManager();
 	const confirm = useConfirm();
@@ -382,7 +405,7 @@ export default function EmailPanel({
 	 * message is written for the person to send.
 	 */
 	const leaveList = (msg: Email) => {
-		const way = msg.sender === currentMailbox?.email ? null : unsubscribeOf(msg.raw_headers);
+		const way = msg.sender === currentMailbox?.email ? null : unsubscribeFor(msg);
 		if (way === null) return undefined;
 		return async () => {
 			if (way.kind === "mail") {
@@ -427,6 +450,8 @@ export default function EmailPanel({
 		onUnsubscribe: leaveList(msg),
 		// Blocking the sender and filtering mail like this change the mailbox's rules (ADR-0008).
 		...senderRules.actionsFor(msg),
+		// Reporting phishing, and taking the mark off (ADR-0034).
+		...phishing.actionsFor(msg),
 	});
 	const allExpanded = allMessages.every((msg) => expandedMessages.has(msg.id));
 	// With five messages or more, the ones between the first and the last two that are folded
@@ -459,6 +484,8 @@ export default function EmailPanel({
 				onEditDraft={() => handleEditDraft()}
 				onArchive={() => away(actions.archive([email]))}
 				onSpam={() => away(actions.reportSpam([email]))}
+				// For the message open last, as its own menu offers it (ADR-0034, decision 1).
+				onReportPhishing={phishing.actionsFor(lastReceivedMessage ?? email).onReportPhishing}
 				onNotSpam={() => away(actions.notSpam([email]))}
 				onDelete={() => void actions.remove([email]).then(away)}
 				onMarkUnread={() => {
@@ -615,6 +642,7 @@ export default function EmailPanel({
 				}}
 			/>
 			{senderRules.dialog}
+			{phishing.dialog}
 			<EmailPanelDialogs
 				sourceViewEmail={sourceViewEmail}
 				mailboxEmail={currentMailbox?.email}

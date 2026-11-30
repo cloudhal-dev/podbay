@@ -35,6 +35,8 @@ export const KIND_LABEL: Record<AuditKind, string> = {
 	"mailbox.auto_reply_changed": m("Automatic reply changed"),
 	"mailbox.image_sender_added": m("Images always shown for a sender"),
 	"mailbox.image_sender_removed": m("Images no longer always shown for a sender"),
+	"mailbox.phishing_reported": m("Message reported as phishing"),
+	"mailbox.phishing_cleared": m("Phishing mark taken off"),
 	"mailbox.bulk": m("Many conversations changed"),
 	"mailbox.bulk_undone": m("Change to many conversations taken back"),
 };
@@ -154,6 +156,10 @@ export function auditSentence(row: AuditRow): string {
 				by,
 				mailbox,
 			});
+		case "mailbox.phishing_reported":
+			return t("{by} reported a message in {mailbox} as phishing", { by, mailbox });
+		case "mailbox.phishing_cleared":
+			return t("{by} took the phishing mark off a message in {mailbox}", { by, mailbox });
 		case "mailbox.bulk": {
 			const count = detail.conversations ?? 0;
 			return plural(

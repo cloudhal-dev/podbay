@@ -109,7 +109,8 @@ export function useSenderRules(
 	 * never shows its images by itself, so nothing about the list is offered there.
 	 */
 	function imageActionsFor(message: Email, address: string): SenderRuleActions {
-		if (!isOwner || !mailboxId) return {};
+		// A message reported as phishing offers nothing about images (ADR-0034, decision 6).
+		if (!isOwner || !mailboxId || (message.phishing ?? null) !== null) return {};
 		if (message.remote_images === "sender") {
 			return { onStopShowingImages: () => void stopShowingImages(address) };
 		}

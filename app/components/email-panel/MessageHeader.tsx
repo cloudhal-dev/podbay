@@ -17,6 +17,7 @@ import {
 	PencilSimpleIcon,
 	PrinterIcon,
 	ProhibitIcon,
+	ShieldWarningIcon,
 	StarIcon,
 	TrashIcon,
 	WarningOctagonIcon,
@@ -65,6 +66,13 @@ export interface MessageActions {
 	onAlwaysShowImages?: () => void;
 	/** Only for an owner, on a message whose images are shown that way: the sender comes off the list. */
 	onStopShowingImages?: () => void;
+	/**
+	 * Only for whoever may change mail, on a message that arrived and is not marked (ADR-0034):
+	 * asks, then marks it for everyone and moves it to Spam.
+	 */
+	onReportPhishing?: () => void;
+	/** Only for an owner, on a message that is marked: offered on its warning, not in the menu. */
+	onNotPhishing?: () => void;
 }
 
 interface MessageHeaderProps {
@@ -120,7 +128,9 @@ export default function MessageHeader({
 	const [detailsOpen, setDetailsOpen] = useState(false);
 	const replyToAll = useDisplay((state) => state.defaultReply) === "reply-all";
 	const isSelf = email.sender === mailboxEmail;
-	const sender = isDraft ? t("Draft") : isSelf ? t("You") : email.sender;
+	// A stranger's name, beside the address and never instead of it (ADR-0033, decision 6).
+	const name = isDraft || isSelf ? null : (email.sender_name ?? null);
+	const sender = isDraft ? t("Draft") : isSelf ? t("You") : (name ?? email.sender);
 	const recipients = splitEmailList(email.recipient).map((address) =>
 		address.toLowerCase() === mailboxEmail?.toLowerCase() ? t("me") : address,
 	);
@@ -211,6 +221,13 @@ export default function MessageHeader({
 					) : (
 						<span className="truncate text-sm font-semibold text-kumo-default">{sender}</span>
 					)}
+					{name !== null && (
+						// The whole address, always: where the line is narrow it moves under the name, and
+						// it is never cut away or kept behind a press.
+						<span className="min-w-0 break-all text-xs text-kumo-subtle" data-sender-address="">
+							{email.sender}
+						</span>
+					)}
 					{isDraft && <Badge variant="outline">{t("Draft")}</Badge>}
 					{actions?.onUnsubscribe && (
 						// Kumo's ghost button at its extra small size, underlined as the text action it is; its
@@ -238,7 +255,11 @@ export default function MessageHeader({
 				</button>
 				{detailsOpen && (
 					<dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg border border-kumo-line p-3 text-xs">
-						<Detail name={t("From")} value={email.sender} />
+						<Detail
+							name={t("From")}
+							// The name's direction is isolated (U+2068 … U+2069): it cannot reorder the address.
+							value={name === null ? email.sender : `\u2068${name}\u2069 <${email.sender}>`}
+						/>
 						<Detail name={t("To")} value={withNames(email.recipient, email)} />
 						<Detail name={t("Cc")} value={withNames(email.cc, email)} />
 						<Detail name={t("Bcc")} value={withNames(email.bcc, email)} />
@@ -303,6 +324,11 @@ export default function MessageHeader({
 								{actions.onSpam && (
 									<DropdownMenu.Item icon={WarningOctagonIcon} onClick={actions.onSpam}>
 										{t("Report spam")}
+									</DropdownMenu.Item>
+								)}
+								{actions.onReportPhishing && (
+									<DropdownMenu.Item icon={ShieldWarningIcon} onClick={actions.onReportPhishing}>
+										{t("Report phishing")}
 									</DropdownMenu.Item>
 								)}
 								{actions.onBlockSender && (
