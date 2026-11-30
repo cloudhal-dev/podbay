@@ -20,6 +20,21 @@ import type { ApiContext } from "../auth/middleware";
 const TOO_LARGE = { error: "The request is too large.", code: "TOO_LARGE" } as const;
 const INVALID = { error: "Invalid request.", code: "INVALID" } as const;
 
+/** A body that is not one: too large to read, or not JSON. No JSON value is a symbol. */
+const TOO_LARGE_BODY = Symbol("too large");
+const NOT_JSON = Symbol("not JSON");
+
+/** The body of a request as JSON, read within MAX_CHOICES_BYTES; a symbol when it is not one. */
+async function bodyOf(request: Request): Promise<unknown> {
+	const text = await bodyWithin(request, MAX_CHOICES_BYTES);
+	if (text === null) return TOO_LARGE_BODY;
+	try {
+		return JSON.parse(text) as unknown;
+	} catch {
+		return NOT_JSON;
+	}
+}
+
 export const choices = new Hono<ApiContext>();
 
 choices.get("/api/v1/me/choices", async (c) => c.json(await choicesOf(c.env.DB, c.var.user.id)));
@@ -29,16 +44,10 @@ choices.get("/api/v1/me/choices", async (c) => c.json(await choicesOf(c.env.DB, 
  * key or a value the schema does not know refuses the whole request, and nothing is written.
  */
 choices.put("/api/v1/me/choices", async (c) => {
-	const text = await bodyWithin(c.req.raw, MAX_CHOICES_BYTES);
-	if (text === null) return c.json(TOO_LARGE, 413);
-	let body: unknown;
-	try {
-		body = JSON.parse(text);
-	} catch {
-		return c.json(INVALID, 400);
-	}
-	const change = parseChange(body);
-	if (change === null) return c.json(INVALID, 400);
+	const body = await bodyOf(c.req.raw);
+	const change = typeof body === "symbol" ? body : parseChange(body);
+	if (change === TOO_LARGE_BODY) return c.json(TOO_LARGE, 413);
+	if (change === null || typeof change === "symbol") return c.json(INVALID, 400);
 	// A change that names nothing writes nothing: a person who never chose has no row.
 	if (Object.keys(change).length === 0) return c.json(await choicesOf(c.env.DB, c.var.user.id));
 

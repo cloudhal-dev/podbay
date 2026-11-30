@@ -61,9 +61,9 @@ templates.get(`${PATH}/:templateId`, async (c) => {
 
 templates.post(PATH, async (c) => {
 	const body = await bodyOf(c.req.raw);
-	if (body === 413) return c.json(TOO_LARGE, 413);
-	const template = body === 400 ? null : parseNewTemplate(body);
-	if (template === null) return c.json(INVALID, 400);
+	const template = typeof body === "number" ? body : parseNewTemplate(body);
+	if (template === 413) return c.json(TOO_LARGE, 413);
+	if (template === null || typeof template === "number") return c.json(INVALID, 400);
 	const added = await addTemplate(c.env.DB, c.var.user.id, template, new Date().toISOString());
 	return typeof added === "string" ? c.json(REFUSED[added], 409) : c.json(added, 201);
 });
@@ -71,9 +71,9 @@ templates.post(PATH, async (c) => {
 templates.put(`${PATH}/:templateId`, async (c) => {
 	const id = c.req.param("templateId");
 	const body = await bodyOf(c.req.raw);
-	if (body === 413) return c.json(TOO_LARGE, 413);
-	const change = body === 400 ? null : parseTemplateChange(body);
-	if (change === null) return c.json(INVALID, 400);
+	const change = typeof body === "number" ? body : parseTemplateChange(body);
+	if (change === 413) return c.json(TOO_LARGE, 413);
+	if (change === null || typeof change === "number") return c.json(INVALID, 400);
 	if (!isTemplateId(id)) return c.json(NOT_FOUND, 404);
 	const changed = await changeTemplate(
 		c.env.DB,

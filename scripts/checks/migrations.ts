@@ -11,6 +11,9 @@
  * - every migration is in `APPLIED` with a digest of its statements (comments and spacing taken
  *   out), so a migration that is changed after it was written fails, and a new one fails until
  *   its digest is added (the check prints the line). An entry is never changed or removed.
+ *   The digest is of the statements in lower case, with `--` to the end of a line and `/* … *\/`
+ *   taken out even inside a quoted literal: a change of case alone, or of text after `--` in a
+ *   literal, is not seen.
  *
  * That the migrations build, from an empty database, what the code reads is proven by running
  * them: test/unit/migrations.test.ts in Node, and every Workers-runtime test, which starts from

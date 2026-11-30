@@ -1,32 +1,38 @@
 /**
  * D2: schema first. What crosses into the Worker is read through a schema before the code uses
- * it. This check finds every entry point that takes input in the Worker's code and fails on one
- * that does not hand its input to a schema:
+ * it. This check finds the reads of a request's body in the Worker's code and fails on one that
+ * is not handed to a schema:
  *
- * - every read of a request's body (`c.req.json()`, `request.json()`, `c.req.text()`, the raw
- *   body, and the two readers that bound a body, `bodyWithin` and `bodyOf`) is handed straight to
- *   a schema's `safeParse` or `parse`, or to a parser named in `PARSERS`, in the same expression,
- *   or is put in a constant that the next line hands to one. A cast, a destructuring or a read
- *   used as it came is refused. A read kept as it is on purpose is in `ON_PURPOSE` with its
- *   reason and its count;
+ * - every read of a request's body (`c.req.json()`, `c.req.text()` and the rest; `.json()`,
+ *   `.text()`, `.formData()`, `.arrayBuffer()`, `.blob()` and `.body` of `request`, `req`, `raw`
+ *   or of any name the file types `Request`; and the readers that bound a body, `READERS`) is
+ *   handed to a schema's `safeParse` or `parse`, or to a parser of `PARSERS`, in the same
+ *   expression, or is put in a constant that the next line hands to one. A schema is a name that
+ *   ends in `Schema` or that the file makes with zod (`const X = z.…`); a parser counts only where
+ *   it is imported from the one file `PARSERS` gives it. A cast, a destructuring or a read used as
+ *   it came is refused. A read kept as it is on purpose is in `ON_PURPOSE` with its reason and
+ *   its count;
  * - every parser of `PARSERS` exists where it says and calls a schema's `safeParse`;
  * - every MCP tool (`registerTool`) has an `inputSchema` or a handler that takes nothing, and
  *   every tool of the assistant (`tool({`) has an `inputSchema`;
  * - the Worker has no queue: a queue's messages would need a schema and this check a reader for
  *   its consumer, so a `queues` key in `wrangler.jsonc` fails until both exist.
  *
- * Not proven here (docs/status.md, section 2): that a schema is shared with the app, that a
- * Durable Object's methods check what the Worker hands them, and the query of a URL.
+ * What it does not see (docs/status.md): a body read under a name it does not know (a request
+ * that is not typed `Request`, a reader not in `READERS`); that the parser the next line calls
+ * gets the read value and that its answer is used, since the next-line rule proves only the call;
+ * whether a name ending in `Schema` is one; code under `shared/` and `packages/`; tools written in
+ * another shape; Podbay's Better Auth hooks, which cast `ctx.body` (`workers/auth/options.ts`,
+ * `workers/auth/used-codes.ts`); the assistant's chat messages on its WebSocket and the MCP
+ * JSON-RPC body, which their SDKs read. Nor that a schema is shared with the app, that a Durable
+ * Object's methods check what the Worker hands them, or the query of a URL.
  */
 import { existsSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
 import { type Check, read, repoFiles } from "./lib.ts";
 
 /** The Worker's own code: the shell's and every module's Worker side. Tests are not here. */
 const WORKER = /^(workers|modules\/[^/]+\/worker)\/.*\.ts$/;
-
-/** A read of a request's body, as the Worker's code writes one. */
-const READ =
-	/\.req\.(?:json|text|parseBody|formData|arrayBuffer|blob)\(|\b(?:request|req|raw)\.(?:json|text|formData|arrayBuffer|blob)\(|\b(?:request|raw)\.body\b|\b(?:bodyWithin|bodyOf)\(/;
 
 /**
  * The functions that read a body within a limit and give it back unparsed. A read inside one
@@ -34,10 +40,18 @@ const READ =
  */
 export const READERS: Readonly<Record<string, readonly string[]>> = {
 	bodyWithin: ["modules/mail/worker/lib/body.ts"],
-	bodyOf: ["modules/mail/worker/routes/rules.ts", "workers/routes/templates.ts"],
+	bodyOf: [
+		"modules/mail/worker/routes/rules.ts",
+		"workers/routes/templates.ts",
+		"workers/routes/choices.ts",
+	],
 };
 
-/** Functions that take a body as `unknown` and hold it to a schema, and where they are. */
+/**
+ * Functions that take a body as `unknown` and hold it to a schema, and the one file each is
+ * defined in. A call counts only where the name is imported from that file: a function of the
+ * same name defined or imported elsewhere is not one of these.
+ */
 export const PARSERS: Readonly<Record<string, string>> = {
 	parseRules: "modules/mail/shared/rules-schema.ts",
 	parseSender: "modules/mail/shared/rules-schema.ts",
@@ -55,17 +69,10 @@ export const ON_PURPOSE: Readonly<Record<string, { reads: number; reason: string
 		reason:
 			"a draft's file: the bytes stream into the bucket at exactly the size its declaration gave, which DeclareBody held; they are never parsed",
 	},
-	"workers/routes/choices.ts": {
-		reads: 1,
-		reason:
-			"a person's choices: read within MAX_CHOICES_BYTES as text, then JSON.parse and parseChange (shared/choices-schema.ts) before anything is used",
-	},
-	"workers/routes/templates.ts": {
-		reads: 2,
-		reason:
-			"a person's templates (ADR-0025): read within TEMPLATE_LIMITS.requestBytes, and after the answer to a body too large handed to parseNewTemplate or parseTemplateChange (shared/templates-schema.ts) before anything is used",
-	},
 };
+
+/** The names a request goes by in the Worker's code, besides a parameter typed `Request`. */
+const REQUEST_NAMES = ["request", "req", "raw"];
 
 /** Comments are prose about the rule, not code that breaks it. Lines keep their numbers. */
 function withoutComments(source: string): string {
@@ -74,8 +81,48 @@ function withoutComments(source: string): string {
 		.replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1");
 }
 
-const HOLD = `(?:\\b(?!JSON\\.)\\w+\\.(?:safeParse|parse)|\\b(?:${Object.keys(PARSERS).join("|")}))\\(`;
-const HELD_AT_ONCE = new RegExp(`${HOLD}\\s*await\\s+[\\w.]*?(?:${READ.source})`);
+const anyOf = (names: Iterable<string>): string => {
+	const list = [...new Set(names)];
+	return list.length === 0 ? "(?!)" : `(?:${list.join("|")})`;
+};
+
+/** A read of a request's body in a file whose requests go by `names`. */
+export function readPattern(names: Iterable<string>): RegExp {
+	const request = anyOf(names);
+	return new RegExp(
+		`\\.req\\.(?:json|text|parseBody|formData|arrayBuffer|blob)\\(|\\b${request}\\.(?:json|text|formData|arrayBuffer|blob)\\(|\\b${request}\\.body\\b|\\b${anyOf(Object.keys(READERS))}\\(`,
+	);
+}
+
+/** What a file knows about its input: the names of its requests, schemas and parsers. */
+export function namesIn(file: string, code: string) {
+	const requests = new Set(REQUEST_NAMES);
+	for (const match of code.matchAll(/\b(\w+)\s*\??:\s*Request\b/g)) requests.add(match[1] ?? "");
+	// A schema is a name that says so, or one this file makes with zod.
+	const schemas = new Set<string>();
+	for (const match of code.matchAll(/\b(\w*Schema)\b/g)) schemas.add(match[1] ?? "");
+	for (const match of code.matchAll(/\b(?:const|let)\s+(\w+)\s*(?::[^=]+)?=\s*z\s*\./g)) {
+		schemas.add(match[1] ?? "");
+	}
+	// A parser is a name imported from the file `PARSERS` gives it, under whatever local name.
+	const parsers = new Set<string>();
+	for (const match of code.matchAll(
+		/\bimport\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g,
+	)) {
+		const spec = match[2] ?? "";
+		if (!spec.startsWith(".")) continue;
+		const resolved = normalize(join(dirname(file), spec)).replace(/(?:\.ts)?$/, ".ts");
+		for (const part of (match[1] ?? "").split(",")) {
+			const [imported = "", local = imported] = part
+				.replace(/^\s*type\s+/, "")
+				.trim()
+				.split(/\s+as\s+/);
+			if (PARSERS[imported] === resolved) parsers.add(local.trim());
+		}
+	}
+	return { requests, schemas, parsers };
+}
+
 const KEPT = /^\s*(?:const|let)\s+(\w+)\s*(?::[^=]+)?=\s*await\s/;
 
 /** The lines that are the body of a reader's own definition in this file. */
@@ -96,15 +143,20 @@ function readerLines(file: string, lines: string[]): Set<number> {
 /** Every read of a body in one file of the Worker that no schema holds, as `file:line`. */
 export function unheldReads(file: string, source: string): string[] {
 	if (!WORKER.test(file)) return [];
-	const lines = withoutComments(source).split("\n");
+	const code = withoutComments(source);
+	const lines = code.split("\n");
+	const { requests, schemas, parsers } = namesIn(file, code);
+	const read = readPattern(requests);
+	const hold = `(?:\\b${anyOf(schemas)}\\.(?:safeParse|parse)|\\b${anyOf(parsers)})\\(`;
+	const heldAtOnce = new RegExp(`${hold}\\s*await\\s+[\\w.]*?(?:${read.source})`);
 	const own = readerLines(file, lines);
 	const unheld: string[] = [];
 	for (const [i, line] of lines.entries()) {
-		if (own.has(i) || !READ.test(line)) continue;
-		if (HELD_AT_ONCE.test(line)) continue;
+		if (own.has(i) || !read.test(line)) continue;
+		if (heldAtOnce.test(line)) continue;
 		const kept = KEPT.exec(line)?.[1];
 		const next = lines[i + 1] ?? "";
-		if (kept !== undefined && new RegExp(`${HOLD}\\s*${kept}\\b`).test(next)) continue;
+		if (kept !== undefined && new RegExp(`${hold}\\s*${kept}\\b`).test(next)) continue;
 		unheld.push(`${file}:${i + 1}`);
 	}
 	return unheld;

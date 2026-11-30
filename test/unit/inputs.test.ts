@@ -20,27 +20,40 @@ import {
 
 const ROUTE = "modules/mail/worker/routes/example.ts";
 
+/** What a route file of the fixtures knows: a schema made with zod and two parsers imported. */
+const HEAD = [
+	'import { z } from "zod";',
+	'import { parseAutoReply, parseRules } from "../../shared/rules-schema";',
+	"const Body = z.object({ a: z.string() });",
+	"const newEmailEvent = z.strictObject({ id: z.string() });",
+];
+/** A fixture's source, its own lines after the head. */
+const route = (...lines: string[]) => [...HEAD, ...lines].join("\n");
+/** The `file:line` of a fixture's own line `n`, counted from 1 after the head. */
+const at = (n: number, file = ROUTE) => `${file}:${HEAD.length + n}`;
+
 describe("pnpm static inputs: a request's body", () => {
-	it("is held when it is handed straight to a schema or a named parser", () => {
-		const source = [
+	it("is held when it is handed straight to a schema or a parser imported from its file", () => {
+		const source = route(
 			"const parsed = Body.safeParse(await c.req.json().catch(() => null));",
 			"const strict = Body.parse(await request.json());",
 			"const rules = parseRules(await bodyOf(c.req.raw));",
 			"const event = newEmailEvent.safeParse(await request.json().catch(() => null));",
-		].join("\n");
+			"const sent = SendEmailRequestSchema.safeParse(await c.req.json());",
+		);
 		expect(unheldReads(ROUTE, source)).toEqual([]);
 	});
 
 	it("is held when it is kept in a constant that the next line hands to a schema", () => {
-		const source = [
+		const source = route(
 			"const body = await bodyOf(c.req.raw);",
 			"const parsed = parseAutoReply(body);",
-		];
-		expect(unheldReads(ROUTE, source.join("\n"))).toEqual([]);
+		);
+		expect(unheldReads(ROUTE, source)).toEqual([]);
 	});
 
 	it("is refused when it is cast, destructured, kept for later or read raw", () => {
-		const source = [
+		const source = route(
 			"const { read, starred } = (await c.req.json()) as { read?: boolean };",
 			"const body = (await c.req.json().catch(() => null)) as { folderId?: unknown } | null;",
 			"const body: unknown = await c.req.json().catch(() => null);",
@@ -49,30 +62,79 @@ describe("pnpm static inputs: a request's body", () => {
 			"const form = await c.req.parseBody();",
 			"const stream = c.req.raw.body;",
 			"const kept = await bodyWithin(c.req.raw, 10);",
-		].join("\n");
-		expect(unheldReads(ROUTE, source)).toEqual([
-			`${ROUTE}:1`,
-			`${ROUTE}:2`,
-			`${ROUTE}:3`,
-			`${ROUTE}:5`,
-			`${ROUTE}:6`,
-			`${ROUTE}:7`,
-			`${ROUTE}:8`,
-		]);
+		);
+		expect(unheldReads(ROUTE, source)).toEqual([at(1), at(2), at(3), at(5), at(6), at(7), at(8)]);
 		expect(readProblems(ROUTE, source)[0]).toMatch(/without a schema.*rule D2/);
 	});
 
+	it("is refused when a cast takes the place of the parser on the next line", () => {
+		const file = "workers/routes/templates.ts";
+		const head = 'import { parseNewTemplate } from "../../shared/templates-schema";';
+		const held = [
+			head,
+			"const body = await bodyOf(c.req.raw);",
+			'const template = typeof body === "number" ? body : parseNewTemplate(body);',
+		];
+		expect(unheldReads(file, held.join("\n"))).toEqual([]);
+		const cast = [
+			...held.slice(0, 2),
+			'const template = typeof body === "number" ? body : (body as NewTemplate);',
+		];
+		expect(unheldReads(file, cast.join("\n"))).toEqual([`${file}:2`]);
+		expect(readProblems(file, cast.join("\n"))[0]).toMatch(/without a schema/);
+	});
+
 	it("is not held by a schema two lines on, nor by a function that is not a parser", () => {
-		const source = [
+		const source = route(
 			"const body = await c.req.json();",
 			"log(body);",
 			"const parsed = Body.safeParse(body);",
 			"const other = useIt(await c.req.json());",
 			"const text = await c.req.text();",
 			"const body = JSON.parse(text);",
-		].join("\n");
+		);
 		// JSON.parse reads text into anything: it is not a schema.
-		expect(unheldReads(ROUTE, source)).toEqual([`${ROUTE}:1`, `${ROUTE}:4`, `${ROUTE}:5`]);
+		expect(unheldReads(ROUTE, source)).toEqual([at(1), at(4), at(5)]);
+	});
+
+	it("is not held by a .parse( of a name that is not known as a schema", () => {
+		const source = route(
+			"const parsed = thing.parse(await c.req.json());",
+			"const loose = Body2.safeParse(await c.req.json());",
+			"const named = LooseSchema.parse(await c.req.json());",
+		);
+		// A name that says it is a schema is taken at its word; other names must be made with zod here.
+		expect(unheldReads(ROUTE, source)).toEqual([at(1), at(2)]);
+	});
+
+	it("is not held by a parser of a listed name defined here or imported from another file", () => {
+		const defined = [
+			"function parseRules(body: unknown) { return body as Rules; }",
+			"const rules = parseRules(await c.req.json());",
+		].join("\n");
+		expect(unheldReads(ROUTE, defined)).toEqual([`${ROUTE}:2`]);
+		const elsewhere = [
+			'import { parseRules } from "./my-rules";',
+			"const rules = parseRules(await c.req.json());",
+		].join("\n");
+		expect(unheldReads(ROUTE, elsewhere)).toEqual([`${ROUTE}:2`]);
+		const renamed = [
+			'import { parseRules as rulesOf } from "../../shared/rules-schema.ts";',
+			"const rules = rulesOf(await c.req.json());",
+		].join("\n");
+		expect(unheldReads(ROUTE, renamed)).toEqual([]);
+	});
+
+	it("reads a request by any name a parameter gives it with the type Request", () => {
+		const source = [
+			"async function handle(incoming: Request, other?: Request) {",
+			"\tconst x = (await incoming.json()) as T;",
+			"\tconst y = await other.text();",
+			"\tconst z = await response.json();",
+			"}",
+		].join("\n");
+		// A response is not a request; this file names none of its requests "response".
+		expect(unheldReads(ROUTE, source)).toEqual([`${ROUTE}:2`, `${ROUTE}:3`]);
 	});
 
 	it("keeps its line numbers past a comment, and a comment is not a read", () => {
@@ -113,14 +175,14 @@ describe("pnpm static inputs: a request's body", () => {
 		const [file, kept] = Object.entries(ON_PURPOSE)[0] ?? ["", { reads: 0 }];
 		const raw = "const stream = c.req.raw.body;";
 		expect(readProblems(file, Array(kept.reads).fill(raw).join("\n"))).toEqual([]);
-		expect(
-			readProblems(
-				file,
-				Array(kept.reads + 1)
-					.fill(raw)
-					.join("\n"),
-			)[0],
-		).toMatch(/ON_PURPOSE keeps/);
+		const more = Array(kept.reads + 1)
+			.fill(raw)
+			.join("\n");
+		expect(readProblems(file, more)[0]).toMatch(/ON_PURPOSE keeps/);
+	});
+
+	it("is kept on purpose only for a draft's file, streamed and never parsed", () => {
+		expect(Object.keys(ON_PURPOSE)).toEqual(["modules/mail/worker/routes/drafts.ts"]);
 	});
 });
 
