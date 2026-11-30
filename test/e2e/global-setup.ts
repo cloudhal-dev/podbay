@@ -9,7 +9,7 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { signInFor, writeShared } from "./session.ts";
+import { nextAppCode, signInFor, writeShared } from "./session.ts";
 
 const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
 const BASE = "http://localhost:4174";
@@ -18,6 +18,8 @@ export interface Account {
 	email: string;
 	password: string;
 	mailbox: string;
+	/** The base32 secret of the owner's authenticator app (ADR-0041), made in the setup. */
+	appSecret: string;
 }
 
 async function post(path: string, body: unknown, cookie = ""): Promise<Response> {
@@ -36,6 +38,7 @@ export default async function globalSetup(): Promise<void> {
 		email: "owner@example.com",
 		password: randomBytes(18).toString("base64url"),
 		mailbox: "inbox@example.com",
+		appSecret: "",
 	};
 	const owner = await post("/api/setup/owner", {
 		token: setupToken,
@@ -45,7 +48,25 @@ export default async function globalSetup(): Promise<void> {
 	});
 	if (owner.status !== 201) throw new Error(`e2e: creating the owner answered ${owner.status}`);
 	const at = Date.now();
-	const cookie = await signInFor(BASE, account.email, account.password);
+	const held = await signInFor(BASE, account.email, account.password);
+	// An owner must have the authenticator app, and until then can only set it up (ADR-0041).
+	// The run's owner sets it up first, as a deployer does after the first sign-in; its secret is
+	// kept with the account, for the codes the run signs in with later.
+	const enabled = await post("/api/auth/two-factor/enable", { password: account.password }, held);
+	if (enabled.status !== 200) throw new Error(`e2e: turning the app on answered ${enabled.status}`);
+	const { totpURI } = (await enabled.json()) as { totpURI: string };
+	account.appSecret = new URL(totpURI).searchParams.get("secret") ?? "";
+	const ledger = root(".e2e/codes.json");
+	const turnedOn = await post(
+		"/api/auth/two-factor/verify-totp",
+		{ code: await nextAppCode(account.appSecret, ledger) },
+		held,
+	);
+	if (turnedOn.status !== 200) throw new Error(`e2e: the first code answered ${turnedOn.status}`);
+	// Turning it on gives the session again; the run signs in once more, with a code.
+	const cookie = await signInFor(BASE, account.email, account.password, () =>
+		nextAppCode(account.appSecret, ledger),
+	);
 	const mailbox = await post(
 		"/api/v1/mailboxes",
 		{ email: account.mailbox, name: "Inbox" },

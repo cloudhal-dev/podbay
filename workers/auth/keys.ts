@@ -10,6 +10,7 @@
  */
 import { isMailboxRole, type MailboxRole } from "./authorize";
 import { tokenHash } from "./people";
+import { secondStepOf } from "./second-step";
 
 export const KEY_PREFIX = "pbk_";
 export const MAX_KEYS_PER_PERSON = 20;
@@ -197,7 +198,9 @@ export async function revokeKey(db: D1Database, userId: string, keyId: string): 
 
 /**
  * The caller a bearer token stands for, or null. A token is good only while its key is neither
- * revoked nor expired and its owner is still admitted to the instance.
+ * revoked nor expired, its owner is still admitted to the instance, and its owner is not held for
+ * want of the authenticator app (ADR-0041, decision 8): such a key is refused as a revoked one
+ * is, keeps its row, and works again once the app is on.
  */
 export async function callerForToken(db: D1Database, token: string): Promise<KeyCaller | null> {
 	if (!token.startsWith(KEY_PREFIX) || token.length > 128) return null;
@@ -211,6 +214,7 @@ export async function callerForToken(db: D1Database, token: string): Promise<Key
 		.bind(await tokenHash(token), now)
 		.first<{ id: string; user_id: string; access: string }>();
 	if (row === null) return null;
+	if ((await secondStepOf(db, row.user_id)) === "held") return null;
 	return { keyId: row.id, userId: row.user_id, access: row.access === "write" ? "write" : "read" };
 }
 

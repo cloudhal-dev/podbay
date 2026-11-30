@@ -31,4 +31,9 @@ export const COMMON_REFUSALS = {
 	tooLarge: "TOO_LARGE",
 	/** A sensitive change, and the person must sign in again first. */
 	notFresh: NOT_FRESH_CODE,
+	/**
+	 * An owner or administrator without the authenticator app: only setting it up is open to them,
+	 * and in their grace no sensitive change (ADR-0041).
+	 */
+	secondStep: "SECOND_STEP_REQUIRED",
 } as const;

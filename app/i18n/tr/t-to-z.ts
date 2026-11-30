@@ -598,4 +598,24 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"You are a member of more than {count} mailboxes. Each one's figures are on its own page.":
 		"{count} posta kutusundan fazlasının üyesisiniz. Her birinin rakamları kendi sayfasında.",
 	"You are not a member of any mailbox.": "Hiçbir posta kutusunun üyesi değilsiniz.",
+	"That code is not right, or it has run out. Try again or ask for a new one.":
+		"Bu kod doğru değil ya da süresi doldu. Yeniden deneyin ya da yeni bir kod isteyin.",
+	"That code is not right. Try again.": "Bu kod doğru değil. Yeniden deneyin.",
+	"The code could not be mailed to this address. On Cloudflare's free plan, the person who runs this instance must first add it as a verified destination address in the Cloudflare dashboard.":
+		"Kod bu adrese gönderilemedi. Cloudflare'in ücretsiz planında, bu kurulumu işleten kişinin adresi önce Cloudflare panelinde doğrulanmış bir hedef adres olarak eklemesi gerekir.",
+	"The code could not be mailed: {reason}": "Kod gönderilemedi: {reason}",
+	"The link could not be asked for. Try again.": "Bağlantı istenemedi. Yeniden deneyin.",
+	"The recovery address could not be removed.": "Kurtarma adresi kaldırılamadı.",
+	"The recovery address could not be saved.": "Kurtarma adresi kaydedilemedi.",
+	"This link is not valid any more. Ask for a new one.":
+		"Bu bağlantı artık geçerli değil. Yeni bir tane isteyin.",
+	"This signs you out everywhere. Your authenticator app, passkeys and keys stay: with the app on, signing in still asks for its code.":
+		"Bu, her yerdeki oturumunuzu kapatır. Kimlik doğrulama uygulamanız, geçiş anahtarlarınız ve anahtarlarınız kalır: uygulama açıkken oturum açma yine onun kodunu ister.",
+	"{person} chose a new password with a link mailed to their recovery address":
+		"{person}, kurtarma adresine gönderilen bir bağlantıyla yeni bir parola seçti",
+	"{person} gave a recovery address": "{person} bir kurtarma adresi verdi",
+	"{person} proved their recovery address": "{person} kurtarma adresini kanıtladı",
+	"{person} removed their recovery address": "{person} kurtarma adresini kaldırdı",
+	"That address is the one this instance sends its own notices from. Choose another address.":
+		"Bu adres, bu kurulumun kendi bildirimlerini gönderdiği adrestir. Başka bir adres seçin.",
 };

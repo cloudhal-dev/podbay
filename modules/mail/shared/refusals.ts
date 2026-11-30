@@ -25,6 +25,8 @@ export const MAIL_CODES = {
 	domain: "DOMAIN_NOT_HANDLED",
 	/** The instance takes mail only for the addresses it was configured with. */
 	notListed: "ADDRESS_NOT_LISTED",
+	/** The address the instance's own notices come from, which no mailbox has (ADR-0042). */
+	noticeAddress: "NOTICE_ADDRESS",
 	mailboxExists: "MAILBOX_EXISTS",
 	/** The person named to own a new mailbox has no account here. */
 	noSuchPerson: "NO_SUCH_PERSON",

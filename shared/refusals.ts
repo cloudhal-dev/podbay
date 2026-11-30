@@ -46,6 +46,12 @@ export const SHELL_CODES = {
 	placeMismatch: "PLACE_MISMATCH",
 	/** Setup, with a data place Podbay does not offer configured (ADR-0029). */
 	placeInvalid: "PLACE_INVALID",
+	/** A recovery address under one of the instance's domains (ADR-0042, decision 7). */
+	recoveryInside: "RECOVERY_ADDRESS_INSIDE",
+	/** A code that does not prove the recovery address, for whatever reason (decision 8). */
+	recoveryCodeWrong: "RECOVERY_CODE_WRONG",
+	/** A link to choose a new password that is unknown, used, replaced or run out (decision 10). */
+	resetGone: "RESET_GONE",
 } as const;
 
 /** Every code the Worker refuses with, once. */

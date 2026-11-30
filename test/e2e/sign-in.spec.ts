@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { expect, RUN_STATE, test } from "./fixtures.ts";
+import { expect, RUN_STATE, runAppCode, test } from "./fixtures.ts";
 
 const ADA = { email: "ada@example.com", name: "Ada", password: "a long passphrase for ada" };
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -54,7 +54,11 @@ test("a person is invited, adds an authenticator app and a passkey, and is asked
 
 	const invitation =
 		await test.step("the owner invites a person and gets a link to pass on", async () => {
-			await signInWithPassword(page, app.account.email, app.account.password);
+			// The run's shared session: an owner signing in through the page would send a code of
+			// their app from this test's address, and the sign-in library allows only a few second
+			// steps from one address in ten seconds, which the invited person needs below.
+			await app.signIn();
+			await page.goto("/");
 			await expect(page.getByRole("heading", { name: "Mailboxes", exact: true })).toBeVisible();
 			// People are invited in the administration area (#127).
 			await page.goto("/admin/people");
@@ -237,6 +241,9 @@ test("a sign-in is not undone by the answer to a 'who am I' asked before it", as
 		(res) => res.url().includes("/api/auth/sign-in/email") && res.status() === 200,
 	);
 	await page.getByRole("button", { name: "Sign in" }).click();
+	// The owner has the authenticator app (ADR-0041): the sign-in is whole after its code.
+	await page.getByLabel("Code from your authenticator app").fill(await runAppCode());
+	await page.getByRole("button", { name: "Continue" }).click();
 	await signedIn;
 	// The page asks again before that answer arrives. Without the fix it never does: it waits for
 	// the question on its way, so this holds whichever reaches the page first afterwards.

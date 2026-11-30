@@ -10,6 +10,7 @@
  * `node scripts/auth-ddl.ts --check`.
  */
 import { passkey } from "@better-auth/passkey";
+import { errorFields, log } from "@podbay/platform/log";
 import type { BetterAuthOptions } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins";
@@ -22,6 +23,13 @@ import {
 	REFUSED_AUTH_PATHS,
 	SECOND_STEP_VERIFY_PATHS,
 } from "./fresh.ts";
+import {
+	authEndpointServed,
+	HELD_AUTH_PATHS,
+	SECOND_STEP_EVENT,
+	SECOND_STEP_REQUIRED,
+	type SecondStepState,
+} from "./second-step.ts";
 import { CODE_PATH, claimCode } from "./used-codes.ts";
 
 export interface AuthConfig {
@@ -31,6 +39,18 @@ export interface AuthConfig {
 	readonly baseURL: string;
 	/** Signs session cookies. At least 32 characters; a Worker secret, never a variable. */
 	readonly secret: string;
+	/**
+	 * The second step a person must have (ADR-0041), read from Podbay's own tables. Given by the
+	 * Worker; not given when the tables are generated, where nothing is served.
+	 */
+	readonly secondStep?: SecondStepRule;
+}
+
+export interface SecondStepRule {
+	/** The person's state now, or null when they are not admitted to the instance. */
+	stateOf(userId: string): Promise<SecondStepState | null>;
+	/** Called after a code from the app was sent: ends the person's grace if the app is on. */
+	codeTaken(userId: string): Promise<void>;
 }
 
 export const AUTH_BASE_PATH = "/api/auth";
@@ -40,8 +60,35 @@ export const PRODUCT_NAME = "Podbay";
 
 type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
+/**
+ * A signed-in person who must have the authenticator app and does not reaches only the way to set
+ * it up; in their grace, nothing that changes how they sign in; and nobody who must have it turns
+ * it off (ADR-0041, decisions 6, 7 and 9). An endpoint every state reaches costs no lookup.
+ */
+async function holdSecondStep(ctx: HookContext, rule: SecondStepRule | undefined): Promise<void> {
+	if (rule === undefined || HELD_AUTH_PATHS.has(ctx.path)) return;
+	let session: Awaited<ReturnType<typeof getSessionFromCtx>>;
+	try {
+		session = await getSessionFromCtx(ctx, { disableCookieCache: true });
+	} catch (error) {
+		// A session that cannot be read is not let past the rule: the request is refused.
+		log.error("auth.session_failed", errorFields(error));
+		throw new APIError("UNAUTHORIZED", { message: "Unauthorized" });
+	}
+	// Without a session the endpoint refuses by itself, or needs none.
+	if (session === null) return;
+	// A state that cannot be read throws, and the request is refused with it.
+	const state = await rule.stateOf(session.user.id);
+	if (state === null || authEndpointServed(state, ctx.path)) return;
+	log.info(SECOND_STEP_EVENT, { user: session.user.id, route: `/api/auth${ctx.path}` });
+	throw new APIError("FORBIDDEN", {
+		message: SECOND_STEP_REQUIRED.error,
+		code: SECOND_STEP_REQUIRED.code,
+	});
+}
+
 /** The rules Podbay adds in front of Better Auth's own endpoints. */
-async function beforeAuthEndpoint(ctx: HookContext): Promise<void> {
+async function beforeAuthEndpoint(ctx: HookContext, rule?: SecondStepRule): Promise<void> {
 	// Accounts are created by invitation and by the guarded first-owner call, both of which
 	// create the account on the server. A sign-up request over HTTP is refused.
 	if (ctx.path.startsWith("/sign-up") && ctx.request) {
@@ -49,9 +96,12 @@ async function beforeAuthEndpoint(ctx: HookContext): Promise<void> {
 	}
 	if (!ctx.request) return;
 
-	if (REFUSED_AUTH_PATHS.has(ctx.path)) {
-		throw new APIError("NOT_FOUND", { message: "Codes by mail or text message are not used." });
+	// The pattern of an endpoint with a parameter, or the path as asked: refused either way.
+	if (REFUSED_AUTH_PATHS.has(ctx.path) || ctx.path.startsWith("/reset-password/")) {
+		// Codes by mail or text message, and Better Auth's own reset of a password (ADR-0042).
+		throw new APIError("NOT_FOUND", { message: "Not found" });
 	}
+	await holdSecondStep(ctx, rule);
 	const body = (ctx.body ?? {}) as Record<string, unknown>;
 	if (ctx.path === "/two-factor/enable" && body.method !== undefined && body.method !== "totp") {
 		throw new APIError("BAD_REQUEST", { message: "Only an authenticator app can be enabled." });
@@ -81,7 +131,14 @@ async function beforeAuthEndpoint(ctx: HookContext): Promise<void> {
  * Signing in again replaces the session. The session the browser held before is deleted, so
  * confirming who you are never leaves a second, older session behind.
  */
-async function afterAuthEndpoint(ctx: HookContext): Promise<void> {
+async function afterAuthEndpoint(ctx: HookContext, rule?: SecondStepRule): Promise<void> {
+	// A code from the app was sent: if it turned the app on, the person's grace ends (ADR-0041,
+	// decision 10). Asked of the database, so a wrong code changes nothing.
+	if (rule !== undefined && ctx.path === CODE_PATH && ctx.request) {
+		const session = await getSessionFromCtx(ctx, { disableCookieCache: true }).catch(() => null);
+		const userId = session?.user.id ?? ctx.context.newSession?.user.id;
+		if (userId !== undefined) await rule.codeTaken(userId);
+	}
 	const created = ctx.context.newSession;
 	if (!created || !ctx.request) return;
 	const previous = await ctx.getSignedCookie(
@@ -150,8 +207,8 @@ export function authOptions(config: AuthConfig): BetterAuthOptions {
 			},
 		},
 		hooks: {
-			before: createAuthMiddleware(beforeAuthEndpoint),
-			after: createAuthMiddleware(afterAuthEndpoint),
+			before: createAuthMiddleware((ctx) => beforeAuthEndpoint(ctx, config.secondStep)),
+			after: createAuthMiddleware((ctx) => afterAuthEndpoint(ctx, config.secondStep)),
 		},
 	};
 }

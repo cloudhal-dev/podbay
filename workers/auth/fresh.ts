@@ -59,11 +59,19 @@ export const SECOND_STEP_VERIFY_PATHS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Codes sent by mail or text message are not a second step in Podbay: a mail product cannot
- * mail a code to the mailbox the person is trying to open. These endpoints of the plugin are
- * refused, and so is enabling that method.
+ * Better Auth endpoints that are refused (404) to every request over HTTP:
+ *
+ * - Codes sent by mail or text message are not a second step in Podbay: a mail product cannot
+ *   mail a code to the mailbox the person is trying to open. These endpoints of the plugin are
+ *   refused, and so is enabling that method.
+ * - Better Auth's own reset of a password (ADR-0042, decision 12): it mails the sign-in address
+ *   and keeps its token as it is. Podbay's reset, to a recovery address outside Podbay, is the
+ *   one way (`workers/routes/reset.ts`).
  */
 export const REFUSED_AUTH_PATHS: ReadonlySet<string> = new Set([
 	"/two-factor/send-otp",
 	"/two-factor/verify-otp",
+	"/request-password-reset",
+	"/reset-password",
+	"/reset-password/:token",
 ]);

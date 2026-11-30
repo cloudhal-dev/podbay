@@ -42,7 +42,7 @@
  */
 import { errorFields, log } from "@podbay/platform/log";
 
-export type LimitGroup = "setup" | "invitation" | "recovery" | "status";
+export type LimitGroup = "setup" | "invitation" | "recovery" | "reset" | "status";
 
 export interface Limit {
 	/** Requests served from one address in one window. */
@@ -59,6 +59,8 @@ export interface Limit {
  *   people, and the token is 256 random bits, so the limit is about a flood of password hashing,
  *   which accepting does, not about guessing.
  * - `recovery`: the same two requests, for one person at a time and rarely; ten a quarter-hour.
+ * - `reset`: asking for a link to the recovery address, checking it and using it (ADR-0042),
+ *   shared by the three; ten a quarter-hour. The mails themselves have caps of their own.
  * - `status`: health and whether the instance waits for its first owner. They do almost no
  *   work; a page asks the status at most once a minute and a monitor every few seconds, so sixty
  *   a minute only holds back a flood.
@@ -67,6 +69,7 @@ export const PUBLIC_LIMITS: Readonly<Record<LimitGroup, Limit>> = {
 	setup: { max: 5, windowSeconds: 15 * 60 },
 	invitation: { max: 20, windowSeconds: 15 * 60 },
 	recovery: { max: 10, windowSeconds: 15 * 60 },
+	reset: { max: 10, windowSeconds: 15 * 60 },
 	status: { max: 60, windowSeconds: 60 },
 };
 

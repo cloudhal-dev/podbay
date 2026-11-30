@@ -7,7 +7,7 @@
  * browser out and retires the old password.
  */
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures.ts";
+import { expect, ownerSignsIn, test } from "./fixtures.ts";
 
 const GRACE = {
 	email: "grace@example.com",
@@ -26,13 +26,14 @@ async function signInWithPassword(page: Page, email: string, password: string): 
 test("a person sees where they are signed in, ends another browser, and changes their password", async ({
 	page,
 	browser,
-	app,
+	// The page is watched from outside, as in every test.
+	app: _app,
 	baseURL,
 }) => {
 	test.setTimeout(120_000);
 
 	// The owner invites the person; the link gives them an account and a first browser.
-	await signInWithPassword(page, app.account.email, app.account.password);
+	await ownerSignsIn(page);
 	await expect(page.getByRole("heading", { name: "Mailboxes", exact: true })).toBeVisible();
 	// People are invited in the administration area (#127).
 	await page.goto("/admin/people");

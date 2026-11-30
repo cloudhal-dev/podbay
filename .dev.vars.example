@@ -13,3 +13,8 @@ SETUP_TOKEN=
 # Not a secret, and not set here: DATA_PLACE, where the instance's data rests (ADR-0029), is in
 # wrangler.jsonc ("none" for local development). It is recorded when the first owner is made;
 # a value set here that differs stops the local instance's mail until it is taken out again.
+
+# Optional: the address the instance's own mail comes from (a recovery address's code, a link to
+# choose a new password; ADR-0042). It is a variable of wrangler.jsonc, empty there; set it here
+# to try it locally, on one of DOMAINS. Local development never sends real mail.
+# NOTICE_FROM=notices@example.com

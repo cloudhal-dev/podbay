@@ -342,6 +342,15 @@ describe("where the schema is loaded", () => {
 		const naming = [...sources("workers"), ...sources("modules/mail/worker")].filter((file) =>
 			/user_choices|auth\/choices|shared\/choices/.test(readFileSync(file, "utf8")),
 		);
-		expect(naming.sort()).toEqual(["workers/auth/choices.ts", "workers/routes/choices.ts"]);
+		expect(naming.sort()).toEqual([
+			"workers/auth/choices.ts",
+			"workers/routes/choices.ts",
+			// The language of the instance's own mail to the person, and nothing else of the
+			// choices (`languageChoiceOf`; ADR-0042, decision 14).
+			"workers/routes/reset.ts",
+		]);
+		expect(readFileSync("workers/routes/reset.ts", "utf8")).toMatch(
+			/import \{ languageChoiceOf \} from "\.\.\/auth\/choices";/,
+		);
 	});
 });

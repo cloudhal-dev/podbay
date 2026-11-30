@@ -501,7 +501,8 @@ describe("the static check: mail leaves by one function", () => {
 		expect(senderProblems(LEAVING, `${leaving}\nhandOver(storage, seen, clock());`)).toHaveLength(
 			1,
 		);
-		expect(senderProblems(LEAVING, "export const nothing = 1;")).toHaveLength(3);
+		// The binding, the adapter, the handover, and the notice of the instance (ADR-0042).
+		expect(senderProblems(LEAVING, "export const nothing = 1;")).toHaveLength(4);
 	});
 
 	it("leaves alone what only talks about it, and code that does not ship", () => {

@@ -4,17 +4,18 @@
 import { Badge, Button, Input } from "@cloudflare/kumo";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import CopyButton from "~/components/CopyButton";
 import { useFreshProof } from "~/components/FreshProof";
 import QrCode from "~/components/QrCode";
 import Password from "~/components/security/Password";
 import { message, Problem, Section } from "~/components/security/parts";
+import RecoveryAddress from "~/components/security/RecoveryAddress";
 import Sessions from "~/components/security/Sessions";
 import { dateLanguage, t } from "~/i18n";
 import { authClient, passkeysSupported, unwrap } from "~/lib/auth-client";
-import { sessionChanged, sessionKeys, useMe } from "~/lib/session";
+import { isHeld, sessionChanged, sessionKeys, signOut, useMe } from "~/lib/session";
 
 const PASSKEYS = ["security", "passkeys"] as const;
 
@@ -188,7 +189,7 @@ function PasswordForm({
 	);
 }
 
-function AuthenticatorApp({ enabled }: { enabled: boolean }) {
+function AuthenticatorApp({ enabled, required }: { enabled: boolean; required: boolean }) {
 	const queryClient = useQueryClient();
 	const withFreshProof = useFreshProof();
 	const [setup, setSetup] = useState<{ uri: string; codes: string[] } | null>(null);
@@ -303,10 +304,22 @@ function AuthenticatorApp({ enabled }: { enabled: boolean }) {
 				>
 					{t("New recovery codes")}
 				</Button>
-				<Button variant="ghost" size="sm" onClick={() => setMode(mode === "off" ? "idle" : "off")}>
-					{t("Turn off")}
-				</Button>
+				{/* An owner or administrator keeps it on; the Worker refuses to turn it off (ADR-0041). */}
+				{!required && (
+					<Button
+						variant="ghost"
+						size="sm"
+						onClick={() => setMode(mode === "off" ? "idle" : "off")}
+					>
+						{t("Turn off")}
+					</Button>
+				)}
 			</div>
+			{required && (
+				<p className="text-sm text-kumo-subtle">
+					{t("Owners and administrators keep the authenticator app on.")}
+				</p>
+			)}
 			{mode === "codes" && (
 				<PasswordForm
 					label={t("Replace my recovery codes")}
@@ -340,32 +353,74 @@ function AuthenticatorApp({ enabled }: { enabled: boolean }) {
 	);
 }
 
+/** Signs out and goes to the sign-in page: the one thing a held person is offered beside the app. */
+function SignOutButton() {
+	const queryClient = useQueryClient();
+	const navigate = useNavigate();
+	return (
+		<Button
+			size="sm"
+			onClick={async () => {
+				await signOut();
+				queryClient.clear();
+				await navigate({ to: "/sign-in" });
+			}}
+		>
+			{t("Sign out")}
+		</Button>
+	);
+}
+
 export default function SecurityRoute() {
 	const { data: me } = useMe();
+	// The Worker holds an owner or administrator without the app (ADR-0041): this page then offers
+	// that, and signing out, and nothing else (decision 14).
+	const held = isHeld(me);
+	const authenticator = (
+		<Section
+			title={t("Authenticator app")}
+			about={t(
+				"After your password, Podbay asks for a six-digit code from an app on your phone. Recovery codes are the way back in if you lose the phone.",
+			)}
+		>
+			{held && (
+				<p role="status" className="rounded-md bg-kumo-tint px-3 py-2 text-sm text-kumo-strong">
+					{t(
+						"Owners and administrators must have an authenticator app, so that a password alone never opens an account that manages others. Set it up to go on; until then nothing else is open to you.",
+					)}
+				</p>
+			)}
+			<AuthenticatorApp
+				enabled={me?.security.authenticatorApp === true}
+				required={me?.security.required === true}
+			/>
+		</Section>
+	);
 	return (
 		<div className="min-h-screen bg-kumo-recessed">
 			<div className="max-w-2xl mx-auto px-4 py-10 space-y-5">
 				<div>
-					<Link
-						to="/"
-						className="inline-flex items-center gap-1 text-sm text-kumo-subtle underline"
-					>
-						<ArrowLeftIcon size={14} /> {t("Mailboxes")}
-					</Link>
+					{held ? (
+						<SignOutButton />
+					) : (
+						<Link
+							to="/"
+							className="inline-flex items-center gap-1 text-sm text-kumo-subtle underline"
+						>
+							<ArrowLeftIcon size={14} /> {t("Mailboxes")}
+						</Link>
+					)}
 					<h1 className="text-2xl font-bold text-kumo-default mt-2">{t("Sign-in and security")}</h1>
 					{me && <p className="text-sm text-kumo-subtle mt-1">{me.user.email}</p>}
 				</div>
-				<Passkeys />
-				<Section
-					title={t("Authenticator app")}
-					about={t(
-						"After your password, Podbay asks for a six-digit code from an app on your phone. Recovery codes are the way back in if you lose the phone.",
-					)}
-				>
-					<AuthenticatorApp enabled={me?.security.authenticatorApp === true} />
-				</Section>
-				<Password />
-				<Sessions />
+				{/* Each section keeps its place whether the person is held or not, so turning the app on
+				    keeps the recovery codes it shows on the screen. */}
+				{!held && <Passkeys />}
+				{authenticator}
+				{!held && <Password />}
+				{/* Offered only when the instance can mail one (ADR-0042, question 4). */}
+				{!held && me?.recovery && <RecoveryAddress recovery={me.recovery} />}
+				{!held && <Sessions />}
 			</div>
 		</div>
 	);

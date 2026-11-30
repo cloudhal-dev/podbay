@@ -19,7 +19,12 @@ const bo = { id: "user-2", name: "Bo", email: "bo@example.com" };
 /** A row of each kind, with every field its kind can carry. */
 function rowOf(action: (typeof AUDIT_KINDS)[number]): AuditRow {
 	const base = { id: `id-${action}`, at: "2026-11-29T10:00:00.000Z", action, actor: ada };
-	if (action === "setup.owner_created" || action.startsWith("recovery.")) {
+	if (
+		action === "setup.owner_created" ||
+		action.startsWith("recovery.") ||
+		action.startsWith("recovery_address.") ||
+		action.startsWith("reset.")
+	) {
 		return { ...base, target: { kind: "person", person: bo }, detail: {} };
 	}
 	if (action.startsWith("invitation.")) {

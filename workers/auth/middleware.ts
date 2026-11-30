@@ -47,12 +47,14 @@ import { pathParam } from "./path-param";
 import { count, LIMITED } from "./public-limits";
 import { entryFor, reachesMail, rightFor } from "./route-table";
 import {
-	instanceRoleOf,
-	type MailboxAccess,
-	type MailboxRow,
-	mailboxAccess,
-	mailboxFor,
-} from "./store";
+	routeServed,
+	SECOND_STEP_EVENT,
+	SECOND_STEP_REQUIRED,
+	type SecondStepState,
+	secondStepFacts,
+	secondStepState,
+} from "./second-step";
+import { type MailboxAccess, type MailboxRow, mailboxAccess, mailboxFor } from "./store";
 
 export interface SessionUser {
 	readonly id: string;
@@ -121,25 +123,34 @@ function matchedPattern(
 	return undefined;
 }
 
-/** The signed-in person and their instance role, or null. Never throws for a missing session. */
-export async function sessionActor(
-	env: Env,
-	request: Request,
-): Promise<{ user: SessionUser; instanceRole: InstanceRole } | null> {
+interface SessionActor {
+	readonly user: SessionUser;
+	readonly instanceRole: InstanceRole;
+	readonly secondStep: SecondStepState;
+}
+
+/**
+ * The signed-in person, their instance role and the state of their second step, or null. Never
+ * throws for a missing session.
+ */
+export async function sessionActor(env: Env, request: Request): Promise<SessionActor | null> {
 	const session = await authFor(env, request).api.getSession({ headers: request.headers });
 	if (session === null) return null;
-	const instanceRole = await instanceRoleOf(env.DB, session.user.id);
-	if (instanceRole === null) return null;
+	const facts = await secondStepFacts(env.DB, session.user.id);
+	if (facts === null) return null;
 	return {
 		user: { id: session.user.id, name: session.user.name, email: session.user.email },
-		instanceRole,
+		instanceRole: facts.role,
+		secondStep: secondStepState(facts),
 	};
 }
 
 /**
  * The decision for a request about one mailbox that does not go through the API guard (the agent
- * connection). `unauthorized` means there is no session. When it is `allow`, `mailbox` is the
- * caller's mailbox from the index, which its objects are reached from (ADR-0029).
+ * connection). `unauthorized` means there is no session; `held`, that the person must set up the
+ * authenticator app first (ADR-0041, decision 8), asked before the mailbox is looked up. When it
+ * is `allow`, `mailbox` is the caller's mailbox from the index, which its objects are reached
+ * from (ADR-0029).
  */
 export async function mailboxDecision(
 	env: Env,
@@ -148,9 +159,9 @@ export async function mailboxDecision(
 	right: Action,
 ): Promise<
 	| { readonly decision: "allow"; readonly mailbox: MailboxAccess }
-	| { readonly decision: Exclude<Decision, "allow"> | "unauthorized" }
+	| { readonly decision: Exclude<Decision, "allow"> | "unauthorized" | "held" }
 > {
-	let actor: { user: SessionUser; instanceRole: InstanceRole } | null;
+	let actor: SessionActor | null;
 	try {
 		actor = await sessionActor(env, request);
 	} catch (error) {
@@ -158,6 +169,10 @@ export async function mailboxDecision(
 		return { decision: "unauthorized" };
 	}
 	if (actor === null) return { decision: "unauthorized" };
+	if (actor.secondStep === "held") {
+		log.info(SECOND_STEP_EVENT, { user: actor.user.id, route: "/agents/*" });
+		return { decision: "held" };
+	}
 	const address = mailboxAddressFor(rawAddress);
 	const access = address === null ? null : await mailboxAccess(env.DB, actor.user.id, address);
 	const decision = authorize(
@@ -234,13 +249,23 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 	if (session === null) return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401);
 
 	const user = { id: session.user.id, name: session.user.name, email: session.user.email };
-	// An account without an instance role was never admitted to this instance.
-	const instanceRole = await instanceRoleOf(c.env.DB, user.id);
-	if (instanceRole === null) return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401);
+	// An account without an instance role was never admitted to this instance. The same query
+	// reads what its second step is (ADR-0041).
+	const facts = await secondStepFacts(c.env.DB, user.id);
+	if (facts === null) return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401);
+	const instanceRole = facts.role;
 	c.set("user", user);
 	c.set("instanceRole", instanceRole);
 	const fresh = isFresh(session.session.createdAt);
 	c.set("fresh", fresh);
+
+	// An owner or administrator without the authenticator app reaches only the way to set it up,
+	// and in their grace no sensitive change (ADR-0041, decisions 6 and 7). Asked before a mailbox
+	// is looked up, so the answer is one whatever the route names.
+	if (!routeServed(secondStepState(facts), method, pattern ?? "", entry ?? {})) {
+		log.info(SECOND_STEP_EVENT, { user: user.id, route: pattern });
+		return c.json(SECOND_STEP_REQUIRED, 403);
+	}
 
 	let actor: Actor = { userId: user.id, instanceRole, mailboxRole: null };
 	if (pattern !== undefined && reachesMail(method, pattern)) {

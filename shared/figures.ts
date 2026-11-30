@@ -35,9 +35,16 @@ export type CountedKind = (typeof COUNTED_KINDS)[number];
 /**
  * The kinds that are never counted, now or later: what a mailbox's owners and members do inside
  * it. The last two were added to the log after ADR-0019 and are placed here by its rule (option
- * A1: no kind about what members do inside a mailbox).
+ * A1: no kind about what members do inside a mailbox). The five of a recovery address and a link
+ * mailed there (ADR-0042) were added after it too, and are not counted: ADR-0019 decided the
+ * twelve that are.
  */
 export const NOT_COUNTED_KINDS = [
+	"recovery_address.set",
+	"recovery_address.proven",
+	"recovery_address.removed",
+	"reset.sent",
+	"reset.used",
 	"mailbox.settings_updated",
 	"mailbox.bulk",
 	"mailbox.bulk_undone",

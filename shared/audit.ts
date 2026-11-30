@@ -27,6 +27,13 @@ export const AUDIT_KINDS = [
 	"key.revoked",
 	"recovery.issued",
 	"recovery.used",
+	// A recovery address and the links mailed there (ADR-0042, decision 16): by the person's id,
+	// never by an address.
+	"recovery_address.set",
+	"recovery_address.proven",
+	"recovery_address.removed",
+	"reset.sent",
+	"reset.used",
 	// Mail: what a mailbox's owners and members did to it as a whole.
 	"mailbox.known_addresses_forgotten",
 	"mailbox.rules_changed",

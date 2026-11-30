@@ -70,3 +70,15 @@ export async function mergeChoices(
 	if ((merged?.meta.changes ?? 0) === 0) return "newer";
 	return answer(stored?.results[0] ?? null);
 }
+
+/**
+ * The one choice the Worker reads to act by: the language of the instance's own mail to the
+ * person, a recovery address's code and a link to choose a new password (ADR-0042, decision 14).
+ * Nothing else of a person's choices decides anything in the Worker.
+ */
+export async function languageChoiceOf(
+	db: D1Database,
+	userId: string,
+): Promise<string | undefined> {
+	return (await choicesOf(db, userId)).choices.language;
+}

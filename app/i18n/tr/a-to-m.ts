@@ -638,4 +638,32 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Mail of your mailboxes": "Posta kutularınızın postası",
 	"Messages received and sent each day of the last 30 days":
 		"Son 30 günün her gününde gelen ve gönderilen iletiler",
+	"An owner or an administrator then sets up an authenticator app again before anything else: until it is on, nothing else is open to them.":
+		"Bir sahip ya da yönetici bundan sonra her şeyden önce yeniden bir kimlik doğrulama uygulaması kurar: uygulama açılana kadar ona başka hiçbir şey açık değildir.",
+	"A link to choose a new password works once, for 30 minutes, and a newer one replaces it. Ask for a new one.":
+		"Yeni bir parola seçme bağlantısı bir kez ve 30 dakika boyunca çalışır; daha yenisi onun yerini alır. Yeni bir tane isteyin.",
+	"A link to choose a new password was mailed to the recovery address of {person}":
+		"{person} kişisinin kurtarma adresine yeni bir parola seçme bağlantısı gönderildi",
+	"A recovery address must be outside Podbay. Give an address at another provider.":
+		"Kurtarma adresi Podbay'in dışında olmalıdır. Başka bir sağlayıcıdaki bir adresi verin.",
+	"An address outside Podbay": "Podbay dışında bir adres",
+	"An address outside Podbay, at another provider. If you forget your password, a link to choose a new one is mailed there. It does not replace your second step.":
+		"Başka bir sağlayıcıda, Podbay dışında bir adres. Parolanızı unutursanız yeni bir parola seçme bağlantısı oraya gönderilir. İkinci adımınızın yerini tutmaz.",
+	"Ask for a new link": "Yeni bir bağlantı iste",
+	Change: "Değiştir",
+	"Code from the mail": "E-postadaki kod",
+	"Every browser was signed out. Sign in with the new password; your authenticator app, passkeys and keys are as they were.":
+		"Tüm tarayıcılarda oturum kapatıldı. Yeni parolayla oturum açın; kimlik doğrulama uygulamanız, geçiş anahtarlarınız ve anahtarlarınız olduğu gibi duruyor.",
+	"Forgot your password?": "Parolanızı mı unuttunuz?",
+	"Give the address you sign in with. A link to choose a new password is mailed to the recovery address of the account, if it has one.":
+		"Oturum açtığınız adresi verin. Hesabın bir kurtarma adresi varsa, yeni bir parola seçme bağlantısı oraya gönderilir.",
+	"If that address signs in to an account here, and the account has a proved recovery address, a link to choose a new password is on its way there. It works once, for 30 minutes.":
+		"Bu adres buradaki bir hesabın oturum açma adresiyse ve hesabın kanıtlanmış bir kurtarma adresi varsa, yeni bir parola seçme bağlantısı oraya gönderiliyor. Bağlantı bir kez ve 30 dakika boyunca çalışır.",
+	"Link to choose a password mailed": "Parola seçme bağlantısı gönderildi",
+	"Look in your other mailbox": "Diğer posta kutunuza bakın",
+	"Mail a code": "Kod gönder",
+	"Mail a new code": "Yeni kod gönder",
+	"Mail me a link": "Bana bağlantı gönder",
+	"Mail to this address was refused. Prove it again, or give another address: until then no link can reach you.":
+		"Bu adrese gönderilen posta reddedildi. Adresi yeniden kanıtlayın ya da başka bir adres verin: o zamana kadar size hiçbir bağlantı ulaşamaz.",
 };

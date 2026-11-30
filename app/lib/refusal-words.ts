@@ -31,6 +31,9 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 	LIMITED: m("Too many tries. Wait a few minutes and try again."),
 	TOO_LARGE: m("That is more than can be saved at once."),
 	SESSION_NOT_FRESH: m("Confirm it is you to continue."),
+	SECOND_STEP_REQUIRED: m(
+		"Set up an authenticator app first. Until then, only that is open to you.",
+	),
 	// The shell's routes: setup, accounts, invitations, members, recovery, choices.
 	SETUP_OFF: m("This is off: the setup token is not set on this instance."),
 	SETUP_TOKEN_WRONG: m("That setup token is not right."),
@@ -59,9 +62,19 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 		"This instance is configured to keep its data in another place than it was set up in. Mail is off until the person who deployed it puts the setting back.",
 	),
 	PLACE_INVALID: m("This instance's data place is not set to a place Podbay offers."),
+	RECOVERY_ADDRESS_INSIDE: m(
+		"A recovery address must be outside Podbay. Give an address at another provider.",
+	),
+	RECOVERY_CODE_WRONG: m(
+		"That code is not right, or it has run out. Try again or ask for a new one.",
+	),
+	RESET_GONE: m("This link is not valid any more. Ask for a new one."),
 	// Mail's routes.
 	MAILBOX_ADDRESS: m("That is not a valid mailbox address."),
 	DOMAIN_NOT_HANDLED: m("This instance does not take mail for that domain."),
+	NOTICE_ADDRESS: m(
+		"That address is the one this instance sends its own notices from. Choose another address.",
+	),
 	ADDRESS_NOT_LISTED: m("This instance makes mailboxes only for the addresses it was set up with."),
 	MAILBOX_EXISTS: m("A mailbox with that address already exists."),
 	KEY_MAILBOX: m("A key can name only mailboxes you are a member of."),

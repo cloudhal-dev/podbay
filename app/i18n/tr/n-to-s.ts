@@ -355,4 +355,27 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	Received: "Gelen",
 	"Received and sent, by day (UTC)": "Günlere göre gelen ve gönderilen (UTC)",
 	Sent: "Gönderilen",
+	"Owners and administrators must have an authenticator app, so that a password alone never opens an account that manages others. Set it up to go on; until then nothing else is open to you.":
+		"Sahiplerin ve yöneticilerin bir kimlik doğrulama uygulaması olmalıdır; böylece başkalarını yöneten bir hesabı tek başına bir parola hiçbir zaman açamaz. Devam etmek için kurun; o zamana kadar size başka hiçbir şey açık değildir.",
+	"Owners and administrators keep the authenticator app on.":
+		"Sahipler ve yöneticiler kimlik doğrulama uygulamasını açık tutar.",
+	"Owners and administrators must have an authenticator app. Set one up before {date}; after that day you can do nothing else until you have. {link}":
+		"Sahiplerin ve yöneticilerin bir kimlik doğrulama uygulaması olmalıdır. {date} tarihinden önce kurun; o günden sonra kurana kadar başka hiçbir şey yapamazsınız. {link}",
+	"Set it up now": "Şimdi kurun",
+	"Set up an authenticator app first. Until then, only that is open to you.":
+		"Önce bir kimlik doğrulama uygulaması kurun. O zamana kadar size yalnızca bu açıktır.",
+	"New password chosen by a mailed link": "Gönderilen bağlantıyla yeni parola seçildi",
+	"No link to choose a new password can be mailed to you any more. You can give an address again.":
+		"Artık size yeni bir parola seçme bağlantısı gönderilemez. Yeniden bir adres verebilirsiniz.",
+	"Not proved yet. Type the code that was mailed to this address; it works for 15 minutes.":
+		"Henüz kanıtlanmadı. Bu adrese gönderilen kodu yazın; kod 15 dakika boyunca geçerlidir.",
+	"Nothing comes? Ask an owner or an administrator of this instance for a recovery link.":
+		"Hiçbir şey gelmedi mi? Bu kurulumun bir sahibinden ya da yöneticisinden kurtarma bağlantısı isteyin.",
+	Prove: "Kanıtla",
+	Proved: "Kanıtlandı",
+	"Recovery address": "Kurtarma adresi",
+	"Recovery address given": "Kurtarma adresi verildi",
+	"Recovery address proved": "Kurtarma adresi kanıtlandı",
+	"Recovery address removed": "Kurtarma adresi kaldırıldı",
+	"Remove the recovery address?": "Kurtarma adresi kaldırılsın mı?",
 };

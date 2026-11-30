@@ -55,6 +55,9 @@ describe("the routes that need fresh proof", () => {
 				"DELETE /api/v1/mailboxes/:mailboxId/members/:userId",
 				// The automatic reply makes the mailbox send (ADR-0008, decision 8).
 				"PUT /api/v1/mailboxes/:mailboxId/auto-reply",
+				// Where a link to choose a new password is mailed (ADR-0042, decision 6).
+				"PUT /api/v1/me/recovery-address",
+				"DELETE /api/v1/me/recovery-address",
 			].sort(),
 		);
 	});

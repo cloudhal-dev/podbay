@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { test as base, expect, type Frame, type Locator, type Page } from "@playwright/test";
 import type { Account } from "./global-setup.ts";
 import { PROXY } from "./proxy-address.ts";
-import { clientAddress, freshShared, isStale, LONGEST_RENEWAL_MS } from "./session.ts";
+import { clientAddress, freshShared, isStale, LONGEST_RENEWAL_MS, nextAppCode } from "./session.ts";
 
 export { expect };
 export const BASE = "http://localhost:4174";
@@ -314,7 +314,34 @@ export function runAccount(): Account {
 async function sharedCookie(): Promise<string> {
 	const path = run("session.json");
 	if (isStale(path)) test.info().setTimeout(test.info().timeout + LONGEST_RENEWAL_MS);
-	return (await freshShared(path, BASE, runAccount())).cookie;
+	return (await freshShared(path, BASE, { ...runAccount(), code: runAppCode })).cookie;
+}
+
+/**
+ * A code of the run's owner's authenticator app that the run has not used (ADR-0041: an owner
+ * must have the app). For a test that signs the owner in through the page, after the password.
+ */
+export function runAppCode(): Promise<string> {
+	return nextAppCode(runAccount().appSecret, run("codes.json"));
+}
+
+/**
+ * The run's owner signs in through the page: the password, then a code of the app. For a test
+ * that needs a session made a moment ago, or one of its own.
+ */
+export async function ownerSignsIn(page: Page): Promise<void> {
+	const account = runAccount();
+	await page.goto("/sign-in");
+	await page.getByLabel("Email").fill(account.email);
+	await page.getByLabel("Password").fill(account.password);
+	await page.getByRole("button", { name: "Sign in" }).click();
+	await page.getByLabel("Code from your authenticator app").fill(await runAppCode());
+	await page.getByRole("button", { name: "Continue" }).click();
+}
+
+/** The cookie of the run's shared session, for requests a test makes from Node as the owner. */
+export function ownerCookie(): Promise<string> {
+	return sharedCookie();
 }
 
 /** Delivers a raw message to the run's mailbox at the instance's local mail endpoint. */

@@ -8,6 +8,8 @@
  *   end, the authenticator app and passkeys are removed, keys for programs are revoked.
  */
 import { beforeAll, describe, expect, it } from "vitest";
+import { tokenHash } from "../../workers/auth/people.ts";
+import { redeemRecovery } from "../../workers/auth/recovery.ts";
 import {
 	AUTH,
 	ageSessions,
@@ -174,6 +176,38 @@ describe("using a recovery link", () => {
 		expect([a.status, b.status].sort()).toEqual([200, 404]);
 		expect((await redeem(token)).status).toBe(404);
 		expect((await request(`/api/recovery/${token}`)).status).toBe(404);
+	});
+
+	it("is taken by one of two uses in the same millisecond, and only that one sets the password", async () => {
+		const token = tokenOf(await json<Issued>(await issue("owner", "twice")));
+		const link = await testEnv.DB.prepare(`select "id" from "recoveries" where "token_hash" = ?1`)
+			.bind(await tokenHash(token))
+			.first<{ id: string }>();
+		const now = Date.now();
+		const results = await Promise.all(
+			["hash-of-the-first", "hash-of-the-second"].map((passwordHash) =>
+				redeemRecovery(testEnv.DB, {
+					id: link?.id ?? "",
+					userId: ids.twice ?? "",
+					passwordHash,
+					now,
+				}),
+			),
+		);
+		expect(results.filter(Boolean)).toHaveLength(1);
+		const winner = results[0] ? "hash-of-the-first" : "hash-of-the-second";
+		const stored = await testEnv.DB.prepare(
+			`select "password" from "account" where "userId" = ?1 and "providerId" = 'credential'`,
+		)
+			.bind(ids.twice)
+			.first<{ password: string }>();
+		expect(stored?.password).toBe(winner);
+		const used = await testEnv.DB.prepare(
+			`select count(*) as "n" from "audit" where "action" = 'recovery.used' and "target" = ?1 and "at" = ?2`,
+		)
+			.bind(ids.twice, new Date(now).toISOString())
+			.first<{ n: number }>();
+		expect(used?.n).toBe(1);
 	});
 
 	it("does not use the link up on a password that is too short", async () => {

@@ -28,6 +28,7 @@ import {
 	seedUser,
 	setupOwner,
 	signIn,
+	signInAnswer,
 	testEnv,
 } from "./helpers.ts";
 import { receive } from "./queue-helpers.ts";
@@ -156,10 +157,7 @@ describe("sign-in", () => {
 	});
 
 	it("sets a session cookie that scripts cannot read", async () => {
-		const res = await request("/api/auth/sign-in/email", {
-			method: "POST",
-			body: JSON.stringify({ email: "owner@example.com", password: PASSWORD }),
-		});
+		const res = await signInAnswer("owner@example.com");
 		const session = res.headers.getSetCookie().find((c) => c.includes("session_token"));
 		expect(session).toBeDefined();
 		expect(session?.toLowerCase()).toContain("httponly");

@@ -7,8 +7,9 @@
  */
 import { Button, Empty, LinkProvider, Toasty, TooltipProvider } from "@cloudflare/kumo";
 import { WarningIcon } from "@phosphor-icons/react";
+import { COMMON_REFUSALS } from "@podbay/contract/refusals";
 import { errorFields, log } from "@podbay/platform/log";
-import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
 	createRootRoute,
 	createRoute,
@@ -28,7 +29,7 @@ import { useChoicesSync, useDisplay } from "~/hooks/useDisplay";
 import { useUIStore } from "~/hooks/useUIStore";
 import { currentLanguage, t } from "~/i18n";
 import { keepSearchesOf } from "~/lib/past-searches";
-import { useMe } from "~/lib/session";
+import { isHeld, sessionKeys, useMe } from "~/lib/session";
 import AcceptRoute from "~/routes/accept";
 import EmailListRoute from "~/routes/email-list";
 import HomeRoute from "~/routes/home";
@@ -37,6 +38,7 @@ import MembersRoute from "~/routes/members";
 import NotFoundRoute from "~/routes/not-found";
 import OwnerRecoveryRoute from "~/routes/owner-recovery";
 import RecoverRoute from "~/routes/recover";
+import ResetRoute from "~/routes/reset";
 import SearchResultsRoute from "~/routes/search-results";
 import SecurityRoute from "~/routes/security";
 import SettingsRoute from "~/routes/settings";
@@ -58,13 +60,26 @@ const queryClient = new QueryClient({
 			},
 		},
 	},
+	queryCache: new QueryCache({ onError: askWhoAgainWhenHeld }),
 	mutationCache: new MutationCache({
 		onError: (error) => {
+			askWhoAgainWhenHeld(error);
 			// Fallback for mutations that do not handle their own errors.
 			log.error("ui.mutation_failed", errorFields(error));
 		},
 	}),
 });
+
+/**
+ * The Worker answered that the person must set up the authenticator app first (ADR-0041): their
+ * grace ended, say, while the app was open. The person is asked for again, and the answer leads
+ * them to the page where they set it up.
+ */
+function askWhoAgainWhenHeld(error: unknown): void {
+	if (error instanceof ApiError && error.body.code === COMMON_REFUSALS.secondStep) {
+		void queryClient.invalidateQueries({ queryKey: sessionKeys.me });
+	}
+}
 
 /** Kumo renders its links through this, so in-app links navigate without a page load. */
 const KumoLink = forwardRef<
@@ -89,7 +104,9 @@ const KumoLink = forwardRef<
 	);
 });
 
-const SIGNED_OUT_PATHS = ["/sign-in", "/setup", "/setup/recovery"];
+const SIGNED_OUT_PATHS = ["/sign-in", "/setup", "/setup/recovery", "/reset"];
+/** Where a person sets up their authenticator app. */
+const SECURITY_PATH = "/account/security";
 const SIGNED_OUT_PREFIXES = ["/accept/", "/recover/"];
 
 /**
@@ -116,8 +133,17 @@ function SessionGate() {
 			void navigate({ to: "/sign-in", replace: true });
 	}, [isPending, me, signedOutPage, navigate]);
 
+	// An owner or administrator without the authenticator app is held by the Worker until they set
+	// it up (ADR-0041, decision 14): the app leads them to the one page where they can.
+	const held = isHeld(me);
+	const onSecurity = pathname === SECURITY_PATH;
+	useEffect(() => {
+		if (held && !signedOutPage && !onSecurity) void navigate({ to: SECURITY_PATH, replace: true });
+	}, [held, signedOutPage, onSecurity, navigate]);
+
 	if (signedOutPage) return <Outlet />;
 	if (isPending || me === null || me === undefined) return null;
+	if (held && !onSecurity) return null;
 	// The message being written lives beside the signed-in pages, not inside one mailbox's: going
 	// to the list of mailboxes or the account keeps it (#113). It goes when the person signs out.
 	return (
@@ -230,6 +256,13 @@ const ownerRecoveryRoute = createRoute({
 	component: OwnerRecoveryRoute,
 });
 
+/** "Forgot your password?", and where a link mailed to a recovery address lands (ADR-0042). */
+const resetRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: "/reset",
+	component: ResetRoute,
+});
+
 const membersRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "/members/$mailboxId",
@@ -314,6 +347,7 @@ const routeTree = rootRoute.addChildren([
 	acceptRoute,
 	recoverRoute,
 	ownerRecoveryRoute,
+	resetRoute,
 	securityRoute,
 	membersRoute,
 	mailboxRoute.addChildren([mailboxIndexRoute, emailListRoute, settingsRoute, searchRoute]),
