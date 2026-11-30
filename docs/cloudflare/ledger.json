@@ -88,10 +88,10 @@
 			"relies": "A `send_email` entry with only a `name` gives the Worker the `EMAIL` send binding.",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
 			"pageUpdated": "2026-11-24",
-			"verifiedAt": "2026-11-29",
+			"verifiedAt": "2026-11-30",
 			"evidence": "Configure a `send_email` binding in your Wrangler configuration file to enable email sending:",
 			"code": ["wrangler.jsonc", "modules/mail/worker/email-sender.ts"],
-			"note": "The send bindings page (2026-11-24): \"**No restriction attribute**: The binding can send to any recipient.\" Which recipients the account may reach is a limit of its plan, apart from the binding: on Workers Free only its verified destination addresses (plan.email_sending.verified_destinations), refused otherwise with `E_RECIPIENT_PLAN_RESTRICTED`."
+			"note": "The send bindings page (2026-11-29): \"**No restriction attribute**: The binding adds no recipient restriction of its own. Your plan still limits who you can send to: on the Workers Free plan, only verified destination addresses.\" (the last three words are a link). The same page: \"The sender address must belong to an onboarded Email Service domain.\" Which recipients the account may reach is a limit of its plan, apart from the binding: on Workers Free only its verified destination addresses (plan.email_sending.verified_destinations), refused otherwise with `E_RECIPIENT_PLAN_RESTRICTED`."
 		},
 		{
 			"id": "wrangler.r2_buckets",
@@ -1449,7 +1449,7 @@
 			"relies": "A refusal of the sending service carries one of 24 codes. Three read as \"not now\" and are tried again (`E_RATE_LIMIT_EXCEEDED`, `E_INTERNAL_SERVER_ERROR`, `E_EMAIL_SENDING_NOT_READY`); every other code is final (ADR-0016, decisions 6 and 8).",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
 			"pageUpdated": "2026-11-24",
-			"verifiedAt": "2026-11-29",
+			"verifiedAt": "2026-11-30",
 			"evidence": "Email Service errors have a `code` property. The following error codes may be returned when sending emails:",
 			"code": [
 				"modules/mail/shared/sending.ts",
@@ -1457,7 +1457,7 @@
 				"app/lib/sending-words.ts",
 				"test/unit/sending.test.ts"
 			],
-			"note": "The table's own words for the three: \"Sending rate or concurrent send limit reached\", \"Email Service temporarily unavailable\", \"Domain onboarding has not finished. Retry the send later\". The page says to retry of the third only; reading the first two as \"not now\" is ADR-0016's. `E_DAILY_LIMIT_EXCEEDED` (\"Daily sending quota reached\") is final. `E_DELIVERY_FAILED` does not say whether another recipient was reached. `E_RECIPIENT_PLAN_RESTRICTED` (\"Recipient not allowed by plan\") is what a Workers Free account is told for an address that is not one of its verified destination addresses; it is final."
+			"note": "The table's own words for the three: \"Sending rate or concurrent send limit reached\", \"Email Service temporarily unavailable\", \"Domain onboarding has not finished. Retry the send later\". The page says to retry of the third only; reading the first two as \"not now\" is ADR-0016's. `E_DAILY_LIMIT_EXCEEDED` (\"Daily sending quota reached\") is final. `E_DELIVERY_FAILED` does not say whether another recipient was reached. `E_RECIPIENT_PLAN_RESTRICTED` (\"Recipient not allowed by plan\") is what a Workers Free account is told for an address that is not one of its verified destination addresses; it is final. `E_RECIPIENT_SUPPRESSED` (\"At least one recipient is suppressed and **Drop suppressed recipients** is off, or the sender address is suppressed\") is final for the send it refuses, but the suppression behind it need not last: one for a soft bounce ends after 24 hours by default (runtime.email_sending.suppression.soft), and the sender itself can be the one suppressed."
 		},
 		{
 			"id": "runtime.send_email.type_error",
@@ -1474,8 +1474,8 @@
 			"kind": "runtime",
 			"relies": "`send()` takes no idempotency key and the service gives every message it takes an id of its own, so Podbay cannot ask whether a handover that got no answer arrived. Such a message is `failed` with `unknown` and is never handed over again (ADR-0016, decision 7).",
 			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
-			"pageUpdated": "2026-11-17",
-			"verifiedAt": "2026-11-18",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-30",
 			"evidence": "messageId: string; // Unique email ID",
 			"code": [
 				"modules/mail/worker/durableObject/leaving.ts",
@@ -1708,6 +1708,764 @@
 			"evidence": "Creating migrations will keep a record of applied migrations in the `d1_migrations` table found in your database.",
 			"code": ["workers/routes/account.ts", "wrangler.jsonc"],
 			"note": "The page says the table name \"can be customized in your Wrangler file, inside the D1 binding\" and that a migration's name is recorded \"as the path relative to `migrations_dir`\" (the file name, for the top-level files Podbay has). It does not give the columns or the order: those are from the pinned wrangler 4.168.0's own code (`getCreateMigrationsTableQuery`: `id INTEGER PRIMARY KEY AUTOINCREMENT`, `name TEXT UNIQUE`, `applied_at`; the applied list is read `ORDER BY id`), and @cloudflare/vitest-plugin 1.9.2's `applyD1Migrations` makes the same table for the tests. That the table is missing before the first migration, and D1's error then says `no such table`, was seen in the local runtime (test/workerd/health.test.ts), not read in a document."
+		},
+		{
+			"id": "runtime.durable_objects.jurisdiction",
+			"kind": "runtime",
+			"relies": "A mailbox object and an assistant object made in a jurisdiction subnamespace run and store data only in that region (ADR-0029).",
+			"source": "https://developers.cloudflare.com/durable-objects/reference/data-location/",
+			"pageUpdated": "2026-06-26",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Jurisdictions are used to create Durable Objects that only run and store data within a region to comply with local regulations such as the GDPR or FedRAMP.",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"note": "Supported: eu, us, fedramp."
+		},
+		{
+			"id": "runtime.durable_objects.jurisdiction.name_differs",
+			"kind": "runtime",
+			"relies": "Switching a running instance to a jurisdiction would reach other objects, so every mailbox would look empty; the place is chosen once and checked (ADR-0029, decision 2).",
+			"source": "https://developers.cloudflare.com/durable-objects/reference/data-location/",
+			"pageUpdated": "2026-06-26",
+			"verifiedAt": "2026-11-30",
+			"evidence": "It is possible to have the same name represent different IDs in different jurisdictions.",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"]
+		},
+		{
+			"id": "runtime.durable_objects.no_relocation",
+			"kind": "runtime",
+			"relies": "An existing mailbox object cannot be moved into a jurisdiction; existing instances are left where they are (ADR-0029, decision 7).",
+			"source": "https://developers.cloudflare.com/durable-objects/reference/data-location/",
+			"pageUpdated": "2026-06-26",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Durable Objects do not currently change locations after they are created",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"note": "Footnote: \"Dynamic relocation of existing Durable Objects is planned for the future.\""
+		},
+		{
+			"id": "runtime.durable_objects.jurisdiction.id_logged",
+			"kind": "runtime",
+			"relies": "Podbay does not claim that nothing of a mailbox leaves its place: object ids are logged outside it (ADR-0029, decision 8).",
+			"source": "https://developers.cloudflare.com/durable-objects/reference/data-location/",
+			"pageUpdated": "2026-06-26",
+			"verifiedAt": "2026-11-30",
+			"evidence": "A `DurableObjectId` will be logged outside of the specified jurisdiction for billing and debugging purposes.",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"note": "Whether the name (an address, for old mailboxes) is logged is not stated."
+		},
+		{
+			"id": "runtime.durable_objects.namespace.jurisdiction",
+			"kind": "runtime",
+			"relies": "The one function that reaches a mailbox uses `MAILBOX.jurisdiction(place)`; the place is chosen in code, not in the configuration.",
+			"source": "https://developers.cloudflare.com/durable-objects/api/namespace/",
+			"pageUpdated": "2026-11-05",
+			"verifiedAt": "2026-11-30",
+			"evidence": "`jurisdiction` creates a subnamespace from a namespace where all Durable Object IDs and references created from that subnamespace will be restricted to the specified jurisdiction.",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"]
+		},
+		{
+			"id": "runtime.durable_objects.id.jurisdiction",
+			"kind": "runtime",
+			"relies": "A mailbox object can check its own place, also in its alarm.",
+			"source": "https://developers.cloudflare.com/durable-objects/api/id/",
+			"pageUpdated": "2026-05-27",
+			"verifiedAt": "2026-11-30",
+			"evidence": "The same value is available inside the Durable Object via `ctx.id.jurisdiction`, including in alarm handlers and objects accessed via `idFromString()`",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"]
+		},
+		{
+			"id": "tooling.types.durable_object_jurisdiction",
+			"kind": "tooling",
+			"relies": "The values Podbay offers are eu, us and fedramp; fedramp-high, named only by the types, is not offered.",
+			"source": "https://raw.githubusercontent.com/cloudflare/workerd/4756b99d9697dab382c60cafe52447135d6cef98/types/generated-snapshot/index.d.ts",
+			"pageUpdated": "2026-11-23",
+			"verifiedAt": "2026-11-30",
+			"evidence": "type DurableObjectJurisdiction = \"eu\" | \"fedramp\" | \"fedramp-high\" | \"us\";",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"note": "The commit is workerd's tag v1.20261123.1, the runtime installed here; the worker-configuration.d.ts that wrangler 4.168.0 generates from it has the same line. No documentation page read lists fedramp-high."
+		},
+		{
+			"id": "tooling.agents.route_jurisdiction",
+			"kind": "tooling",
+			"relies": "The assistant's object can be routed inside the instance's place.",
+			"source": "https://raw.githubusercontent.com/cloudflare/agents/5684e278e44abfb592a6ae6ef3e2f5250feacd8c/packages/agents/src/agent-routing.ts",
+			"pageUpdated": "2026-11-03",
+			"verifiedAt": "2026-11-30",
+			"evidence": "jurisdiction?: DurableObjectJurisdiction;",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md", "workers/app.ts"],
+			"note": "The commit is the tag agents@0.33.0, the version in the catalog; the field is in `AgentRouteOptions`, and the shipped dist/agent-routing-vVMA7m8Y.d.ts has it too."
+		},
+		{
+			"id": "runtime.d1.jurisdiction",
+			"kind": "runtime",
+			"relies": "The index database's place is the deployer's choice at creation; Podbay records it and cannot change or check it.",
+			"source": "https://developers.cloudflare.com/d1/configuration/data-location/",
+			"pageUpdated": "2026-10-02",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Jurisdictions can only be set on database creation and cannot be added or updated after the database exists.",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"note": "Disagrees with https://developers.cloudflare.com/data-localization/compatibility/ (updated 2026-11-17), footnote 19 on D1's row in the Customer Metadata Boundary column: \"Jurisdictional Restrictions (data location / storage) options are not supported today.\" Built for the narrower: no claim about D1's place until settled on a real account."
+		},
+		{
+			"id": "runtime.r2.jurisdiction",
+			"kind": "runtime",
+			"relies": "The bucket's place is fixed when the deployer makes it.",
+			"source": "https://developers.cloudflare.com/r2/reference/data-location/",
+			"pageUpdated": "2026-08-19",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Once an R2 bucket is created, the jurisdiction cannot be changed.",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"note": "\"Cloudflare Enterprise customers may contact their account team or Cloudflare Support to get access to the FedRAMP jurisdiction.\""
+		},
+		{
+			"id": "config.r2_buckets.jurisdiction",
+			"kind": "config",
+			"relies": "Where the place is not none, the bucket binding names it beside the bucket.",
+			"source": "https://developers.cloudflare.com/r2/reference/data-location/",
+			"pageUpdated": "2026-08-19",
+			"verifiedAt": "2026-11-30",
+			"evidence": "To access R2 buckets that belong to a jurisdiction from Workers, you will need to specify the jurisdiction as well as the bucket name as part of your bindings in your Wrangler configuration file:",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"note": "Named config.* and not wrangler.*, because wrangler.jsonc does not use it yet and `pnpm static ledger` refuses a wrangler.* entry the file does not use."
+		},
+		{
+			"id": "runtime.r2.list.prefix",
+			"kind": "runtime",
+			"relies": "After a mailbox is deleted, a listing of its prefix shows whether anything is left (ADR-0029, decision 13).",
+			"source": "https://developers.cloudflare.com/r2/api/workers/workers-api-reference/",
+			"pageUpdated": "2026-11-04",
+			"verifiedAt": "2026-11-30",
+			"evidence": "The prefix to match keys against. Keys will only be returned if they start with given prefix.",
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"
+			]
+		},
+		{
+			"id": "tooling.r2.binding_methods",
+			"kind": "tooling",
+			"relies": "Moving an old file object is a read, a write and a delete; the binding has no copy or rename.",
+			"source": "https://raw.githubusercontent.com/cloudflare/workerd/4756b99d9697dab382c60cafe52447135d6cef98/types/generated-snapshot/index.d.ts",
+			"pageUpdated": "2026-11-23",
+			"verifiedAt": "2026-11-30",
+			"evidence": "delete(keys: string | string[]): Promise<void>;",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"note": "In `interface R2Bucket` at workerd's tag v1.20261123.1, the runtime installed here: head, get, put, createMultipartUpload, resumeMultipartUpload, delete and list, and nothing else."
+		},
+		{
+			"id": "runtime.queues.jurisdiction",
+			"kind": "runtime",
+			"relies": "The inbound queue is made in the instance's place by the deployer, once.",
+			"source": "https://developers.cloudflare.com/queues/configuration/data-location/",
+			"pageUpdated": "2026-10-12",
+			"verifiedAt": "2026-11-30",
+			"evidence": "You can only set a jurisdiction when you create a queue. You cannot add, change, or remove the jurisdiction later.",
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md"
+			]
+		},
+		{
+			"id": "runtime.queues.dlq_jurisdiction",
+			"kind": "runtime",
+			"relies": "A dead-letter queue, if ever added, is in the same place as its queue.",
+			"source": "https://developers.cloudflare.com/queues/configuration/dead-letter-queues/",
+			"pageUpdated": "2026-10-12",
+			"verifiedAt": "2026-11-30",
+			"evidence": "The DLQ must use the same jurisdiction as its source queue.",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+		},
+		{
+			"id": "plan.data_localization.compatibility",
+			"kind": "plan",
+			"relies": "Podbay claims nothing about where Email Routing or the sending service handle mail, nor about where a model runs.",
+			"source": "https://developers.cloudflare.com/data-localization/compatibility/",
+			"pageUpdated": "2026-11-17",
+			"verifiedAt": "2026-11-30",
+			"evidence": "| Email Routing | ⚫️ | ⚫️ | ✅ |",
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"note": "⚫️ is \"Not applicable — this product does not interact with this DLS feature\". Workers AI: \"| Workers AI | ⚫️ | ✘ | ✅ |\" (not compatible with Regional Services). Email Sending is not listed; Queues is not listed."
+		},
+		{
+			"id": "runtime.queues.at_least_once",
+			"kind": "runtime",
+			"relies": "A pointer may be delivered more than once; the arrival id keeps filing to once.",
+			"source": "https://developers.cloudflare.com/queues/reference/delivery-guarantees/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "**Queues provides *at least once* delivery by default** in order to optimize for reliability.",
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"docs/adr/0037-delivery-bounce-and-complaint-events.md"
+			]
+		},
+		{
+			"id": "runtime.queues.retries_default",
+			"kind": "runtime",
+			"relies": "The consumer keeps the default of three retries.",
+			"source": "https://developers.cloudflare.com/queues/configuration/batching-retries/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "When a message is failed to be delivered, the default behaviour is to retry delivery three times before marking the delivery as failed.",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+		},
+		{
+			"id": "runtime.queues.dlq_or_delete",
+			"kind": "runtime",
+			"relies": "Without a dead-letter queue a pointer that runs out of retries is deleted; the arrival's row stays and the alarm rings again.",
+			"source": "https://developers.cloudflare.com/queues/configuration/dead-letter-queues/",
+			"pageUpdated": "2026-10-12",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Without a DLQ configured, messages that reach the retry limit are deleted permanently.",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+		},
+		{
+			"id": "runtime.queues.ack",
+			"kind": "runtime",
+			"relies": "The consumer acknowledges each pointer it has filed or found gone.",
+			"source": "https://developers.cloudflare.com/queues/configuration/batching-retries/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Messages that are explicitly acknowledged will not be re-delivered, even if your queue consumer fails on a subsequent message and/or fails to return successfully when processing a batch.",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"note": "retry() takes delaySeconds; \"Messages can be delayed by up to 24 hours.\""
+		},
+		{
+			"id": "runtime.queues.batch_failure",
+			"kind": "runtime",
+			"relies": "The consumer catches its own errors and retries one message, never the batch by throwing.",
+			"source": "https://developers.cloudflare.com/queues/configuration/javascript-apis/",
+			"pageUpdated": "2026-07-06",
+			"verifiedAt": "2026-11-30",
+			"evidence": "If the `queue()` function throws, or the promise returned by it or any of the promises passed to `waitUntil()` were rejected, then the entire batch will be considered a failure",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+		},
+		{
+			"id": "runtime.queues.message.attempts",
+			"kind": "runtime",
+			"relies": "The retry delay grows with the message's attempts.",
+			"source": "https://developers.cloudflare.com/queues/configuration/javascript-apis/",
+			"pageUpdated": "2026-07-06",
+			"verifiedAt": "2026-11-30",
+			"evidence": "The number of times the consumer has attempted to process this message. Starts at 1.",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+		},
+		{
+			"id": "runtime.queues.batching",
+			"kind": "config",
+			"relies": "The consumer takes one message at a time and does not wait for a batch.",
+			"source": "https://developers.cloudflare.com/queues/configuration/batching-retries/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "| Maximum Batch Size `max_batch_size` | 10 messages | 1 message | 100 messages |",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"note": "\"| Maximum Batch Timeout `max_batch_timeout` | 5 seconds | 0 seconds | 60 seconds |\""
+		},
+		{
+			"id": "limit.queues.consumer_time",
+			"kind": "limit",
+			"relies": "A parse in the consumer has 30 seconds of CPU on Workers Paid by default; raising it with limits.cpu_ms raises it for the whole Worker.",
+			"source": "https://developers.cloudflare.com/queues/platform/limits/",
+			"pageUpdated": "2026-10-30",
+			"verifiedAt": "2026-11-30",
+			"evidence": "By default, the maximum CPU time per consumer Worker invocation is set to 30 seconds, but can be increased by setting `limits.cpu_ms` in your Wrangler configuration",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"note": "Wall time: \"Each consumer invocation has a maximum wall time of 15 minutes.\" Consumers \"share the same per invocation CPU limits as any Workers do\"; the figure on Workers Free needs verification."
+		},
+		{
+			"id": "runtime.queues.producer_in_durable_object",
+			"kind": "runtime",
+			"relies": "The mailbox object is the only producer of the inbound queue.",
+			"source": "https://developers.cloudflare.com/queues/configuration/configure-queues/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "A producer can accept messages over HTTP, asynchronously write messages when handling requests, and/or write to a queue from within a Durable Object.",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+		},
+		{
+			"id": "runtime.queues.dashboard_preview",
+			"kind": "runtime",
+			"relies": "A queue message can be read in the dashboard, so it carries no address, subject or key.",
+			"source": "https://developers.cloudflare.com/queues/configuration/javascript-apis/",
+			"pageUpdated": "2026-07-06",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Use `\"json\"` to send a JavaScript object that can be JSON-serialized. This content type can be previewed from the Cloudflare dashboard.",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+		},
+		{
+			"id": "plan.queues.free_operations",
+			"kind": "plan",
+			"relies": "On Workers Free about 3,300 messages a day can pass the queue; beyond that filing waits.",
+			"source": "https://developers.cloudflare.com/queues/platform/pricing/",
+			"pageUpdated": "2026-10-30",
+			"verifiedAt": "2026-11-30",
+			"evidence": "| Standard operations | 10,000 operations/day included | 1,000,000 operations/month included + $0.40/million operations |",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"note": "\"In most cases, it takes 3 operations to deliver a message: 1 write, 1 read, and 1 delete.\" \"Each retry incurs a read operation.\" What send() does when the day's operations are used needs verification."
+		},
+		{
+			"id": "limit.queues.retention",
+			"kind": "limit",
+			"relies": "Nothing depends on the queue keeping a pointer: on Workers Free it is kept 24 hours.",
+			"source": "https://developers.cloudflare.com/queues/platform/limits/",
+			"pageUpdated": "2026-10-30",
+			"verifiedAt": "2026-11-30",
+			"evidence": "The following limits apply to both Workers Paid and Workers Free plans except for queue counts and **Message Retention**, which is non-configurable at 24 hours for the Workers Free plan.",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"note": "Workers Paid: \"4 days default, configurable up to 14 days\" (pricing page)."
+		},
+		{
+			"id": "tooling.queues.local",
+			"kind": "tooling",
+			"relies": "Local development and tests run a simulated queue, never a real one.",
+			"source": "https://developers.cloudflare.com/queues/configuration/local-development/",
+			"pageUpdated": "2026-10-12",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Wrangler runs the same version of Queues as Cloudflare runs globally.",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"note": "Whether the Vite plugin and the test pool run the consumer when the handler sends needs verification."
+		},
+		{
+			"id": "tooling.vitest.queue_batch",
+			"kind": "tooling",
+			"relies": "The consumer is tested in the Workers runtime by calling queue() with a made batch and reading what it acknowledged and retried.",
+			"source": "https://developers.cloudflare.com/workers/testing/vitest-integration/test-apis/",
+			"pageUpdated": "2026-11-18",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Gets the acknowledged/retry state of messages in the `MessageBatch`, and waits for all `ExecutionContext#waitUntil()`ed `Promise`s to settle.",
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"note": "createMessageBatch and getQueueResult are both in @cloudflare/vitest-plugin 1.9.2's shipped types."
+		},
+		{
+			"id": "runtime.email_sending.events",
+			"kind": "runtime",
+			"relies": "Delivery events are written by the platform and carry addresses and a subject, so they get a queue of their own.",
+			"source": "https://developers.cloudflare.com/email-service/reference/event-subscriptions/",
+			"pageUpdated": "2026-10-15",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Email Sending event subscriptions publish outbound transactional email lifecycle events for messages sent from an enabled sending domain.",
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"docs/adr/0037-delivery-bounce-and-complaint-events.md"
+			],
+			"note": "Every example payload has sender, recipient and subject."
+		},
+		{
+			"id": "runtime.durable_objects.sql.virtual_tables",
+			"kind": "runtime",
+			"relies": "The mailbox's search table is an fts5 virtual table, one of the few the runtime allows.",
+			"source": "https://raw.githubusercontent.com/cloudflare/workerd/f8895e631311b1616b03dcfd0748158ba5cdd36d/src/workerd/util/sqlite.c%2B%2B",
+			"pageUpdated": "2026-11-26",
+			"verifiedAt": "2026-11-30",
+			"evidence": "// Virtual tables are tables backed by some native-code callbacks. // We don't support these except for:",
+			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"],
+			"note": "Allowed modules: fts5, fts5vocab, rtree, rtree_i32. Allowed functions include match, highlight, bm25, snippet. The file is the one the SQLite storage API page points to; f8895e6 was the latest commit touching it on 2026-11-30."
+		},
+		{
+			"id": "runtime.durable_objects.sql.triggers",
+			"kind": "runtime",
+			"relies": "A trigger on deleting a message removes it from the search index.",
+			"source": "https://raw.githubusercontent.com/cloudflare/workerd/f8895e631311b1616b03dcfd0748158ba5cdd36d/src/workerd/util/sqlite.c%2B%2B",
+			"pageUpdated": "2026-11-26",
+			"verifiedAt": "2026-11-30",
+			"evidence": "case SQLITE_CREATE_TRIGGER: /* Trigger Name    Table Name      */",
+			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"],
+			"note": "Allowed when both the trigger's and the table's names are allowed. To be confirmed by a test."
+		},
+		{
+			"id": "runtime.durable_objects.sql.virtual_rows_written",
+			"kind": "runtime",
+			"relies": "Indexing a message and every draft save cost rows written.",
+			"source": "https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/",
+			"pageUpdated": "2026-09-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Writing data to SQLite virtual tables also counts towards rows written.",
+			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"]
+		},
+		{
+			"id": "runtime.durable_objects.databaseSize",
+			"kind": "runtime",
+			"relies": "The search index is counted in the mailbox's size that ADR-0027 reads.",
+			"source": "https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/",
+			"pageUpdated": "2026-09-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "The current SQLite database size in bytes.",
+			"code": [
+				"docs/adr/0027-a-mailbox-that-fills-up.md",
+				"docs/adr/0031-full-text-search-in-the-mailbox.md"
+			],
+			"note": "Whether reading it costs anything is not stated."
+		},
+		{
+			"id": "limit.durable_objects.cpu_per_request",
+			"kind": "limit",
+			"relies": "Existing mail is indexed in steps by the alarm, never in a migration run at a wake.",
+			"source": "https://developers.cloudflare.com/durable-objects/platform/limits/",
+			"pageUpdated": "2026-11-13",
+			"verifiedAt": "2026-11-30",
+			"evidence": "| CPU per request | 30 seconds (default) / configurable to 5 minutes of active CPU time |",
+			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"]
+		},
+		{
+			"id": "runtime.r2.multipart",
+			"kind": "runtime",
+			"relies": "An export is written to the bucket as a multipart upload, one part at a time, every part but the last of one fixed size, so the archive is never held whole.",
+			"source": "https://developers.cloudflare.com/r2/api/workers/workers-api-reference/",
+			"pageUpdated": "2026-11-04",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Each part must be uniform in size with an exception for the final part which can be smaller.",
+			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"],
+			"note": "The same page: \"If `value` is a `ReadableStream`, its length must be known, as for `put()`.\""
+		},
+		{
+			"id": "limit.r2.multipart_parts",
+			"kind": "limit",
+			"relies": "A part of an export is 16 MiB, above the smallest part; at most 10,000 parts bound an archive at 156 GiB.",
+			"source": "https://developers.cloudflare.com/r2/objects/upload-objects/",
+			"pageUpdated": "2026-07-29",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Minimum part size: 5 MiB (except for the last part)",
+			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"],
+			"note": "Same section: \"Maximum number of parts: 10,000\" and \"All parts except the last must be the same size\". The R2 limits page (2026-10-30): \"| Maximum upload parts | 10,000 |\"."
+		},
+		{
+			"id": "runtime.r2.multipart.abandoned",
+			"kind": "runtime",
+			"relies": "An export whose upload is never completed or aborted does not stay in the bucket for ever; Podbay still aborts it itself on failure.",
+			"source": "https://developers.cloudflare.com/r2/api/workers/workers-api-reference/",
+			"pageUpdated": "2026-11-04",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Uncompleted multipart uploads will be automatically aborted after 7 days.",
+			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"]
+		},
+		{
+			"id": "runtime.r2.delete.consistent",
+			"kind": "runtime",
+			"relies": "When deleting a mailbox's objects returns, no later read sees them; the deletion report may say they are gone without listing.",
+			"source": "https://developers.cloudflare.com/r2/api/workers/workers-api-reference/",
+			"pageUpdated": "2026-11-04",
+			"verifiedAt": "2026-11-30",
+			"evidence": "R2 deletes are strongly consistent. Once the Promise resolves, all subsequent read operations will no longer see the provided key value pairs globally.",
+			"code": [
+				"modules/mail/worker/routes/mailboxes.ts",
+				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"
+			]
+		},
+		{
+			"id": "limit.workers.subrequests.internal",
+			"kind": "limit",
+			"relies": "An export step makes at most 200 calls to the bucket.",
+			"source": "https://developers.cloudflare.com/workers/platform/limits/",
+			"pageUpdated": "2026-11-25",
+			"verifiedAt": "2026-11-30",
+			"evidence": "| Subrequests to internal services | 1,000 | Matches configured limit (default 10,000) |",
+			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"],
+			"note": "The row above it gives 50 per invocation on Free and 10,000 on Paid; the page does not say which row counts a call to R2 made from a Durable Object's alarm. Build for the smaller."
+		},
+		{
+			"id": "runtime.workers.http_duration",
+			"kind": "runtime",
+			"relies": "An export's download streams from the bucket for as long as the browser stays connected.",
+			"source": "https://developers.cloudflare.com/workers/platform/limits/",
+			"pageUpdated": "2026-11-25",
+			"verifiedAt": "2026-11-30",
+			"evidence": "There is no hard limit on duration for HTTP-triggered Workers.",
+			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"]
+		},
+		{
+			"id": "limit.durable_objects.cpu",
+			"kind": "limit",
+			"relies": "An export step is sized for 30 seconds of CPU per alarm invocation on Workers Paid.",
+			"source": "https://developers.cloudflare.com/durable-objects/platform/limits/",
+			"pageUpdated": "2026-11-13",
+			"verifiedAt": "2026-11-30",
+			"evidence": "By default, the maximum CPU time per Durable Objects invocation (HTTP request, WebSocket message, or Alarm) is set to 30 seconds",
+			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"],
+			"note": "The same page: \"Durable Objects are Worker scripts, and have the same per invocation CPU limits as any Workers do\", and the Workers limits page gives 10 ms on Free. What an alarm step may take on Workers Free needs verification."
+		},
+		{
+			"id": "runtime.durable_objects.deleteAll.atomic",
+			"kind": "runtime",
+			"relies": "Emptying a mailbox object either removes every row or none, so the deletion report's row counts hold.",
+			"source": "https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/",
+			"pageUpdated": "2026-09-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Durable Objects with a SQLite storage backend do not have a partial `deleteAll()` issue because `deleteAll()` operations are atomic (all or nothing).",
+			"code": ["modules/mail/worker/durableObject/index.ts"]
+		},
+		{
+			"id": "runtime.email.forwarded_dmarc",
+			"kind": "runtime",
+			"relies": "A trusted sender's mail forwarded on the way may arrive without a DMARC pass, or not at all, and is then not trusted (ADR-0035).",
+			"source": "https://developers.cloudflare.com/email-service/reference/postmaster/",
+			"pageUpdated": "2026-10-30",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Due to the nature of email forwarding, restrictive DMARC policies might make forwarded emails fail to be delivered.",
+			"code": ["docs/adr/0035-an-allow-list-of-senders.md"]
+		},
+		{
+			"id": "runtime.email_routing.rule",
+			"kind": "runtime",
+			"relies": "A routing rule sends one address pattern to one destination, a Worker included; an alias receives only once the deployer's rule or catch-all sends it to the Worker (ADR-0036).",
+			"source": "https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-30",
+			"evidence": "In Email Routing, a routing rule pairs an email pattern with a destination — either a verified email address or a Worker.",
+			"code": [
+				"docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md",
+				"modules/mail/shared/inbound.ts"
+			]
+		},
+		{
+			"id": "runtime.email_routing.catch_all",
+			"kind": "runtime",
+			"relies": "With the catch-all pointed at the Worker, every local part of the domain reaches the `email` handler, which refuses what is no mailbox's address or alias.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-30",
+			"evidence": "When you enable this feature, Email Routing forwards every email sent to your domain, including misspelled local parts, to a single destination.",
+			"code": [
+				"docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md",
+				"modules/mail/shared/inbound.ts",
+				"modules/mail/worker/arrival.ts"
+			]
+		},
+		{
+			"id": "runtime.email_routing.catch_all_apex",
+			"kind": "runtime",
+			"relies": "A catch-all exists for the apex only; an alias on a subdomain needs a literal rule.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/subdomains/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Catch-all rules are only available for the apex domain.",
+			"code": ["docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"],
+			"note": "The configuration schema of the installed Wrangler 4.168.0 (`addresses`) says more: \"The zone catch-all also receives mail for every subdomain in the zone that has no literal rule.\" The two disagree; ADR-0036 builds for the page, the narrower one."
+		},
+		{
+			"id": "runtime.email_routing.unmatched_rejected",
+			"kind": "runtime",
+			"relies": "With the MX records on the platform, mail to an address no rule matches never reaches the Worker, so a Podbay row alone does not make an address receive.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/domains/",
+			"pageUpdated": "2026-11-17",
+			"verifiedAt": "2026-11-30",
+			"evidence": "When the `MX` records point to Cloudflare, mail to an address with no matching rule is rejected with \"Address does not exist\", and the sender does not retry.",
+			"code": ["docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"]
+		},
+		{
+			"id": "tooling.email_routing.wrangler_addresses",
+			"kind": "tooling",
+			"relies": "A deployer may route addresses to the Worker with a top-level `addresses` list in the Wrangler configuration; Podbay's configuration has none.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Each entry is either a literal recipient address (for example, `support@example.com`), which creates a routing rule for that address, or a `*@domain` catch-all",
+			"code": ["docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"],
+			"note": "The same page: \"If you set `addresses` to an empty array, Wrangler removes every Email Routing rule managed by this Worker.\" It applies to every environment and needs Wrangler 4.113.0 or later. Changelog, 2026-09-04: https://developers.cloudflare.com/changelog/post/2026-09-04-email-routing-rules-wrangler/"
+		},
+		{
+			"id": "runtime.email.message.to.subaddress",
+			"kind": "runtime",
+			"relies": "With subaddressing on, the `+detail` stays in `message.to`; `mailboxAddressFor` takes it off before routing, for an alias too.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-30",
+			"evidence": "The `+detail` part does not affect rule matching, but it is preserved in `message.to`",
+			"code": ["modules/mail/shared/inbound.ts"],
+			"note": "Whether a catch-all receives `+tag` addresses with subaddressing off is not stated."
+		},
+		{
+			"id": "limit.email_routing.rules_per_domain",
+			"kind": "limit",
+			"relies": "A domain holds at most 200 routing rules; ADR-0036 holds a mailbox to 20 aliases.",
+			"source": "https://developers.cloudflare.com/email-service/platform/limits/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-30",
+			"evidence": "| **Routing rules per domain** | 200 | Each rule maps an email pattern to a destination |",
+			"code": ["docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"]
+		},
+		{
+			"id": "limit.email.domains_per_zone",
+			"kind": "limit",
+			"relies": "A zone holds at most 30 domains for routing and sending together, the apex included.",
+			"source": "https://developers.cloudflare.com/email-service/platform/limits/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-30",
+			"evidence": "| **Domains per zone** | 30 | Combined total of domains configured for Email Routing or Email Sending in a zone, including the apex domain |",
+			"code": ["docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"]
+		},
+		{
+			"id": "runtime.send_email.sender_domain",
+			"kind": "runtime",
+			"relies": "A `From` must be at a domain onboarded for sending; an alias at another domain is refused by the service, not by Podbay.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/send-bindings/",
+			"pageUpdated": "2026-11-29",
+			"verifiedAt": "2026-11-30",
+			"evidence": "The sender address must belong to an onboarded Email Service domain.",
+			"code": [
+				"modules/mail/worker/lib/email-helpers.ts",
+				"docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"
+			]
+		},
+		{
+			"id": "runtime.email_sending.subdomain_separate",
+			"kind": "runtime",
+			"relies": "A subdomain is onboarded for sending by itself.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/subdomains/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Email Sending treats a subdomain as a separate sending domain.",
+			"code": ["docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"]
+		},
+		{
+			"id": "runtime.email_routing.multi_zone_worker",
+			"kind": "runtime",
+			"relies": "One Worker can be the target of routing rules in several zones, so one instance can serve domains of several zones.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": null,
+			"evidence": "needs verification: the routing pages, the Wrangler page and the changelog do not say whether one Worker may be the target of rules in several zones",
+			"code": ["docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"]
+		},
+		{
+			"id": "runtime.send_email.any_local_part",
+			"kind": "runtime",
+			"relies": "Any local part at an onboarded sending domain is taken as a sender, so an alias needs no step on the platform to be sent from.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/send-bindings/",
+			"pageUpdated": "2026-11-29",
+			"verifiedAt": null,
+			"evidence": "needs verification: the pages state the condition on the domain (\"must belong to an onboarded Email Service domain\"), not on each address",
+			"code": ["docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"]
+		},
+		{
+			"id": "runtime.email_sending.events.scope",
+			"kind": "runtime",
+			"relies": "The deployer makes one subscription for each sending domain.",
+			"source": "https://developers.cloudflare.com/email-service/reference/event-subscriptions/",
+			"pageUpdated": "2026-10-15",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Each subscription is scoped to one sending domain: either the zone apex, such as `example.com`, or a verified sending subdomain, such as `send.example.com`.",
+			"code": ["docs/adr/0037-delivery-bounce-and-complaint-events.md"]
+		},
+		{
+			"id": "runtime.email_sending.events.recipients",
+			"kind": "runtime",
+			"relies": "Events are published for every recipient of a sent message, not only for verified destination addresses.",
+			"source": "https://developers.cloudflare.com/email-service/reference/event-subscriptions/",
+			"pageUpdated": "2026-10-15",
+			"verifiedAt": null,
+			"evidence": "needs verification: the page says events are published \"for messages sent from an enabled sending domain to verified destination addresses\"; the changelog has no such limit",
+			"code": ["docs/adr/0037-delivery-bounce-and-complaint-events.md"]
+		},
+		{
+			"id": "runtime.email_sending.events.message_id",
+			"kind": "runtime",
+			"relies": "An event's `messageId` is the `messageId` that `send()` returned, kept as `submissions.service_id`.",
+			"source": "https://developers.cloudflare.com/email-service/reference/event-subscriptions/",
+			"pageUpdated": "2026-10-15",
+			"verifiedAt": null,
+			"evidence": "needs verification: no page says so; one live send from a real domain of the test zone, with the lead's leave (ADR-0037, decision 5)",
+			"code": [
+				"docs/adr/0037-delivery-bounce-and-complaint-events.md",
+				"modules/mail/worker/durableObject/submissions.ts"
+			]
+		},
+		{
+			"id": "runtime.queues.order",
+			"kind": "runtime",
+			"relies": "Events arrive in any order; a state is replaced only by one of a higher rank.",
+			"source": "https://developers.cloudflare.com/queues/reference/how-queues-works/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Queues does not guarantee that messages will be delivered to a consumer in the same order in which they are published.",
+			"code": ["docs/adr/0037-delivery-bounce-and-complaint-events.md"]
+		},
+		{
+			"id": "runtime.queues.batch_retry",
+			"kind": "runtime",
+			"relies": "The consumer acknowledges each message on its own, so one failure does not replay the batch.",
+			"source": "https://developers.cloudflare.com/queues/configuration/batching-retries/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "When a single message within a batch fails to be delivered, the entire batch is retried, unless you have explicitly acknowledged a message (or messages) within that batch.",
+			"code": ["docs/adr/0037-delivery-bounce-and-complaint-events.md"],
+			"note": "Quoted as the page reads; in its Markdown \"explicitly acknowledged\" is a link."
+		},
+		{
+			"id": "runtime.queues.max_retries",
+			"kind": "runtime",
+			"relies": "An event that keeps failing is dropped after the last retry (three by default); ADR-0037 gives the events no dead-letter queue.",
+			"source": "https://developers.cloudflare.com/queues/configuration/batching-retries/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Messages that reach the configured maximum retries will be deleted from the queue, or if a dead-letter queue (DLQ) is configured, written to the DLQ instead.",
+			"code": ["docs/adr/0037-delivery-bounce-and-complaint-events.md"],
+			"note": "Quoted as the page reads; in its Markdown \"dead-letter queue\" is a link."
+		},
+		{
+			"id": "runtime.queues.one_handler_many_queues",
+			"kind": "runtime",
+			"relies": "The Worker's one `queue` handler can serve the events queue and an inbound queue, and tells them apart by `batch.queue`.",
+			"source": "https://developers.cloudflare.com/queues/reference/how-queues-works/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Notably, you can use the same consumer with multiple queues. The queue handler that defines your consumer Worker will be invoked by the queues it is connected to.",
+			"code": ["docs/adr/0037-delivery-bounce-and-complaint-events.md", "workers/app.ts"],
+			"note": "`MessageBatch` in the types generated by Wrangler 4.168.0 has `readonly queue: string;`."
+		},
+		{
+			"id": "runtime.queues.consumer_handler",
+			"kind": "runtime",
+			"relies": "A consumer is a `queue()` export of the Worker, beside `fetch` and `email`.",
+			"source": "https://developers.cloudflare.com/queues/configuration/javascript-apis/",
+			"pageUpdated": "2026-07-06",
+			"verifiedAt": "2026-11-30",
+			"evidence": "To define a consumer Worker, add a `queue()` function to the default export of the Worker.",
+			"code": ["workers/app.ts", "docs/adr/0037-delivery-bounce-and-complaint-events.md"]
+		},
+		{
+			"id": "plan.queues.free",
+			"kind": "plan",
+			"relies": "Queues are on Workers Free and Workers Paid; a delivered message costs about three operations.",
+			"source": "https://developers.cloudflare.com/queues/platform/pricing/",
+			"pageUpdated": "2026-10-30",
+			"verifiedAt": "2026-11-30",
+			"evidence": "| Standard operations | 10,000 operations/day included | 1,000,000 operations/month included + $0.40/million operations |",
+			"code": ["docs/adr/0037-delivery-bounce-and-complaint-events.md"],
+			"note": "The columns are Workers Free and Workers Paid. The same page: \"In most cases, it takes 3 operations to deliver a message: 1 write, 1 read, and 1 delete.\""
+		},
+		{
+			"id": "tooling.queues.subscription_create",
+			"kind": "tooling",
+			"relies": "The deployer or the installer makes the subscription once for each sending domain.",
+			"source": "https://developers.cloudflare.com/queues/event-subscriptions/manage-event-subscriptions/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "npx wrangler queues subscription create <queue-name> --source <source-type> --events <event1,event2> --<source-specific-option> <value>",
+			"code": ["docs/adr/0037-delivery-bounce-and-complaint-events.md"]
+		},
+		{
+			"id": "runtime.email_sending.suppression.soft",
+			"kind": "runtime",
+			"relies": "A soft-bounce suppression ends after 24 hours by default, so `E_RECIPIENT_SUPPRESSED` may be for now, not for good.",
+			"source": "https://developers.cloudflare.com/email-service/concepts/suppressions/",
+			"pageUpdated": "2026-09-25",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Eligible soft-bounce suppressions last 24 hours by default. Email Service resumes sending after the suppression expires.",
+			"code": ["app/lib/sending-words.ts", "modules/mail/shared/sending.ts"],
+			"note": "The same page: a complaint has no expiration; a hard bounce lasts 7 days, or has no expiration when the mailbox or domain does not exist."
+		},
+		{
+			"id": "runtime.email_sending.suppression.drop_setting",
+			"kind": "runtime",
+			"relies": "With the domain's setting Drop suppressed recipients off (its default) the binding refuses the whole send; with it on, the send goes without the suppressed recipient.",
+			"source": "https://developers.cloudflare.com/email-service/concepts/suppressions/",
+			"pageUpdated": "2026-09-25",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Throws `E_RECIPIENT_SUPPRESSED` and rejects the `send()` call when any recipient is suppressed.",
+			"code": [
+				"modules/mail/shared/sending.ts",
+				"docs/adr/0037-delivery-bounce-and-complaint-events.md"
+			],
+			"note": "The same page: \"The setting is off by default.\" With it on: \"Removes suppressed recipients and processes the remaining recipients.\""
 		}
 	]
 }
