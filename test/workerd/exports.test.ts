@@ -576,6 +576,35 @@ describe("the work, in steps", () => {
 		}
 	}, 180_000);
 
+	it("aborts the upload a step opened when its export was deleted while the bucket answered", async () => {
+		const box = await mailbox("deleted-meanwhile");
+		await seed(box.address, [{ id: "a", original: noise(100, 1) }]);
+		const id = await askHere(box.address, ids.owner as string);
+		let opened: { key: string; uploadId: string } | null = null;
+		// The export is deleted while the bucket opens its upload: the delete found no upload in
+		// the row to abort, so only the step can.
+		const deletedMeanwhile = (real: R2Bucket, state: DurableObjectState): R2Bucket =>
+			({
+				createMultipartUpload: async (key: string, options?: R2MultipartOptions) => {
+					const upload = await real.createMultipartUpload(key, options);
+					opened = { key, uploadId: upload.uploadId };
+					state.storage.sql.exec(
+						`UPDATE exports SET state = 'gone', object_key = NULL WHERE id = ?1`,
+						id,
+					);
+					return upload;
+				},
+				resumeMultipartUpload: (key: string, uploadId: string) =>
+					real.resumeMultipartUpload(key, uploadId),
+				get: (key: string, options?: R2GetOptions) => real.get(key, options),
+			}) as unknown as R2Bucket;
+		expect(await oneStep(box.address, deletedMeanwhile)).toBeUndefined();
+		const made = opened as { key: string; uploadId: string } | null;
+		expect(made).not.toBeNull();
+		expect(await uploadIsOpen(String(made?.key), String(made?.uploadId))).toBe(false);
+		expect((await rowOf(box.address, id))?.upload_id).toBeNull();
+	});
+
 	it("fails after six runs in a row that did not finish: its upload aborted, its rows removed", async () => {
 		const box = await mailbox("failing");
 		await seed(box.address, [{ id: "a", original: noise(1000, 1) }]);

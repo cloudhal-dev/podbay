@@ -253,12 +253,12 @@ export const running = (address: string) =>
  */
 export async function oneStep(
 	address: string,
-	bucketOf: (real: R2Bucket) => R2Bucket = (real) => real,
+	bucketOf: (real: R2Bucket, state: DurableObjectState) => R2Bucket = (real) => real,
 ): Promise<Stepped | undefined> {
 	return inMailbox(address, async (sql, state) => {
 		const row = runningExport(sql);
 		if (row === null) return undefined;
-		const own = { ...(env as unknown as Record<string, unknown>), BUCKET: bucketOf(bucket) };
+		const own = { ...(env as unknown as Record<string, unknown>), BUCKET: bucketOf(bucket, state) };
 		return step({ ctx: state, env: own as never }, row, Date.now);
 	});
 }
