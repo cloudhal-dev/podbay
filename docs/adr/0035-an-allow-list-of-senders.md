@@ -1,8 +1,8 @@
 # ADR-0035: A trusted sender is an address whose mail the platform proved, and it overrides only Podbay's own judgement
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#54](https://github.com/cloudhal-dev/podbay/issues/54)
 - Takes up: [ADR-0008](0008-rules-for-incoming-mail.md), decision 4, which left the allow list undecided because it "has nothing to override until Podbay scores spam itself".
 - Rests on: the platform's statement about SPF, DKIM and DMARC ([ADR-0015](0015-the-original-message-is-kept.md), decisions 18 and 19), which is kept and shown to nobody today, and the hand check that issue [#28](https://github.com/cloudhal-dev/podbay/issues/28) asks for, which has not been made. Decision 5 says what must be true before any of this is built.
@@ -89,9 +89,9 @@ Options B and F. Every decision is proposed.
 
 ### Questions for the project lead
 
-1. **When is it built?** (a) **When the hand check of #28 is recorded and the line is shown** (recommended: what the issue's note says; before that trust cannot be proven); (b) now, with trust given by `From` alone and narrowed later, as ADR-0021 accepted for images (not recommended: the issue forbids a forged `From` walking through, and a block is a stronger thing to undo than a picture); (c) with spam scoring in phase B.
-2. **Domains on the list?** (a) **No, whole addresses only** (recommended: DMARC proves a domain, so a trusted domain would trust everyone at it, a large provider included); (b) yes, `@domain`, with the same DMARC pass.
-3. **Does a trusted address override a blocked domain?** (a) **Yes** (recommended: "block everything at this company but my contact there" is the one thing the list does that no filter can); (b) no, a block of any kind wins, and the list waits for Podbay's own judgement to have something to override.
+1. **When is it built?** (a) **When the hand check of #28 is recorded and the line is shown** (recommended: what the issue's note says; before that trust cannot be proven); (b) now, with trust given by `From` alone and narrowed later, as ADR-0021 accepted for images (not recommended: the issue forbids a forged `From` walking through, and a block is a stronger thing to undo than a picture); (c) with spam scoring in phase B. *Answered on 2026-11-30: as recommended, (a), when the hand check of #28 is recorded and the line is shown.*
+2. **Domains on the list?** (a) **No, whole addresses only** (recommended: DMARC proves a domain, so a trusted domain would trust everyone at it, a large provider included); (b) yes, `@domain`, with the same DMARC pass. *Answered on 2026-11-30: as recommended, (a), whole addresses only.*
+3. **Does a trusted address override a blocked domain?** (a) **Yes** (recommended: "block everything at this company but my contact there" is the one thing the list does that no filter can); (b) no, a block of any kind wins, and the list waits for Podbay's own judgement to have something to override. *Answered on 2026-11-30: as recommended, (a), yes.*
 
 ## Security: the boundaries it touches
 

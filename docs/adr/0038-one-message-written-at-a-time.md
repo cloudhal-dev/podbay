@@ -1,8 +1,8 @@
 # ADR-0038: One message is written at a time, and the others wait in Drafts, one press away
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#113](https://github.com/cloudhal-dev/podbay/issues/113)
 - Builds on: [ADR-0011](0011-drafts-keep-their-files.md) (a draft keeps its files) and pull request [#121](https://github.com/cloudhal-dev/podbay/pull/121), merged on 2026-11-19, which made starting a second message save the first.
 - Sources: read on 2026-11-30 on `main` at 55dcb3a and listed at the end. No Cloudflare fact is relied on. Nothing of this record is built beyond what #121 built.
@@ -53,8 +53,8 @@ Option A. Everything here is proposed.
 
 ### Questions for the lead
 
-1. **One message at a time, or several?** (a) **Recommended:** one at a time, the others in Drafts (option A). (b) Several windows side by side (option B). (c) One open and up to three put aside along the bottom (option C).
-2. **Does the note offer Open** (decision 3)? (a) **Recommended:** yes. (b) No: the note says "Draft saved" and nothing more, as today.
+1. **One message at a time, or several?** (a) **Recommended:** one at a time, the others in Drafts (option A). (b) Several windows side by side (option B). (c) One open and up to three put aside along the bottom (option C). *Answered on 2026-11-30: as recommended, (a), one at a time, option A.*
+2. **Does the note offer Open** (decision 3)? (a) **Recommended:** yes. (b) No: the note says "Draft saved" and nothing more, as today. *Answered on 2026-11-30: as recommended, (a), yes.*
 
 ## Security: the boundaries it touches
 

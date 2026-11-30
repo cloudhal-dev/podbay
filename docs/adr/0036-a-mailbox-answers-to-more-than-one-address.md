@@ -1,10 +1,10 @@
 # ADR-0036: A mailbox answers to more than one address: an alias is a row of the instance, and the platform's routing stays the deployer's
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#53](https://github.com/cloudhal-dev/podbay/issues/53)
-- Depends on: ADR-0029, proposed at the same time for #17 and #95, which may stop naming the mailbox's Durable Object after its address. Decisions 4 and 13 say what changes with it and what does not.
+- Depends on: [ADR-0029](0029-where-mail-rests-and-how-storage-is-named.md), proposed at the same time for #17 and #95 and accepted with this record on 2026-11-30, which may stop naming the mailbox's Durable Object after its address. Decisions 4 and 13 say what changes with it and what does not.
 - Sources: read on 2026-11-30 on `main` at 55dcb3a and listed at the end. The research comment on #53 (2026-11-20) was read first; every platform fact it names was read again today at its source, as `index.md`. The facts this record relies on are proposed for the [ledger](../cloudflare/ledger.json) in the report that comes with it; the ledger itself is not changed here, and a fact not in it yet is marked **needs verification** where it could not be read. Nothing of this record is built.
 
 ## Context
@@ -83,11 +83,11 @@ Options A, C and E, each as a recommendation the lead answers below. Everything 
 
 ### Questions for the lead
 
-1. **How does an alias receive?** (a) **Recommended:** Podbay's own row, with the deployer's catch-all or rule (option A). (b) A platform rule made by Podbay, which needs a token in the instance (option B, against the feature scope).
-2. **Who gives an alias?** (a) **Recommended:** whoever manages the instance, with fresh proof, recorded for the mailbox's owners (option C). (b) An owner of the mailbox (option D). (c) Both: a manager gives, an owner may also take one away.
-3. **May an address taken from one mailbox be given to another at once?** Mail sent later to an old address of a team then reaches another team. (a) **Recommended:** yes, by a manager with fresh proof, and the record says it was another mailbox's. (b) Only after 30 days.
-4. **How is a domain added?** (a) **Recommended:** `DOMAINS` stays the deployment's (option E). (b) A table of domains in the index (option F).
-5. **Does an answer start from the address it answers?** (a) **Recommended:** yes (decision 8). (b) Always from the own address, and the person changes it.
+1. **How does an alias receive?** (a) **Recommended:** Podbay's own row, with the deployer's catch-all or rule (option A). (b) A platform rule made by Podbay, which needs a token in the instance (option B, against the feature scope). *Answered on 2026-11-30: as recommended, (a), option A.*
+2. **Who gives an alias?** (a) **Recommended:** whoever manages the instance, with fresh proof, recorded for the mailbox's owners (option C). (b) An owner of the mailbox (option D). (c) Both: a manager gives, an owner may also take one away. *Answered on 2026-11-30: as recommended, (a), option C.*
+3. **May an address taken from one mailbox be given to another at once?** Mail sent later to an old address of a team then reaches another team. (a) **Recommended:** yes, by a manager with fresh proof, and the record says it was another mailbox's. (b) Only after 30 days. *Answered on 2026-11-30: as recommended, (a), yes.*
+4. **How is a domain added?** (a) **Recommended:** `DOMAINS` stays the deployment's (option E). (b) A table of domains in the index (option F). *Answered on 2026-11-30: as recommended, (a), option E.*
+5. **Does an answer start from the address it answers?** (a) **Recommended:** yes (decision 8). (b) Always from the own address, and the person changes it. *Answered on 2026-11-30: as recommended, (a), yes.*
 
 ## Security: the boundaries it touches
 

@@ -1,11 +1,11 @@
 # ADR-0042: A person may prove an address outside Podbay, and a link to choose a new password is mailed there
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#9](https://github.com/cloudhal-dev/podbay/issues/9)
-- Amends, when accepted: [ADR-0016](0016-outgoing-mail-waits-before-it-leaves.md), decision 4 ("One function lets mail leave"), as decision 13 below says.
-- Builds on: [ADR-0041](0041-a-second-step-is-required.md) (proposed), which requires the authenticator app of owners and administrators. This record holds without it; decision 9 is what makes the two fit.
+- Amends: [ADR-0016](0016-outgoing-mail-waits-before-it-leaves.md), decision 4 ("One function lets mail leave"), as decision 13 below says.
+- Builds on: [ADR-0041](0041-a-second-step-is-required.md) (accepted with this record on 2026-11-30), which requires the authenticator app of owners and administrators. This record holds without it; decision 9 is what makes the two fit.
 - Sources: read on 2026-11-30 on `main` at a51d239 and listed at the end. Eight platform facts are relied on; five were in the [ledger](../cloudflare/ledger.json) and were read again today, three are added by this record. Better Auth's behaviour is read in the version installed (1.7.28). Nothing of this record is built.
 
 ## Context
@@ -69,11 +69,11 @@ Options B and D, all proposed. Five questions are the lead's; each has the optio
 
 ### Questions only the lead can answer
 
-1. **Who may reset by mail?** (a) **Everyone who proved an address** (recommended): the link replaces the password only (question 2), so for anyone with the authenticator app it is not enough by itself. (b) Members only: owners and administrators keep the recovery link of today.
-2. **What does the link do?** (a) **It sets a new password and ends every session; the authenticator app, the passkeys and the keys for programs stay** (recommended): whoever reads the recovery mailbox then still needs the second step, which is what ADR-0041 asks of owners and administrators. Someone who lost both uses a recovery code or a recovery link, as today. (b) What a recovery link does: everything is removed, so the recovery mailbox alone opens the account.
-3. **How is the address proved?** (a) **An eight-digit code mailed to it, typed into the app by the signed-in person** (recommended): the proof is made in the session that asked, and the mail carries no link to follow. (b) A link in the mail.
-4. **Which address does it come from?** (a) **One the deployer sets, the variable `NOTICE_FROM`**, on one of the instance's sending domains and the address of no mailbox (recommended); while it is not set, the app offers no recovery address. (b) A mailbox of the instance (Option C), which this record does not recommend.
-5. **What caps does it have?** (a) **Its own, and it counts in the instance's** (recommended): at most 3 reset mails and 3 proving mails for one account in a day, at most 10 of either kind for the whole instance in an hour, and each also takes a place in the instance's 60 and 300, so a flood of requests can use a sixth of the hour at most and never an ordinary message's place beyond that. (b) Outside the instance's cap, its own only.
+1. **Who may reset by mail?** (a) **Everyone who proved an address** (recommended): the link replaces the password only (question 2), so for anyone with the authenticator app it is not enough by itself. (b) Members only: owners and administrators keep the recovery link of today. *Answered on 2026-11-30: as recommended, (a), everyone who proved an address.*
+2. **What does the link do?** (a) **It sets a new password and ends every session; the authenticator app, the passkeys and the keys for programs stay** (recommended): whoever reads the recovery mailbox then still needs the second step, which is what ADR-0041 asks of owners and administrators. Someone who lost both uses a recovery code or a recovery link, as today. (b) What a recovery link does: everything is removed, so the recovery mailbox alone opens the account. *Answered on 2026-11-30: as recommended, (a), a new password and every session ended; the second step, the passkeys and the keys stay.*
+3. **How is the address proved?** (a) **An eight-digit code mailed to it, typed into the app by the signed-in person** (recommended): the proof is made in the session that asked, and the mail carries no link to follow. (b) A link in the mail. *Answered on 2026-11-30: as recommended, (a), an eight-digit code typed into the app.*
+4. **Which address does it come from?** (a) **One the deployer sets, the variable `NOTICE_FROM`**, on one of the instance's sending domains and the address of no mailbox (recommended); while it is not set, the app offers no recovery address. (b) A mailbox of the instance (Option C), which this record does not recommend. *Answered on 2026-11-30: as recommended, (a), `NOTICE_FROM`.*
+5. **What caps does it have?** (a) **Its own, and it counts in the instance's** (recommended): at most 3 reset mails and 3 proving mails for one account in a day, at most 10 of either kind for the whole instance in an hour, and each also takes a place in the instance's 60 and 300, so a flood of requests can use a sixth of the hour at most and never an ordinary message's place beyond that. (b) Outside the instance's cap, its own only. *Answered on 2026-11-30: as recommended, (a), its own caps, counted in the instance's.*
 
 ### The address
 

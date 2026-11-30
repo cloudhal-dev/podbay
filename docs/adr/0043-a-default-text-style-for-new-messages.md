@@ -1,8 +1,8 @@
 # ADR-0043: A person chooses the font, size and colour their new messages start in, from short fixed lists
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#77](https://github.com/cloudhal-dev/podbay/issues/77)
 - Takes up: [ADR-0012](0012-a-persons-choices-and-known-addresses.md), decisions 2, 3, 4 and 25, which say how a person's choices are kept and which keys the document has.
 - Sources: read on 2026-11-30 on `main` at a51d239 and listed at the end. No platform fact is relied on: fonts, the editor and the content policy are the browser's and the app's. Nothing of this record is built.
@@ -40,9 +40,9 @@ Option B, all proposed. Three questions are the lead's; each has the option this
 
 ### Questions only the lead can answer
 
-1. **Which fonts?** (a) **Five, each a list of fonts that common devices have and ending in a generic family** (recommended; decision 5). (b) Three: sans serif, serif, fixed width.
-2. **Does the formatting bar gain a font menu from the same list?** (a) **Yes** (recommended): otherwise a person who chose a font for every message cannot change it for one part, while size and colour can be. (b) No, the default only.
-3. **What does the style cover?** (a) **Everything in the message, the signature and the quoted text included; the quoted text keeps its own grey and the signature whatever its own HTML sets** (recommended): one block, and an answer reads as one hand. (b) Only what the person writes above the signature, which needs a second block in an answer.
+1. **Which fonts?** (a) **Five, each a list of fonts that common devices have and ending in a generic family** (recommended; decision 5). (b) Three: sans serif, serif, fixed width. *Answered on 2026-11-30: as recommended, (a), five.*
+2. **Does the formatting bar gain a font menu from the same list?** (a) **Yes** (recommended): otherwise a person who chose a font for every message cannot change it for one part, while size and colour can be. (b) No, the default only. *Answered on 2026-11-30: as recommended, (a), yes.*
+3. **What does the style cover?** (a) **Everything in the message, the signature and the quoted text included; the quoted text keeps its own grey and the signature whatever its own HTML sets** (recommended): one block, and an answer reads as one hand. (b) Only what the person writes above the signature, which needs a second block in an answer. *Answered on 2026-11-30: as recommended, (a), everything in the message.*
 
 ### The choice
 

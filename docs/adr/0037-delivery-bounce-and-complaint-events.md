@@ -1,10 +1,10 @@
 # ADR-0037: What happened to a sent message is read from the sending service's events, matched by its id, kept for each recipient
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#33](https://github.com/cloudhal-dev/podbay/issues/33)
-- Builds on: [ADR-0016](0016-outgoing-mail-waits-before-it-leaves.md), decisions 6, 7 and 14 (the service's answer, what cannot be known, a message that left). Beside it: ADR-0030, proposed at the same time for #16 (inbound mail through a queue), and ADR-0036 (a mailbox with more than one address).
+- Builds on: [ADR-0016](0016-outgoing-mail-waits-before-it-leaves.md), decisions 6, 7 and 14 (the service's answer, what cannot be known, a message that left). Beside it: [ADR-0030](0030-inbound-mail-goes-through-a-queue.md), proposed at the same time for #16 (inbound mail through a queue), and [ADR-0036](0036-a-mailbox-answers-to-more-than-one-address.md) (a mailbox with more than one address), both accepted with this record on 2026-11-30.
 - Sources: read on 2026-11-30 on `main` at 55dcb3a and listed at the end. The research comment on #33 (2026-11-20) was read first and every fact it names was read again today at its source, as `index.md` or in the changelog. The facts this record relies on, and two corrections to the [ledger](../cloudflare/ledger.json), are proposed in the report that comes with it; the ledger is not changed here. One fact the whole record turns on **needs verification** by a live check. Nothing of this record is built.
 
 ## Context
@@ -79,10 +79,10 @@ Options A, D and F. Everything here is proposed.
 
 ### Questions for the lead
 
-1. **Is the events queue part of every installation?** (a) **Recommended:** yes, made by the installer with its subscription for each sending domain; without it a sent message says nothing more than today. (b) Optional, off by default, named in the guide.
-2. **May an event settle an `unknown`?** (a) **Recommended:** no (decision 8): a guess about whether mail left is not shown as a fact. (b) Yes, when exactly one `unknown` of the mailbox has the event's sender, recipient and subject and failed within the day before the event, and was not changed since; it then becomes `sent`, with the event's `messageId`.
-3. **Does a queue message that carries a recipient and a subject fit B8?** The invariant says a queue message carries pointers, not mail; these events are the platform's, about mail the mailbox sent. (a) **Recommended:** accept it for this queue only: Podbay does not produce it, keeps nothing of it but the state (decision 6), and logs nothing of it. (b) Do not build this until the platform offers events without the subject.
-4. **Is a bounce brought to the person, as a failure is (#34)?** (a) **Recommended:** yes, with a note when the mailbox is opened, told once in each browser as `UnsentNotifier.tsx` does. (b) Only the mark on the line and in the details.
+1. **Is the events queue part of every installation?** (a) **Recommended:** yes, made by the installer with its subscription for each sending domain; without it a sent message says nothing more than today. (b) Optional, off by default, named in the guide. *Answered on 2026-11-30: as recommended, (a), yes.*
+2. **May an event settle an `unknown`?** (a) **Recommended:** no (decision 8): a guess about whether mail left is not shown as a fact. (b) Yes, when exactly one `unknown` of the mailbox has the event's sender, recipient and subject and failed within the day before the event, and was not changed since; it then becomes `sent`, with the event's `messageId`. *Answered on 2026-11-30: as recommended, (a), no.*
+3. **Does a queue message that carries a recipient and a subject fit B8?** The invariant says a queue message carries pointers, not mail; these events are the platform's, about mail the mailbox sent. (a) **Recommended:** accept it for this queue only: Podbay does not produce it, keeps nothing of it but the state (decision 6), and logs nothing of it. (b) Do not build this until the platform offers events without the subject. *Answered on 2026-11-30: as recommended, (a), accepted for this queue only.*
+4. **Is a bounce brought to the person, as a failure is (#34)?** (a) **Recommended:** yes, with a note when the mailbox is opened, told once in each browser as `UnsentNotifier.tsx` does. (b) Only the mark on the line and in the details. *Answered on 2026-11-30: as recommended, (a), yes.*
 
 ## Security: the boundaries it touches
 

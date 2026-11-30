@@ -1,8 +1,8 @@
 # ADR-0034: Reporting phishing marks the message for everyone in the mailbox, files it in Spam, and sends nothing anywhere
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#55](https://github.com/cloudhal-dev/podbay/issues/55)
 - Builds on: [ADR-0021](0021-remote-images-shown-for-a-sender.md) (remote images shown for a sender), [ADR-0008](0008-rules-for-incoming-mail.md) (blocked senders).
 - Sources: read on 2026-11-30 on `main` at 55dcb3a and listed at the end. No platform fact is relied on: nothing in this record reaches the platform but the mailbox's own database. Nothing of this record is built.
@@ -67,8 +67,8 @@ Options A, D and G. Every decision is proposed.
 
 ### Questions for the project lead
 
-1. **Who may take the mark off?** (a) **An owner of the mailbox** (`mailbox.manage`) (recommended: the mark protects every member, and a sender who was fooled should not be able to clear it for the others); (b) anyone who may report (`mailbox.write`); (c) the person who reported it, and an owner.
-2. **Do members see who reported it?** (a) **No; the time only, and the audit log keeps the person** (recommended: the warning is about the message, not about a colleague); (b) yes, "Reported by Ayşe on …".
+1. **Who may take the mark off?** (a) **An owner of the mailbox** (`mailbox.manage`) (recommended: the mark protects every member, and a sender who was fooled should not be able to clear it for the others); (b) anyone who may report (`mailbox.write`); (c) the person who reported it, and an owner. *Answered on 2026-11-30: as recommended, (a), an owner of the mailbox.*
+2. **Do members see who reported it?** (a) **No; the time only, and the audit log keeps the person** (recommended: the warning is about the message, not about a colleague); (b) yes, "Reported by Ayşe on …". *Answered on 2026-11-30: as recommended, (a), no.*
 
 ## Security: the boundaries it touches
 

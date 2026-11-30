@@ -32,19 +32,19 @@ Decisions are immutable once accepted. A later ADR supersedes an earlier one; th
 | [0026](0026-the-search-box-offers-suggestions.md) | The search box offers past searches, the operators and known addresses while one types | Accepted, 2026-11-29 |
 | [0027](0027-a-mailbox-that-fills-up.md) | A mailbox that fills up is seen, warns at 80 percent, and refuses new mail before it is full | Accepted, 2026-11-29 |
 | [0028](0028-an-attached-picture-can-be-looked-at.md) | An attached picture of a plain kind can be looked at in the app, when the reader asks | Accepted, 2026-11-29 |
-| [0029](0029-where-mail-rests-and-how-storage-is-named.md) | An instance chooses once where its mail rests, and storage is named by ids that say nothing | Proposed, 2026-11-30 |
-| [0030](0030-inbound-mail-goes-through-a-queue.md) | Inbound mail is filed from a queue, and the mailbox keeps the record of what waits | Proposed, 2026-11-30 |
-| [0031](0031-full-text-search-in-the-mailbox.md) | A mailbox searches its mail through a full-text index in its own database | Proposed, 2026-11-30 |
-| [0032](0032-exports-and-deletion-an-owner-can-verify.md) | A mailbox is exported as one archive of standard files, and deleting it says what was removed | Proposed, 2026-11-30 |
-| [0033](0033-a-senders-name-is-shown.md) | A sender's name is kept when mail arrives, shown beside the address, and never trusted | Proposed, 2026-11-30 |
-| [0034](0034-reporting-phishing.md) | Reporting phishing marks the message for everyone in the mailbox, files it in Spam, and sends nothing anywhere | Proposed, 2026-11-30 |
-| [0035](0035-an-allow-list-of-senders.md) | A trusted sender is an address whose mail the platform proved, and it overrides only Podbay's own judgement | Proposed, 2026-11-30 |
-| [0036](0036-a-mailbox-answers-to-more-than-one-address.md) | A mailbox answers to more than one address: an alias is a row of the instance, and the platform's routing stays the deployer's | Proposed, 2026-11-30 |
-| [0037](0037-delivery-bounce-and-complaint-events.md) | What happened to a sent message is read from the sending service's events, matched by its id, kept for each recipient | Proposed, 2026-11-30 |
-| [0038](0038-one-message-written-at-a-time.md) | One message is written at a time, and the others wait in Drafts, one press away | Proposed, 2026-11-30 |
-| [0039](0039-swiping-a-line-on-a-phone.md) | On a phone a line can be swiped to archive or delete it, as the person chose, with the button's Undo | Proposed, 2026-11-30 |
-| [0040](0040-a-full-mailbox-what-the-platform-allows.md) | A full mailbox, as far as the platform allows: only deleting for good is promised at 100 percent (amends ADR-0027, decisions 3, 7, 9 and 11) | Proposed, 2026-11-30 |
-| [0041](0041-a-second-step-is-required.md) | Owners and administrators must have a second step, and until they do they can only set one up | Proposed, 2026-11-30 |
-| [0042](0042-a-recovery-address-outside-podbay.md) | A person may prove an address outside Podbay, and a link to choose a new password is mailed there | Proposed, 2026-11-30 |
-| [0043](0043-a-default-text-style-for-new-messages.md) | A person chooses the font, size and colour their new messages start in, from short fixed lists | Proposed, 2026-11-30 |
-| [0044](0044-a-picture-in-the-text-of-a-message.md) | A picture put into the text of a message leaves as a part of the message that the text points to | Proposed, 2026-11-30 |
+| [0029](0029-where-mail-rests-and-how-storage-is-named.md) | An instance chooses once where its mail rests, and storage is named by ids that say nothing | Accepted, 2026-11-30 |
+| [0030](0030-inbound-mail-goes-through-a-queue.md) | Inbound mail is filed from a queue, and the mailbox keeps the record of what waits | Accepted, 2026-11-30 |
+| [0031](0031-full-text-search-in-the-mailbox.md) | A mailbox searches its mail through a full-text index in its own database | Accepted, 2026-11-30 |
+| [0032](0032-exports-and-deletion-an-owner-can-verify.md) | A mailbox is exported as one archive of standard files, and deleting it says what was removed | Accepted, 2026-11-30 |
+| [0033](0033-a-senders-name-is-shown.md) | A sender's name is kept when mail arrives, shown beside the address, and never trusted | Accepted, 2026-11-30 |
+| [0034](0034-reporting-phishing.md) | Reporting phishing marks the message for everyone in the mailbox, files it in Spam, and sends nothing anywhere | Accepted, 2026-11-30 |
+| [0035](0035-an-allow-list-of-senders.md) | A trusted sender is an address whose mail the platform proved, and it overrides only Podbay's own judgement | Accepted, 2026-11-30 |
+| [0036](0036-a-mailbox-answers-to-more-than-one-address.md) | A mailbox answers to more than one address: an alias is a row of the instance, and the platform's routing stays the deployer's | Accepted, 2026-11-30 |
+| [0037](0037-delivery-bounce-and-complaint-events.md) | What happened to a sent message is read from the sending service's events, matched by its id, kept for each recipient | Accepted, 2026-11-30 |
+| [0038](0038-one-message-written-at-a-time.md) | One message is written at a time, and the others wait in Drafts, one press away | Accepted, 2026-11-30 |
+| [0039](0039-swiping-a-line-on-a-phone.md) | On a phone a line can be swiped to archive or delete it, as the person chose, with the button's Undo | Accepted, 2026-11-30 |
+| [0040](0040-a-full-mailbox-what-the-platform-allows.md) | A full mailbox, as far as the platform allows: only deleting for good is promised at 100 percent (amends ADR-0027, decisions 3, 7, 9 and 11) | Accepted, 2026-11-30 |
+| [0041](0041-a-second-step-is-required.md) | Owners and administrators must have a second step, and until they do they can only set one up | Accepted, 2026-11-30 |
+| [0042](0042-a-recovery-address-outside-podbay.md) | A person may prove an address outside Podbay, and a link to choose a new password is mailed there | Accepted, 2026-11-30 |
+| [0043](0043-a-default-text-style-for-new-messages.md) | A person chooses the font, size and colour their new messages start in, from short fixed lists | Accepted, 2026-11-30 |
+| [0044](0044-a-picture-in-the-text-of-a-message.md) | A picture put into the text of a message leaves as a part of the message that the text points to | Accepted, 2026-11-30 |

@@ -1,8 +1,8 @@
 # ADR-0030: Inbound mail is filed from a queue, and the mailbox keeps the record of what waits
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#16](https://github.com/cloudhal-dev/podbay/issues/16)
 - Builds on: [ADR-0015](0015-the-original-message-is-kept.md) (the arrival's row, the line, the rescue of decision 9) and [ADR-0029](0029-where-mail-rests-and-how-storage-is-named.md) (the place and the names), both of which it leaves as they are.
 - Sources: read on 2026-11-30 on `main` at 55dcb3a and listed at the end. Every platform fact was read that day in the platform's current pages, or in the types the installed tools ship, and is proposed for the [ledger](../cloudflare/ledger.json) under the id named here; what could not be read is marked **needs verification**. Nothing of this record is built.
@@ -118,10 +118,10 @@ Options B, D, F and H. Every point is proposed; the questions below are the lead
 
 **Questions for the lead**
 
-- **Q1. When the queue refuses a message, does the handler file it itself (option C)?** Recommended: no; the arrival waits in the mailbox and is rung again (option D), so parsing stays in one place. The cost is mail that is late, never lost, while the queue refuses.
-- **Q2. Is there a dead-letter queue (option E)?** Recommended: no; the arrival's row is the record and the app shows what waits (option F).
-- **Q3. Do delivery events share the queue (option G)?** Recommended: no; two queues and one handler (option H).
-- **Q4. Is filing allowed to be late on Workers Free, where a day has 10,000 queue operations, about 3,300 messages?** Recommended: yes, and the setup guide says so. The other answer is to keep filing in the handler on the Free plan, which keeps today's failure there.
+- **Q1. When the queue refuses a message, does the handler file it itself (option C)?** Recommended: no; the arrival waits in the mailbox and is rung again (option D), so parsing stays in one place. The cost is mail that is late, never lost, while the queue refuses. *Answered on 2026-11-30: as recommended, no, option D.*
+- **Q2. Is there a dead-letter queue (option E)?** Recommended: no; the arrival's row is the record and the app shows what waits (option F). *Answered on 2026-11-30: as recommended, no, option F.*
+- **Q3. Do delivery events share the queue (option G)?** Recommended: no; two queues and one handler (option H). *Answered on 2026-11-30: as recommended, no, option H.*
+- **Q4. Is filing allowed to be late on Workers Free, where a day has 10,000 queue operations, about 3,300 messages?** Recommended: yes, and the setup guide says so. The other answer is to keep filing in the handler on the Free plan, which keeps today's failure there. *Answered on 2026-11-30: as recommended, yes.*
 
 ## Security: the boundaries it touches
 

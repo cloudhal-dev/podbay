@@ -1,8 +1,8 @@
 # ADR-0040: A full mailbox, as far as the platform allows: only deleting for good is promised at 100 percent (amends ADR-0027, decisions 3, 7, 9 and 11)
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#119](https://github.com/cloudhal-dev/podbay/issues/119)
 - Amends: [ADR-0027](0027-a-mailbox-that-fills-up.md), decisions 3 (how its last words are read, which only the lead can decide), 7 (the table of steps and the sentence after it), 9 (how the full error is told apart) and 11 (the words of the warning), and the rows "B4 (S13): deleting always works" and "B1: inbound mail" of its security table. ADR-0027 is accepted and is not edited; everything else of it stands.
 - Sources: read on 2026-11-30 on `main` at a51d239 and listed at the end. Every Cloudflare fact is an entry of the [ledger](../cloudflare/ledger.json), named by its id and read today, or is marked **needs verification**. Nothing of this record or of ADR-0027 is built.
@@ -108,7 +108,7 @@ The Free plan's daily allowance of rows written:
 
 Options B, F, H, J, M and Q. All of it is proposed; decision 1 changes how a decision of the lead's is read, which only the lead can do.
 
-1. **Proposed, for the lead: what "deleting always works" means.** Deleting a message for good always works where the platform allows it: at any fill, 100 percent included, by paths that write nothing but `DELETE`. On the Workers Free plan it does not work once the account's rows written for the day are used, until 00:00 UTC, and nothing Podbay does changes that. Moving to Trash is not deleting for good and is not promised at 100 percent.
+1. **Proposed, for the lead: what "deleting always works" means.** Deleting a message for good always works where the platform allows it: at any fill, 100 percent included, by paths that write nothing but `DELETE`. On the Workers Free plan it does not work once the account's rows written for the day are used, until 00:00 UTC, and nothing Podbay does changes that. Moving to Trash is not deleting for good and is not promised at 100 percent. *Answered on 2026-11-30: as proposed; ADR-0027's decision 3 is read this way.*
 2. **Proposed: at 100 percent only deleting for good is promised (option B).** The paths are `deleteEmail`, `emptyBatch` and `purge`, as they are today. Any path added later that deletes for good keeps their form: in the same call no `INSERT`, no `UPDATE`, no alarm set and no counter moved.
 3. **Proposed: the signal comes after, in a call of its own (option F).** The three methods are about nothing in `ABOUT`, so the wrapper moves no counter in their turn. `deleteMessage` and the emptying route, once the mailbox has answered the delete, make one more call to it that moves the `mail` counter and tells the open app. If that call fails, the Worker logs it by the mailbox's id and answers the delete as done: the open app that asked reads its own answer, and the others find the change by their slow looking (ADR-0013). `purge` needs no second call: a mailbox that is gone tells nobody.
 4. **Proposed: the object remembers that it is full, in memory only.** When one of its writes fails as full (decision 7), the mailbox object keeps the time in memory, never in its database. Until a delete for good succeeds, or a minute has passed, every method that would write anything but `DELETE` answers `MAILBOX_FULL` without trying, so one full error is not followed by another that would restart the object. An object woken fresh knows nothing and learns at its first failure.

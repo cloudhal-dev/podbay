@@ -1,10 +1,10 @@
 # ADR-0032: A mailbox is exported as one archive of standard files, and deleting it says what was removed
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#19](https://github.com/cloudhal-dev/podbay/issues/19)
-- Depends on: ADR-0029 (opaque storage ids, issue [#17](https://github.com/cloudhal-dev/podbay/issues/17)), proposed in parallel with this record. Decisions 8 and 15 say what changes if it is not accepted as expected.
+- Depends on: [ADR-0029](0029-where-mail-rests-and-how-storage-is-named.md) (opaque storage ids, issue [#17](https://github.com/cloudhal-dev/podbay/issues/17)), proposed in parallel with this record and accepted with it on 2026-11-30, as recommended. Decisions 8 and 15 say what changes if it is not accepted as expected.
 - Sources: read on 2026-11-30 on `main` at 55dcb3a and listed at the end. The platform facts relied on were read today from the current documentation, and each is an entry of the [ledger](../cloudflare/ledger.json); what an alarm step may take of CPU on Workers Free needs verification. Nothing of this record is built.
 
 ## Context
@@ -86,9 +86,9 @@ Options A and G. Every decision is proposed.
 
 ### Questions for the project lead
 
-1. **Who may export a mailbox?** (a) **An owner of the mailbox only** (`mailbox.manage`) (recommended: an export is the whole mailbox leaving at once, and the owner is the one who answers for it); (b) every member who reads (`mailbox.read`), which is what boundary B8 says today; (c) an owner, and a reader only for what they could open anyway, which is the same as (b) in a mailbox and adds nothing.
-2. **How long is a finished export kept?** (a) **72 hours** (recommended: long enough to download a large file on a slow line, short enough that a copy of the whole mailbox does not lie in the bucket); (b) 24 hours; (c) 7 days.
-3. **Is mbox offered as well?** (a) **Not now** (recommended: one writer and its tests first; mbox changes the bytes, RFC 4155); (b) yes, as a second choice at the start.
+1. **Who may export a mailbox?** (a) **An owner of the mailbox only** (`mailbox.manage`) (recommended: an export is the whole mailbox leaving at once, and the owner is the one who answers for it); (b) every member who reads (`mailbox.read`), which is what boundary B8 says today; (c) an owner, and a reader only for what they could open anyway, which is the same as (b) in a mailbox and adds nothing. *Answered on 2026-11-30: as recommended, (a), an owner of the mailbox only.*
+2. **How long is a finished export kept?** (a) **72 hours** (recommended: long enough to download a large file on a slow line, short enough that a copy of the whole mailbox does not lie in the bucket); (b) 24 hours; (c) 7 days. *Answered on 2026-11-30: as recommended, (a), 72 hours.*
+3. **Is mbox offered as well?** (a) **Not now** (recommended: one writer and its tests first; mbox changes the bytes, RFC 4155); (b) yes, as a second choice at the start. *Answered on 2026-11-30: as recommended, (a), not now.*
 
 ## Security: the boundaries it touches
 

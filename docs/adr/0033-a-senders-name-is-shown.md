@@ -1,8 +1,8 @@
 # ADR-0033: A sender's name is kept when mail arrives, shown beside the address, and never trusted
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#50](https://github.com/cloudhal-dev/podbay/issues/50)
 - Builds on: [ADR-0024](0024-a-recipients-name-beside-the-address.md), decision 5 (the characters a name refuses), and [ADR-0012](0012-a-persons-choices-and-known-addresses.md), decision 16 (a known address's name never comes from received mail).
 - Sources: read on 2026-11-30 on `main` at 55dcb3a and listed at the end. No platform fact is relied on. Nothing of this record is built.
@@ -69,8 +69,8 @@ Options A, C and E. Every decision is proposed.
 
 ### Questions for the project lead
 
-1. **A name shaped like an address:** (a) **not shown; the address alone, as today** (recommended); (b) shown, struck through or marked as suspicious, beside the address.
-2. **Mail already stored:** (a) **left as it is** (recommended: what the issue asks; nothing rewrites stored mail); (b) a later, separate step reads the name from each kept original, through the same `senderName`, and fills the column once.
+1. **A name shaped like an address:** (a) **not shown; the address alone, as today** (recommended); (b) shown, struck through or marked as suspicious, beside the address. *Answered on 2026-11-30: as recommended, (a), not shown.*
+2. **Mail already stored:** (a) **left as it is** (recommended: what the issue asks; nothing rewrites stored mail); (b) a later, separate step reads the name from each kept original, through the same `senderName`, and fills the column once. *Answered on 2026-11-30: as recommended, (a), left as it is.*
 
 ## Security: the boundaries it touches
 
