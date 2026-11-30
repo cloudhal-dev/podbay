@@ -1,8 +1,8 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import type { MailboxRole, MemberChange } from "@podbay/mail/app";
 import { m, t } from "~/i18n";
-import type { MailboxRole, MemberChange } from "~/types";
 
 const MADE: Record<MailboxRole | "member", string> = {
 	owner: m("{by} made {person} an owner"),

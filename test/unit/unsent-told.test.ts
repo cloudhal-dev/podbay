@@ -9,7 +9,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage } from "../../app/i18n/index.ts";
-import { reasonWords } from "../../app/lib/sending-words.ts";
+import { reasonWords } from "../../modules/mail/app/lib/sending-words.ts";
 import {
 	readTold,
 	TOLD_KEPT,
@@ -18,7 +18,7 @@ import {
 	untold,
 	type WithSubmission,
 	withTold,
-} from "../../app/lib/unsent-told.ts";
+} from "../../modules/mail/app/lib/unsent-told.ts";
 
 afterEach(() => setLanguage("en"));
 

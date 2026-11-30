@@ -14,7 +14,7 @@ import {
 	PICTURE_KINDS,
 	pictureKind,
 	pictureOf,
-} from "~/lib/pictures";
+} from "../../modules/mail/app/lib/pictures";
 import { isShowableImage } from "../../modules/mail/shared/attachment-risk.ts";
 
 const bytes = (...parts: (number[] | string)[]): Uint8Array =>

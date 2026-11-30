@@ -14,7 +14,7 @@
  */
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { TEMPLATE_LIMITS } from "../../apps/podbay/shared/templates.ts";
+import { TEMPLATE_LIMITS } from "../../modules/mail/shared/templates.ts";
 import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import { Browser, createMailbox, json, request, seedUser, setupOwner, testEnv } from "./helpers.ts";
 

@@ -20,7 +20,7 @@ import {
 	SWIPE_THRESHOLD,
 	swipeDeed,
 	swipeOffered,
-} from "../../app/lib/line-swipe.ts";
+} from "../../modules/mail/app/lib/line-swipe.ts";
 
 describe("what a swipe does in each place, for each choice", () => {
 	// For a list of each place, the deed of each choice: the line's own button of that name.

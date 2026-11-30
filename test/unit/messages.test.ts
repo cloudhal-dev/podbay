@@ -18,8 +18,14 @@ import {
 	setLanguage,
 	t,
 } from "../../app/i18n/index.ts";
-import { rich } from "../../app/i18n/rich.ts";
-import { tr } from "../../app/i18n/tr.ts";
+import { tr as shellTr } from "../../app/i18n/tr.ts";
+import "../../modules/mail/app/i18n/index.ts";
+import { tr as mailTr } from "../../modules/mail/app/i18n/tr.ts";
+
+/** Every Turkish message: the shell's and mail's catalogs, as the runtime reads them both. */
+const tr: Readonly<Record<string, string>> = { ...shellTr, ...mailTr };
+
+import { rich } from "../../packages/i18n/rich.ts";
 import {
 	bareWords,
 	catalogProblems,
@@ -176,7 +182,7 @@ describe("the messages check", () => {
 			'app/a.tsx: "Archive" has no translation in tr',
 			'app/i18n/tr.ts: "{count} selected" takes {count} but its translation has {sayi}',
 			'app/i18n/tr.ts: "Send" is empty',
-			'app/i18n/tr.ts: "Gone" is not a message of the app any more',
+			'app/i18n/tr.ts: "Gone" is not a message of its part any more',
 		]);
 		expect(catalogProblems("tr", new Map([["Reply", "app/c.tsx"]]), { Reply: "Yanıtla" })).toEqual(
 			[],

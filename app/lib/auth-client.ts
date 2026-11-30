@@ -8,9 +8,9 @@
  */
 import { passkeyClient } from "@better-auth/passkey/client";
 import { NOT_FRESH_CODE } from "@podbay/contract/fresh-proof";
+import { ApiError } from "@podbay/mail/app";
 import { createAuthClient } from "better-auth/client";
 import { twoFactorClient } from "better-auth/client/plugins";
-import { ApiError } from "~/services/api";
 
 export const authClient = createAuthClient({
 	basePath: "/api/auth",

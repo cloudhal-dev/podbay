@@ -23,12 +23,13 @@
 import { existsSync } from "node:fs";
 import { type Check, read, repoFiles } from "./lib.ts";
 
-export const CHART_MODULE = "app/components/charts/DailyChart.tsx";
-export const LAZY_MODULE = "app/components/charts/index.tsx";
+export const CHART_MODULE = "packages/ui/charts/DailyChart.tsx";
+/** The lazy entry of the design components' chart: `@podbay/ui/charts`. */
+export const LAZY_MODULE = "packages/ui/charts/index.tsx";
 /** The components that show a chart (decision 4: the Overview, and one mailbox's figures). */
 export const CHART_SCREENS: readonly string[] = [
 	"app/admin/OverviewPage.tsx",
-	"app/components/figures/MailboxFigures.tsx",
+	"modules/mail/app/components/figures/MailboxFigures.tsx",
 ];
 
 const SOURCE = /^(app|apps\/[^/]+\/shared|modules|packages|workers)\/.*\.(ts|tsx)$/;
@@ -94,8 +95,9 @@ const isDeepKumoChart = (spec: string) =>
 const namesChartModule = (spec: string) =>
 	/(^|\/)charts\/DailyChart(\.tsx)?$|^\.\/DailyChart(\.tsx)?$/.test(spec);
 const namesLazyModule = (spec: string, file: string) =>
-	/(^|\/)components\/charts(\/index(\.tsx)?)?$/.test(spec) ||
-	(file.startsWith("app/components/charts/") && /^\.(\/index(\.tsx)?)?$/.test(spec));
+	/^@podbay\/ui\/charts(\/index(\.tsx)?)?$/.test(spec) ||
+	/(^|\/)packages\/ui\/charts(\/index(\.tsx)?)?$/.test(spec) ||
+	(file.startsWith("packages/ui/charts/") && /^\.(\/index(\.tsx)?)?$/.test(spec));
 
 export function chartProblems(file: string, source: string): string[] {
 	if (!SOURCE.test(file)) return [];
@@ -142,7 +144,7 @@ export function chartProblems(file: string, source: string): string[] {
 		}
 		if (
 			namesLazyModule(spec, file) &&
-			file.startsWith("app/") &&
+			/^(app|modules\/[^/]+\/app)\//.test(file) &&
 			file !== LAZY_MODULE &&
 			file !== CHART_MODULE &&
 			!CHART_SCREENS.includes(file)

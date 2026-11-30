@@ -15,10 +15,10 @@ import { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import createDOMPurify from "dompurify";
 import { afterEach, describe, expect, it } from "vitest";
-import { messageExtensions } from "../../app/components/editor/extensions.ts";
-import { type SignatureTools, withSignature } from "../../app/lib/signatures.ts";
-import { templateFrom, templateToInsert } from "../../app/lib/templates.ts";
-import { inTextStyle } from "../../app/lib/text-style-block.ts";
+import { messageExtensions } from "../../modules/mail/app/components/editor/extensions.ts";
+import { type SignatureTools, withSignature } from "../../modules/mail/app/lib/signatures.ts";
+import { templateFrom, templateToInsert } from "../../modules/mail/app/lib/templates.ts";
+import { inTextStyle } from "../../modules/mail/app/lib/text-style-block.ts";
 
 let editor: Editor | null = null;
 afterEach(() => {

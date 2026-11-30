@@ -9,8 +9,8 @@
  */
 import { Editor } from "@tiptap/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { messageExtensions } from "../../app/components/editor/extensions.ts";
-import { pressBelowText, takePressToText } from "../../app/components/editor/press.ts";
+import { messageExtensions } from "../../modules/mail/app/components/editor/extensions.ts";
+import { pressBelowText, takePressToText } from "../../modules/mail/app/components/editor/press.ts";
 
 let editor: Editor | null = null;
 afterEach(() => {

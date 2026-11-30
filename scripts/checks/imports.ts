@@ -10,7 +10,9 @@
  * - nothing shipped imports from `scripts/` or `test/`;
  * - the app's code takes its words from `~/i18n`, which hands the app's catalogs to the runtime,
  *   and never from the runtime by its own name, which would read words before they are handed in.
- *   Only `app/i18n/` imports `@podbay/i18n`; its dates (`@podbay/i18n/dates`) are open to all.
+ *   Only `app/i18n/` imports `@podbay/i18n`; its dates (`@podbay/i18n/dates`) and `rich` are open
+ *   to all. A module's app side takes its words from its own `app/i18n/` the same way, which hands
+ *   the runtime the module's catalogs (ADR-0018, decision 8).
  *
  * **What a package or a module may import is decided from the file's own path and its own
  * manifest** (ADR-0018, decision 2), and anything else is refused:
@@ -336,6 +338,16 @@ export function importProblems(file: string, source: string, world: World = repo
 		}
 		if (file.startsWith("app/") && !file.startsWith("app/i18n/") && RUNTIME.test(spec)) {
 			problems.push(`${file}: takes its words from the runtime, not from ~/i18n (${spec})`);
+		}
+		if (
+			place.kind === "module" &&
+			place.side === "app" &&
+			!file.startsWith(`${place.root}/app/i18n/`) &&
+			RUNTIME.test(spec)
+		) {
+			problems.push(
+				`${file}: takes its words from the runtime, not from its module's own i18n (${spec})`,
+			);
 		}
 		if (/(^|\/)(scripts|test)\//.test(spec)) {
 			problems.push(`${file}: shipped code imports from tooling or tests (${spec})`);

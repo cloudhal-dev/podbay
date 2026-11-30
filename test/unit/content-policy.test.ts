@@ -5,15 +5,19 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-	embedInlineImages,
-	inlineImages,
-	MAX_INLINE_IMAGE_BYTES,
-} from "../../app/lib/inline-images.ts";
-import { freshNonce, mailContentPolicy, mailDocument } from "../../app/lib/mail-html.ts";
-import {
 	PAGE_CONTENT_POLICY_DIRECTIVES as PAGE,
 	PAGE_CONTENT_POLICY,
 } from "../../apps/podbay/shared/page-headers.ts";
+import {
+	embedInlineImages,
+	inlineImages,
+	MAX_INLINE_IMAGE_BYTES,
+} from "../../modules/mail/app/lib/inline-images.ts";
+import {
+	freshNonce,
+	mailContentPolicy,
+	mailDocument,
+} from "../../modules/mail/app/lib/mail-html.ts";
 import {
 	MAIL_FRAME_SANDBOX,
 	MAIL_FRAME_SCRIPT,

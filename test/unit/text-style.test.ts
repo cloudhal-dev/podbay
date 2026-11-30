@@ -30,7 +30,7 @@ import {
 } from "@podbay/mail/shared";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
-import { inTextStyle as inTextStyleOf } from "../../app/lib/text-style-block.ts";
+import { inTextStyle as inTextStyleOf } from "../../modules/mail/app/lib/text-style-block.ts";
 
 /** The block as the app builds it, with a parser of the tests' own in place of the browser's. */
 const dom = new JSDOM("");
@@ -99,8 +99,8 @@ describe("the table of names and values", () => {
 	});
 
 	it("is what the formatting bar reads, so the bar and the settings cannot drift", () => {
-		const bar = readFileSync("app/components/editor/Toolbar.tsx", "utf8");
-		expect(bar).toMatch(/import \{[^}]*TEXT_COLOURS[^}]*\} from "@podbay\/mail\/shared"/);
+		const bar = readFileSync("modules/mail/app/components/editor/Toolbar.tsx", "utf8");
+		expect(bar).toMatch(/import \{[^}]*TEXT_COLOURS[^}]*\} from "(\.\.\/)+shared\/index"/);
 		expect(bar).toMatch(/TEXT_FONTS/);
 		expect(bar).toMatch(/TEXT_SIZES/);
 		// No size, colour or font of its own.

@@ -2,18 +2,21 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Banner, Button, LayerDialog, Loader, Tabs, useKumoToastManager } from "@cloudflare/kumo";
+import { rich } from "@podbay/i18n/rich";
+import {
+	api,
+	MailboxFigures,
+	queryKeys,
+	refusalWords,
+	useDeleteMailbox,
+	useFolders,
+} from "@podbay/mail/app";
 import { Folders } from "@podbay/mail/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
-import MailboxFigures from "~/components/figures/MailboxFigures";
 import { plural, t } from "~/i18n";
-import { rich } from "~/i18n/rich";
-import { useFolders } from "~/queries/folders";
-import { queryKeys } from "~/queries/keys";
-import { useDeleteMailbox } from "~/queries/mailboxes";
-import api, { refusalWords } from "~/services/api";
 import Card from "./Card";
 import MailboxAddresses from "./MailboxAddresses";
 import MailboxMembers from "./MailboxMembers";

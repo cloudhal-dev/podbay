@@ -31,12 +31,12 @@
 					"note": "Replaced by Podbay's own README; the upstream text is in the import commit."
 				},
 				{
-					"path": "app/components/AgentPanel.tsx",
+					"path": "modules/mail/app/components/AgentPanel.tsx",
 					"upstream": "app/components/AgentPanel.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/AgentSidebar.tsx",
+					"path": "modules/mail/app/components/AgentSidebar.tsx",
 					"upstream": "app/components/AgentSidebar.tsx",
 					"status": "modified"
 				},
@@ -47,79 +47,79 @@
 					"note": "The compose dialog; writing happens in the floating compose window (ComposeWindow.tsx)."
 				},
 				{
-					"path": "app/components/ComposePanel.tsx",
+					"path": "modules/mail/app/components/ComposePanel.tsx",
 					"upstream": "app/components/ComposePanel.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/EmailAttachmentList.tsx",
+					"path": "modules/mail/app/components/EmailAttachmentList.tsx",
 					"upstream": "app/components/EmailAttachmentList.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/EmailIframe.tsx",
+					"path": "modules/mail/app/components/EmailIframe.tsx",
 					"upstream": "app/components/EmailIframe.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/EmailPanel.tsx",
+					"path": "modules/mail/app/components/EmailPanel.tsx",
 					"upstream": "app/components/EmailPanel.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/Header.tsx",
+					"path": "modules/mail/app/components/Header.tsx",
 					"upstream": "app/components/Header.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/CopyButton.tsx",
+					"path": "packages/ui/CopyButton.tsx",
 					"upstream": "app/components/MCPPanel.tsx",
 					"status": "modified",
 					"note": "the copy button, moved out of the panel into its own file"
 				},
 				{
-					"path": "app/components/MCPPanel.tsx",
+					"path": "modules/mail/app/components/MCPPanel.tsx",
 					"upstream": "app/components/MCPPanel.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/MailView.tsx",
+					"path": "modules/mail/app/components/MailView.tsx",
 					"upstream": "app/components/MailboxSplitView.tsx",
 					"status": "modified",
 					"note": "renamed: the list or the open conversation, no longer side by side"
 				},
 				{
-					"path": "app/components/RichTextEditor.tsx",
+					"path": "modules/mail/app/components/RichTextEditor.tsx",
 					"upstream": "app/components/RichTextEditor.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/Sidebar.tsx",
+					"path": "modules/mail/app/components/Sidebar.tsx",
 					"upstream": "app/components/Sidebar.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/email-panel/EmailPanelDialogs.tsx",
+					"path": "modules/mail/app/components/email-panel/EmailPanelDialogs.tsx",
 					"upstream": "app/components/email-panel/EmailPanelDialogs.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/email-panel/EmailPanelHeader.tsx",
+					"path": "modules/mail/app/components/email-panel/EmailPanelHeader.tsx",
 					"upstream": "app/components/email-panel/EmailPanelHeader.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/email-panel/EmailPanelToolbar.tsx",
+					"path": "modules/mail/app/components/email-panel/EmailPanelToolbar.tsx",
 					"upstream": "app/components/email-panel/EmailPanelToolbar.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/email-panel/SingleMessageView.tsx",
+					"path": "modules/mail/app/components/email-panel/SingleMessageView.tsx",
 					"upstream": "app/components/email-panel/SingleMessageView.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/components/email-panel/ThreadMessage.tsx",
+					"path": "modules/mail/app/components/email-panel/ThreadMessage.tsx",
 					"upstream": "app/components/email-panel/ThreadMessage.tsx",
 					"status": "modified"
 				},
@@ -129,18 +129,18 @@
 					"status": "removed"
 				},
 				{
-					"path": "app/hooks/useComposeForm.ts",
+					"path": "modules/mail/app/hooks/useComposeForm.ts",
 					"upstream": "app/hooks/useComposeForm.ts",
 					"status": "modified"
 				},
 				{
-					"path": "app/lib/answer-fields.ts",
+					"path": "modules/mail/app/lib/answer-fields.ts",
 					"upstream": "app/hooks/useComposeForm.ts",
 					"status": "modified",
 					"note": "the recipients of an answer to all, moved out of the compose form into their own file"
 				},
 				{
-					"path": "app/hooks/useUIStore.ts",
+					"path": "modules/mail/app/hooks/useUIStore.ts",
 					"upstream": "app/hooks/useUIStore.ts",
 					"status": "modified"
 				},
@@ -150,37 +150,37 @@
 					"status": "modified"
 				},
 				{
-					"path": "app/lib/search-parser.ts",
+					"path": "modules/mail/app/lib/search-parser.ts",
 					"upstream": "app/lib/search-parser.ts",
 					"status": "modified"
 				},
 				{
-					"path": "app/lib/utils.ts",
+					"path": "modules/mail/app/lib/utils.ts",
 					"upstream": "app/lib/utils.ts",
 					"status": "modified"
 				},
 				{
-					"path": "app/queries/emails.ts",
+					"path": "modules/mail/app/queries/emails.ts",
 					"upstream": "app/queries/emails.ts",
 					"status": "modified"
 				},
 				{
-					"path": "app/queries/folders.ts",
+					"path": "modules/mail/app/queries/folders.ts",
 					"upstream": "app/queries/folders.ts",
 					"status": "modified"
 				},
 				{
-					"path": "app/queries/keys.ts",
+					"path": "modules/mail/app/queries/keys.ts",
 					"upstream": "app/queries/keys.ts",
 					"status": "modified"
 				},
 				{
-					"path": "app/queries/mailboxes.ts",
+					"path": "modules/mail/app/queries/mailboxes.ts",
 					"upstream": "app/queries/mailboxes.ts",
 					"status": "modified"
 				},
 				{
-					"path": "app/queries/search.ts",
+					"path": "modules/mail/app/queries/search.ts",
 					"upstream": "app/queries/search.ts",
 					"status": "modified"
 				},
@@ -195,7 +195,7 @@
 					"status": "removed"
 				},
 				{
-					"path": "app/routes/email-list.tsx",
+					"path": "modules/mail/app/routes/email-list.tsx",
 					"upstream": "app/routes/email-list.tsx",
 					"status": "modified"
 				},
@@ -210,7 +210,7 @@
 					"status": "removed"
 				},
 				{
-					"path": "app/routes/mailbox.tsx",
+					"path": "modules/mail/app/routes/mailbox.tsx",
 					"upstream": "app/routes/mailbox.tsx",
 					"status": "modified"
 				},
@@ -220,22 +220,22 @@
 					"status": "modified"
 				},
 				{
-					"path": "app/routes/search-results.tsx",
+					"path": "modules/mail/app/routes/search-results.tsx",
 					"upstream": "app/routes/search-results.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/routes/settings.tsx",
+					"path": "modules/mail/app/routes/settings.tsx",
 					"upstream": "app/routes/settings.tsx",
 					"status": "modified"
 				},
 				{
-					"path": "app/services/api.ts",
+					"path": "modules/mail/app/services/api.ts",
 					"upstream": "app/services/api.ts",
 					"status": "modified"
 				},
 				{
-					"path": "app/types/index.ts",
+					"path": "modules/mail/app/types/index.ts",
 					"upstream": "app/types/index.ts",
 					"status": "modified"
 				},

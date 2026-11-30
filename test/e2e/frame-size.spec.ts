@@ -61,7 +61,7 @@ const reports = async (page: Page) => {
 /**
  * Waits until the page has been told nothing new for a whole second, and returns what it was told.
  * A message that moved less often than once a second would look at rest here with a low count:
- * no such mover is known once the known ones are taken out (app/lib/mail-html.ts).
+ * no such mover is known once the known ones are taken out (modules/mail/app/lib/mail-html.ts).
  */
 async function atRest(page: Page): Promise<number[]> {
 	let last = -1;
@@ -135,13 +135,13 @@ const FOLLOWERS: { name: string; html: () => string }[] = [
 	},
 	{
 		// A delayed transition would move the message only after the script looked: it would seem
-		// to stand still each time. The renderer takes it out of the message (app/lib/mail-html.ts).
+		// to stand still each time. The renderer takes it out of the message (modules/mail/app/lib/mail-html.ts).
 		name: "a delayed transition",
 		html: () => '<div style="height:calc(100vh + 1px);transition:height 0s .2s">later</div>',
 	},
 	{
 		// The same by another door: a picture that moves by itself, a step after the frame took the
-		// height. The renderer takes such pictures out of `data:` addresses (app/lib/mail-html.ts).
+		// height. The renderer takes such pictures out of `data:` addresses (modules/mail/app/lib/mail-html.ts).
 		name: "an SVG picture that grows in steps",
 		html: () => `<img src="${steppingPicture()}" alt="">`,
 	},

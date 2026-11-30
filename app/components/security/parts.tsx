@@ -1,8 +1,8 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { refusalWords } from "@podbay/mail/app";
 import type { ReactNode } from "react";
-import { refusalWords } from "~/services/api";
 
 /** One subject of the sign-in and security page: its name, a line about it, and its controls. */
 export function Section({

@@ -12,7 +12,7 @@ import {
 	type Purifier,
 	QUOTE_SUMMARY,
 	sanitizeMailHtml,
-} from "../../app/lib/mail-html.ts";
+} from "../../modules/mail/app/lib/mail-html.ts";
 
 const dom = new JSDOM("");
 const purify = createDOMPurify(dom.window) as unknown as Purifier;

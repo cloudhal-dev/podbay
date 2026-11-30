@@ -3,20 +3,43 @@
 
 /**
  * Tier 0: a refusal reaches a screen in the app's words, never in the Worker's English (#39).
- * Every code the Worker can send (the one list, `apps/podbay/shared/refusals.ts`) has words in the app's
- * table in English and in Turkish; every code a Worker file writes is on that list; and an
- * answer is shown by its code, or in the words of the place it happened, whatever its `error`.
+ * Every code the Worker can send (the one list, `apps/podbay/shared/refusals.ts`) has words in
+ * English and in Turkish, in exactly one of two tables: mail's, for mail's codes, with mail's
+ * catalog, and the shell's, for every other, with the shell's catalog (ADR-0018, decision 8).
+ * Every code a Worker file writes is on that list; and an answer is shown by its code, or in the
+ * words of the place it happened, whatever its `error`.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage, t } from "../../app/i18n/index.ts";
-import { tr } from "../../app/i18n/tr.ts";
-import { REFUSAL_WORDS, wordsForCode } from "../../app/lib/refusal-words.ts";
-import { ApiError, refusalWords, Said } from "../../app/services/api.ts";
+import { tr as shellTr } from "../../app/i18n/tr.ts";
+import { REFUSAL_WORDS, wordsForCode as shellWords } from "../../app/lib/refusal-words.ts";
 import { REFUSAL_CODES } from "../../apps/podbay/shared/refusals.ts";
+import { hostMail, type MailHost } from "../../modules/mail/app/host.ts";
+import { tr as mailTr } from "../../modules/mail/app/i18n/tr.ts";
+import { MAIL_REFUSAL_WORDS, wordsForCode } from "../../modules/mail/app/lib/refusal-words.ts";
+import { ApiError, refusalWords, Said } from "../../modules/mail/app/services/api.ts";
+
+// Mail says a code that is not its own in the shell's words, which the shell hands it.
+hostMail({ wordsForCode: shellWords } as unknown as MailHost);
 
 afterEach(() => setLanguage("en"));
+
+/** Each code's words, from the one table that has them, and that table's catalog. */
+const TABLES: readonly [Readonly<Record<string, string>>, Readonly<Record<string, string>>][] = [
+	[REFUSAL_WORDS, shellTr],
+	[MAIL_REFUSAL_WORDS, mailTr],
+];
+function wordsOf(code: string): {
+	words: string | undefined;
+	catalog: Readonly<Record<string, string>>;
+} {
+	const found = TABLES.filter(([table]) => Object.hasOwn(table, code));
+	expect(found.length, `${code} is in exactly one table`).toBe(1);
+	const [table, catalog] = found[0] ?? [{}, {}];
+	return { words: table[code], catalog };
+}
 
 /** Every TypeScript file under a directory, by its path from the repository. */
 function filesUnder(dir: string): string[] {
@@ -42,20 +65,22 @@ describe("the words of a refusal", () => {
 	it("exist for every code the Worker can send, in English and in Turkish", () => {
 		expect(REFUSAL_CODES.length).toBeGreaterThan(40);
 		for (const code of REFUSAL_CODES) {
-			const words = REFUSAL_WORDS[code];
+			const { words, catalog } = wordsOf(code);
 			expect(words, code).toBeTruthy();
-			const turkish = tr[words];
+			const turkish = catalog[words ?? ""];
 			expect(turkish, `${code}: ${words}`).toBeTruthy();
 			expect(turkish, code).not.toBe(words);
 		}
-		// Nothing in the table that the Worker no longer sends.
-		expect(Object.keys(REFUSAL_WORDS).sort()).toEqual([...REFUSAL_CODES].sort());
+		// Nothing in the tables that the Worker no longer sends.
+		expect([...Object.keys(REFUSAL_WORDS), ...Object.keys(MAIL_REFUSAL_WORDS)].sort()).toEqual(
+			[...REFUSAL_CODES].sort(),
+		);
 	});
 
 	it("are what the app shows in the person's language", () => {
 		setLanguage("tr");
 		for (const code of REFUSAL_CODES) {
-			const words = REFUSAL_WORDS[code];
+			const { words = "" } = wordsOf(code);
 			expect(wordsForCode(code), code).toBe(
 				t(words, {
 					length: 64,

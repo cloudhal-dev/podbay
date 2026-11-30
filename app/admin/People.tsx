@@ -2,13 +2,13 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Badge, Banner, Button, Table } from "@cloudflare/kumo";
+import { refusalWords } from "@podbay/mail/app";
+import CopyButton from "@podbay/ui/copy-button";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import CopyButton from "~/components/CopyButton";
 import { useFreshProof } from "~/components/FreshProof";
 import { dateLanguage, m, t } from "~/i18n";
 import { issueRecovery, listPeople, type Me, type Person, type RecoveryLink } from "~/lib/session";
-import { refusalWords } from "~/services/api";
 import Card from "./Card";
 
 const ROLE_LABEL = { owner: m("Owner"), admin: m("Administrator"), member: m("Member") } as const;
@@ -120,7 +120,11 @@ export default function People({ me }: { me: Me }) {
 					</p>
 					<div className="flex items-start gap-1">
 						<code className="flex-1 break-all text-xs text-kumo-default">{issued.link}</code>
-						<CopyButton text={issued.link} label={t("Copy the recovery link")} />
+						<CopyButton
+							text={issued.link}
+							label={t("Copy the recovery link")}
+							copied={t("Copied!")}
+						/>
 					</div>
 				</div>
 			)}

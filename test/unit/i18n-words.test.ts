@@ -9,13 +9,17 @@
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { currentLanguage, LANGUAGES, plural, setLanguage, t } from "../../app/i18n/index.ts";
-import { rich } from "../../app/i18n/rich.ts";
-import { tr } from "../../app/i18n/tr.ts";
+import { tr as shellTr } from "../../app/i18n/tr.ts";
+import "../../modules/mail/app/i18n/index.ts";
+import { tr as mailTr } from "../../modules/mail/app/i18n/tr.ts";
+import { rich } from "../../packages/i18n/rich.ts";
 // The words of pictures in the text reach the runtime when those parts of the app load, not with
 // the first load (ADR-0044, rule D13): loaded here as those parts load them.
-import "../../app/lib/picture-words.ts";
+import "../../modules/mail/app/lib/picture-words.ts";
 
 const CONTEXT = /^[a-z]+\|/;
+/** Every Turkish message: the shell's and mail's catalogs, as the runtime reads them both. */
+const tr: Readonly<Record<string, string>> = { ...shellTr, ...mailTr };
 const messages = Object.keys(tr);
 
 afterEach(() => setLanguage("en"));

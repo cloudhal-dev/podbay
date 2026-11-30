@@ -13,12 +13,12 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type DraftFile, useDraftFiles } from "~/hooks/useDraftFiles";
-import api from "~/services/api";
+import { type DraftFile, useDraftFiles } from "../../modules/mail/app/hooks/useDraftFiles";
+import api from "../../modules/mail/app/services/api";
 
 // The module's own exports stay (`refusalWords` among them); only the calls that reach the
 // network are stood in for.
-vi.mock("~/services/api", async (importOriginal) => ({
+vi.mock("../../modules/mail/app/services/api", async (importOriginal) => ({
 	...(await importOriginal<object>()),
 	default: {
 		declareDraftFile: vi.fn(),

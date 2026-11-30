@@ -3,10 +3,10 @@
 
 import { Badge, Button, Input } from "@cloudflare/kumo";
 import { ArrowLeftIcon } from "@phosphor-icons/react";
+import CopyButton from "@podbay/ui/copy-button";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import CopyButton from "~/components/CopyButton";
 import { useFreshProof } from "~/components/FreshProof";
 import QrCode from "~/components/QrCode";
 import Password from "~/components/security/Password";
@@ -140,7 +140,11 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
 						<span key={code}>{code}</span>
 					))}
 				</code>
-				<CopyButton text={codes.join("\n")} label={t("Copy the recovery codes")} />
+				<CopyButton
+					text={codes.join("\n")}
+					label={t("Copy the recovery codes")}
+					copied={t("Copied!")}
+				/>
 			</div>
 			<Button variant="secondary" size="sm" onClick={onDone}>
 				{t("I have saved them")}

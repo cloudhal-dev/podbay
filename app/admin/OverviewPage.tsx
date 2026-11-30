@@ -3,25 +3,24 @@
 
 import { Badge, Empty, Grid } from "@cloudflare/kumo";
 import { EnvelopeOpenIcon } from "@phosphor-icons/react";
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { type ActivityDay, isCountedKind } from "shared/figures";
-import { LazyDailyChart } from "~/components/charts";
-import Tile from "~/components/figures/Tile";
-import { dateLanguage, plural, t } from "~/i18n";
-import { KIND_LABEL } from "~/lib/audit-words";
 import {
-	activityByKind,
-	activityPoints,
+	api,
 	mailboxesToSum,
 	pointsOf,
+	queryKeys,
 	SUM_BOUND,
 	sumFigures,
 	totalOf,
-} from "~/lib/figures";
+} from "@podbay/mail/app";
+import { LazyDailyChart } from "@podbay/ui/charts";
+import Tile from "@podbay/ui/tile";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { type ActivityDay, isCountedKind } from "shared/figures";
+import { dateLanguage, plural, t } from "~/i18n";
+import { activityByKind, activityPoints } from "~/lib/activity";
+import { KIND_LABEL } from "~/lib/audit-words";
 import { listInvitations, readInstanceFigures } from "~/lib/session";
-import { queryKeys } from "~/queries/keys";
-import api from "~/services/api";
 import Card from "./Card";
 import Figure from "./Figure";
 import { INVITATIONS } from "./Invitations";

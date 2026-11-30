@@ -882,7 +882,7 @@
 				"modules/mail/shared/sending-limits.ts",
 				"modules/mail/worker/durableObject/drafts.ts",
 				"modules/mail/worker/lib/outgoing-message.ts",
-				"app/hooks/useDraftFiles.ts"
+				"modules/mail/app/hooks/useDraftFiles.ts"
 			]
 		},
 		{
@@ -1072,7 +1072,7 @@
 			"code": [
 				"modules/mail/worker/lib/outgoing-message.ts",
 				"modules/mail/worker/durableObject/submissions.ts",
-				"app/components/email-panel/EmailPanelDialogs.tsx"
+				"modules/mail/app/components/email-panel/EmailPanelDialogs.tsx"
 			]
 		},
 		{
@@ -1169,7 +1169,7 @@
 			"code": [
 				"modules/mail/worker/durableObject/live.ts",
 				"modules/mail/shared/live.ts",
-				"app/lib/live.ts"
+				"modules/mail/app/lib/live.ts"
 			],
 			"note": "\"Both request and response are limited to 2,048 characters each.\""
 		},
@@ -1181,7 +1181,7 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": null,
 			"evidence": "needs verification: the page says an auto-response is not charged wall-clock time, in a footnote on duration; it does not say whether one counts as a received message.",
-			"code": ["modules/mail/worker/durableObject/live.ts", "app/lib/live.ts"],
+			"code": ["modules/mail/worker/durableObject/live.ts", "modules/mail/app/lib/live.ts"],
 			"note": "The footnote: \"Application level auto-response messages handled by\" `state.setWebSocketAutoResponse()` \"will not incur additional wall-clock time, and so they will not be charged.\" Cannot be tested locally: billing is not simulated. To settle on a real account, from the Durable Objects request metrics of an idle mailbox with one open tab."
 		},
 		{
@@ -1192,7 +1192,7 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-17",
 			"evidence": "For compute requests billing-only, a 20:1 ratio is applied to incoming WebSocket messages to factor in smaller messages for real-time communication.",
-			"code": ["modules/mail/worker/durableObject/live.ts", "app/lib/live.ts"],
+			"code": ["modules/mail/worker/durableObject/live.ts", "modules/mail/app/lib/live.ts"],
 			"note": "The same footnote: \"A request is needed to create a WebSocket connection. There is no charge for outgoing WebSocket messages\"."
 		},
 		{
@@ -1245,7 +1245,7 @@
 			"pageUpdated": "2026-10-30",
 			"verifiedAt": "2026-11-17",
 			"evidence": "By default, Durable Objects defer code updates for up to 300 seconds (5 minutes) to give in-flight requests time to finish.",
-			"code": ["app/lib/live.ts", "app/hooks/useLive.ts"],
+			"code": ["modules/mail/app/lib/live.ts", "modules/mail/app/hooks/useLive.ts"],
 			"note": "The WebSockets page: \"Connections accepted with the WebSocket Hibernation API remain connected when a Durable Object adopts new code after hibernating.\""
 		},
 		{
@@ -1295,7 +1295,7 @@
 			"pageUpdated": "2026-10-12",
 			"verifiedAt": null,
 			"evidence": "needs verification: no page read on 2026-11-17 says how long a WebSocket to a Worker may stay silent before the network closes it.",
-			"code": ["app/lib/live.ts", "test/e2e/live.spec.ts"],
+			"code": ["modules/mail/app/lib/live.ts", "test/e2e/live.spec.ts"],
 			"note": "Locally (Chrome, the built app, the local runtime) a connection on which nothing was said for 130 seconds stayed open and was still told (test/e2e/live.spec.ts runs it with 65 seconds). That says nothing about Cloudflare's network."
 		},
 		{
@@ -1495,7 +1495,7 @@
 			"code": [
 				"modules/mail/shared/sending.ts",
 				"modules/mail/worker/durableObject/leaving.ts",
-				"app/lib/sending-words.ts",
+				"modules/mail/app/lib/sending-words.ts",
 				"test/unit/sending.test.ts",
 				"packages/auth/reset.ts",
 				"modules/mail/worker/lib/addresses.ts",
@@ -2647,7 +2647,7 @@
 			"pageUpdated": "2026-09-25",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Eligible soft-bounce suppressions last 24 hours by default. Email Service resumes sending after the suppression expires.",
-			"code": ["app/lib/sending-words.ts", "modules/mail/shared/sending.ts"],
+			"code": ["modules/mail/app/lib/sending-words.ts", "modules/mail/shared/sending.ts"],
 			"note": "The same page: a complaint has no expiration; a hard bounce lasts 7 days, or has no expiration when the mailbox or domain does not exist."
 		},
 		{
@@ -2765,7 +2765,7 @@
 				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
 				"docs/adr/0027-a-mailbox-that-fills-up.md",
 				"packages/contract/storage-limit.ts",
-				"app/lib/storage.ts"
+				"modules/mail/app/lib/storage.ts"
 			],
 			"note": "The sentence is a footnote of the account's storage on the page's table; the page uses the same unit for the limit of each object."
 		},
@@ -2780,7 +2780,7 @@
 			"code": [
 				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
 				"app/admin/SettingsPage.tsx",
-				"app/hooks/useEmptyPlace.ts"
+				"modules/mail/app/hooks/useEmptyPlace.ts"
 			],
 			"note": "The page does not say whether the 100,000 are the account's or each object's; the account's is the narrower reading. The Workers pricing page (updated 2026-11-18) gives the same figure for D1, a separate row."
 		},

@@ -7,8 +7,8 @@
  * the order of what the mailbox's alarm does.
  */
 import { describe, expect, it } from "vitest";
-import { fieldValue } from "../../app/lib/sending-words.ts";
-import { snoozeChoices, snoozeTimeRefusal } from "../../app/lib/snooze-times.ts";
+import { fieldValue } from "../../modules/mail/app/lib/sending-words.ts";
+import { snoozeChoices, snoozeTimeRefusal } from "../../modules/mail/app/lib/snooze-times.ts";
 import {
 	addressedDirectly,
 	placeOfArrival,

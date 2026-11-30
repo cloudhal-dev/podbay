@@ -8,6 +8,17 @@
 import { Button, Empty, LinkProvider, Toasty, TooltipProvider } from "@cloudflare/kumo";
 import { WarningIcon } from "@phosphor-icons/react";
 import { COMMON_REFUSALS } from "@podbay/contract/refusals";
+import {
+	ApiError,
+	ComposeSession,
+	EmailListRoute,
+	hostMail,
+	keepSearchesOf,
+	MailboxRoute,
+	SearchResultsRoute,
+	SettingsRoute,
+	useUIStore,
+} from "@podbay/mail/app";
 import { errorFields, log } from "@podbay/platform/log";
 import { ConfirmProvider } from "@podbay/ui/confirm";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -23,28 +34,34 @@ import {
 } from "@tanstack/react-router";
 import { forwardRef, useEffect, useState } from "react";
 import { adminRoutes } from "~/admin/routes";
-import { ComposeSession } from "~/components/ComposeSession";
-import { FreshProofProvider } from "~/components/FreshProof";
+import { FreshProofProvider, useFreshProof } from "~/components/FreshProof";
 import { useChoicesSync, useDisplay } from "~/hooks/useDisplay";
-import { useUIStore } from "~/hooks/useUIStore";
 import { currentLanguage, t } from "~/i18n";
-import { keepSearchesOf } from "~/lib/past-searches";
-import { isHeld, sessionKeys, useMe } from "~/lib/session";
+import { changeText } from "~/lib/member-change-words";
+import { wordsForCode } from "~/lib/refusal-words";
+import { isHeld, readStorageLimit, sessionKeys, useMe } from "~/lib/session";
 import AcceptRoute from "~/routes/accept";
-import EmailListRoute from "~/routes/email-list";
 import HomeRoute from "~/routes/home";
-import MailboxRoute from "~/routes/mailbox";
 import MembersRoute from "~/routes/members";
 import NotFoundRoute from "~/routes/not-found";
 import OwnerRecoveryRoute from "~/routes/owner-recovery";
 import RecoverRoute from "~/routes/recover";
 import ResetRoute from "~/routes/reset";
-import SearchResultsRoute from "~/routes/search-results";
 import SecurityRoute from "~/routes/security";
-import SettingsRoute from "~/routes/settings";
 import SetupRoute from "~/routes/setup";
 import SignInRoute from "~/routes/sign-in";
-import { ApiError } from "~/services/api";
+
+// Mail's app side takes the shell's parts it uses from here, before anything is drawn
+// (ADR-0018: a module never imports the shell).
+hostMail({
+	display: useDisplay,
+	useMe,
+	meKey: sessionKeys.me,
+	readStorageLimit,
+	useFreshProof,
+	changeText,
+	wordsForCode,
+});
 
 const queryClient = new QueryClient({
 	defaultOptions: {

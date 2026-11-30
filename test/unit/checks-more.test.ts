@@ -104,7 +104,9 @@ describe("html", () => {
 	});
 
 	it("lets only the mail frame set srcdoc", () => {
-		expect(htmlProblems("app/components/EmailIframe.tsx", "iframe.srcdoc = doc;")).toEqual([]);
+		expect(
+			htmlProblems("modules/mail/app/components/EmailIframe.tsx", "iframe.srcdoc = doc;"),
+		).toEqual([]);
 		expect(htmlProblems("app/components/Other.tsx", "iframe.srcdoc = doc;")).toHaveLength(1);
 		expect(htmlProblems("app/components/Other.tsx", "<iframe srcDoc={doc} />")).toHaveLength(1);
 	});

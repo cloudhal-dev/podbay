@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getSnippetText, htmlToPlainText, stripHtml } from "../../app/lib/utils.ts";
+import { getSnippetText, htmlToPlainText, stripHtml } from "../../modules/mail/app/lib/utils.ts";
 import { htmlToText } from "../../modules/mail/shared/html-text.ts";
 import {
 	buildQuotedReplyBlock,

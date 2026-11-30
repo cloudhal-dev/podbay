@@ -10,7 +10,7 @@ import {
 	splitTyped,
 	suggestAddresses,
 	typeInto,
-} from "../../app/lib/address-suggestions.ts";
+} from "../../modules/mail/app/lib/address-suggestions.ts";
 import {
 	isKnownId,
 	KNOWN_LIMITS,

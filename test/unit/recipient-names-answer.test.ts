@@ -12,7 +12,7 @@
 import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Email } from "~/types";
+import type { Email } from "../../modules/mail/app/types/index";
 
 const DESK = "desk@example.com";
 const original: Email = {
@@ -35,7 +35,7 @@ let buildInitialComposeFields: (
 	mailboxEmail: string | undefined,
 	blocks: { new: string; answer: string },
 ) => Fields;
-let AddressField: typeof import("~/components/AddressField").default;
+let AddressField: typeof import("../../modules/mail/app/components/AddressField").default;
 
 let root: Root | null = null;
 let host: HTMLElement;
@@ -93,11 +93,11 @@ beforeAll(async () => {
 	window.matchMedia = globalThis.matchMedia;
 	// The compose form's own function, loaded when the test runs: its module reaches the whole of
 	// the app (queries, routing), which is no part of the tests' type project.
-	const composeForm: string = "../../app/hooks/useComposeForm.ts";
+	const composeForm: string = "../../modules/mail/app/hooks/useComposeForm.ts";
 	({ buildInitialComposeFields } = (await import(/* @vite-ignore */ composeForm)) as {
 		buildInitialComposeFields: typeof buildInitialComposeFields;
 	});
-	AddressField = (await import("~/components/AddressField")).default;
+	AddressField = (await import("../../modules/mail/app/components/AddressField")).default;
 });
 
 beforeEach(() => {

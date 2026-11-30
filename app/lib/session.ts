@@ -2,6 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import type { StorageLimit, StorageLimitSetting } from "@podbay/contract/storage-limit";
+import { ApiError, closeLive, forgetAllSearches } from "@podbay/mail/app";
 /**
  * Sign-in, sign-out, setup and the signed-in person. Plain requests to the Worker: the session
  * lives in a cookie that scripts cannot read, so there is nothing to keep in the browser.
@@ -10,9 +11,6 @@ import { type QueryClient, type QueryKey, useQuery } from "@tanstack/react-query
 import type { AuditPage } from "shared/audit";
 import type { ChoicesAnswer, ChoicesChange } from "shared/choices";
 import type { InstanceFigures } from "shared/figures";
-import { closeLive } from "~/lib/live";
-import { forgetAllSearches } from "~/lib/past-searches";
-import { ApiError } from "~/services/api";
 
 export interface Me {
 	user: { id: string; name: string; email: string };

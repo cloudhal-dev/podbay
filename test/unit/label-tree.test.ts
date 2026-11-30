@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { labelTree, unfolded } from "../../app/lib/label-tree.ts";
+import { labelTree, unfolded } from "../../modules/mail/app/lib/label-tree.ts";
 
 const tree = (...names: string[]) =>
 	labelTree(names.map((name) => ({ name }))).map((placed) => [placed.depth, placed.short]);

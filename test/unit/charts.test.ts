@@ -33,11 +33,17 @@ describe("pnpm static charts", () => {
 
 	it("refuses echarts and Kumo's chart entry anywhere else", () => {
 		for (const spec of ["echarts", "echarts/core", "@cloudflare/kumo/components/chart"]) {
-			const problems = chartProblems("app/routes/email-list.tsx", `import x from "${spec}";`);
+			const problems = chartProblems(
+				"modules/mail/app/routes/email-list.tsx",
+				`import x from "${spec}";`,
+			);
 			expect(problems, spec).toHaveLength(1);
 		}
 		expect(
-			chartProblems("app/routes/email-list.tsx", 'const e = await import("echarts/core");'),
+			chartProblems(
+				"modules/mail/app/routes/email-list.tsx",
+				'const e = await import("echarts/core");',
+			),
 		).toHaveLength(1);
 	});
 
@@ -78,16 +84,16 @@ describe("pnpm static charts", () => {
 		expect(
 			chartProblems(
 				"app/admin/OverviewPage.tsx",
-				'const C = lazy(() => import("~/components/charts/DailyChart"));',
+				'const C = lazy(() => import("../../packages/ui/charts/DailyChart"));',
 			),
 		).toHaveLength(1);
 	});
 
 	it("lets only the screens of decision 4 show a chart", () => {
-		const source = 'import { LazyDailyChart } from "~/components/charts";';
+		const source = 'import { LazyDailyChart } from "../../packages/ui/charts/index";';
 		for (const screen of CHART_SCREENS) expect(chartProblems(screen, source), screen).toEqual([]);
-		expect(chartProblems("app/routes/email-list.tsx", source)).toHaveLength(1);
-		expect(chartProblems("app/components/EmailPanel.tsx", source)).toHaveLength(1);
+		expect(chartProblems("modules/mail/app/routes/email-list.tsx", source)).toHaveLength(1);
+		expect(chartProblems("modules/mail/app/components/EmailPanel.tsx", source)).toHaveLength(1);
 	});
 
 	it("refuses either Kumo entry taken whole, which holds every chart without naming one", () => {

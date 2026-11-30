@@ -96,4 +96,5 @@ export * from "./sending-limits.ts";
 export * from "./signatures.ts";
 export * from "./snooze.ts";
 export * from "./storage.ts";
+export * from "./templates.ts";
 export * from "./text-style.ts";

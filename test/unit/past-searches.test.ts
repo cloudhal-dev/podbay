@@ -9,6 +9,7 @@
  * all of them when a person signs out.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { signOut } from "../../app/lib/session.ts";
 import {
 	forgetAllSearches,
 	forgetMailboxSearches,
@@ -23,8 +24,7 @@ import {
 	readPast,
 	rememberSearch,
 	withSearch,
-} from "../../app/lib/past-searches.ts";
-import { signOut } from "../../app/lib/session.ts";
+} from "../../modules/mail/app/lib/past-searches.ts";
 
 /** A store of the test's own, as the browser's local storage behaves. */
 function aStore(): PastStore & { keys: () => string[] } {

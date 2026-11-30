@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { charactersOf, TEMPLATE_LIMITS } from "@podbay/mail/shared";
 /**
  * The strict half of a person's templates (ADR-0025, decisions 6 and 7): what
  * `POST /api/v1/me/templates` and `PUT /api/v1/me/templates/:templateId` take. A key it does not
@@ -12,7 +13,6 @@
  * schema library stays out of its bundle.
  */
 import { z } from "zod";
-import { charactersOf, TEMPLATE_LIMITS } from "./templates";
 
 /** A string is held to four times its characters first, so that a long one is not counted. */
 const name = z

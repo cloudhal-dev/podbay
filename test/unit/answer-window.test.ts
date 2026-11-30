@@ -10,8 +10,8 @@
 import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { useAnswerFollowsToWindow } from "~/hooks/useAnswerFollowsToWindow";
-import { useUIStore } from "~/hooks/useUIStore";
+import { useAnswerFollowsToWindow } from "../../modules/mail/app/hooks/useAnswerFollowsToWindow";
+import { useUIStore } from "../../modules/mail/app/hooks/useUIStore";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

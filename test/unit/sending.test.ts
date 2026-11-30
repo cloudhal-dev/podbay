@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { setLanguage } from "../../app/i18n/index.ts";
-import { tr } from "../../app/i18n/tr.ts";
+import { tr } from "../../modules/mail/app/i18n/tr.ts";
 import {
 	fieldValue,
 	laterChoices,
@@ -19,7 +19,7 @@ import {
 	reasonMessage,
 	reasonWords,
 	timeRefusal,
-} from "../../app/lib/sending-words.ts";
+} from "../../modules/mail/app/lib/sending-words.ts";
 import { plainTextOf } from "../../modules/mail/shared/html-text.ts";
 import {
 	DEFAULT_UNDO_SECONDS,

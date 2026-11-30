@@ -2,6 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import type { ApiContext } from "@podbay/auth/middleware";
+import { isTemplateId, TEMPLATE_LIMITS, type TemplatesAnswer } from "@podbay/mail/shared";
 /**
  * The signed-in person's own templates (ADR-0025, decision 7): five routes under
  * `/api/v1/me/templates`.
@@ -14,11 +15,6 @@ import type { ApiContext } from "@podbay/auth/middleware";
  */
 import { bodyWithin } from "@podbay/mail/worker";
 import { Hono } from "hono";
-import {
-	isTemplateId,
-	TEMPLATE_LIMITS,
-	type TemplatesAnswer,
-} from "../../apps/podbay/shared/templates";
 import { parseNewTemplate, parseTemplateChange } from "../../apps/podbay/shared/templates-schema";
 import {
 	addTemplate,

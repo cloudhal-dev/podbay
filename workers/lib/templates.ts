@@ -6,12 +6,7 @@
  * the session, and a template only by its id beside it, so one id is nothing to anyone else.
  * The Worker stores them and decides nothing by them.
  */
-import {
-	nameKey,
-	TEMPLATE_LIMITS,
-	type Template,
-	type TemplateEntry,
-} from "../../apps/podbay/shared/templates";
+import { nameKey, TEMPLATE_LIMITS, type Template, type TemplateEntry } from "@podbay/mail/shared";
 import type { NewTemplate, TemplateChange } from "../../apps/podbay/shared/templates-schema";
 
 /** Why a write was refused: too many templates, or a name the person uses already. */

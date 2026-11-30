@@ -12,19 +12,17 @@
  *   also when two answers straddle midnight.
  */
 import { describe, expect, it } from "vitest";
+import { activityByKind, activityOfDay, activityPoints } from "../../app/lib/activity.ts";
+import { AUDIT_KINDS } from "../../apps/podbay/shared/audit.ts";
+import { COUNTED_KINDS, NOT_COUNTED_KINDS } from "../../apps/podbay/shared/figures.ts";
 import {
-	activityByKind,
-	activityOfDay,
-	activityPoints,
-	dayTime,
 	mailboxesToSum,
 	SUM_BOUND,
 	sumFigures,
 	totalOf,
-} from "../../app/lib/figures.ts";
-import { AUDIT_KINDS } from "../../apps/podbay/shared/audit.ts";
-import { COUNTED_KINDS, NOT_COUNTED_KINDS } from "../../apps/podbay/shared/figures.ts";
+} from "../../modules/mail/app/lib/figures.ts";
 import { dayOf, isDay, lastDays, windowOf } from "../../packages/contract/days.ts";
+import { dayTime } from "../../packages/ui/charts/series.ts";
 
 describe("the kinds of the audit log", () => {
 	it("are each on exactly one list, counted or never counted", () => {

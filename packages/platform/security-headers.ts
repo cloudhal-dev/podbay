@@ -24,7 +24,7 @@
  * The app loads its own script, style, fonts and API and nothing from anywhere else. Three
  * entries are wider than the app itself needs, and all three are there for the mail frame: it
  * is a `srcdoc` document, which inherits this policy, so whatever the frame may do the page
- * must allow too. The frame's own, narrower policy (app/lib/mail-html.ts) still applies on top.
+ * must allow too. The frame's own, narrower policy (modules/mail/app/lib/mail-html.ts) still applies on top.
  *
  * - the hash in `script-src` is the frame's sizing script, the only inline script anywhere;
  * - `'unsafe-inline'` in `style-src` is for the style attributes of a message;

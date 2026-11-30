@@ -74,112 +74,112 @@ export const ON_PURPOSE: readonly OnPurpose[] = [
 			"Kumo 2.18.1 has no field for a date and a time: its DatePicker is a calendar only. The browser's own field stands here alone, sized to Kumo's default, and every screen uses this wrapper.",
 	},
 	{
-		file: "app/components/AgentPanel.tsx",
+		file: "modules/mail/app/components/AgentPanel.tsx",
 		element: "button",
 		count: 1,
 		reason:
 			"A suggestion the assistant offers before a conversation starts: a line of words the width of the panel, set at its left and free to run to a second line, which asks the assistant when pressed. Kumo's Button holds one line of a label, as wide as its words.",
 	},
 	{
-		file: "app/components/AddressField.tsx",
+		file: "modules/mail/app/components/AddressField.tsx",
 		element: "input",
 		count: 1,
 		reason:
 			"The field of addresses in a line of the writing window: no box, no line, no corner, 13 px type, the addresses as chips before it and the line's hairline under it. Kumo 2.18.1's Input, Combobox and TagInput are boxes with a line and a corner, and a height, padding or type size by hand is refused, so the line would become a form's field.",
 	},
 	{
-		file: "app/components/ComposePanel.tsx",
+		file: "modules/mail/app/components/ComposePanel.tsx",
 		element: "input",
 		count: 1,
 		reason:
 			"The subject in a line of the writing window, as the address field is: no box, no line, no corner, 13 px type, with the line's hairline under it. Kumo 2.18.1's Input is a box with a line and a corner, and a height, padding or type size by hand is refused.",
 	},
 	{
-		file: "app/components/ComposePanel.tsx",
+		file: "modules/mail/app/components/ComposePanel.tsx",
 		element: "input",
 		count: 1,
 		reason:
 			"The browser's own file picker, hidden and out of the tab order: Attach files, Kumo's button, opens it. Kumo 2.18.1 has no control that picks files, and only the browser's file input can ask the device for them.",
 	},
 	{
-		file: "app/components/editor/PictureTools.tsx",
+		file: "modules/mail/app/components/editor/PictureTools.tsx",
 		element: "input",
 		count: 1,
 		reason:
 			"The browser's own file picker for a picture in the text (ADR-0044), hidden and out of the tab order: Picture, Kumo's button in the formatting bar, opens it. Kumo 2.18.1 has no control that picks files, and only the browser's file input can ask the device for them.",
 	},
 	{
-		file: "app/components/Header.tsx",
+		file: "modules/mail/app/components/Header.tsx",
 		element: "input",
 		count: 1,
 		reason:
 			"The top bar's search box: one wide field 48 px tall, fully round and filled, with no line, that turns to the page's colour with a ring when it has focus. Kumo 2.18.1's Input and InputGroup give a size alone (40 px at their largest) with Kumo's corner and line, and a height, a corner or padding by hand is refused, so that shape cannot be carried. Its two buttons are Kumo's.",
 	},
 	{
-		file: "app/components/EmailAttachmentList.tsx",
+		file: "modules/mail/app/components/EmailAttachmentList.tsx",
 		element: "button",
 		count: 1,
 		reason:
 			"An attached file under a message is a chip with its icon, its name and its size, 34 px. A plain file is a link that downloads it, which Kumo's Button is not; a file that can do harm, which asks first, is a button drawn as the same chip, so the two read alike. Kumo's Button holds a label in one row of 26 or 36 px. The Show beside a picture's chip (ADR-0028) is Kumo's Button.",
 	},
 	{
-		file: "app/components/EmailPanel.tsx",
+		file: "modules/mail/app/components/EmailPanel.tsx",
 		element: "button",
 		count: 1,
 		reason:
 			"The line that stands for the middle of a long conversation, with how many messages it holds: a line of the conversation, drawn across its width as the folded messages are, which opens them. Kumo's Button is a control of fixed height, not a line of the thread.",
 	},
 	{
-		file: "app/components/email-panel/MessageHeader.tsx",
+		file: "modules/mail/app/components/email-panel/MessageHeader.tsx",
 		element: "button",
 		count: 1,
 		reason:
 			"The sender's picture folds an open message: a round picture 40 px across, white on the brand colour for one's own message, which keeps its colour and takes a ring under the pointer. Kumo's Button sets its own text colour with an important mark and its own background under the pointer, so the picture's colours would be Kumo's.",
 	},
 	{
-		file: "app/components/email-panel/MessageHeader.tsx",
+		file: "modules/mail/app/components/email-panel/MessageHeader.tsx",
 		element: "button",
 		count: 1,
 		reason:
 			"The sender's name opens what can be done with the sender: a line of text 13 px, level with the top of the picture, and the same line as one's own name, which is plain text. Kumo's Button is a box of 20, 26, 36 or 40 px with its own padding, not a line of text.",
 	},
 	{
-		file: "app/components/email-panel/MessageHeader.tsx",
+		file: "modules/mail/app/components/email-panel/MessageHeader.tsx",
 		element: "button",
 		count: 1,
 		reason:
 			"The line of who a message went to shows its details: a line of text 12 px under the name, so the two lines stand beside the picture as a pair within its 40 px. Kumo's Button is a box of 20 px at its smallest, with its own padding.",
 	},
 	{
-		file: "app/components/email-panel/ThreadMessage.tsx",
+		file: "modules/mail/app/components/email-panel/ThreadMessage.tsx",
 		element: "button",
 		count: 1,
 		reason:
 			"A folded message is one line of the conversation that opens it: the sender's picture, the name, the date and the start of the text across the width of the thread. Kumo's Button holds a label and an icon in one row.",
 	},
 	{
-		file: "app/components/LabelDialog.tsx",
+		file: "modules/mail/app/components/LabelDialog.tsx",
 		element: "input",
 		count: 1,
 		reason:
 			"A label's colour is chosen by its swatch: a round dot of the colour itself, 24 px, ringed when it is chosen. Under each swatch is the browser's radio, hidden, so the colours are one group with its keys and each colour has its name. Kumo's Radio draws its own circle with words beside it, not a dot of a colour.",
 	},
 	{
-		file: "app/components/MessageList.tsx",
+		file: "modules/mail/app/components/MessageList.tsx",
 		element: "button",
 		count: 1,
 		reason:
 			"A line of the list is the conversation itself: one button that holds who wrote, the subject, the start of the text, its labels and the date, laid out for the width of the list, so the line has one name and one action. Kumo's Button holds a label and an icon in one row of fixed height, not a line of that content.",
 	},
 	{
-		file: "app/components/ScheduledList.tsx",
+		file: "modules/mail/app/components/ScheduledList.tsx",
 		element: "button",
 		count: 1,
 		reason:
 			"A line of Scheduled is the waiting message itself, as a line of the list is: one button that holds who it goes to, the subject, the start of the text and its time, laid out for the width of the list, and opens it. Kumo's Button holds a label and an icon in one row of fixed height.",
 	},
 	{
-		file: "app/routes/mailbox.tsx",
+		file: "modules/mail/app/routes/mailbox.tsx",
 		element: "button",
 		count: 1,
 		reason:
@@ -200,25 +200,25 @@ export interface RoundOnPurpose {
  */
 export const ROUND_ON_PURPOSE: readonly RoundOnPurpose[] = [
 	{
-		file: "app/components/ComposePanel.tsx",
+		file: "modules/mail/app/components/ComposePanel.tsx",
 		count: 2,
 		reason:
 			"Send, and Send and archive under an answer, are round in the writing window's bar, as they were before Kumo and as Send later beside them is. Kumo's Button is round only as a circle for an icon alone.",
 	},
 	{
-		file: "app/components/EmailPanel.tsx",
+		file: "modules/mail/app/components/EmailPanel.tsx",
 		count: 3,
 		reason:
 			"Reply, Reply all and Forward under the last message are round, as they were before Kumo: three answers with an icon and a word each. Kumo's Button is round only as a circle for an icon alone.",
 	},
 	{
-		file: "app/components/SendLater.tsx",
+		file: "modules/mail/app/components/SendLater.tsx",
 		count: 1,
 		reason:
 			"Send later is round, beside Send in the writing window's bar and under a waiting message, as it was before Kumo. Kumo's Button is round only as a circle for an icon alone.",
 	},
 	{
-		file: "app/routes/search-results.tsx",
+		file: "modules/mail/app/routes/search-results.tsx",
 		count: 1,
 		reason:
 			"The quick filters above a search's results are round chips, as they were before Kumo and as the folder's label in a result's line still is. Kumo's Button is round only as a circle for an icon alone.",
@@ -249,14 +249,14 @@ export interface RoleOnPurpose {
 /** Plain elements that keep the role of a control on purpose, each with why. */
 export const ROLES_ON_PURPOSE: readonly RoleOnPurpose[] = [
 	{
-		file: "app/components/AddressField.tsx",
+		file: "modules/mail/app/components/AddressField.tsx",
 		role: "listbox",
 		count: 1,
 		reason:
 			"The addresses the address field offers as one types: the list its combobox controls (aria-controls, aria-activedescendant), which keeps the focus in the field while a suggestion is pressed. It belongs to the field, which stays the browser's own (see ON_PURPOSE), so it cannot be Kumo's Combobox list.",
 	},
 	{
-		file: "app/components/SearchSuggestions.tsx",
+		file: "modules/mail/app/components/SearchSuggestions.tsx",
 		role: "listbox",
 		count: 1,
 		reason:

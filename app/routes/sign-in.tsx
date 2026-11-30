@@ -1,11 +1,11 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { rich } from "@podbay/i18n/rich";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import SignInSteps from "~/components/SignInSteps";
 import { t } from "~/i18n";
-import { rich } from "~/i18n/rich";
 import { sessionChanged, useSetupStatus } from "~/lib/session";
 
 export default function SignInRoute() {
