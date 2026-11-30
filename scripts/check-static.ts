@@ -12,6 +12,7 @@ import { check as controls } from "./checks/controls.ts";
 import { check as copies } from "./checks/copies.ts";
 import { check as dialogs } from "./checks/dialogs.ts";
 import { check as docs } from "./checks/docs.ts";
+import { check as generated } from "./checks/generated.ts";
 import { check as guidance } from "./checks/guidance.ts";
 import { check as headers } from "./checks/headers.ts";
 import { check as hosts } from "./checks/hosts.ts";
@@ -73,6 +74,7 @@ const ALL: Check[] = [
 	hosts,
 	workflows,
 	headers,
+	generated,
 	compat,
 	ledger,
 	vendored,
