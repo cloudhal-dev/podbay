@@ -146,8 +146,16 @@ app.get("/api/v1/mailboxes/:mailboxId/emails/:id", async (c: AppContext) => {
 	});
 });
 
+// The marks a person changes on one message, and nothing else (rule D2).
+const MarksBody = z.strictObject({ read: z.boolean().optional(), starred: z.boolean().optional() });
+
+// What a message is moved to: a place, which the mailbox checks (rule D2).
+const MoveBody = z.object({ folderId: z.string().max(64) });
+
 app.put("/api/v1/mailboxes/:mailboxId/emails/:id", async (c: AppContext) => {
-	const { read, starred } = (await c.req.json()) as { read?: boolean; starred?: boolean };
+	const parsed = MarksBody.safeParse(await c.req.json().catch(() => null));
+	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
+	const { read, starred } = parsed.data;
 	const email = await c.var.mailboxStub.updateEmail(c.req.param("id") ?? "", { read, starred });
 	if (email === "scheduled") return c.json(WAITS, 409);
 	return email ? c.json(email) : c.json({ error: "Email not found", code: "NOT_FOUND" }, 404);
@@ -161,11 +169,9 @@ app.delete("/api/v1/mailboxes/:mailboxId/emails/:id", async (c: AppContext) => {
 });
 
 app.post("/api/v1/mailboxes/:mailboxId/emails/:id/move", async (c: AppContext) => {
-	const body = (await c.req.json().catch(() => null)) as { folderId?: unknown } | null;
-	const folderId = body?.folderId;
-	if (typeof folderId !== "string") {
-		return c.json({ error: "Invalid request", code: "INVALID" }, 400);
-	}
+	const parsed = MoveBody.safeParse(await c.req.json().catch(() => null));
+	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
+	const { folderId } = parsed.data;
 	const moved = await c.var.mailboxStub.moveEmail(c.req.param("id") ?? "", folderId);
 	// Scheduled is neither a source nor a target: only a send fills it (ADR-0016, decision 2).
 	if (moved === "scheduled") return c.json(WAITS, 409);
