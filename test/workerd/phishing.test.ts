@@ -223,7 +223,10 @@ describe("the mark", () => {
 		expect(body).not.toContain(sender);
 		expect(body).not.toContain("phishing_reported_by");
 		expect(body).not.toContain("phishing_reported_at");
+		// The conversation is read row by row, every column of each: the route a person reads it by.
+		const thread = (JSON.parse(body) as { thread_id: string }).thread_id;
 		for (const route of [
+			`${M}/threads/${thread}`,
 			`${M}/emails?folder=spam`,
 			`${M}/emails?folder=spam&threaded=true`,
 			`${M}/search?query=${encodeURIComponent("Who reported me")}&folder=spam`,
