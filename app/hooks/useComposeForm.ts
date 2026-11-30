@@ -6,7 +6,6 @@
 import { useKumoToastManager } from "@cloudflare/kumo";
 import {
 	Folders,
-	inTextStyle,
 	MAX_RECIPIENTS,
 	NO_TEXT_STYLE,
 	namesFor,
@@ -24,6 +23,7 @@ import { type ComposeOptions, useUIStore } from "~/hooks/useUIStore";
 import { quoteLanguage, t } from "~/i18n";
 import { mailboxOfPath, sameMailbox } from "~/lib/mailbox-path";
 import { sameWords, signatureBlock, startingSignature, withSignature } from "~/lib/signatures";
+import { inTextStyle } from "~/lib/text-style-block";
 import {
 	buildQuotedReplyBlock,
 	escapeHtml,

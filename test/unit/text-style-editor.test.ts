@@ -8,7 +8,7 @@
  * opened again, "Remove formatting" and the signature menu; and what the editor writes in it is
  * only ever the table's values, whatever a stored draft held.
  */
-import { inTextStyle, NO_TEXT_STYLE, type TextStyleNames } from "@podbay/mail/shared";
+import { NO_TEXT_STYLE, type TextStyleNames } from "@podbay/mail/shared";
 import { GapCursor } from "@tiptap/pm/gapcursor";
 import { TextSelection } from "@tiptap/pm/state";
 import { Editor } from "@tiptap/react";
@@ -18,6 +18,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { messageExtensions } from "../../app/components/editor/extensions.ts";
 import { type SignatureTools, withSignature } from "../../app/lib/signatures.ts";
 import { templateFrom, templateToInsert } from "../../app/lib/templates.ts";
+import { inTextStyle } from "../../app/lib/text-style-block.ts";
 
 let editor: Editor | null = null;
 afterEach(() => {

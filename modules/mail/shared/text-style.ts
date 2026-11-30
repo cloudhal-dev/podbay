@@ -152,13 +152,3 @@ export function textStyleOf(css: string): TextStyleNames {
 	}
 	return found;
 }
-
-/**
- * `html` inside the block of a text style, or `html` as it is when nothing is chosen. The block
- * holds what a message begins with; an empty message gets a line to write on.
- */
-export function inTextStyle(html: string, style: TextStyleNames): string {
-	const css = textStyleCss(style);
-	if (css === "") return html;
-	return `<div ${TEXT_STYLE_MARK}="" style="${css.replaceAll('"', "&quot;")}">${html === "" ? "<p></p>" : html}</div>`;
-}

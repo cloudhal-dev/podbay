@@ -33,6 +33,7 @@
 		"app/lib/templates.ts",
 		"app/lib/line-swipe.ts",
 		"app/lib/mailbox-path.ts",
+		"app/lib/text-style-block.ts",
 		"app/hooks/useDisplay.ts",
 		"app/hooks/useDraftFiles.ts",
 		"app/hooks/useUIStore.ts",

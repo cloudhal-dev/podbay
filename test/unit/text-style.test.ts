@@ -14,7 +14,6 @@
 import { readFileSync } from "node:fs";
 import {
 	hasTextStyle,
-	inTextStyle,
 	NO_TEXT_STYLE,
 	TEXT_COLOUR_CHOICES,
 	TEXT_COLOURS,
@@ -29,7 +28,16 @@ import {
 	textStyleOf,
 	textStyleValues,
 } from "@podbay/mail/shared";
+import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
+import { inTextStyle as inTextStyleOf } from "../../app/lib/text-style-block.ts";
+
+/** The block as the app builds it, with a parser of the tests' own in place of the browser's. */
+const dom = new JSDOM("");
+const inTextStyle = (html: string, style: TextStyleNames) =>
+	inTextStyleOf(html, style, (text) =>
+		new dom.window.DOMParser().parseFromString(text, "text/html"),
+	);
 
 const WRITTEN = [
 	...Object.values(TEXT_FONTS),
