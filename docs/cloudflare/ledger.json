@@ -1771,7 +1771,8 @@
 			"code": [
 				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
 				"modules/mail/worker/lib/mailbox-rpc.ts"
-			]
+			],
+			"note": "Not in the local runtime: seen on 2026-11-30 with workerd 1.20261123.1, `jurisdiction(\"eu\")` on a namespace throws \"Jurisdiction restrictions are not implemented in workerd.\" (`test/workerd/storage-names.test.ts` holds it). A place other than none is therefore tried with namespaces of the tests in Node, and not yet on Cloudflare's network."
 		},
 		{
 			"id": "runtime.durable_objects.id.jurisdiction",

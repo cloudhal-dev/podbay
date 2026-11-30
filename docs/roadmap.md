@@ -22,7 +22,7 @@ Self-hosted mail for a person, a family or a small organisation, running entirel
 ## 3. What comes next, in order
 
 1. Finish milestone 2: the first full security audit, with its record ([`podbay-audit`](../.claude/skills/podbay-audit/SKILL.md)). Password change and sessions in the app were built on 2026-11-17.
-2. Milestone 3, storage first: raw messages in R2 (built on 2026-11-17, [ADR-0015](adr/0015-the-original-message-is-kept.md)), opaque storage ids and the place an instance's data rests in (built on 2026-11-30, [ADR-0029](adr/0029-where-mail-rests-and-how-storage-is-named.md); its tests not run yet), inbound through a queue. These change persisted formats, so each starts with an ADR.
+2. Milestone 3, storage first: raw messages in R2 (built on 2026-11-17, [ADR-0015](adr/0015-the-original-message-is-kept.md)), opaque storage ids and the place an instance's data rests in (built on 2026-11-30, [ADR-0029](adr/0029-where-mail-rests-and-how-storage-is-named.md)), inbound through a queue. These change persisted formats, so each starts with an ADR.
 3. Search (full-text in the mailbox's own database), then exports and deletion that an owner can verify.
 4. The release: one build, attested and signed, and the full audit that gates version 0.1.
 
