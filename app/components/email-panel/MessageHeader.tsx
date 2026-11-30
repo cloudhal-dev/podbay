@@ -24,8 +24,8 @@ import {
 } from "@phosphor-icons/react";
 import { formatDetailDate } from "@podbay/i18n/dates";
 import { nameOf, storedNames } from "@podbay/mail/shared";
+import IconButton from "@podbay/ui/icon-button";
 import { useState } from "react";
-import IconButton from "~/components/IconButton";
 import { useDisplay } from "~/hooks/useDisplay";
 import { dateLanguage, t } from "~/i18n";
 import { splitEmailList } from "~/lib/utils";

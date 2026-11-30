@@ -16,10 +16,10 @@ import {
 	WarningOctagonIcon,
 } from "@phosphor-icons/react";
 import { Folders } from "@podbay/mail/shared";
+import IconButton from "@podbay/ui/icon-button";
 import type { ConversationActions } from "~/hooks/useConversationActions";
 import { t } from "~/i18n";
 import type { Email } from "~/types";
-import IconButton from "./IconButton";
 import LabelMenu from "./LabelMenu";
 import MoveMenu from "./MoveMenu";
 

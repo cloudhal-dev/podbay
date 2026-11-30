@@ -3,8 +3,8 @@
 
 import { Button, Checkbox, Input, InputArea, useKumoToastManager } from "@cloudflare/kumo";
 import { AUTO_REPLY } from "@podbay/mail/shared";
+import DateTimeField from "@podbay/ui/controls/date-time-field";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import DateTimeField from "~/components/controls/DateTimeField";
 import { useFreshProof } from "~/components/FreshProof";
 import { t } from "~/i18n";
 import { replyToSave, shownText } from "~/lib/auto-reply";

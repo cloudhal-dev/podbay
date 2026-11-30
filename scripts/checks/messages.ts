@@ -22,7 +22,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { type Check, read, repoFiles } from "./lib.ts";
 
-const UI_FILE = /^app\/.*\.(ts|tsx)$/;
+const UI_FILE = /^(app|packages\/ui)\/.*\.(ts|tsx)$/;
 const CATALOG_DIR = "app/i18n";
 /** Files of the translation module that are not catalogs. */
 const NOT_A_CATALOG = new Set(["index.ts", "rich.ts"]);

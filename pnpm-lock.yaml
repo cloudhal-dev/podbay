@@ -364,6 +364,9 @@ importers:
       '@podbay/platform':
         specifier: workspace:*
         version: link:packages/platform
+      '@podbay/ui':
+        specifier: workspace:*
+        version: link:packages/ui
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -551,6 +554,15 @@ importers:
   packages/i18n: {}
 
   packages/platform: {}
+
+  packages/ui:
+    dependencies:
+      '@cloudflare/kumo':
+        specifier: 'catalog:'
+        version: 2.19.1(@date-fns/tz@1.5.0)(@phosphor-icons/react@2.1.10(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.3)(date-fns@4.4.0)(echarts@6.1.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.7)
+      react:
+        specifier: 'catalog:'
+        version: 19.3.1
 
 packages:
 

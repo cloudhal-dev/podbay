@@ -5,6 +5,7 @@
 
 import { Banner, Button, Select, Tooltip } from "@cloudflare/kumo";
 import { FileIcon, FloppyDiskIcon, PaperclipIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import { useConfirm } from "@podbay/ui/confirm";
 import type { Editor } from "@tiptap/react";
 import {
 	type DragEvent,
@@ -21,7 +22,6 @@ import { m, t } from "~/i18n";
 import { reasonWords } from "~/lib/sending-words";
 import { formatBytes } from "~/lib/utils";
 import AddressField from "./AddressField";
-import { useConfirm } from "./Confirm";
 import RichTextEditor from "./LazyRichTextEditor";
 import SendLater from "./SendLater";
 import SignatureMenu from "./SignatureMenu";

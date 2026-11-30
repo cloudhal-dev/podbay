@@ -1,0 +1,17 @@
+{
+	"name": "@podbay/ui",
+	"version": "0.0.0",
+	"private": true,
+	"description": "The design components every screen uses, on Kumo, with no product logic and no words of their own: the one confirmation dialog, the icon button and the wrappers of controls Kumo does not have (ADR-0018, decision 2). The app runs them; the Worker never imports them",
+	"license": "Apache-2.0",
+	"type": "module",
+	"exports": {
+		"./confirm": "./Confirm.tsx",
+		"./icon-button": "./IconButton.tsx",
+		"./controls/date-time-field": "./controls/DateTimeField.tsx"
+	},
+	"dependencies": {
+		"@cloudflare/kumo": "catalog:",
+		"react": "catalog:"
+	}
+}

@@ -3,9 +3,9 @@
 
 import { Button, DropdownMenu, Tooltip } from "@cloudflare/kumo";
 import { CaretDownIcon, CaretRightIcon, DotsThreeIcon, PlusIcon } from "@phosphor-icons/react";
+import { useConfirm } from "@podbay/ui/confirm";
 import { Link, useParams } from "@tanstack/react-router";
 import { useState } from "react";
-import { useConfirm } from "~/components/Confirm";
 import { useConversationActions } from "~/hooks/useConversationActions";
 import { useDropTarget } from "~/hooks/useDropTarget";
 import { useFoldedLabels } from "~/hooks/useFoldedLabels";

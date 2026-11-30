@@ -4,9 +4,9 @@
 import { Button, Input, useKumoToastManager } from "@cloudflare/kumo";
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from "@phosphor-icons/react";
 import { blockedSenderOf, IMAGE_SENDER_LIMIT, RULE_LIMITS, type Rule } from "@podbay/mail/shared";
+import { useConfirm } from "@podbay/ui/confirm";
+import IconButton from "@podbay/ui/icon-button";
 import { type FormEvent, useState } from "react";
-import { useConfirm } from "~/components/Confirm";
-import IconButton from "~/components/IconButton";
 import FilterDialog from "~/components/rules/FilterDialog";
 import { t } from "~/i18n";
 import { actionWords, blockedWords, conditionWords } from "~/lib/rule-words";

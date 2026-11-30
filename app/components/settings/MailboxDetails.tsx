@@ -2,9 +2,9 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Button, Input, useKumoToastManager } from "@cloudflare/kumo";
+import { useConfirm } from "@podbay/ui/confirm";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
-import { useConfirm } from "~/components/Confirm";
 import StorageMeter from "~/components/StorageMeter";
 import { t } from "~/i18n";
 import { useUpdateMailbox } from "~/queries/mailboxes";

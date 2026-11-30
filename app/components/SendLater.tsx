@@ -4,8 +4,8 @@
 import { Button, DropdownMenu, LayerDialog } from "@cloudflare/kumo";
 import { CalendarBlankIcon, ClockIcon } from "@phosphor-icons/react";
 import { SENDING } from "@podbay/mail/shared";
+import DateTimeField from "@podbay/ui/controls/date-time-field";
 import { type FormEvent, useState } from "react";
-import DateTimeField from "~/components/controls/DateTimeField";
 import { t } from "~/i18n";
 import { fieldValue, laterChoices, timeRefusal, timeWords } from "~/lib/sending-words";
 

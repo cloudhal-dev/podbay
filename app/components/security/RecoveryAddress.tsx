@@ -2,9 +2,9 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Badge, Button, Input } from "@cloudflare/kumo";
+import { useConfirm } from "@podbay/ui/confirm";
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { useConfirm } from "~/components/Confirm";
 import { useFreshProof } from "~/components/FreshProof";
 import { message, Problem, Section } from "~/components/security/parts";
 import { t } from "~/i18n";

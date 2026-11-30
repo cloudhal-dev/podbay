@@ -3,9 +3,9 @@
 
 import { Badge, Banner, Button, Empty, Loader, Table, useKumoToastManager } from "@cloudflare/kumo";
 import { EnvelopeOpenIcon } from "@phosphor-icons/react";
+import { useConfirm } from "@podbay/ui/confirm";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useConfirm } from "~/components/Confirm";
 import { dateLanguage, m, t } from "~/i18n";
 import { type Invitation, listInvitations, withdrawInvitation } from "~/lib/session";
 import Card from "./Card";

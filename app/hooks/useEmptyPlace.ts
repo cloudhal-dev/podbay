@@ -3,9 +3,9 @@
 
 import { useKumoToastManager } from "@cloudflare/kumo";
 import { Folders } from "@podbay/mail/shared";
+import { useConfirm } from "@podbay/ui/confirm";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useConfirm } from "~/components/Confirm";
 import { useUIStore } from "~/hooks/useUIStore";
 import { t } from "~/i18n";
 import { onFreePlan } from "~/lib/storage";

@@ -11,8 +11,8 @@ import type {
 	EmptyCountAnswer,
 } from "@podbay/mail/shared";
 import { Folders } from "@podbay/mail/shared";
+import { useConfirm } from "@podbay/ui/confirm";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { useConfirm } from "~/components/Confirm";
 import { useDisplay } from "~/hooks/useDisplay";
 import { useUIStore } from "~/hooks/useUIStore";
 import { plural, t } from "~/i18n";

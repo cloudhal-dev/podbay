@@ -1,6 +1,6 @@
 /**
- * The app's controls are Kumo's (issue #84; the `podbay-ui` skill, rule 6). Every `.tsx` file in
- * `app/` is held to two things:
+ * The app's controls are Kumo's (issue #84; the `podbay-ui` skill, rule 6). Every `.tsx` file of
+ * the UI (`app/`, the design components of `packages/ui/` and a module's `app/`) is held to these:
  *
  * - **No control written by hand.** `<select>`, `<textarea>`, `<input>` and `<button>` are refused,
  *   except at a place in `ON_PURPOSE`, which says why that one stays native, or as a debt in
@@ -9,7 +9,7 @@
  *   lowered. A file that is not listed has no debt.
  * - **No size, height, padding or corner written by hand on a Kumo control.** A control's size
  *   is its `size` prop. On `Button`, `Input` or another Kumo control, one of its dotted parts
- *   (`Select.Trigger`) or a wrapper of `app/components/controls/`, a class that sets a height
+ *   (`Select.Trigger`) or a wrapper of `packages/ui/controls/`, a class that sets a height
  *   (`h-`, `min-h-`, `max-h-`), a size (`size-`), padding (`p-`, `px-`, `py-`, `pt-`, `pb-` and the
  *   rest), a corner (`rounded`), a type size (`text-xs` to `text-9xl`, `text-[…]`) or a line height
  *   (`leading-`) is refused, with or without the important mark (`!h-9`, `h-9!`), and so is a
@@ -67,7 +67,7 @@ export interface OnPurpose {
 /** Native controls that stay, each with why. #82 decides each one. */
 export const ON_PURPOSE: readonly OnPurpose[] = [
 	{
-		file: "app/components/controls/DateTimeField.tsx",
+		file: "packages/ui/controls/DateTimeField.tsx",
 		element: "input",
 		count: 1,
 		reason:
@@ -270,11 +270,16 @@ export const ROLES_ON_PURPOSE: readonly RoleOnPurpose[] = [
  */
 export const ROLES_TO_MOVE: Readonly<Record<string, number>> = {};
 
-/** The components a file of `app/components/controls/` exports: wrappers, held as Kumo's are. */
+/** Where the wrappers of controls Kumo does not have live: the design components' package. */
+export const CONTROLS = "packages/ui/controls/";
+/** The UI's files the check reads: the app's, the design components' and each module's app side. */
+export const UI_TSX = /^(app|packages\/ui|modules\/[^/]+\/app)\/.*\.tsx$/;
+
+/** The components a file of `packages/ui/controls/` exports: wrappers, held as Kumo's are. */
 function wrappersOf(files: ReadonlyMap<string, string>): string[] {
 	const names: string[] = [];
 	for (const [file, text] of files) {
-		if (!file.startsWith("app/components/controls/")) continue;
+		if (!file.startsWith(CONTROLS)) continue;
 		for (const m of text.matchAll(
 			/export\s+(?:default\s+)?(?:function|const)\s+([A-Z][A-Za-z0-9]*)/g,
 		)) {
@@ -359,7 +364,7 @@ export function controlProblems(
 	rolesOnPurpose: readonly RoleOnPurpose[] = ROLES_ON_PURPOSE,
 ): string[] {
 	const problems: string[] = [];
-	// A control is Kumo's, one of its dotted parts, or a wrapper of app/components/controls/.
+	// A control is Kumo's, one of its dotted parts, or a wrapper of packages/ui/controls/.
 	const controls = [...KUMO_CONTROLS, ...wrappersOf(files)].map(
 		(name) => `${name}(?:\\.[A-Z][A-Za-z]*)?`,
 	);
@@ -484,7 +489,7 @@ export const check: Check = {
 	run() {
 		const files = new Map<string, string>();
 		for (const file of repoFiles()) {
-			if (file.startsWith("app/") && file.endsWith(".tsx")) files.set(file, read(file));
+			if (UI_TSX.test(file)) files.set(file, read(file));
 		}
 		return controlProblems(files);
 	},

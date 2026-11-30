@@ -3,6 +3,7 @@
 
 import { Button, DropdownMenu, useKumoToastManager } from "@cloudflare/kumo";
 import { ArrowsClockwiseIcon, FloppyDiskBackIcon, NotepadIcon } from "@phosphor-icons/react";
+import { useConfirm } from "@podbay/ui/confirm";
 import { useState } from "react";
 import { charactersOf, TEMPLATE_LIMITS } from "shared/templates";
 import { t } from "~/i18n";
@@ -14,7 +15,6 @@ import {
 	useUpdateTemplate,
 } from "~/queries/templates";
 import { refusalWords } from "~/services/api";
-import { useConfirm } from "./Confirm";
 import TemplateNameDialog from "./TemplateNameDialog";
 
 /**
