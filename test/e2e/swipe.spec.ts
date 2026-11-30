@@ -234,8 +234,12 @@ test("a draft swiped with delete is in Trash", async ({ page, app }) => {
 	const subject = "Swipe: a draft to throw away";
 	await chooseSwipe(page, base, "Move to Trash");
 	await page.goto(`${base}/emails/inbox`);
-	await page.keyboard.press("c");
+	// The button to write on a phone, once the page is drawn: a key pressed before that is lost
+	// (CI run 46390590106: the window never opened).
+	await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toBeAttached();
+	await page.getByRole("main").getByRole("button", { name: "Compose", exact: true }).click();
 	const compose = page.getByRole("region", { name: "Compose" });
+	await expect(compose).toBeVisible();
 	await compose.getByLabel("Subject").fill(subject);
 	await compose.getByRole("button", { name: "Save and close" }).click();
 	await expect(compose).toHaveCount(0);
@@ -316,11 +320,13 @@ test("a mouse on a wide screen still drags a line onto the rail", async ({ page,
 	await page.goto(`${mailboxBase(app.account.mailbox)}/emails/inbox`);
 	await expect(row(page, subject)).toBeVisible();
 
-	// The drag onto the rail is as it was: it does what "Move to" does.
+	// The drag onto the rail is as it was: it does what "Move to" does, and says so in the words
+	// of a move (CI run 46390590106 found the drag working and this test expecting the words of
+	// the Archive button).
 	const rail = page.getByRole("navigation", { name: "Folders" });
 	await row(page, subject).dragTo(rail.getByRole("link", { name: /Archive/ }));
-	await expect(note(page, "Conversation archived")).toBeVisible();
+	await expect(note(page, "Conversation moved to Archive")).toBeVisible();
 	await expect(row(page, subject)).toHaveCount(0);
-	await note(page, "Conversation archived").getByRole("button", { name: "Undo" }).click();
+	await note(page, "Conversation moved to Archive").getByRole("button", { name: "Undo" }).click();
 	await expect(row(page, subject)).toHaveCount(1);
 });
