@@ -17,8 +17,9 @@
  * page last stepped it and a little more, and a run takes one step of it (`./deed-steps`).
  * Arrivals that were not filed ring the inbound queue again after that (ADR-0030; `./ringing`). Old
  * files are moved under the mailbox's id after them (ADR-0029; `./moving`), and mail that was here
- * before the search index is indexed last (ADR-0031; `./search-index`). `set` and `wake` know
- * none of them.
+ * before the search index is indexed after that (ADR-0031; `./search-index`). An export of the
+ * whole mailbox takes one step last of all (ADR-0032; `./exports`, `./export-steps`), so a long
+ * export never holds back outgoing mail. `set` and `wake` know none of them.
  *
  * **A kind that was held back holds back only itself.** A run of a kind may answer a time
  * before which it need not be woken again (the cap for the whole instance, an error); the alarm
@@ -33,6 +34,8 @@
  */
 import { errorFields, log } from "@podbay/platform/log";
 import { leftTimes, stepLeft } from "./deed-steps";
+import { step as exportStep } from "./export-steps";
+import { exportTimes, runExports } from "./exports";
 import { type Leaver, leave } from "./leaving";
 import { unseenRun } from "./live";
 import { moveFiles, movingTimes } from "./moving";
@@ -55,7 +58,7 @@ interface Timed {
 
 /**
  * Everything the mailbox waits for, in the order a run takes it: snoozed mail, outgoing, deeds,
- * arrivals not filed yet, old files still to move, and mail still to index.
+ * arrivals not filed yet, old files still to move, mail still to index, and an export.
  */
 const TIMED: readonly Timed[] = [
 	{ name: "waking", times: wakingTimes, run: wakeSnoozed },
@@ -70,6 +73,14 @@ const TIMED: readonly Timed[] = [
 	// Mail that was here before the search index, two hundred messages a run, newest first
 	// (ADR-0031, decision 10): last. Until it is done, such mail is found the old way.
 	{ name: "indexing", times: indexingTimes, run: indexSome },
+	// An export of the whole mailbox (ADR-0032, decision 6): one step of one part, or of 200 calls
+	// to the bucket, after everything else, and what expired goes. A step that throws is held a
+	// minute like any kind, and the export fails after six steps in a row that did not finish.
+	{
+		name: "exporting",
+		times: exportTimes,
+		run: (object, clock) => runExports(object, clock, exportStep),
+	},
 ];
 
 /** The kinds, in the order a run takes them. */
@@ -114,10 +125,10 @@ export async function set(
 }
 
 /**
- * The kinds whose writes no read of mail shows: the times arrivals ring (ADR-0030), and the
- * search index (ADR-0031).
+ * The kinds whose writes no read of mail shows: the times arrivals ring (ADR-0030), the search
+ * index (ADR-0031), and an export (ADR-0032).
  */
-const UNSEEN_KINDS: ReadonlySet<string> = new Set(["ringing", "indexing"]);
+const UNSEEN_KINDS: ReadonlySet<string> = new Set(["ringing", "indexing", "exporting"]);
 
 /** How many rows the database has changed since it was opened, as SQLite counts them. */
 const changes = (sql: SqlStorage): number =>

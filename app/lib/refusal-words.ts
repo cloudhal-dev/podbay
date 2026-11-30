@@ -119,6 +119,11 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 	AUTO_REPLY_EMPTY: m("An automatic reply that is on needs a message."),
 	NO_ORIGINAL: m("This message has no original."),
 	ORIGINAL_MISSING: m("The original of this message is no longer in storage."),
+	// The export of a mailbox, and deleting one (ADR-0032).
+	EXPORT_RUNNING: m("An export of this mailbox is being made. Wait until it is ready."),
+	EXPORT_TOO_LARGE: m("This mailbox is larger than one archive can hold."),
+	EXPORT_GONE: m("This export expired or was deleted. Export the mailbox again."),
+	DELETE_UNFINISHED: m("The mailbox was not wholly deleted. Delete it again to finish."),
 	ATTACHMENT_NEEDS_ACKNOWLEDGEMENT: m(
 		"This attachment can do harm when opened. It is downloaded only when you ask for it.",
 	),

@@ -764,7 +764,7 @@ describe("a key stops working when what it was made from goes away", () => {
 			method: "DELETE",
 			cookie: cookies.owner,
 		});
-		expect(deleted.status).toBe(204);
+		expect(deleted.status).toBe(200);
 		expect((await tool(key, "list_mailboxes")).value).toEqual([]);
 	});
 });

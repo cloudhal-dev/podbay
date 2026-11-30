@@ -52,6 +52,8 @@ export const queryKeys = {
 		mailbox: (mailboxId: string) => ["storage", mailboxId] as const,
 		limit: ["storage", "limit"] as const,
 	},
+	/** A mailbox's exports (ADR-0032), the signed-in person's own. */
+	exports: (mailboxId: string) => ["exports", mailboxId] as const,
 	/** Figures (ADR-0019): a mailbox's own, and the instance's. */
 	figures: {
 		mailbox: (mailboxId: string) => ["figures", "mailbox", mailboxId] as const,

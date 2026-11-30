@@ -22,6 +22,7 @@ import {
 	createAgentTools,
 	DRAFT_SAVED_MESSAGE,
 	DRAFT_TOOL_NAMES,
+	EXPORT_METHODS,
 	FIGURE_METHODS,
 	IDENTITY_METHODS,
 	isSavedDraft,
@@ -439,6 +440,37 @@ describe("the environment the assistant's tools run with", () => {
 			"modules/mail/shared/mcp-tools.ts",
 		]) {
 			expect(readFileSync(file, "utf8"), file).not.toMatch(/\.room\(|["']room["']/);
+		}
+	});
+
+	it("has a handle that cannot start, list, read or delete an export, nor empty a mailbox (ADR-0032, decision 13)", async () => {
+		const { env, send } = world();
+		const stub = (await getMailboxStub(withoutSend(env), MAILBOX)) as unknown as Record<
+			string,
+			(...args: unknown[]) => Promise<unknown>
+		>;
+		expect([...EXPORT_METHODS].sort()).toEqual([
+			"allKeys",
+			"askExport",
+			"deleteExport",
+			"exportFor",
+			"exportsOf",
+			"purge",
+			"recheckExports",
+			"rowsLeft",
+		]);
+		for (const method of EXPORT_METHODS) {
+			await expect(stub[method]?.("x", "y"), method).rejects.toBeInstanceOf(AgentSendRefused);
+		}
+		expect(send.calls).toEqual([]);
+		for (const file of [
+			"modules/mail/worker/mcp/server.ts",
+			"modules/mail/worker/lib/tools.ts",
+			"modules/mail/shared/mcp-tools.ts",
+		]) {
+			const source = readFileSync(file, "utf8");
+			for (const method of EXPORT_METHODS)
+				expect(source, `${file}: ${method}`).not.toContain(method);
 		}
 	});
 

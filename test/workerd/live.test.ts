@@ -343,7 +343,7 @@ describe("a right that ends", () => {
 	it("deleting the mailbox closes every connection in the same request", async () => {
 		const { address, base } = await ownMailbox("deleted");
 		const tabs = [await open(as("owner"), address), await open(as("reader"), address)];
-		expect((await as("owner").fetch(base, { method: "DELETE" })).status).toBe(204);
+		expect((await as("owner").fetch(base, { method: "DELETE" })).status).toBe(200);
 		for (const tab of tabs) {
 			await settled(() => tab.closed !== null, "the connection closing");
 			expect(tab.closed).toEqual({ code: LIVE_CLOSE_CODE, reason: LIVE_CLOSED.ended });

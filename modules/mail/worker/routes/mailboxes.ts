@@ -2,6 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 /** The mailbox registry: list, create, read, change settings, delete. The index is D1. */
+import { errorFields, log } from "@podbay/platform/log";
 import { Hono } from "hono";
 import { z } from "zod";
 import { NOT_FRESH } from "../../../../workers/auth/fresh";
@@ -14,13 +15,14 @@ import {
 	updateMailboxSettings,
 } from "../../../../workers/auth/store";
 import { configuredDomains } from "../../shared/addresses";
+import { DELETE_UNFINISHED_CODE, type DeletionReport } from "../../shared/exports";
 import { mailboxAddressFor } from "../../shared/inbound";
 import { SETTINGS_STALE } from "../../shared/mailbox-settings";
 import { signaturesOf, withSignatures } from "../../shared/signatures";
 import { parseSignatures } from "../../shared/signatures-schema";
 import { addressesOf, addressesOfMany } from "../lib/addresses";
 import { mailboxStub } from "../lib/mailbox-rpc";
-import { deleteObjects, deleteUnder } from "../lib/messages";
+import { deleteObjects, deleteUnder, listedUnder } from "../lib/messages";
 import { noticeAddress } from "../lib/notice-sender";
 import { settingsSaved } from "./live";
 
@@ -208,28 +210,74 @@ mailboxes.put("/api/v1/mailboxes/:mailboxId", async (c) => {
 	);
 });
 
+/** The kinds of object a mailbox has, as the report counts them. */
+const KINDS = ["originals", "files", "arrivals", "exports"] as const;
+
 /**
- * Deleting a mailbox deletes its mail (rule S13). Objects go before rows (ADR-0015, decision
- * 22): the keys of every file, every original and every arrival are read, the objects are
- * deleted a thousand at a time, and only then is the mailbox object emptied; then whatever is
- * still listed under the mailbox's prefix goes, and then the index row and its memberships. A failure on the way leaves rows that can be deleted again.
+ * Deleting a mailbox deletes its mail (rule S13) and says what it removed (ADR-0032, decisions 15
+ * and 16). Objects go before rows (ADR-0015, decision 22): the keys of every file, every
+ * original, every arrival and every export are read, the objects are deleted a thousand at a
+ * time, and only then is the mailbox object emptied, its rows counted by table in the same call;
+ * then what reached it meanwhile goes, and whatever is still listed under the mailbox's prefix.
+ * **The check**: the object is asked again and must hold no message, file, arrival or export, and
+ * the bucket listed by the prefix must return nothing. Only then do the index row, its
+ * memberships, keys' grants and owners' marks go, counted in the same batch, with one audit
+ * record that keeps the counts. The answer is the report. A failure on the way, or a check that
+ * finds anything, leaves the index row: the answer is 500 with the report so far and
+ * `DELETE_UNFINISHED`, and deleting again goes on from what is left.
  */
 mailboxes.delete("/api/v1/mailboxes/:mailboxId", async (c) => {
 	const mailbox = c.var.mailbox;
-	const keys = await c.var.mailboxStub.allKeys();
-	await deleteObjects(c.env.BUCKET, keys);
-	// What reached the mailbox while its objects were deleted is named by the purge itself,
-	// which also closes every connection of the open app (ADR-0013, decision 12).
-	const late = await c.var.mailboxStub.purge();
-	const gone = new Set(keys);
-	await deleteObjects(
-		c.env.BUCKET,
-		late.filter((key) => !gone.has(key)),
-	);
-	// Every key made since ADR-0029 begins with the mailbox's id, so one listing shows whether
-	// anything of it is left; what is found is deleted and counted (decision 13). Old keys without
-	// the prefix were named by the rows above.
-	await deleteUnder(c.env.BUCKET, mailbox.id);
-	await deleteMailbox(c.env.DB, mailbox.id, c.var.user.id, mailbox.address);
-	return c.body(null, 204);
+	const report: Omit<DeletionReport, "index"> & { index: DeletionReport["index"] | null } = {
+		rows: {},
+		objects: { originals: 0, files: 0, arrivals: 0, exports: 0, unnamed: 0 },
+		index: null,
+		kept: { audit: true },
+		checked: { rowsLeft: -1, objectsListed: -1 },
+	};
+	const unfinished = () =>
+		c.json(
+			{
+				error: "The mailbox was not wholly deleted. Delete it again to finish.",
+				code: DELETE_UNFINISHED_CODE,
+				report,
+			},
+			500,
+		);
+	try {
+		const keys = await c.var.mailboxStub.allKeys();
+		for (const kind of KINDS) {
+			await deleteObjects(c.env.BUCKET, keys[kind]);
+			report.objects[kind] += keys[kind].length;
+		}
+		// What reached the mailbox while its objects were deleted is named by the purge itself,
+		// which also closes every connection of the open app (ADR-0013, decision 12).
+		const { late, rows } = await c.var.mailboxStub.purge();
+		report.rows = rows;
+		for (const kind of KINDS) {
+			const gone = new Set(keys[kind]);
+			const more = late[kind].filter((key) => !gone.has(key));
+			await deleteObjects(c.env.BUCKET, more);
+			report.objects[kind] += more.length;
+		}
+		// Every key made since ADR-0029 begins with the mailbox's id, so one listing shows whether
+		// anything of it is left; what is found is deleted and counted (decision 13). Old keys
+		// without the prefix were named by the rows above.
+		report.objects.unnamed = await deleteUnder(c.env.BUCKET, mailbox.id);
+		report.checked.rowsLeft = await c.var.mailboxStub.rowsLeft();
+		report.checked.objectsListed = await listedUnder(c.env.BUCKET, mailbox.id);
+	} catch (error) {
+		log.error("mailbox.delete_unfinished", errorFields(error));
+		return unfinished();
+	}
+	if (report.checked.rowsLeft !== 0 || report.checked.objectsListed !== 0) {
+		log.error("mailbox.delete_unfinished", {
+			rowsLeft: report.checked.rowsLeft,
+			objectsListed: report.checked.objectsListed,
+		});
+		return unfinished();
+	}
+	const removed = { rows: report.rows, objects: report.objects };
+	report.index = await deleteMailbox(c.env.DB, mailbox.id, c.var.user.id, mailbox.address, removed);
+	return c.json(report as DeletionReport, 200);
 });

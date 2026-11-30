@@ -65,6 +65,15 @@ export async function deleteUnder(bucket: Env["BUCKET"], mailboxId: string): Pro
 }
 
 /**
+ * The check after a mailbox is deleted (ADR-0032, decision 15): how many objects a listing by
+ * its prefix still finds. One page is enough to say whether anything is left.
+ */
+export async function listedUnder(bucket: Env["BUCKET"], mailboxId: string): Promise<number> {
+	const listed = await bucket.list({ prefix: mailboxPrefix(mailboxId), limit: DELETE_AT_ONCE });
+	return listed.objects.length;
+}
+
+/**
  * Deletes a message for good: the objects that hold its files, stored or not, and its
  * original, and then its rows (rule S13; ADR-0011, decision 9; ADR-0015, decision 22). Every
  * path that deletes one message goes through here, so none can leave an object behind.

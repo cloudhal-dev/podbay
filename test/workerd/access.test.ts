@@ -450,7 +450,7 @@ describe("deleting a mailbox", () => {
 		expect(before.objects.filter((o) => o.key.includes("/raw/"))).toHaveLength(1);
 
 		const path = `/api/v1/mailboxes/${encodeURIComponent(DOOMED)}`;
-		expect((await request(path, { method: "DELETE", cookie: cookies.owner })).status).toBe(204);
+		expect((await request(path, { method: "DELETE", cookie: cookies.owner })).status).toBe(200);
 
 		// A listing of its prefix finds nothing (decision 13).
 		expect((await env.BUCKET.list({ prefix })).objects).toEqual([]);

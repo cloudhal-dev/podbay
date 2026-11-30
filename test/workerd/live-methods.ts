@@ -17,6 +17,8 @@ export const READS = [
 	"countThreadedEmails",
 	"countToEmpty",
 	"draftFile",
+	"exportFor",
+	"exportsOf",
 	"figures",
 	"findThreadBySubject",
 	"findThreadOfReferences",
@@ -35,6 +37,7 @@ export const READS = [
 	"originalOf",
 	// How full the mailbox is (ADR-0027): its size, read, and what it remembers, in memory.
 	"room",
+	"rowsLeft",
 	"searchEmails",
 	"searchIndexing",
 	"waitingArrivals",
@@ -104,6 +107,10 @@ export const WRITES: Record<string, LiveKind[]> = {
 	// Which mailbox the object is (ADR-0029), said by the Worker
 	identify: [],
 	purge: [],
+	// An export (ADR-0032): its person's alone, and no mail
+	askExport: [],
+	deleteExport: [],
+	recheckExports: [],
 };
 
 /**
@@ -120,6 +127,8 @@ export const READ_CALLS: Record<string, unknown[]> = {
 	countThreadedEmails: ["inbox"],
 	countToEmpty: ["trash", new Date().toISOString(), { subject: "Seed" }],
 	draftFile: ["seed-draft", "seed-file"],
+	exportFor: ["exp_00000000000000000000000000000000", "nobody"],
+	exportsOf: ["nobody"],
 	figures: [],
 	findThreadBySubject: ["Seed"],
 	findThreadOfReferences: [["<seed@sender.test>"], "Seed"],
@@ -137,6 +146,7 @@ export const READ_CALLS: Record<string, unknown[]> = {
 	messageKeys: ["seed-1"],
 	originalOf: ["seed-1"],
 	room: [],
+	rowsLeft: [],
 	searchEmails: [{ query: "seed" }],
 	searchIndexing: [],
 	waitingArrivals: [],

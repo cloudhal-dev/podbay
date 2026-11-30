@@ -55,3 +55,9 @@ export async function standingOf(
 	if (decision !== "allow") return "right";
 	return (await recoveredSince(db, userId, askedAt)) ? "right" : "ok";
 }
+
+/**
+ * The audit log, for what the mailbox's alarm does by itself and no route does: an export that
+ * finished, failed or expired (ADR-0032, decision 14). The same writer the routes use.
+ */
+export { writeAudit } from "../../../workers/auth/store";

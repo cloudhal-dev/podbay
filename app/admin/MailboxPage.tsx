@@ -13,7 +13,7 @@ import { rich } from "~/i18n/rich";
 import { useFolders } from "~/queries/folders";
 import { queryKeys } from "~/queries/keys";
 import { useDeleteMailbox } from "~/queries/mailboxes";
-import api from "~/services/api";
+import api, { refusalWords } from "~/services/api";
 import Card from "./Card";
 import MailboxAddresses from "./MailboxAddresses";
 import MailboxMembers from "./MailboxMembers";
@@ -135,12 +135,25 @@ function DeleteMailbox({ mailboxId, isOwner }: { mailboxId: string; isOwner: boo
 
 	async function remove() {
 		try {
-			await withFreshProof(() => deleteMailbox.mutateAsync(mailboxId));
-			toasts.add({ title: t("Mailbox deleted") });
+			const report = await withFreshProof(() => deleteMailbox.mutateAsync(mailboxId));
+			// What went, as the Worker counted it (ADR-0032, decision 15): rows and stored files.
+			const rows = Object.values(report?.rows ?? {}).reduce((sum, n) => sum + n, 0);
+			const files = Object.values(report?.objects ?? {}).reduce((sum, n) => sum + n, 0);
+			toasts.add({
+				title: t("Mailbox deleted"),
+				description: plural(
+					files,
+					"{rows} rows and {count} stored file were removed.",
+					"{rows} rows and {count} stored files were removed.",
+					{ rows },
+				),
+			});
 			setAsking(false);
 			await navigate({ to: "/admin/mailboxes" });
-		} catch {
-			toasts.add({ title: t("Failed to delete mailbox"), variant: "error" });
+		} catch (error) {
+			// Not wholly deleted: the Worker says so with `DELETE_UNFINISHED`, and deleting again
+			// goes on from what is left.
+			toasts.add({ title: refusalWords(error, t("Failed to delete mailbox")), variant: "error" });
 		}
 	}
 

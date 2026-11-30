@@ -16,6 +16,7 @@ export * from "./assistant-lines.ts";
 export * from "./attachment-risk.ts";
 export type * from "./bulk.ts";
 export type * from "./emptying.ts";
+export * from "./exports.ts";
 export type * from "./figures.ts";
 export * from "./folders.ts";
 export * from "./html-text.ts";

@@ -10,9 +10,13 @@ import { t } from "~/i18n";
 import { useUpdateMailbox } from "~/queries/mailboxes";
 import api from "~/services/api";
 import type { Mailbox } from "~/types";
+import ExportSettings from "./ExportSettings";
 import Row from "./Row";
 
-/** What the mailbox is called, its address, how full it is (ADR-0027), and who may use it. */
+/**
+ * What the mailbox is called, its address, how full it is (ADR-0027), who may use it, and its
+ * export (ADR-0032).
+ */
 export default function MailboxDetails({ mailbox }: { mailbox: Mailbox }) {
 	const toasts = useKumoToastManager();
 	const updateMailbox = useUpdateMailbox();
@@ -121,6 +125,7 @@ export default function MailboxDetails({ mailbox }: { mailbox: Mailbox }) {
 					</p>
 				)}
 			</Row>
+			<ExportSettings mailboxId={mailbox.id} isOwner={isOwner} />
 		</div>
 	);
 }

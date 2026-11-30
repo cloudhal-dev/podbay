@@ -32,6 +32,15 @@ import type { LimitGroup } from "./public-limits";
  * `limit` names the group a public route is counted in, per client address, before it does any
  * work (workers/auth/public-limits.ts). Every public route has one but Better Auth's, which
  * limits its own endpoints.
+ *
+ * `form` marks a route the app's own page posts a form to, so that the browser writes the answer
+ * to disk as it arrives (ADR-0032, decision 12). Under the page's `Referrer-Policy: no-referrer`
+ * a browser sends such a post with `Origin: null`, so for these routes alone the guard
+ * also takes the browser's own word that the post is a top-level navigation from this origin:
+ * `Sec-Fetch-Site: same-origin`, `Sec-Fetch-Mode: navigate` and `Sec-Fetch-Dest: document`,
+ * which no page can set, with `Origin: null` exactly (workers/auth/middleware.ts,
+ * `formFromThisOrigin`). Any other origin, and
+ * a frame with an opaque origin, is refused as before.
  */
 export type RouteRight = Action | "public";
 
@@ -42,6 +51,7 @@ export interface RouteEntry {
 	readonly fresh?: true;
 	readonly upgrade?: true;
 	readonly sensitive?: true;
+	readonly form?: true;
 	readonly limit?: LimitGroup;
 }
 
@@ -138,6 +148,20 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	// Changing where the mailbox forwards its mail needs fresh proof; its other settings do not.
 	{ method: "PUT", path: M, right: "mailbox.manage", sensitive: true },
 	{ method: "DELETE", path: M, right: "mailbox.manage", fresh: true },
+	// An export of the whole mailbox (ADR-0032): an owner's, with fresh proof to ask for one and to
+	// download it, and only ever the export of the person who asked (the mailbox decides that).
+	// The download is a POST, so only the app's own page can ask; managing the instance gives
+	// nothing here.
+	{ method: "POST", path: `${M}/exports`, right: "mailbox.manage", fresh: true },
+	{ method: "GET", path: `${M}/exports`, right: "mailbox.manage" },
+	{ method: "DELETE", path: `${M}/exports/:exportId`, right: "mailbox.manage" },
+	{
+		method: "POST",
+		path: `${M}/exports/:exportId/download`,
+		right: "mailbox.manage",
+		fresh: true,
+		form: true,
+	},
 	// The mailbox tells the open app that something changed (ADR-0013). Being told is a way of
 	// reading, so whoever may read may listen; what is told is four counters and no mail.
 	{ method: "GET", path: `${M}/live`, right: "mailbox.read", upgrade: true },

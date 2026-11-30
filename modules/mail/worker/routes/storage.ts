@@ -77,6 +77,9 @@ export const NOT_WEIGHED: Readonly<Record<string, string>> = {
 	[`POST ${M}/bulk/:deedId/run`]: "a step of a deed",
 	[`POST ${M}/bulk/:deedId/undo`]: "a deed taken back",
 	[`PUT ${M}/labels/:labelId`]: "a label renamed or recoloured",
+	[`POST ${M}/exports`]:
+		"weighed in its own route, and each of its steps in the mailbox, which ends it as failed when there is no room (ADR-0032)",
+	[`POST ${M}/exports/:exportId/download`]: "a read",
 };
 
 /**

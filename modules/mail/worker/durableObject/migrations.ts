@@ -527,6 +527,76 @@ export const mailboxMigrations: Migration[] = [
 			ALTER TABLE emails ADD COLUMN delivered_to TEXT;
 		`,
 	},
+	{
+		// ADR-0032: a mailbox is exported as one zip archive, made by the mailbox's alarm in steps.
+		// `exports` has one row for each export: whose it is (`user_id`, the only person who
+		// reaches it), its state (`running`, `ready`, `failed`, and `gone` for one that expired or
+		// was deleted, kept a while so its person is told so), the key of its object, made under the
+		// mailbox's id and read from here alone, the multipart upload it is written into, and where
+		// the last step stopped: the phase, the message row, the rest of the entry being written,
+		// the checksum and size of its data so far, the parts uploaded with their tags, and the
+		// archive's length. `last_row` is the last message row when it started: a message stored
+		// later is not in it. `tries` counts the steps begun since one last finished; `check_at` is
+		// when its person's right is asked again. `export_entries` keeps a line for each entry, and
+		// each message that was gone, until the central directory is written; `export_pieces` keeps
+		// the part not full yet, in pieces. Both are emptied when the export is ready, fails or is
+		// deleted. Nothing is rewritten.
+		name: "30_exports",
+		sql: `
+			CREATE TABLE exports (
+				id TEXT PRIMARY KEY,
+				user_id TEXT NOT NULL,
+				state TEXT NOT NULL,
+				phase TEXT NOT NULL,
+				started_at TEXT NOT NULL,
+				expires_at TEXT,
+				object_key TEXT,
+				upload_id TEXT,
+				last_row INTEGER NOT NULL,
+				total INTEGER NOT NULL,
+				done INTEGER NOT NULL DEFAULT 0,
+				cursor_row INTEGER NOT NULL DEFAULT 0,
+				entry_n INTEGER,
+				plan TEXT,
+				segment_offset INTEGER NOT NULL DEFAULT 0,
+				crc INTEGER NOT NULL DEFAULT 0,
+				entry_size INTEGER NOT NULL DEFAULT 0,
+				stage TEXT,
+				stage_after INTEGER NOT NULL DEFAULT 0,
+				directory_at INTEGER,
+				parts TEXT NOT NULL DEFAULT '[]',
+				archive_size INTEGER NOT NULL DEFAULT 0,
+				tries INTEGER NOT NULL DEFAULT 0,
+				check_at TEXT
+			);
+			CREATE INDEX idx_exports_user ON exports(user_id);
+			CREATE TABLE export_entries (
+				export_id TEXT NOT NULL,
+				n INTEGER NOT NULL,
+				kind TEXT NOT NULL,
+				name TEXT,
+				email_id TEXT,
+				crc INTEGER,
+				size INTEGER,
+				at INTEGER,
+				place TEXT,
+				labels TEXT,
+				read INTEGER,
+				starred INTEGER,
+				date TEXT,
+				source TEXT,
+				original_missing INTEGER NOT NULL DEFAULT 0,
+				PRIMARY KEY (export_id, n)
+			);
+			CREATE UNIQUE INDEX idx_export_entries_name ON export_entries(export_id, name) WHERE name IS NOT NULL;
+			CREATE TABLE export_pieces (
+				export_id TEXT NOT NULL,
+				n INTEGER NOT NULL,
+				bytes BLOB NOT NULL,
+				PRIMARY KEY (export_id, n)
+			);
+		`,
+	},
 ];
 
 /**

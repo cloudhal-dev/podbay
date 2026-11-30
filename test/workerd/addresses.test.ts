@@ -375,7 +375,7 @@ describe("deleting a mailbox", () => {
 		expect((await createMailbox(as("owner").cookie, gone)).status).toBe(201);
 		expect((await give(gone, "gone-alias@example.com")).status).toBe(201);
 		const owner = await signedInAgain("owner");
-		expect((await owner.fetch(path(gone), { method: "DELETE" })).status).toBe(204);
+		expect((await owner.fetch(path(gone), { method: "DELETE" })).status).toBe(200);
 		const left = await testEnv.DB.prepare(
 			`select count(*) as "n" from "mailbox_addresses" where "address" in (?1, ?2)`,
 		)

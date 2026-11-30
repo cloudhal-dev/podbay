@@ -495,7 +495,7 @@ describe("the mailbox's lifetime", () => {
 		// Deleting a mailbox needs fresh proof.
 		const owner = await signedInAgain("owner");
 		const deleted = await owner.fetch(path(mailbox), { method: "DELETE" });
-		expect(deleted.status).toBe(204);
+		expect(deleted.status).toBe(200);
 		expect(await alarmOf(mailbox)).toBeNull();
 		expect(await rows(`SELECT id FROM emails`, mailbox)).toEqual([]);
 		// The run that would have woken it finds nothing to run.

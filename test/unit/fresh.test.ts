@@ -63,6 +63,9 @@ describe("the routes that need fresh proof", () => {
 				"DELETE /api/v1/registry/mailboxes/:mailbox/addresses/:address",
 				// The limit every mailbox is weighed against (ADR-0027, decision 4).
 				"PUT /api/v1/instance/storage-limit",
+				// The whole mailbox leaving at once: asking for it and taking it (ADR-0032, decision 9).
+				"POST /api/v1/mailboxes/:mailboxId/exports",
+				"POST /api/v1/mailboxes/:mailboxId/exports/:exportId/download",
 			].sort(),
 		);
 	});

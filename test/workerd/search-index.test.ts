@@ -487,7 +487,7 @@ describe("deleting for good leaves nothing in the index (decision 5; S13)", () =
 		// Deleting a mailbox needs fresh proof: a sign-in of a moment ago.
 		const fresh = new Browser();
 		expect((await fresh.signIn("owner@example.com")).status).toBe(200);
-		expect((await fresh.fetch(path(GONE), { method: "DELETE" })).status).toBe(204);
+		expect((await fresh.fetch(path(GONE), { method: "DELETE" })).status).toBe(200);
 		const left = await runInDurableObject(stub, (_object, state) => terms(state.storage.sql));
 		expect(left).toEqual([]);
 	});

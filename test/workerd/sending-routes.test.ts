@@ -433,7 +433,7 @@ describe("a deleted mailbox sends nothing", () => {
 		const key = await storedKey(address, declared.id);
 		expect(await bucket.head(key)).not.toBeNull();
 
-		expect((await del("owner", M)).status).toBe(204);
+		expect((await del("owner", M)).status).toBe(200);
 		expect(await alarmOf(address)).toBeNull();
 		expect(await rowsOf(address, `SELECT email_id FROM submissions`)).toEqual([]);
 		expect(await rowsOf(address, `SELECT at FROM send_log`)).toEqual([]);

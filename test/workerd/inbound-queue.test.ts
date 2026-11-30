@@ -363,7 +363,7 @@ describe("B4 (S13): a mailbox deleted with an arrival waiting", () => {
 		expect((await bucket.list({ prefix: `${before.id}/` })).objects).toHaveLength(1);
 
 		const owner = await signedInAgain("owner");
-		expect((await owner.fetch(path(GONE), { method: "DELETE" })).status).toBe(204);
+		expect((await owner.fetch(path(GONE), { method: "DELETE" })).status).toBe(200);
 		expect((await bucket.list({ prefix: `${before.id}/` })).objects).toEqual([]);
 		// The old object: no arrival, and no alarm to ring for one.
 		const old = await objectAt(before);
