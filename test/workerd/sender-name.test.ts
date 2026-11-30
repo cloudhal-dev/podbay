@@ -20,6 +20,7 @@
  * The send binding is the tests' own: nothing leaves.
  */
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { isControl } from "../../modules/mail/shared/recipient-names.ts";
 import {
 	applyMigrations,
 	mailboxMigrations,
@@ -100,7 +101,6 @@ describe("B1: the name in From is kept once, cleaned, when the message is filed"
 	});
 
 	it.each([
-		["a line break and Bcc:", encoded("Jane\r\nBcc: other")],
 		["a right-to-left override", encoded("Jane‮Doe")],
 		["a zero-width space inside a word", encoded("Pay​Pal")],
 		["a full-width at sign", encoded("ceo＠example.com")],
@@ -121,6 +121,14 @@ describe("B1: the name in From is kept once, cleaned, when the message is filed"
 		);
 		// The address is kept as it always was, in lower case.
 		expect(shown?.sender).toBe(ILSE);
+	});
+
+	it("a line break and Bcc: never reach the row: the parser gives one line, and that is kept", async () => {
+		// The unit tests hold that `senderName` refuses a line break that folds nothing. Here the
+		// parser itself gives the decoded name as one line; no control character is kept.
+		const stored = await storedName(await arrives(`${encoded("Jane\r\nBcc: other")} <${ILSE}>`));
+		expect([...(stored ?? "")].some((one) => isControl(one.codePointAt(0) ?? 0))).toBe(false);
+		expect(stored === null || stored === "Jane Bcc: other", String(stored)).toBe(true);
 	});
 
 	it("a folded name is one space; 121 characters are 120; Brandt, Ilse is a name", async () => {

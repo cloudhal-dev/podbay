@@ -40,17 +40,25 @@ const FOLD = /\r?\n(?=[ \t])/g;
 const OTHER_SPACE = /[\t\p{Zs}]/gu;
 
 /**
+ * Only the plain space is trimmed: a line break, a byte-order mark or another character that a
+ * general trim takes off the ends is left for the refusals to see, and refuses the name.
+ */
+const spacesTrimmed = (text: string): string => text.replace(/^ +| +$/g, "");
+
+/**
  * The name as it is kept, or `null` when there is none: nothing was given, it was too long to
  * read, it held a character that hides or bends what it says, or it looks like an address.
  */
 export function senderName(given: unknown): string | null {
 	if (typeof given !== "string" || given.length > SENDER_NAME_LIMITS.given) return null;
-	const spaced = given.replace(FOLD, "").replace(OTHER_SPACE, " ").replace(/ {2,}/g, " ").trim();
+	const spaced = spacesTrimmed(
+		given.replace(FOLD, "").replace(OTHER_SPACE, " ").replace(/ {2,}/g, " "),
+	);
 	for (const text of [spaced, spaced.normalize("NFKC")]) {
 		for (const character of text) if (hidesWhatTextSays(character)) return null;
 		if (ADDRESS_MARKS.some((mark) => text.includes(mark))) return null;
 	}
-	const name = [...spaced].slice(0, SENDER_NAME_LIMITS.name).join("").trim();
+	const name = spacesTrimmed([...spaced].slice(0, SENDER_NAME_LIMITS.name).join(""));
 	return name === "" ? null : name;
 }
 
