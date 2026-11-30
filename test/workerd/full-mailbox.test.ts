@@ -489,18 +489,26 @@ describe("B4 (S13): a person at a full mailbox (ADR-0040, decisions 2 to 6)", ()
 			date: new Date().toISOString(),
 			body: "x",
 		};
-		await expect(stub.createEmail("draft", draft, [], GB)).rejects.toThrow(/^MAILBOX_FULL:/);
-		await expect(
-			stub.saveDraft(
-				"by-a-program",
-				{ ...draft, cc: null, bcc: null, recipient_names: null, thread_id: null },
-				GB,
+		// An answer of the object is awaited whole: a refusal is read from it, never left in flight.
+		const refusalOf = (call: Promise<unknown>) =>
+			call.then(
+				() => null,
+				(error: unknown) => (error instanceof Error ? error.message : String(error)),
+			);
+		expect(await refusalOf(stub.createEmail("draft", draft, [], GB))).toMatch(/^MAILBOX_FULL:/);
+		expect(
+			await refusalOf(
+				stub.saveDraft(
+					"by-a-program",
+					{ ...draft, cc: null, bcc: null, recipient_names: null, thread_id: null },
+					GB,
+				),
 			),
-		).rejects.toThrow(/^MAILBOX_FULL:/);
+		).toMatch(/^MAILBOX_FULL:/);
 		expect(await count(address)).toBe(0);
 		// The refusal is not the full error: nothing is remembered, and below 98 percent it is taken.
 		await sizeAt(address, 50);
-		await expect(stub.createEmail("draft", draft, [], GB)).resolves.toBeUndefined();
+		expect(await refusalOf(stub.createEmail("draft", draft, [], GB))).toBeNull();
 	});
 
 	it("a delete for good that found nothing to delete does not make the mailbox forget a full error", async () => {

@@ -62,6 +62,7 @@ export const NOT_WEIGHED: Readonly<Record<string, string>> = {
 		"the bytes go to the bucket; the file's row was weighed when it was declared",
 	[`PUT ${M}/emails/:id`]: "a read or star mark: a small change",
 	[`POST ${M}/emails/:id/move`]: "a move",
+	[`POST ${M}/emails/:emailId/phishing`]: "a move to Spam and a mark: a small change (ADR-0034)",
 	[`POST ${M}/emails/:emailId/snooze`]: "a small change of a message's row",
 	[`POST ${M}/emails/:emailId/unsnooze`]: "a small change of a message's row",
 	[`POST ${M}/emails/:emailId/mute`]: "a small change of a conversation",
