@@ -9,6 +9,7 @@ import type { LiveKind } from "../../modules/mail/shared/live.ts";
 /** The methods that only read. Each is called below and must change no row. */
 export const READS = [
 	"allKeys",
+	"arrivalOf",
 	"batchToEmpty",
 	"completeAddress",
 	"countEmails",
@@ -33,6 +34,7 @@ export const READS = [
 	"originalOf",
 	"searchEmails",
 	"searchIndexing",
+	"waitingArrivals",
 ];
 /** The connection itself: taking one, ending one. They change no row either. */
 export const HANDLERS = ["closeLive", "fetch", "webSocketClose", "webSocketMessage"];
@@ -83,6 +85,7 @@ export const WRITES: Record<string, LiveKind[]> = {
 	addImageSender: ["settings", "mail"],
 	removeImageSender: ["settings", "mail"],
 	// Rows no read of mail shows
+	arrived: [],
 	beginArrival: [],
 	claimArrival: [],
 	declareFile: [],
@@ -100,6 +103,7 @@ export const WRITES: Record<string, LiveKind[]> = {
  */
 export const READ_CALLS: Record<string, unknown[]> = {
 	allKeys: [],
+	arrivalOf: ["seed-arrival"],
 	batchToEmpty: ["trash", new Date().toISOString()],
 	completeAddress: ["a"],
 	countEmails: [{ folder: "inbox" }],
@@ -124,4 +128,5 @@ export const READ_CALLS: Record<string, unknown[]> = {
 	originalOf: ["seed-1"],
 	searchEmails: [{ query: "seed" }],
 	searchIndexing: [],
+	waitingArrivals: [],
 };

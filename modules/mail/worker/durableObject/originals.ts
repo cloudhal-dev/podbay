@@ -6,8 +6,8 @@
  *
  * A message is in `arrivals` from the moment Podbay takes it until its row is written: the
  * arrival row is there before the bytes are, and the message's row replaces it in one
- * transaction. So the bucket never holds an object that no row names, and a handler that was
- * stopped half way leaves a row the next arrival finds.
+ * transaction. So the bucket never holds an object that no row names, and what was stopped half
+ * way leaves a row the mailbox's alarm rings for again (ADR-0030, `./ringing`).
  *
  * The key of an original is written whole into the message's row (`raw_key`) and is the only
  * way to the object. It is read here and nowhere built: what goes out of this module about a
@@ -26,8 +26,19 @@ interface Storage {
 	transactionSync: <T>(closure: () => T) => T;
 }
 
-/** An arrival row older than this was left half done (decision 9). */
+/**
+ * An arrival row older than this was left half done (ADR-0015, decision 9): it is counted as
+ * waiting for the people of the mailbox, and the alarm rings for it again (ADR-0030, decision 9).
+ */
 export const ARRIVAL_STALE_MS = 15 * 60_000;
+
+/**
+ * How long a claim holds an arrival (ADR-0030): a second delivery of the same pointer within it
+ * is told `busy` and does nothing, so two consumers never parse one message at once and a
+ * duplicate is never counted as a second attempt. It is shorter than the time the alarm waits
+ * before it rings again (`ARRIVAL_STALE_MS`), so a ring always finds an attempt that stopped over.
+ */
+export const CLAIM_LEASE_MS = 14 * 60_000;
 
 /**
  * What the text of a message's row may weigh, in bytes. A string, a blob or a row of the
@@ -43,6 +54,12 @@ export interface Arrival {
 	envelope_from: string;
 	started_at: string;
 	attempts: number;
+	/** When the alarm rings for it again, unless it is filed before (ADR-0030). */
+	ring_at: string | null;
+	/** When a consumer last claimed it. */
+	claimed_at: string | null;
+	/** The platform's statement, read by the `email` handler from what it was handed (ADR-0015). */
+	auth_results: string | null;
 }
 
 /** What step f writes: a message that was read, or one that says why it was not. */
@@ -67,20 +84,31 @@ const PLACES: Readonly<Record<string, string>> = {
 	trash: Folders.TRASH,
 };
 
-/** Step c: the arrival's row, before a byte is stored. */
+const iso = (ms: number): string => new Date(ms).toISOString();
+
+/**
+ * Step c: the arrival's row, before a byte is stored. It is written with the time the alarm
+ * rings for it, so an arrival whose handler stopped before it told the mailbox is not forgotten
+ * (ADR-0030, decision 9). What the platform said about the message is kept with it: the consumer
+ * that files it later is not handed what the `email` handler was.
+ */
 export function beginArrival(
 	storage: Storage,
-	arrival: Pick<Arrival, "id" | "raw_key" | "raw_size" | "envelope_from">,
+	arrival: Pick<Arrival, "id" | "raw_key" | "raw_size" | "envelope_from"> & {
+		auth_results?: string | null;
+	},
 	now: number,
 ): void {
 	storage.sql.exec(
-		`INSERT INTO arrivals (id, raw_key, raw_size, envelope_from, started_at, attempts)
-		 VALUES (?1, ?2, ?3, ?4, ?5, 0)`,
+		`INSERT INTO arrivals (id, raw_key, raw_size, envelope_from, started_at, attempts, ring_at, auth_results)
+		 VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?7)`,
 		arrival.id,
 		arrival.raw_key,
 		arrival.raw_size,
 		arrival.envelope_from,
-		new Date(now).toISOString(),
+		iso(now),
+		iso(now + ARRIVAL_STALE_MS),
+		arrival.auth_results ?? null,
 	);
 }
 
@@ -89,10 +117,15 @@ export function dropArrival(storage: Storage, id: string): void {
 	storage.sql.exec(`DELETE FROM arrivals WHERE id = ?1`, id);
 }
 
-const arrivalOf = (sql: SqlStorage, id: string): Arrival | null =>
+const arrivalRow = (sql: SqlStorage, id: string): Arrival | null =>
 	([...sql.exec(`SELECT * FROM arrivals WHERE id = ?1`, id)][0] as unknown as
 		| Arrival
 		| undefined) ?? null;
+
+/** One arrival of this mailbox, or `null` when it was filed or removed. */
+export function arrivalOf(storage: Storage, id: string): Arrival | null {
+	return arrivalRow(storage.sql, id);
+}
 
 const bytesOf = (text: string | null | undefined): number =>
 	text === null || text === undefined ? 0 : new TextEncoder().encode(text).length;
@@ -141,7 +174,7 @@ export function fileArrival(
 	if (filed.kind === "parsed" && rowWeight(filed.email) > MAX_ROW_BYTES) return "too_large";
 	try {
 		return storage.transactionSync((): FiledAs => {
-			const arrival = arrivalOf(sql, id);
+			const arrival = arrivalRow(sql, id);
 			if (arrival === null) return "gone";
 			const email = filed.kind === "parsed" ? filed.email : null;
 			const place = PLACES[outcome?.place ?? "inbox"] ?? Folders.INBOX;
@@ -227,34 +260,52 @@ export function filesStored(storage: Storage, emailId: string, fileIds: readonly
 }
 
 /**
- * One arrival that was left half done, and counts the attempt: the oldest whose row is older
- * than fifteen minutes and is not in `skip`. The count is written before the work begins, so
- * a message that stops the handler is not tried for ever: the caller parses it on the first
- * attempt and files it as `interrupted` from the second on.
+ * A consumer claims an arrival before it parses it (ADR-0030, decision 6), and the attempt is
+ * counted: the count is written before the work begins, so a message that stops the parser is
+ * parsed on the first attempt and filed as `interrupted` from the second on (ADR-0015, decision
+ * 9). The claim holds for `CLAIM_LEASE_MS`: another delivery of the same pointer meanwhile is
+ * `busy` and does nothing, and the arrival rings again after the lease is over. `null` when the
+ * arrival is not there: it was filed or removed.
  */
-export function claimArrival(
-	storage: Storage,
-	now: number,
-	skip: readonly string[],
-): Arrival | null {
+export function claimArrival(storage: Storage, id: string, now: number): Arrival | "busy" | null {
 	const { sql } = storage;
 	return storage.transactionSync(() => {
-		const before = new Date(now - ARRIVAL_STALE_MS).toISOString();
-		const taken = skip.slice(0, 20);
-		const marks = taken.map((_id, n) => `?${n + 2}`).join(", ");
-		const row = [
-			...sql.exec(
-				`SELECT * FROM arrivals WHERE started_at < ?1 ${
-					taken.length > 0 ? `AND id NOT IN (${marks})` : ""
-				} ORDER BY started_at, id LIMIT 1`,
-				before,
-				...taken,
-			),
-		][0] as unknown as Arrival | undefined;
-		if (row === undefined) return null;
-		sql.exec(`UPDATE arrivals SET attempts = attempts + 1 WHERE id = ?1`, row.id);
-		return { ...row, attempts: Number(row.attempts) + 1 };
+		const row = arrivalRow(sql, id);
+		if (row === null) return null;
+		if (row.claimed_at !== null && Date.parse(row.claimed_at) > now - CLAIM_LEASE_MS) {
+			return "busy";
+		}
+		sql.exec(
+			`UPDATE arrivals SET attempts = attempts + 1, claimed_at = ?2, ring_at = ?3 WHERE id = ?1`,
+			id,
+			iso(now),
+			iso(now + ARRIVAL_STALE_MS),
+		);
+		return {
+			...row,
+			attempts: Number(row.attempts) + 1,
+			claimed_at: iso(now),
+			ring_at: iso(now + ARRIVAL_STALE_MS),
+		};
 	});
+}
+
+/**
+ * What waits (ADR-0030, decision 10): how many arrivals are older than fifteen minutes, and when
+ * the oldest of them came. Nothing of their content.
+ */
+export function waitingArrivals(
+	sql: SqlStorage,
+	now: number,
+): { waiting: number; oldest: string | null } {
+	const row = [
+		...sql.exec(
+			`SELECT COUNT(*) AS n, MIN(started_at) AS oldest FROM arrivals WHERE started_at < ?1`,
+			iso(now - ARRIVAL_STALE_MS),
+		),
+	][0];
+	const waiting = Number(row?.n ?? 0);
+	return { waiting, oldest: waiting > 0 && typeof row?.oldest === "string" ? row.oldest : null };
 }
 
 // ── Reading ────────────────────────────────────────────────────────

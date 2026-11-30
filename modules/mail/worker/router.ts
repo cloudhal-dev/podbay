@@ -211,6 +211,14 @@ app.get("/api/v1/mailboxes/:mailboxId/folders", async (c: AppContext) =>
 	c.json(await c.var.mailboxStub.getFolders()),
 );
 
+// -- Mail that has arrived and is not filed yet (ADR-0030, decision 10) --
+
+app.get("/api/v1/mailboxes/:mailboxId/arrivals", async (c: AppContext) => {
+	// How many wait longer than fifteen minutes, and when the oldest came: nothing of them.
+	const { waiting, oldest } = await c.var.mailboxStub.waitingArrivals();
+	return c.json({ waiting, oldest });
+});
+
 // -- Search ---------------------------------------------------------
 
 app.get("/api/v1/mailboxes/:mailboxId/search", async (c: AppContext) => {

@@ -21,6 +21,12 @@ export interface MailEnv {
 	DB: D1Database;
 	/** The one way mail leaves. */
 	EMAIL: SendEmail;
+	/**
+	 * The inbound queue (ADR-0030): a pointer to an arrival whose original is stored. The mailbox
+	 * object is its only producer (`durableObject/ringing.ts`) and the Worker its only consumer
+	 * (`filing.ts`).
+	 */
+	INBOUND: Queue;
 	/** Workers AI, for the assistant when it is on. */
 	AI: Ai;
 	/** The domains a mailbox may be made under, comma separated. */

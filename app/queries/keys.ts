@@ -20,6 +20,8 @@ export const queryKeys = {
 	},
 	folders: {
 		list: (mailboxId: string) => ["folders", mailboxId] as const,
+		/** Mail that arrived and is not filed yet (ADR-0030). */
+		arrivals: (mailboxId: string) => ["folders", mailboxId, "arrivals"] as const,
 	},
 	labels: {
 		list: (mailboxId: string) => ["labels", mailboxId] as const,

@@ -22,7 +22,6 @@ import {
 	applyMigrations,
 	mailboxMigrations,
 } from "../../modules/mail/worker/durableObject/migrations.ts";
-import worker from "../../workers/app.ts";
 import {
 	Browser,
 	createMailbox,
@@ -35,6 +34,7 @@ import {
 	seedUser,
 	setupOwner,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 
 const MAILBOX = "tags@example.com";
 const OTHER = "other@example.com";
@@ -68,7 +68,7 @@ async function deliver(to: string, headers: Record<string, string>, body = "Hell
 		mime({ From: "ada@sender.test", To: to, ...headers }, body),
 	);
 	const ctx = createExecutionContext();
-	await worker.email(message, env, ctx);
+	await receive(message, env, ctx);
 	await waitOnExecutionContext(ctx);
 	expect(rejections).toEqual([]);
 }

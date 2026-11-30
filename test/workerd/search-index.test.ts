@@ -27,7 +27,6 @@ import {
 	indexSome,
 } from "../../modules/mail/worker/durableObject/search-index.ts";
 import { toolSearchEmails } from "../../modules/mail/worker/lib/tools.ts";
-import worker from "../../workers/app.ts";
 import {
 	Browser,
 	createMailbox,
@@ -40,6 +39,7 @@ import {
 	seedUser,
 	setupOwner,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 
 const A = "words@example.com";
 const B = "other-words@example.com";
@@ -76,7 +76,7 @@ async function deliver(
 		{ from },
 	);
 	const ctx = createExecutionContext();
-	await worker.email(message, env as never, ctx);
+	await receive(message, env as never, ctx);
 	await waitOnExecutionContext(ctx);
 	expect(rejections).toEqual([]);
 }

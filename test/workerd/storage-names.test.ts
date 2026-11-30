@@ -54,6 +54,7 @@ import {
 	setupOwner,
 	testEnv,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 import { age, fakeSender, HOUR, letLeave, submissionOf, wakeNow } from "./sending-helpers.ts";
 
 const real = env as unknown as Env;
@@ -88,7 +89,7 @@ async function deliver(to: string, raw: string, place?: string) {
 	const ctx = createExecutionContext();
 	let threw: unknown = null;
 	try {
-		await worker.email(message, place === undefined ? real : placed(place), ctx);
+		await receive(message, place === undefined ? real : placed(place), ctx);
 	} catch (error) {
 		threw = error;
 	}

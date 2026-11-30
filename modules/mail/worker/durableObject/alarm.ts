@@ -14,7 +14,8 @@
  * `./snooze`): it is local and safe to repeat, so nothing outgoing mail does can hold it up.
  * Outgoing mail leaves after it (ADR-0016), so mail leaves at its time whatever else waits. A deed
  * on many conversations whose page was left (ADR-0014; issue #35) is third: its time is when the
- * page last stepped it and a little more, and a run takes one step of it (`./deed-steps`). Old
+ * page last stepped it and a little more, and a run takes one step of it (`./deed-steps`).
+ * Arrivals that were not filed ring the inbound queue again after that (ADR-0030; `./ringing`). Old
  * files are moved under the mailbox's id after them (ADR-0029; `./moving`), and mail that was here
  * before the search index is indexed last (ADR-0031; `./search-index`). `set` and `wake` know
  * none of them.
@@ -35,6 +36,7 @@ import { leftTimes, stepLeft } from "./deed-steps";
 import { type Leaver, leave } from "./leaving";
 import { UNSEEN } from "./live";
 import { moveFiles, movingTimes } from "./moving";
+import { ring, ringingTimes } from "./ringing";
 import { indexingTimes, indexSome } from "./search-index";
 import { wake as wakeSnoozed, wakingTimes } from "./snooze";
 import { leavingTimes } from "./submissions";
@@ -53,12 +55,15 @@ interface Timed {
 
 /**
  * Everything the mailbox waits for, in the order a run takes it: snoozed mail, outgoing, deeds,
- * old files still to move, and mail still to index.
+ * arrivals not filed yet, old files still to move, and mail still to index.
  */
 const TIMED: readonly Timed[] = [
 	{ name: "waking", times: wakingTimes, run: wakeSnoozed },
 	{ name: "leaving", times: leavingTimes, run: leave },
 	{ name: "deeds", times: leftTimes, run: stepLeft },
+	// Arrivals not filed yet: their pointer is sent to the inbound queue again, ten a run
+	// (ADR-0030, decision 9). Mail that arrived is something a person waits for.
+	{ name: "ringing", times: ringingTimes, run: ring },
 	// Old files moved under the mailbox's id, fifty at a time (ADR-0029, decision 12): after what
 	// a person waits for, so nothing of it is held up.
 	{ name: "moving", times: movingTimes, run: moveFiles },
@@ -108,8 +113,11 @@ export async function set(
 	return at;
 }
 
-/** The kinds whose writes no read of mail shows: the search index (ADR-0031). */
-const UNSEEN_KINDS: ReadonlySet<string> = new Set(["indexing"]);
+/**
+ * The kinds whose writes no read of mail shows: the times arrivals ring (ADR-0030), and the
+ * search index (ADR-0031).
+ */
+const UNSEEN_KINDS: ReadonlySet<string> = new Set(["ringing", "indexing"]);
 
 /** How many rows the database has changed since it was opened, as SQLite counts them. */
 const changes = (sql: SqlStorage): number =>

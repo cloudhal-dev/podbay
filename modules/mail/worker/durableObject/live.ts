@@ -86,9 +86,9 @@ const NOTHING: Kinds = [];
 
 /**
  * What a method answers when every row it changed is one no read of mail shows. The alarm
- * answers it when it did nothing but index mail from before the search index (ADR-0031): two
- * hundred messages a run, which would otherwise have every open app read its lists again at
- * every run.
+ * answers it when it did nothing but ring for arrivals not filed yet (ADR-0030) or index mail
+ * from before the search index (ADR-0031): two hundred messages a run, which would otherwise
+ * have every open app read its lists again at every run.
  */
 export const UNSEEN = "unseen" as const;
 
@@ -124,6 +124,8 @@ export const ABOUT: Readonly<Record<string, Kinds | ((answer: unknown) => Kinds)
 	beginArrival: NOTHING,
 	dropArrival: NOTHING,
 	claimArrival: NOTHING,
+	// The time an arrival rings again (ADR-0030): what waits is counted by its own route.
+	arrived: NOTHING,
 	declareFile: NOTHING,
 	// The addresses a mailbox has written to are asked for while typing and kept nowhere.
 	forgetAddress: NOTHING,

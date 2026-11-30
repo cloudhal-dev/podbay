@@ -12,7 +12,6 @@ import {
 	mailboxMigrations,
 } from "../../modules/mail/worker/durableObject/migrations.ts";
 import { version } from "../../package.json";
-import worker from "../../workers/app.ts";
 import {
 	createMailbox,
 	inbound,
@@ -26,6 +25,7 @@ import {
 	signIn,
 	testEnv,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 
 /** As an installer asks it: no cookie, no origin, no key. */
 function health(init: RequestInit = {}): Promise<Response> {
@@ -115,7 +115,7 @@ describe("the health answer", () => {
 			mime({ From: `Sender ${MARK} <${MARK}-sender@example.net>`, To: MAILBOX, Subject: SUBJECT }),
 		);
 		const ctx = createExecutionContext();
-		await worker.email(message, env, ctx);
+		await receive(message, env, ctx);
 		await waitOnExecutionContext(ctx);
 
 		const text = await (await health()).text();

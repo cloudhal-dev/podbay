@@ -36,7 +36,7 @@ describe("the list of outward requests", () => {
 		]);
 		expect(INTERNAL.map((one) => `${one.file} ${one.receiver}`)).toEqual([
 			"workers/app.ts app",
-			"modules/mail/worker/arrival.ts agent",
+			"modules/mail/worker/filing.ts agent",
 			"modules/mail/worker/routes/live.ts c.var.mailboxStub",
 		]);
 		// The outward bindings are read from the configuration, by the names it gives them.
@@ -108,7 +108,7 @@ describe("the check refuses a new outward request", () => {
 		expect(configProblems(withService)).toHaveLength(1);
 		expect(configProblems({ ...(config as object), browser: { binding: "B" } })).toHaveLength(1);
 		expect(
-			configProblems({ ...(config as object), env: { production: { queues: {} } } }),
+			configProblems({ ...(config as object), env: { production: { hyperdrive: [] } } }),
 		).toHaveLength(1);
 	});
 });
@@ -127,7 +127,7 @@ describe("the check leaves alone", () => {
 		);
 		expect(problems("export default { fetch: app.fetch, email };", "workers/app.ts")).toEqual([]);
 		expect(
-			problems("agent\n\t\t\t.fetch(new Request(url))", "modules/mail/worker/arrival.ts"),
+			problems("agent\n\t\t\t.fetch(new Request(url))", "modules/mail/worker/filing.ts"),
 		).toEqual([]);
 		expect(
 			problems(

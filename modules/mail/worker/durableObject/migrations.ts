@@ -474,6 +474,22 @@ export const mailboxMigrations: Migration[] = [
 			END;
 		`,
 	},
+	{
+		// ADR-0030: inbound mail is filed from a queue, and the mailbox keeps the record of what
+		// waits. `ring_at` is when the alarm sends an arrival's pointer to the queue again, unless
+		// it is filed before; `claimed_at` is when a consumer last claimed it, so a second delivery
+		// of the same pointer meanwhile does nothing; `auth_results` is the platform's statement,
+		// which only the `email` handler is handed and the consumer files with the message. An
+		// arrival left half done before this rings at once.
+		name: "25_arrivals_ring",
+		sql: `
+			ALTER TABLE arrivals ADD COLUMN ring_at TEXT;
+			ALTER TABLE arrivals ADD COLUMN claimed_at TEXT;
+			ALTER TABLE arrivals ADD COLUMN auth_results TEXT;
+			UPDATE arrivals SET ring_at = started_at;
+			CREATE INDEX idx_arrivals_ring_at ON arrivals(ring_at);
+		`,
+	},
 ];
 
 /**

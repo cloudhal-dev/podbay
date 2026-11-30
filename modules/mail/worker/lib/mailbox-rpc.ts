@@ -130,6 +130,18 @@ export async function mailboxNamed(db: D1Database, address: string): Promise<Mai
 }
 
 /**
+ * The row of the mailbox with this id in the index, or `null`: how the inbound queue's consumer
+ * finds a mailbox, since a pointer names it by its id and never by its address (ADR-0030).
+ */
+export async function mailboxById(db: D1Database, id: string): Promise<MailboxName | null> {
+	const row = await db
+		.prepare(`select "id", "address", "object_name" from "mailboxes" where "id" = ?1`)
+		.bind(id)
+		.first<{ id: string; address: string; object_name: string | null }>();
+	return row === null ? null : { id: row.id, address: row.address, objectName: row.object_name };
+}
+
+/**
  * The mailbox an assistant's object belongs to, from the name the object was reached by: its
  * `object_name`, or for a mailbox made before, its address. `null` when the mailbox is gone.
  */

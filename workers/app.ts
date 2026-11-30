@@ -5,10 +5,12 @@
 
 import {
 	AGENT_PATH_PART,
+	consumeInbound,
 	features,
 	handleMcp,
 	MCP_ROUTE,
 	receiveEmail,
+	retryDelay,
 	routeToAgent,
 } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
@@ -181,5 +183,27 @@ export default {
 			// taken the message, and the sending server must not be told that it has.
 			throw e;
 		}
+	},
+	/**
+	 * The Worker's one consumer (ADR-0030). Its messages are told apart by their shape, each by its
+	 * own strict schema, never by the queue's name, which is the deployer's: today the inbound
+	 * queue's pointers alone (`consumeInbound`), which acknowledges what matches no schema. Nothing
+	 * is thrown, so no message fails another; one that could not be filed is retried by itself.
+	 */
+	async queue(batch: MessageBatch<unknown>, env: Env, ctx: ExecutionContext) {
+		try {
+			// With another place than the instance's, the mailbox's object would be another: nothing
+			// is filed until the configuration is the instance's again (ADR-0029). The arrivals wait.
+			if ((await placeState(env, { record: true })).kind === "mismatch") {
+				throw new Error("The configured data place is not the instance's");
+			}
+		} catch (e) {
+			log.error("inbound.queue_held", errorFields(e));
+			for (const message of batch.messages) {
+				message.retry({ delaySeconds: retryDelay(message.attempts) });
+			}
+			return;
+		}
+		await consumeInbound(batch.messages, env, ctx);
 	},
 };

@@ -59,6 +59,27 @@
 	"ai": {
 		"binding": "AI"
 	},
+	// Inbound mail is filed from a queue (ADR-0030). The `email` handler stores the original; the
+	// mailbox object sends a pointer to INBOUND and is its only producer; this Worker is its only
+	// consumer, one message at a time and at once, with the default three retries and no
+	// dead-letter queue (the arrival's row in the mailbox is the record). The queue's name is the
+	// deployer's; it is made in the instance's place (DATA_PLACE above). Local development and the
+	// tests run a simulated queue (docs/cloudflare/ledger.json).
+	"queues": {
+		"producers": [
+			{
+				"binding": "INBOUND",
+				"queue": "podbay-inbound"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "podbay-inbound",
+				"max_batch_size": 1,
+				"max_batch_timeout": 0
+			}
+		]
+	},
 	"durable_objects": {
 		"bindings": [
 			{

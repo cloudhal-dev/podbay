@@ -7,7 +7,8 @@
  *   attachment rows before the files;
  * - a message the parser refuses, and one too large for a row, are still messages, with their
  *   originals; the same message delivered twice is two messages;
- * - an arrival that was left half done is finished or removed by the next one;
+ * - an arrival that was left half done is rung for again by the mailbox's alarm, and filed or
+ *   removed by the inbound queue's consumer (ADR-0030);
  * - deleting a message, emptying a place and deleting the mailbox leave no object behind,
  *   and objects go before rows;
  * - the columns and the table come by a migration that rewrites nothing.
@@ -15,6 +16,7 @@
  * Showing and downloading an original, and what the platform says about authentication, are
  * in `original-routes.test.ts`.
  */
+import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MAX_ORIGINAL_BYTES } from "../../modules/mail/shared/original.ts";
 import {
@@ -47,6 +49,7 @@ import {
 	watchedBucket,
 	withFile,
 } from "./original-helpers.ts";
+import { consume, type HeldQueue, holdQueue } from "./queue-helpers.ts";
 
 beforeAll(prepare);
 
@@ -285,26 +288,44 @@ describe("a message arrives", () => {
 	});
 });
 
-describe("an arrival that was left half done", () => {
-	it("is finished by the next arrival, once it is fifteen minutes old", async () => {
-		// The handler is stopped after the bytes are stored and before the message is filed.
+describe("an arrival that was left half done (ADR-0015, decision 9; ADR-0030, decision 9)", () => {
+	/** The mailbox's alarm, run now, and the pointers it sent to the queue of the tests. */
+	async function ringNow(queue: HeldQueue): Promise<unknown[]> {
+		await inMailbox((sql) => sql.exec(`UPDATE arrivals SET ring_at = ?1`, old(1)));
+		await runInDurableObject(await objectAt(MAILBOX), (_object, state) =>
+			state.storage.setAlarm(Date.now() + 3_600_000),
+		);
+		expect(await runDurableObjectAlarm(await objectAt(MAILBOX))).toBe(true);
+		return queue.take();
+	}
+
+	it("is rung for again by the mailbox's alarm, and filed with the time it arrived", async () => {
+		const queue = await holdQueue(MAILBOX);
+		queue.take();
+		// The handler is stopped after the bytes are stored and before the mailbox is told.
 		const raw = plain("Left half done", "Finished later");
-		const outcome = await deliver(raw, { env: stoppedAt("fileArrival") });
+		const outcome = await deliver(raw, { env: stoppedAt("arrived") });
 		// Podbay has the message: it neither throws nor rejects.
 		expect(outcome).toMatchObject({ rejections: [], threw: null });
 		expect(await count("emails", "subject = 'Left half done'")).toBe(0);
 		const [left] = await rows(`SELECT * FROM arrivals`);
 		expect(left).toMatchObject({ envelope_from: "ada@sender.test", attempts: 0 });
+		// It rings fifteen minutes after it came, unless something files it before.
+		expect(Date.parse(String(left?.ring_at)) - Date.parse(String(left?.started_at))).toBe(
+			ARRIVAL_STALE_MS,
+		);
 		expect(await stored(String(left?.raw_key))).toEqual(new TextEncoder().encode(raw));
-
-		// A fresh arrival is somebody's work in hand: the next message leaves it alone.
-		expect((await deliver(plain("While it is fresh"))).threw).toBeNull();
-		expect(await count("arrivals")).toBe(1);
-		expect(await count("emails", "subject = 'Left half done'")).toBe(0);
+		expect(queue.take()).toEqual([]);
 
 		const arrived = old(20);
 		await inMailbox((sql) => sql.exec(`UPDATE arrivals SET started_at = ?1`, arrived));
-		expect((await deliver(plain("The next arrival"))).threw).toBeNull();
+		const pointers = await ringNow(queue);
+		expect(pointers).toEqual([
+			{ v: 1, kind: "arrival", mailbox: (await mailboxName(MAILBOX)).id, arrival: left?.id },
+		]);
+		const result = await consume(pointers);
+		expect(result.explicitAcks).toHaveLength(1);
+		expect(result.retryMessages).toEqual([]);
 
 		const row = await rowOf("Left half done");
 		expect(row).toMatchObject({
@@ -322,18 +343,21 @@ describe("an arrival that was left half done", () => {
 
 	it("is filed as interrupted on its second attempt, and is not parsed again", async () => {
 		const raw = new TextEncoder().encode(plain("Stopped the parser twice"));
+		const id = "00000000-0000-4000-8000-000000000002";
 		await bucket.put("raw/00000000000000000000000000000001", raw);
 		await inMailbox((sql) =>
 			sql.exec(
-				`INSERT INTO arrivals (id, raw_key, raw_size, envelope_from, started_at, attempts)
-				 VALUES ('twice-stopped', 'raw/00000000000000000000000000000001', ?1, 'Eve@Sender.Test', ?2, 1)`,
+				`INSERT INTO arrivals (id, raw_key, raw_size, envelope_from, started_at, attempts, ring_at, claimed_at)
+				 VALUES (?1, 'raw/00000000000000000000000000000001', ?2, 'Eve@Sender.Test', ?3, 1, ?3, ?3)`,
+				id,
 				raw.length,
 				old(60),
 			),
 		);
-		expect((await deliver(plain("After the second stop"))).threw).toBeNull();
+		const mailbox = (await mailboxName(MAILBOX)).id;
+		await consume([{ v: 1, kind: "arrival", mailbox, arrival: id }]);
 
-		const [row] = await rows(`SELECT * FROM emails WHERE id = 'twice-stopped'`);
+		const [row] = await rows(`SELECT * FROM emails WHERE id = ?1`, id);
 		expect(row).toMatchObject({
 			unparsed: "interrupted",
 			subject: "",
@@ -345,19 +369,21 @@ describe("an arrival that was left half done", () => {
 		});
 		expect(await count("arrivals")).toBe(0);
 		// Its original is still what arrived.
-		const original = await as("owner").fetch(`${M}/emails/twice-stopped/original`);
+		const original = await as("owner").fetch(`${M}/emails/${id}/original`);
 		expect((await json<{ header: string }>(original)).header).toContain(
 			"Subject: Stopped the parser twice",
 		);
 	});
 
-	it("is removed when its original is not there, three at a time", async () => {
+	it("is removed when its original is not there, ten rung at a run", async () => {
+		const queue = await holdQueue(MAILBOX);
+		queue.take();
 		await inMailbox((sql) => {
-			for (let n = 0; n < 5; n++) {
+			for (let n = 0; n < 12; n++) {
 				sql.exec(
-					`INSERT INTO arrivals (id, raw_key, raw_size, envelope_from, started_at, attempts)
-					 VALUES (?1, ?2, 10, '', ?3, ?4)`,
-					`no-bytes-${n}`,
+					`INSERT INTO arrivals (id, raw_key, raw_size, envelope_from, started_at, attempts, ring_at)
+					 VALUES (?1, ?2, 10, '', ?3, ?4, ?3)`,
+					`00000000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`,
 					`raw/${String(n).padStart(32, "f")}`,
 					old(30 + n),
 					n % 2,
@@ -365,14 +391,15 @@ describe("an arrival that was left half done", () => {
 			}
 		});
 		const messages = await count("emails");
-		expect((await deliver(plain("Clears three"))).threw).toBeNull();
-		// The three oldest are gone, and none of them became a message.
-		expect((await rows(`SELECT id FROM arrivals ORDER BY id`)).map((row) => row.id)).toEqual([
-			"no-bytes-0",
-			"no-bytes-1",
-		]);
-		expect(await count("emails")).toBe(messages + 1);
-		expect((await deliver(plain("Clears the rest"))).threw).toBeNull();
+		const first = await ringNow(queue);
+		expect(first).toHaveLength(10);
+		for (const pointer of first) await consume([pointer]);
+		// The ten are gone, and none of them became a message; two still wait.
+		expect(await count("arrivals")).toBe(2);
+		expect(await count("emails")).toBe(messages);
+		const rest = await ringNow(queue);
+		expect(rest).toHaveLength(2);
+		for (const pointer of rest) await consume([pointer]);
 		expect(await count("arrivals")).toBe(0);
 	});
 });
@@ -497,6 +524,8 @@ describe("the columns and the table", () => {
 				sql.exec(`ALTER TABLE emails DROP COLUMN ${column}`);
 			}
 			sql.exec(`DELETE FROM d1_migrations WHERE name = '14_originals'`);
+			// The arrivals' later columns (ADR-0030) come again with the table.
+			sql.exec(`DELETE FROM d1_migrations WHERE name = '25_arrivals_ring'`);
 			sql.exec(
 				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body)
 				 VALUES ('kept-as-it-was', 'inbox', 'From the release before', 'ada@sender.test', ?1, ?2, 'x')`,

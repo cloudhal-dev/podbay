@@ -31,7 +31,6 @@ import {
 	applyMigrations,
 	mailboxMigrations,
 } from "../../modules/mail/worker/durableObject/migrations.ts";
-import worker from "../../workers/app.ts";
 import {
 	Browser,
 	createMailbox,
@@ -46,6 +45,7 @@ import {
 	setupOwner,
 	testEnv,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 import { fakeSender, letLeave } from "./sending-helpers.ts";
 
 const DESK = "desk@example.com";
@@ -169,7 +169,7 @@ async function draft(to: string, mailbox = DESK): Promise<string> {
 async function deliver(to: string, raw: string, from: string) {
 	const { message, rejections } = inbound(to, raw, { from });
 	const ctx = createExecutionContext();
-	await worker.email(message, env, ctx);
+	await receive(message, env, ctx);
 	await waitOnExecutionContext(ctx);
 	expect(rejections).toEqual([]);
 }

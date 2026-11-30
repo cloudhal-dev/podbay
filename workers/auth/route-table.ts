@@ -158,6 +158,8 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 
 	// The places of a mailbox are fixed: nobody makes, renames or removes one (ADR-0007).
 	{ method: "GET", path: `${M}/folders`, right: "mailbox.read" },
+	// Mail that has arrived and is not filed yet (ADR-0030): a count and a time, for the Inbox.
+	{ method: "GET", path: `${M}/arrivals`, right: "mailbox.read" },
 	// Emptying Trash or Spam deletes for good; the route takes no other place (ADR-0009).
 	{ method: "POST", path: `${M}/folders/:folderId/empty`, right: "mailbox.write" },
 
