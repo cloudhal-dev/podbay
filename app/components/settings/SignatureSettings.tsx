@@ -9,8 +9,8 @@ import {
 	type Signature,
 	type SignatureFor,
 } from "@podbay/mail/shared";
+import { useConfirm } from "@podbay/ui/confirm";
 import { useEffect, useState } from "react";
-import { useConfirm } from "~/components/Confirm";
 import RichTextEditor from "~/components/LazyRichTextEditor";
 import { t } from "~/i18n";
 import {

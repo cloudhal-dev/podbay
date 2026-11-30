@@ -3,9 +3,9 @@
 
 import { Badge, Banner, Button, Input, Loader, useKumoToastManager } from "@cloudflare/kumo";
 import type { AddressView } from "@podbay/mail/shared";
+import { useConfirm } from "@podbay/ui/confirm";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { useConfirm } from "~/components/Confirm";
 import { useFreshProof } from "~/components/FreshProof";
 import { dateLanguage, t } from "~/i18n";
 import { reasonWords } from "~/lib/sending-words";

@@ -20,12 +20,12 @@ import {
 	WrenchIcon,
 } from "@phosphor-icons/react";
 import { errorFields, log } from "@podbay/platform/log";
+import { useConfirm } from "@podbay/ui/confirm";
 import { useParams } from "@tanstack/react-router";
 import type { DynamicToolUIPart, ToolUIPart, UIMessage } from "ai";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useConfirm } from "~/components/Confirm";
 import { useUIStore } from "~/hooks/useUIStore";
 import { currentLanguage, m, t } from "~/i18n";
 import { wordsForPart } from "~/lib/assistant-words";

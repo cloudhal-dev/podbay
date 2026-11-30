@@ -1,12 +1,12 @@
 /**
  * D16: the app asks in its own voice. No file in the UI may open one of the browser's own dialogs
  * (`confirm`, `alert`, `prompt`), and dialogs are built from Kumo's `LayerDialog`, not the older
- * `Dialog`. A confirmation goes through `useConfirm()` in `app/components/Confirm.tsx`.
+ * `Dialog`. A confirmation goes through `useConfirm()` of `@podbay/ui/confirm` (`packages/ui/Confirm.tsx`).
  */
 import { existsSync } from "node:fs";
 import { type Check, read, repoFiles } from "./lib.ts";
 
-const UI_FILE = /^app\/.*\.(ts|tsx)$/;
+const UI_FILE = /^(app|packages\/ui)\/.*\.(ts|tsx)$/;
 const BROWSER_DIALOG = /\b(?:window|globalThis|self)\.(confirm|alert|prompt)\s*\(/g;
 const KUMO_IMPORT = /import\s*\{([^}]*)\}\s*from\s*"@cloudflare\/kumo"/g;
 const OLD_DIALOG = /^Dialog(?:Root|Title|Description|Close|Trigger)?$/;

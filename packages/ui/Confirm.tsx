@@ -3,7 +3,6 @@
 
 import { LayerDialog, useKumoToastManager } from "@cloudflare/kumo";
 import { createContext, type ReactNode, useCallback, useContext, useRef, useState } from "react";
-import { t } from "~/i18n";
 
 export interface Question {
 	title: string;
@@ -23,8 +22,21 @@ const ConfirmContext = createContext<Ask>(async () => false);
  * One confirmation dialog for the whole app. `useConfirm()` asks a question and resolves to the
  * answer; closing the dialog any other way is a no. The browser's own `confirm()` is never used:
  * it blocks the page, cannot be styled or read well, and looks like a warning from the browser.
+ *
+ * A package has no words of its own: the app hands in the two the dialog says by itself, in the
+ * person's language.
  */
-export function ConfirmProvider({ children }: { children: ReactNode }) {
+export function ConfirmProvider({
+	children,
+	cancel,
+	goAhead,
+}: {
+	children: ReactNode;
+	/** The button that answers no. */
+	cancel: string;
+	/** The button that goes ahead, when a question names none. */
+	goAhead: string;
+}) {
 	const [question, setQuestion] = useState<Question | null>(null);
 	const [open, setOpen] = useState(false);
 	const answer = useRef<((yes: boolean) => void) | null>(null);
@@ -64,12 +76,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 					<LayerDialog.Body>
 						<div className="text-sm text-kumo-strong">{question?.body}</div>
 					</LayerDialog.Body>
-					<LayerDialog.Actions dismissLabel={t("Cancel")}>
+					<LayerDialog.Actions dismissLabel={cancel}>
 						<LayerDialog.Action
 							variant={question?.destructive ? "destructive" : "primary"}
 							onClick={() => finish(true)}
 						>
-							{question?.action ?? t("Continue")}
+							{question?.action ?? goAhead}
 						</LayerDialog.Action>
 					</LayerDialog.Actions>
 				</LayerDialog.Content>

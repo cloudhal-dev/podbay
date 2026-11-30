@@ -3,8 +3,8 @@
 
 import { Button, DropdownMenu, LayerDialog } from "@cloudflare/kumo";
 import { AlarmIcon, CalendarBlankIcon } from "@phosphor-icons/react";
+import DateTimeField from "@podbay/ui/controls/date-time-field";
 import { type FormEvent, useState } from "react";
-import DateTimeField from "~/components/controls/DateTimeField";
 import { t } from "~/i18n";
 import { fieldValue, timeWords } from "~/lib/sending-words";
 import { snoozeChoices, snoozeTimeRefusal } from "~/lib/snooze-times";

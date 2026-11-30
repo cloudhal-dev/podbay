@@ -3,9 +3,10 @@
  *
  * - Worker-reachable code (`workers/`, the shell's `apps/podbay/shared/`, `packages/`, a
  *   module's `worker/` and `shared/`) imports no Node-only module;
- * - the UI (`app/` and a module's `app/`) never imports Worker code, nor a package only the
- *   Worker runs (`WORKER_ONLY_PACKAGES`: `@podbay/auth`), by name or by path, and the Worker
- *   never imports the UI;
+ * - the UI (`app/`, a module's `app/` and a package only the app runs) never imports Worker
+ *   code, nor a package only the Worker runs (`WORKER_ONLY_PACKAGES`: `@podbay/auth`), by name or
+ *   by path, and the Worker never imports the UI, nor a package only the app runs
+ *   (`UI_ONLY_PACKAGES`: `@podbay/ui`);
  * - nothing shipped imports from `scripts/` or `test/`;
  * - the app's code takes its words from `~/i18n`, which hands the app's catalogs to the runtime,
  *   and never from the runtime by its own name, which would read words before they are handed in.
@@ -85,6 +86,15 @@ export function importSpecs(source: string): string[] {
 export const WORKER_ONLY_PACKAGES: readonly string[] = ["auth"];
 const WORKER_ONLY_NAME = new RegExp(`^@podbay/(${WORKER_ONLY_PACKAGES.join("|")})(/|$)`);
 const WORKER_ONLY_PATH = new RegExp(`(^|/)packages/(${WORKER_ONLY_PACKAGES.join("|")})(/|$)`);
+
+/**
+ * The packages that are the app's alone, which Worker-reachable code never imports, by name or
+ * by path (rule D5): the design components (`@podbay/ui`) run in a browser. A file of one is UI
+ * code, held as `app/` is.
+ */
+export const UI_ONLY_PACKAGES: readonly string[] = ["ui"];
+const UI_ONLY_NAME = new RegExp(`^@podbay/(${UI_ONLY_PACKAGES.join("|")})(/|$)`);
+const UI_ONLY_PATH = new RegExp(`(^|/)packages/(${UI_ONLY_PACKAGES.join("|")})(/|$)`);
 
 /** The message runtime itself, by its name or its path, but not its dates. */
 const RUNTIME = /^(@podbay\/i18n|.*\bpackages\/i18n)(\/index(\.ts)?)?$/;
@@ -297,10 +307,12 @@ export function shellImports(files: readonly [string, string][]): Map<string, nu
 export function importProblems(file: string, source: string, world: World = repository): string[] {
 	const problems: string[] = [];
 	const place = placeOf(file);
+	const uiPackage = UI_ONLY_PATH.test(file) && file.startsWith("packages/");
 	const worker =
-		/^(workers|packages|apps\/[^/]+\/shared)\//.test(file) ||
+		(/^(workers|packages|apps\/[^/]+\/shared)\//.test(file) && !uiPackage) ||
 		(place.kind === "module" && (place.side === "worker" || place.side === "shared"));
-	const ui = file.startsWith("app/") || (place.kind === "module" && place.side === "app");
+	const ui =
+		file.startsWith("app/") || uiPackage || (place.kind === "module" && place.side === "app");
 	const shipped = place.kind !== "shell" || shellSide(file) !== undefined;
 	if (shipped) {
 		problems.push(...boundaryProblems(file, source, world));
@@ -318,6 +330,9 @@ export function importProblems(file: string, source: string, world: World = repo
 		}
 		if (worker && (spec.startsWith("~/") || /(^|\/)app\//.test(spec))) {
 			problems.push(`${file}: the Worker imports UI code (${spec})`);
+		}
+		if (worker && (UI_ONLY_NAME.test(spec) || UI_ONLY_PATH.test(spec))) {
+			problems.push(`${file}: the Worker imports a package only the app runs (${spec})`);
 		}
 		if (file.startsWith("app/") && !file.startsWith("app/i18n/") && RUNTIME.test(spec)) {
 			problems.push(`${file}: takes its words from the runtime, not from ~/i18n (${spec})`);

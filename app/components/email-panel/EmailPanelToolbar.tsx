@@ -29,7 +29,7 @@ import {
 	XIcon,
 } from "@phosphor-icons/react";
 import { Folders } from "@podbay/mail/shared";
-import IconButton from "~/components/IconButton";
+import IconButton from "@podbay/ui/icon-button";
 import LabelMenu from "~/components/LabelMenu";
 import MoveMenu from "~/components/MoveMenu";
 import SnoozeMenu from "~/components/SnoozeMenu";

@@ -19,7 +19,7 @@ import type { Email } from "~/types";
 
 /** The app's own question, answered by the test: how often it was asked, and what to say. */
 const question = vi.hoisted(() => ({ asked: 0, yes: false }));
-vi.mock("~/components/Confirm", () => ({
+vi.mock("@podbay/ui/confirm", () => ({
 	useConfirm: () => async () => {
 		question.asked += 1;
 		return question.yes;

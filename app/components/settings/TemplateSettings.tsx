@@ -2,9 +2,9 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Button, Loader, useKumoToastManager } from "@cloudflare/kumo";
+import { useConfirm } from "@podbay/ui/confirm";
 import { useState } from "react";
 import { TEMPLATE_LIMITS, type TemplateEntry } from "shared/templates";
-import { useConfirm } from "~/components/Confirm";
 import TemplateNameDialog from "~/components/TemplateNameDialog";
 import { t } from "~/i18n";
 import { useDeleteTemplate, useTemplates, useUpdateTemplate } from "~/queries/templates";

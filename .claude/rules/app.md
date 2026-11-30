@@ -1,6 +1,7 @@
 ---
 paths:
   - "app/**"
+  - "packages/ui/**"
   - "index.html"
   - "public/**"
 ---

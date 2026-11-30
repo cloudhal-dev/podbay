@@ -61,8 +61,6 @@
 		"app/components/EmailIframe.tsx",
 		"app/components/MessageBody.tsx",
 		"app/components/PhishingWarning.tsx",
-		"app/components/Confirm.tsx",
-		"app/components/IconButton.tsx",
 		"app/components/email-panel/MessageHeader.tsx",
 		"app/components/EmailAttachmentList.tsx",
 		"app/components/PictureViewer.tsx",

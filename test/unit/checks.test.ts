@@ -212,6 +212,17 @@ describe("what a package or a module may import, from its own path and manifest"
 		expect(manifestNameProblems([["modules/mail", undefined]])).toHaveLength(1);
 	});
 
+	it("keeps the design components out of the Worker, by the package's name and by a path into it", () => {
+		expect(imports("workers/routes/a.ts", "@podbay/ui/confirm")).not.toEqual([]);
+		expect(imports("workers/routes/a.ts", "../../packages/ui/Confirm")).not.toEqual([]);
+		expect(imports("modules/mail/worker/a.ts", "@podbay/ui/icon-button")).not.toEqual([]);
+		expect(imports("modules/mail/shared/a.ts", "@podbay/ui/confirm")).not.toEqual([]);
+		// The app takes them; and a file of the package is UI code, which takes no Worker code.
+		expect(imports("app/lib/a.ts", "@podbay/ui/confirm")).toEqual([]);
+		expect(imports("packages/ui/Confirm.tsx", "@podbay/auth/store")).not.toEqual([]);
+		expect(imports("packages/ui/Confirm.tsx", "react")).toEqual([]);
+	});
+
 	it("keeps sign-in and access out of the UI, by the package's name and by a path into it", () => {
 		expect(imports("app/lib/a.ts", "@podbay/auth/options")).not.toEqual([]);
 		expect(imports("app/lib/a.ts", "../../packages/auth/store")).not.toEqual([]);

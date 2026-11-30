@@ -16,7 +16,7 @@ export default function IconButton({
 	icon: ReactNode;
 	onClick: () => void;
 	disabled?: boolean;
-	/** For a place, not a size: the room a finger has on a phone (`~/lib/touch`). */
+	/** For a place, not a size: the room a finger has on a phone (the app's `lib/touch.ts`). */
 	className?: string;
 }) {
 	return (

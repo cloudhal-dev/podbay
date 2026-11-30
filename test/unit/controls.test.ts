@@ -121,9 +121,9 @@ describe("Kumo controls sized by hand", () => {
 		expect(problems(text)).toHaveLength(1);
 	});
 
-	it("holds a wrapper of app/components/controls/ as it holds Kumo's", () => {
+	it("holds a wrapper of packages/ui/controls/ as it holds Kumo's", () => {
 		const wrapper: [string, string] = [
-			"app/components/controls/DateField.tsx",
+			"packages/ui/controls/DateField.tsx",
 			"export function DateField() { return null; }",
 		];
 		expect(problems('<DateField className="h-9" />', {}, [wrapper])).toHaveLength(1);

@@ -17,6 +17,7 @@ import {
 import { formatListDate } from "@podbay/i18n/dates";
 import type { BulkFilter } from "@podbay/mail/shared";
 import { Folders, nameOf } from "@podbay/mail/shared";
+import IconButton from "@podbay/ui/icon-button";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
@@ -39,7 +40,6 @@ import { getSnippetText } from "~/lib/utils";
 import api from "~/services/api";
 import type { Email } from "~/types";
 import ConversationMenu, { type MenuPoint } from "./ConversationMenu";
-import IconButton from "./IconButton";
 import { LabelChips } from "./LabelChip";
 import MessageListToolbar from "./MessageListToolbar";
 import SelectEverything from "./SelectEverything";

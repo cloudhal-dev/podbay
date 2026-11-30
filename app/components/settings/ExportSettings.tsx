@@ -3,7 +3,7 @@
 
 import { Button, Loader, useKumoToastManager } from "@cloudflare/kumo";
 import { EXPORT_KEEP_HOURS, type ExportAnswer } from "@podbay/mail/shared";
-import { useConfirm } from "~/components/Confirm";
+import { useConfirm } from "@podbay/ui/confirm";
 import { useFreshProof } from "~/components/FreshProof";
 import { dateLanguage, plural, t } from "~/i18n";
 import { postExportDownload } from "~/lib/exports";

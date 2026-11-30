@@ -6,9 +6,9 @@
 import { Button, useKumoToastManager } from "@cloudflare/kumo";
 import { ArrowBendUpLeftIcon, ArrowBendUpRightIcon, ChatCircleIcon } from "@phosphor-icons/react";
 import { Folders, storedNames } from "@podbay/mail/shared";
+import { useConfirm } from "@podbay/ui/confirm";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useConfirm } from "~/components/Confirm";
 import EmailPanelDialogs from "~/components/email-panel/EmailPanelDialogs";
 import EmailPanelHeader from "~/components/email-panel/EmailPanelHeader";
 import EmailPanelToolbar from "~/components/email-panel/EmailPanelToolbar";

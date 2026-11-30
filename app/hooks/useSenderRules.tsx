@@ -3,8 +3,8 @@
 
 import { useKumoToastManager } from "@cloudflare/kumo";
 import { Folders, isAddress, type RuleConditions } from "@podbay/mail/shared";
+import { useConfirm } from "@podbay/ui/confirm";
 import { type ReactNode, useState } from "react";
-import { useConfirm } from "~/components/Confirm";
 import FilterDialog from "~/components/rules/FilterDialog";
 import { t } from "~/i18n";
 import {

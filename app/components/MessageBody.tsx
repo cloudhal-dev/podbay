@@ -1,11 +1,11 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { useConfirm } from "@podbay/ui/confirm";
 import { useState } from "react";
 import { t } from "~/i18n";
 import { useBodyWithInlineImages } from "~/lib/attachments";
 import type { Email } from "~/types";
-import { useConfirm } from "./Confirm";
 import EmailIframe from "./EmailIframe";
 import type { MessageActions } from "./email-panel/MessageHeader";
 import PhishingWarning from "./PhishingWarning";

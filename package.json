@@ -45,6 +45,7 @@
 		"@podbay/i18n": "workspace:*",
 		"@podbay/mail": "workspace:*",
 		"@podbay/platform": "workspace:*",
+		"@podbay/ui": "workspace:*",
 		"@tanstack/react-query": "catalog:",
 		"@tanstack/react-router": "catalog:",
 		"@tiptap/extension-color": "catalog:",

@@ -9,6 +9,7 @@ import { Button, Empty, LinkProvider, Toasty, TooltipProvider } from "@cloudflar
 import { WarningIcon } from "@phosphor-icons/react";
 import { COMMON_REFUSALS } from "@podbay/contract/refusals";
 import { errorFields, log } from "@podbay/platform/log";
+import { ConfirmProvider } from "@podbay/ui/confirm";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
 	createRootRoute,
@@ -23,7 +24,6 @@ import {
 import { forwardRef, useEffect, useState } from "react";
 import { adminRoutes } from "~/admin/routes";
 import { ComposeSession } from "~/components/ComposeSession";
-import { ConfirmProvider } from "~/components/Confirm";
 import { FreshProofProvider } from "~/components/FreshProof";
 import { useChoicesSync, useDisplay } from "~/hooks/useDisplay";
 import { useUIStore } from "~/hooks/useUIStore";
@@ -173,7 +173,7 @@ function RootLayout() {
 				<TooltipProvider>
 					<Toasty container={notes ?? undefined}>
 						<FreshProofProvider key={currentLanguage()}>
-							<ConfirmProvider>
+							<ConfirmProvider cancel={t("Cancel")} goAhead={t("Continue")}>
 								<SessionGate />
 							</ConfirmProvider>
 						</FreshProofProvider>
