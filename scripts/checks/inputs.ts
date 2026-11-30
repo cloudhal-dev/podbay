@@ -32,9 +32,9 @@ const READ =
  * The functions that read a body within a limit and give it back unparsed. A read inside one
  * is the reader's own; what it gives back is a read, and each call must be held.
  */
-export const READERS: Readonly<Record<string, string>> = {
-	bodyWithin: "modules/mail/worker/lib/body.ts",
-	bodyOf: "modules/mail/worker/routes/rules.ts",
+export const READERS: Readonly<Record<string, readonly string[]>> = {
+	bodyWithin: ["modules/mail/worker/lib/body.ts"],
+	bodyOf: ["modules/mail/worker/routes/rules.ts", "workers/routes/templates.ts"],
 };
 
 /** Functions that take a body as `unknown` and hold it to a schema, and where they are. */
@@ -44,6 +44,8 @@ export const PARSERS: Readonly<Record<string, string>> = {
 	parseImageSender: "modules/mail/shared/rules-schema.ts",
 	parseAutoReply: "modules/mail/shared/rules-schema.ts",
 	parseChange: "shared/choices-schema.ts",
+	parseNewTemplate: "shared/templates-schema.ts",
+	parseTemplateChange: "shared/templates-schema.ts",
 };
 
 /** Reads that are not handed to a schema at once, file by file, with how many and why. */
@@ -57,6 +59,11 @@ export const ON_PURPOSE: Readonly<Record<string, { reads: number; reason: string
 		reads: 1,
 		reason:
 			"a person's choices: read within MAX_CHOICES_BYTES as text, then JSON.parse and parseChange (shared/choices-schema.ts) before anything is used",
+	},
+	"workers/routes/templates.ts": {
+		reads: 2,
+		reason:
+			"a person's templates (ADR-0025): read within TEMPLATE_LIMITS.requestBytes, and after the answer to a body too large handed to parseNewTemplate or parseTemplateChange (shared/templates-schema.ts) before anything is used",
 	},
 };
 
@@ -74,8 +81,8 @@ const KEPT = /^\s*(?:const|let)\s+(\w+)\s*(?::[^=]+)?=\s*await\s/;
 /** The lines that are the body of a reader's own definition in this file. */
 function readerLines(file: string, lines: string[]): Set<number> {
 	const own = new Set<number>();
-	for (const [name, home] of Object.entries(READERS)) {
-		if (home !== file) continue;
+	for (const [name, homes] of Object.entries(READERS)) {
+		if (!homes.includes(file)) continue;
 		const start = lines.findIndex((line) => new RegExp(`\\bfunction\\s+${name}\\s*\\(`).test(line));
 		if (start === -1) continue;
 		for (let i = start; i < lines.length; i++) {

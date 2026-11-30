@@ -40,6 +40,7 @@ export const APPLIED: Readonly<Record<string, string>> = {
 	"d1/0008_mail_send_log": "3e9066ba72c414cb",
 	"d1/0009_public_limits": "b7f8c309ff5c472f",
 	"d1/0010_manager_changes_seen": "49c05a34f8c8cd6b",
+	"d1/0011_user_templates": "e0b4f03574c2ba34",
 	"mailbox/1_initial_setup": "5fe8aed8a3881798",
 	"mailbox/2_add_email_threading": "8cc638214ea6e241",
 	"mailbox/3_add_draft_folder": "6dbc7e86bfb5f8fa",
