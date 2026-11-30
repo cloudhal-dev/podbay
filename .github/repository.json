@@ -1,0 +1,163 @@
+{
+	"repository": "cloudhal-dev/podbay",
+	"pendingRulesets": ["release tag creation"],
+	"settings": [
+		{ "reader": "token", "path": "", "field": "visibility", "value": "public" },
+		{ "reader": "token", "path": "", "field": "default_branch", "value": "main" },
+		{ "reader": "token", "path": "", "field": "archived", "value": false },
+		{ "reader": "token", "path": "", "field": "has_issues", "value": true },
+		{ "reader": "token", "path": "", "field": "has_projects", "value": false },
+		{ "reader": "token", "path": "", "field": "has_wiki", "value": false },
+		{ "reader": "token", "path": "", "field": "has_discussions", "value": true },
+		{ "reader": "token", "path": "", "field": "web_commit_signoff_required", "value": true },
+		{
+			"reader": "token",
+			"path": "/private-vulnerability-reporting",
+			"field": "enabled",
+			"value": true
+		},
+		{ "reader": "token", "path": "/environments", "field": "@names", "value": ["release"] },
+		{
+			"reader": "token",
+			"path": "/environments/release",
+			"field": "can_admins_bypass",
+			"value": true
+		},
+		{
+			"reader": "token",
+			"path": "/environments/release",
+			"field": "@protection",
+			"value": ["branch_policy", "required_reviewers: User 8898640, self review allowed"]
+		},
+		{
+			"reader": "token",
+			"path": "/environments/release",
+			"field": "deployment_branch_policy",
+			"value": { "protected_branches": false, "custom_branch_policies": true }
+		},
+		{
+			"reader": "token",
+			"path": "/environments/release/deployment-branch-policies",
+			"field": "@policies",
+			"value": ["tag v*"]
+		},
+		{ "reader": "maintainer", "path": "", "field": "allow_merge_commit", "value": true },
+		{ "reader": "maintainer", "path": "", "field": "allow_squash_merge", "value": false },
+		{ "reader": "maintainer", "path": "", "field": "allow_rebase_merge", "value": false },
+		{ "reader": "maintainer", "path": "", "field": "allow_auto_merge", "value": true },
+		{ "reader": "maintainer", "path": "", "field": "delete_branch_on_merge", "value": true },
+		{ "reader": "maintainer", "path": "", "field": "allow_update_branch", "value": true },
+		{
+			"reader": "maintainer",
+			"path": "",
+			"field": "security_and_analysis.secret_scanning.status",
+			"value": "enabled"
+		},
+		{
+			"reader": "maintainer",
+			"path": "",
+			"field": "security_and_analysis.secret_scanning_push_protection.status",
+			"value": "enabled"
+		},
+		{
+			"reader": "maintainer",
+			"path": "",
+			"field": "security_and_analysis.dependabot_security_updates.status",
+			"value": "enabled"
+		},
+		{
+			"reader": "maintainer",
+			"path": "",
+			"field": "security_and_analysis.secret_scanning_non_provider_patterns.status",
+			"value": "disabled"
+		},
+		{
+			"reader": "maintainer",
+			"path": "",
+			"field": "security_and_analysis.secret_scanning_validity_checks.status",
+			"value": "disabled"
+		},
+		{ "reader": "maintainer", "path": "/vulnerability-alerts", "field": "@status", "value": 204 },
+		{
+			"reader": "maintainer",
+			"path": "/automated-security-fixes",
+			"field": "enabled",
+			"value": true
+		},
+		{
+			"reader": "maintainer",
+			"path": "/code-scanning/default-setup",
+			"field": "state",
+			"value": "configured"
+		},
+		{
+			"reader": "maintainer",
+			"path": "/code-scanning/default-setup",
+			"field": "query_suite",
+			"value": "extended"
+		},
+		{
+			"reader": "maintainer",
+			"path": "/code-scanning/default-setup",
+			"field": "languages",
+			"value": ["actions", "javascript", "javascript-typescript", "typescript"]
+		},
+		{ "reader": "maintainer", "path": "/actions/permissions", "field": "enabled", "value": true },
+		{
+			"reader": "maintainer",
+			"path": "/actions/permissions",
+			"field": "allowed_actions",
+			"value": "selected"
+		},
+		{
+			"reader": "maintainer",
+			"path": "/actions/permissions",
+			"field": "sha_pinning_required",
+			"value": true
+		},
+		{
+			"reader": "maintainer",
+			"path": "/actions/permissions/selected-actions",
+			"field": "github_owned_allowed",
+			"value": true
+		},
+		{
+			"reader": "maintainer",
+			"path": "/actions/permissions/selected-actions",
+			"field": "verified_allowed",
+			"value": false
+		},
+		{
+			"reader": "maintainer",
+			"path": "/actions/permissions/selected-actions",
+			"field": "patterns_allowed",
+			"value": ["pnpm/action-setup@*"]
+		},
+		{
+			"reader": "maintainer",
+			"path": "/actions/permissions/workflow",
+			"field": "default_workflow_permissions",
+			"value": "read"
+		},
+		{
+			"reader": "maintainer",
+			"path": "/actions/permissions/workflow",
+			"field": "can_approve_pull_request_reviews",
+			"value": false
+		},
+		{
+			"reader": "maintainer",
+			"path": "/actions/permissions/fork-pr-contributor-approval",
+			"field": "approval_policy",
+			"value": "all_external_contributors"
+		},
+		{
+			"reader": "maintainer",
+			"path": "/actions/permissions/artifact-and-log-retention",
+			"field": "days",
+			"value": 90
+		},
+		{ "reader": "maintainer", "path": "/immutable-releases", "field": "enabled", "value": true },
+		{ "reader": "maintainer", "path": "/actions/runners", "field": "total_count", "value": 0 }
+	]
+}

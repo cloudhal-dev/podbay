@@ -46,8 +46,14 @@ async function signOut(page: Page): Promise<void> {
 test("a person is invited, adds an authenticator app and a passkey, and is asked again before a sensitive change", async ({
 	page,
 	browser,
+	browserName,
 	app,
 }) => {
+	// #42: the passkey step uses Chrome's virtual authenticator, through the DevTools Protocol.
+	test.skip(
+		browserName !== "chromium",
+		"the virtual authenticator (WebAuthn over the Chrome DevTools Protocol) exists in Chromium only",
+	);
 	test.setTimeout(180_000);
 	let secret = "";
 	let turnedOnWith = "";

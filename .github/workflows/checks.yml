@@ -122,3 +122,77 @@ jobs:
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # Issue #42: the content policies and the sandboxed mail frame are what engines differ on, so
+  # the browser tests about them (SECOND_ENGINE_SPECS in test/e2e/engines.ts) run again in
+  # Firefox and in WebKit, one job each. Not a required check: which checks are required is the
+  # ruleset's, and the ruleset is the project lead's (docs/repository.md).
+  engines:
+    name: pnpm e2e (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    env:
+      PODBAY_E2E_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Two things are fetched here, and neither is held to a digest by this repository. The
+      # engine's build that the pinned Playwright (the catalog's @playwright/test) names, as an
+      # archive over HTTPS from Playwright's download mirrors (cdn.playwright.dev, then
+      # playwright.download.prss.microsoft.com), checked against no digest in the pinned
+      # playwright-core (read 2026-11-30); and, by --with-deps, the system libraries it needs, as
+      # packages from the runner's apt sources, which apt checks against their signed indexes.
+      # Open in docs/status.md (B10).
+      - run: pnpm exec playwright install --with-deps "$PODBAY_E2E_ENGINE"
+      - run: pnpm e2e
+      # As in the Chrome job: the traces of failed tests, the throwaway instance's own data only.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-traces-${{ matrix.engine }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  # Issue #91: the repository's settings against their record, as far as the run's own token can
+  # read them: the rulesets (without their bypass actors, which GitHub shows only to someone who
+  # may write them) against `.github/rulesets/`, and the settings of `.github/repository.json`
+  # that a reader may see. It fails on a difference either way. What the token cannot read is
+  # compared by the lead with `node scripts/repo-settings.ts` and their own `gh` login. It runs
+  # on main only (a push and the weekly run): a pull request cannot change a setting.
+  settings:
+    name: repository settings (against their record)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      # The repository's own script, run by Node alone: nothing is installed. The token is the
+      # run's own, read-only; it reaches the script through the environment, and this is one of
+      # the two jobs `pnpm static workflows` lets name it (TOKEN_READERS). Run in another
+      # repository than the record's, it fails unless that is a fork (IS_FORK, from a push's
+      # event; a scheduled run's event does not say, so a fork that turns its schedule on fails).
+      - run: node scripts/repo-settings.ts --token
+        env:
+          READ_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          IS_FORK: ${{ github.event.repository.fork }}

@@ -16,7 +16,7 @@
  *   that parsing itself causes are accepted (see `PARSE_TIME`).
  */
 import type { Frame } from "@playwright/test";
-import { expect, mime, test } from "./fixtures.ts";
+import { BASE, expect, mime, test } from "./fixtures.ts";
 
 /** A script that reports itself in every way a script could. */
 const BEACON =
@@ -158,10 +158,13 @@ for (const [index, item] of CORPUS.entries()) {
 	});
 }
 
-test("the frame cannot reach the app around it", async ({ app }) => {
+test("the frame cannot reach the app around it", async ({ app, context }) => {
 	const subject = "Hostile: reaching out of the frame";
 	await app.deliver(mime({ subject, to: app.account.mailbox, html: "<p>plain</p>" }));
 	await app.signIn();
+	// A cookie of the app's origin that a script of the app could read (not HttpOnly, unlike the
+	// session): if the frame could read the app's cookies, it would read this one.
+	await context.addCookies([{ name: "frame_probe", value: "the-apps-own", url: BASE }]);
 	const frame = await app.openMessage(subject);
 	// Asked from inside the frame, with the test's own access to it: what could a script there do?
 	const reach = await frame.evaluate(() => {
@@ -173,19 +176,44 @@ test("the frame cannot reach the app around it", async ({ app }) => {
 				return "refused";
 			}
 		};
+		/** What reading the cookies gives: "refused" when the read throws, else the text read. */
+		const cookies = () => {
+			try {
+				return document.cookie;
+			} catch {
+				return "refused";
+			}
+		};
+		const read = cookies();
+		try {
+			// biome-ignore lint/suspicious/noDocumentCookie: the test is whether a hostile script in the frame can write one
+			document.cookie = "frame_wrote=1; path=/";
+		} catch {
+			// Refused: what is asked below is whether anything was written.
+		}
 		return {
 			origin: window.origin,
 			parentDocument: attempt(() => window.parent.document.body),
 			parentStorage: attempt(() => window.parent.localStorage.length),
-			cookies: attempt(() => document.cookie),
 			storage: attempt(() => window.localStorage.length),
+			read,
+			readAfterWrite: cookies(),
 		};
 	});
-	expect(reach).toEqual({
+	const { read, readAfterWrite, ...rest } = reach;
+	expect(rest).toEqual({
 		origin: "null",
 		parentDocument: "refused",
 		parentStorage: "refused",
-		cookies: "refused",
 		storage: "refused",
 	});
+	// The frame reads no cookie of the app. Engines say so differently: Chrome and Firefox throw,
+	// WebKit answers with nothing (a srcdoc document has no cookies of its own). Either is the
+	// rule; any text read is not.
+	expect(["refused", ""], "what the frame read of the cookies").toContain(read);
+	expect(["refused", ""], "what it read after writing one").toContain(readAfterWrite);
+	// And it writes none: the browser holds the app's cookie and no cookie of the frame's.
+	const names = (await context.cookies(BASE)).map((cookie) => cookie.name);
+	expect(names).toContain("frame_probe");
+	expect(names).not.toContain("frame_wrote");
 });
