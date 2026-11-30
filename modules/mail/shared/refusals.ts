@@ -10,6 +10,7 @@
  */
 import { ADDRESS_CODES } from "./addresses.ts";
 import { NEEDS_ACKNOWLEDGEMENT_CODE } from "./attachment-risk.ts";
+import { DELETE_UNFINISHED_CODE, EXPORT_CODES } from "./exports.ts";
 import { IMAGE_SENDER_CODES } from "./image-senders.ts";
 import { SETTINGS_STALE } from "./mailbox-settings.ts";
 import { NO_ORIGINAL_CODE, ORIGINAL_MISSING_CODE } from "./original.ts";
@@ -69,6 +70,8 @@ export const MAIL_REFUSALS = [
 		...Object.values(RULE_CODES),
 		...Object.values(IMAGE_SENDER_CODES),
 		...Object.values(STORAGE_CODES),
+		...Object.values(EXPORT_CODES),
+		DELETE_UNFINISHED_CODE,
 		NO_ORIGINAL_CODE,
 		ORIGINAL_MISSING_CODE,
 		NEEDS_ACKNOWLEDGEMENT_CODE,

@@ -716,7 +716,7 @@ describe("the mailbox's database", () => {
 		// Its object is reached from the row it had: the row goes with the mailbox (ADR-0029).
 		expect(await rows(`SELECT kind FROM rules WHERE kind = 'block'`, GONE)).toHaveLength(1);
 		const fresh = await (await import("./rules-helpers.ts")).signedInAgain("owner");
-		expect((await fresh.fetch(path(GONE), { method: "DELETE" })).status).toBe(204);
+		expect((await fresh.fetch(path(GONE), { method: "DELETE" })).status).toBe(200);
 		expect(await rows(`SELECT * FROM rules`, GONE)).toEqual([]);
 		expect((await as("owner").fetch(`${path(GONE)}/rules`)).status).toBe(404);
 	});

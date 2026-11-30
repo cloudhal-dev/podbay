@@ -15,8 +15,10 @@ import type {
 	BulkStepAnswer,
 	BulkUndoAnswer,
 	BulkUnit,
+	DeletionReport,
 	EmptyAnswer,
 	EmptyCountAnswer,
+	ExportAnswer,
 	ImageSender,
 	ImageSendersAnswer,
 	KnownAddressesAnswer,
@@ -113,6 +115,11 @@ async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
 	} finally {
 		clearTimeout(timeout);
 	}
+}
+
+/** Where an export is downloaded from: a POST, as a form from the app's own page (ADR-0032). */
+export function exportDownloadPath(mailboxId: string, exportId: string): string {
+	return `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/exports/${encodeURIComponent(exportId)}/download`;
 }
 
 function get<T>(
@@ -304,7 +311,25 @@ const api = {
 	/** Refused with 409 when `rev` is not the stored one (`SETTINGS_STALE`, #32). */
 	updateMailbox: (mailboxId: string, settings: unknown, rev: number) =>
 		put<Mailbox>(`/api/v1/mailboxes/${mailboxId}`, { settings, rev }),
-	deleteMailbox: (mailboxId: string) => del<void>(`/api/v1/mailboxes/${mailboxId}`),
+	/** What deleting it removed (ADR-0032, decision 15); refused with `DELETE_UNFINISHED` when something is left. */
+	deleteMailbox: (mailboxId: string) => del<DeletionReport>(`/api/v1/mailboxes/${mailboxId}`),
+
+	// The export of a mailbox (ADR-0032): an owner's, and only ever the asker's own.
+	listExports: (mailboxId: string) =>
+		get<ExportAnswer[]>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/exports`),
+	/** Needs fresh proof; refused with `EXPORT_RUNNING` while one is being made. */
+	askExport: (mailboxId: string) =>
+		post<ExportAnswer>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/exports`, {}),
+	deleteExport: (mailboxId: string, exportId: string) =>
+		del<void>(
+			`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/exports/${encodeURIComponent(exportId)}`,
+		),
+	/**
+	 * Asks whether the download would be served now, without the bytes: the same route, in JSON.
+	 * It needs fresh proof, so `useFreshProof()` asks for it here, before the form is posted.
+	 */
+	checkExportDownload: (mailboxId: string, exportId: string) =>
+		post<void>(exportDownloadPath(mailboxId, exportId), { check: true }),
 
 	// Emails
 	listEmails: (

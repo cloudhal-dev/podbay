@@ -35,12 +35,23 @@ live.get("/api/v1/mailboxes/:mailboxId/live", (c) =>
  * It never fails the change it follows: the index is written, the guard refuses the person
  * from now on, and a connection that could not be closed here is told nothing five minutes
  * after it was allowed.
+ *
+ * The same call says to the mailbox that the person's exports must be asked about (ADR-0032,
+ * decision 10): one who is no longer an owner loses them at the alarm's next run. A failure
+ * here leaves them to the next step of a running export, or to the expiry of a ready one; the
+ * guard refuses their download in the meantime.
  */
 export async function closeLiveOf(env: Env, mailbox: MailboxName, person: string): Promise<void> {
+	const stub = mailboxStub(env, mailbox);
 	try {
-		await mailboxStub(env, mailbox).closeLive(person);
+		await stub.closeLive(person);
 	} catch (error) {
 		log.error("live.close_failed", errorFields(error));
+	}
+	try {
+		await stub.recheckExports(person);
+	} catch (error) {
+		log.error("export.recheck_failed", errorFields(error));
 	}
 }
 

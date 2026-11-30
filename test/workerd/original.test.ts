@@ -496,7 +496,7 @@ describe("deleting", () => {
 
 		const browser = new Browser();
 		expect((await browser.signIn("owner@example.com")).status).toBe(200);
-		expect((await browser.fetch(path, { method: "DELETE" })).status).toBe(204);
+		expect((await browser.fetch(path, { method: "DELETE" })).status).toBe(200);
 		expect(await keys()).toEqual(other);
 		// A new mailbox at the same address starts empty.
 		expect((await createMailbox(as("owner").cookie, DOOMED)).status).toBe(201);

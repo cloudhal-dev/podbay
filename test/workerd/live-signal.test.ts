@@ -518,9 +518,12 @@ describe("what is told", () => {
 		// did not run here are the ones about a failure on the way, tested where they belong.
 		const writers = methods().filter((name) => !READS.includes(name) && !HANDLERS.includes(name));
 		expect(writers.filter((name) => !ran.has(name)).sort()).toEqual([
+			"askExport", // an export, which tells nobody (test/workerd/exports.test.ts)
+			"deleteExport",
 			"dropArrival", // an arrival that failed (test/workerd/original.test.ts)
 			"forgetAddress", // one known address
 			"purge", // the mailbox deleted
+			"recheckExports",
 		]);
 		mine.socket.close(1000);
 		theirs.socket.close(1000);

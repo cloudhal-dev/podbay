@@ -88,6 +88,8 @@ export const trNtoS: Readonly<Record<string, string>> = {
 		"Dokunmatik ekranda: parmağınız bir satırı yana, iki yönden birine kaydırdığında satırın yaptığı. Satırın düğmeleri de aynısını yapar.",
 	"On {date}, {sender} wrote:": "{sender}, {date} tarihinde şunu yazdı:",
 	"On: messages of a conversation together": "Açık: bir yazışmanın iletileri bir arada",
+	"One archive of every message in this mailbox, as standard message files, for you alone. It is kept for {hours} hours once it is ready.":
+		"Bu posta kutusundaki her iletiyi standart ileti dosyaları olarak içeren, yalnızca size ait tek bir arşiv. Hazır olduktan sonra {hours} saat saklanır.",
 	"Only the name changes; the text stays as it is.":
 		"Yalnızca ad değişir; metin olduğu gibi kalır.",
 	"Only Trash and Spam can be emptied.": "Yalnızca Çöp Kutusu ve Spam boşaltılabilir.",
@@ -303,6 +305,13 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Starred first": "Önce yıldızlılar",
 	Starts: "Başlangıç",
 	State: "Durum",
+	"Started {started}: it could not be made. Delete it and try again.":
+		"Başlangıç {started}: oluşturulamadı. Silip yeniden deneyin.",
+	"Started {started}: {done} of {count} message so far":
+		"Başlangıç {started}: şimdiye kadar {count} iletiden {done} tanesi",
+	"Started {started}: {done} of {count} messages so far":
+		"Başlangıç {started}: şimdiye kadar {count} iletiden {done} tanesi",
+	"Started {started}: {size}, until {until}": "Başlangıç {started}: {size}, {until} tarihine kadar",
 	"Stop generating": "Üretmeyi durdur",
 	"Stop showing them": "Artık gösterme",
 	"Stop this key working?": "Bu anahtar çalışmaz olsun mu?",

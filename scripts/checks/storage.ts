@@ -11,7 +11,7 @@
  *   `modules/mail/worker/durableObject/identity.ts` reads `ctx.id.name`.
  * - A key in the bucket is made in `modules/mail/worker/lib/storage-keys.ts` and read from a
  *   row (decision 10): no other file of the Worker builds one from parts (`raw/${…}`,
- *   `file/${…}`, `attachments/${…}`).
+ *   `file/${…}`, `attachments/${…}`, `export/${…}`).
  */
 import { existsSync } from "node:fs";
 import { type Check, read, repoFiles } from "./lib.ts";
@@ -35,7 +35,7 @@ function withoutComments(source: string): string {
 const NAMES_AN_OBJECT =
 	/\.(idFromName|getByName|idFromString|newUniqueId|jurisdiction)\s*\(|\b(routeAgentRequest|getAgentByName|routePartykitRequest|getServerByName)\s*\(/;
 const READS_ITS_NAME = /\bid\.name\b/;
-const BUILDS_A_KEY = /(raw|file|attachments)\/\$\{/;
+const BUILDS_A_KEY = /(raw|file|attachments|export)\/\$\{/;
 
 export function storageProblems(file: string, source: string): string[] {
 	if (!SHIPPED.test(file)) return [];

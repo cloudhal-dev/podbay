@@ -352,7 +352,7 @@ describe("the mailbox's database", () => {
 		// Its object is reached from the row it had: the row goes with the mailbox (ADR-0029).
 		expect(await rows(`SELECT sender FROM rules`, GONE)).toHaveLength(1);
 		const fresh = await signedInAgain("owner");
-		expect((await fresh.fetch(path(GONE), { method: "DELETE" })).status).toBe(204);
+		expect((await fresh.fetch(path(GONE), { method: "DELETE" })).status).toBe(200);
 		expect(await rows(`SELECT * FROM rules`, GONE)).toEqual([]);
 		expect((await as("owner").fetch(ROUTE(GONE))).status).toBe(404);
 	});

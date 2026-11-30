@@ -7,6 +7,7 @@
  *
  *   {mailbox id}/raw/{32 hex}    an original
  *   {mailbox id}/file/{32 hex}   a file of a message
+ *   {mailbox id}/export/{32 hex} an export of the whole mailbox (ADR-0032, decision 8)
  *
  * The 32 characters are 16 random bytes, and the prefix is the mailbox's id in the index
  * (`mbx_` and a random UUID), so a key says nothing of an address, a sender, a message or a
@@ -26,6 +27,8 @@ export const RAW_KEY = new RegExp(`^${ID}/raw/[0-9a-f]{32}$`);
 export const OLD_RAW_KEY = /^raw\/[0-9a-f]{32}$/;
 /** The key of a file made since ADR-0029. */
 export const FILE_KEY = new RegExp(`^${ID}/file/[0-9a-f]{32}$`);
+/** The key of an export (ADR-0032). */
+export const EXPORT_KEY = new RegExp(`^${ID}/export/[0-9a-f]{32}$`);
 
 function random(): string {
 	const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -46,6 +49,15 @@ export function newRawKey(mailboxId: string): string {
 /** A key for a new file of this mailbox. */
 export function newFileKey(mailboxId: string): string {
 	return `${mailboxPrefix(mailboxId)}file/${random()}`;
+}
+
+/**
+ * A key for a new export of this mailbox (ADR-0032, decision 8): under the mailbox's prefix, so
+ * deleting the mailbox lists it with everything else, and random, so the key says nothing and
+ * nothing a request names can become one. It is written into the export's row and read from there.
+ */
+export function newExportKey(mailboxId: string): string {
+	return `${mailboxPrefix(mailboxId)}export/${random()}`;
 }
 
 /**

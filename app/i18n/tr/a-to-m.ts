@@ -43,10 +43,33 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Add a signature": "İmza ekle",
 	"An automatic reply that is on needs a message.":
 		"Açık olan bir otomatik yanıtın bir iletisi olmalıdır.",
+	"An export of this mailbox is being made. Wait until it is ready.":
+		"Bu posta kutusunun bir dışa aktarması hazırlanıyor. Hazır olmasını bekleyin.",
+	"An export of {mailbox} for {by} expired and was deleted":
+		"{by} için {mailbox} posta kutusunun dışa aktarmasının süresi doldu ve silindi",
+	"An export of {mailbox} for {by} failed":
+		"{by} için {mailbox} posta kutusunun dışa aktarması başarısız oldu",
+	"An export of {mailbox} for {by} is ready, with {count} message":
+		"{by} için {mailbox} posta kutusunun dışa aktarması {count} iletiyle hazır",
+	"An export of {mailbox} for {by} is ready, with {count} messages":
+		"{by} için {mailbox} posta kutusunun dışa aktarması {count} iletiyle hazır",
+	"An export of {mailbox} for {by} was deleted":
+		"{by} için {mailbox} posta kutusunun dışa aktarması silindi",
+	"An owner of this mailbox can export it.": "Bu posta kutusunu bir sahibi dışa aktarabilir.",
 	"Before a day, written as 2026-01-31": "Bir günden önce, 2026-01-31 biçiminde",
 	"Carries a label": "Bir etiket taşıyan",
 	"Choose a place, a label or a search first.": "Önce bir yer, bir etiket ya da bir arama seçin.",
 	"Confirm it is you to continue.": "Devam etmek için siz olduğunuzu doğrulayın.",
+	"Delete export": "Dışa aktarmayı sil",
+	"Delete this export?": "Bu dışa aktarma silinsin mi?",
+	Export: "Dışa aktarma",
+	"Export deleted": "Dışa aktarma silindi",
+	"Export downloaded": "Dışa aktarma indirildi",
+	"Export expired": "Dışa aktarmanın süresi doldu",
+	"Export failed": "Dışa aktarma başarısız oldu",
+	"Export ready": "Dışa aktarma hazır",
+	"Export started": "Dışa aktarma başladı",
+	"Export the mailbox": "Posta kutusunu dışa aktar",
 	"a mailbox": "bir posta kutusu",
 	"A message can go to {count} recipients at most.": "Bir ileti en çok {count} alıcıya gidebilir.",
 	"A message carries {count} files at most.": "Bir ileti en çok {count} dosya taşır.",

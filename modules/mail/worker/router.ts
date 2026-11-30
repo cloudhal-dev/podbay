@@ -24,6 +24,7 @@ import { withoutFileKeys } from "./lib/storage-keys";
 import { addresses } from "./routes/addresses";
 import { bulk } from "./routes/bulk";
 import { drafts } from "./routes/drafts";
+import { exportRoutes } from "./routes/exports";
 import { figures } from "./routes/figures";
 import { keys } from "./routes/keys";
 import { knownAddresses } from "./routes/known-addresses";
@@ -90,6 +91,7 @@ app.route("/", sending);
 app.route("/", rules);
 app.route("/", snooze);
 app.route("/", figures);
+app.route("/", exportRoutes);
 
 // -- Config ---------------------------------------------------------
 

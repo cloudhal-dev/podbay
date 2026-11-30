@@ -20,8 +20,10 @@ import { countConversations, listConversations } from "./conversations";
 import * as steps from "./deed-steps";
 import * as deeds from "./deeds";
 import * as deleting from "./deleting";
+import * as deletion from "./deletion";
 import * as drafts from "./drafts";
 import * as emptying from "./emptying";
+import * as exporting from "./exports";
 import * as figures from "./figures";
 import * as files from "./files";
 import * as identity from "./identity";
@@ -404,9 +406,13 @@ export class MailboxDO extends DurableObject<Env> {
 		if (submissions.inScheduled(this.ctx.storage.sql, id)) return SCHEDULED;
 		return originals.messageKeys(this.ctx.storage, id);
 	}
-	/** The keys of everything this mailbox has in the bucket. */
+	/** The keys of everything this mailbox has in the bucket, by kind (ADR-0032, decision 15). */
 	async allKeys() {
-		return originals.allKeys(this.ctx.storage);
+		return deletion.keysOf(this.ctx.storage);
+	}
+	/** What is left after a purge: rows of messages, files, arrivals and exports (decision 15). */
+	async rowsLeft() {
+		return deletion.rowsLeft(this.ctx.storage.sql);
 	}
 
 	/** A stored file by its id. One whose bytes have not arrived does not exist yet. */
@@ -738,23 +744,36 @@ export class MailboxDO extends DurableObject<Env> {
 
 	// ── Email creation (Drizzle) ───────────────────────────────────
 
-	/**
-	 * Delete everything this mailbox holds (rule S13). The caller has deleted its objects first
-	 * (`allKeys`); this names what it held in the bucket at this moment, so that what arrived
-	 * in between is deleted too. After this the object is empty.
-	 */
-	async purge(): Promise<string[]> {
-		const keys = originals.allKeys(this.ctx.storage);
-		// A mailbox that is gone tells nobody anything (ADR-0013, decision 12).
-		live.end(this.ctx);
-		// A deleted mailbox sends nothing: the rows that wait go with everything else, and the
-		// alarm with them (ADR-0016, decision 21; docs/cloudflare/ledger.json).
-		await this.ctx.storage.deleteAlarm();
-		await this.ctx.storage.deleteAll();
-		// The object may live on in memory. Leave it empty but usable, so a mailbox created again at
-		// the same address starts from a clean schema instead of from missing tables.
-		applyMigrations(this.ctx.storage.sql, mailboxMigrations, this.ctx.storage);
-		return keys;
+	/** Delete everything this mailbox holds (rule S13; ADR-0032, decision 15; `./deletion`). */
+	async purge() {
+		return deletion.purge({ ctx: this.ctx, env: this.env });
+	}
+
+	// ── Exports (ADR-0032, ./exports, ./export-steps) ──────────────
+
+	/** Starts an export for `person`, under `mailboxId`, the index's id; the alarm makes it. */
+	async askExport(mailboxId: string, person: string) {
+		const asked = exporting.ask(this.ctx.storage.sql, mailboxId, person, Date.now());
+		if (typeof asked !== "string") await alarm.set(this.ctx.storage, Date.now());
+		return asked;
+	}
+	async exportsOf(person: string) {
+		return exporting.listFor(this.ctx.storage.sql, person);
+	}
+	async exportFor(id: string, person: string) {
+		return exporting.downloadOf(this.ctx.storage.sql, id, person, Date.now());
+	}
+	async deleteExport(id: string, person: string) {
+		const owner = { ctx: this.ctx, env: this.env };
+		const deleted = await exporting.remove(owner, id, person, Date.now());
+		await alarm.set(this.ctx.storage, Date.now());
+		return deleted;
+	}
+	/** The Worker says that `person`'s membership changed: their right is asked again. */
+	async recheckExports(person: string) {
+		if (exporting.recheck(this.ctx.storage.sql, person, Date.now()) === 0) return false;
+		await alarm.set(this.ctx.storage, Date.now());
+		return true;
 	}
 
 	/**

@@ -61,6 +61,12 @@ const TARGET_OF: Record<AuditKind, AuditTarget["kind"] | null> = {
 	"mailbox.bulk_undone": "mailbox",
 	"mailbox.address_added": "mailbox",
 	"mailbox.address_removed": "mailbox",
+	"mailbox.export_started": "mailbox",
+	"mailbox.export_finished": "mailbox",
+	"mailbox.export_failed": "mailbox",
+	"mailbox.export_downloaded": "mailbox",
+	"mailbox.export_deleted": "mailbox",
+	"mailbox.export_expired": "mailbox",
 };
 
 /** The detail of an address row, as its writer gives it (ADR-0036; mail's `lib/addresses.ts`). */
@@ -228,6 +234,40 @@ export function projectDetail(
 				address: found[1],
 				...(action === "mailbox.address_added" ? { wasAnothers: found[2] !== undefined } : {}),
 			};
+		}
+		case "mailbox.export_started":
+		case "mailbox.export_finished":
+		case "mailbox.export_failed":
+		case "mailbox.export_downloaded":
+		case "mailbox.export_deleted":
+		case "mailbox.export_expired": {
+			const parsed = json(detail);
+			const messages = count(field(parsed, "messages"));
+			const size = count(field(parsed, "size"));
+			return {
+				...(messages === undefined ? {} : { messages }),
+				...(size === undefined ? {} : { size }),
+			};
+		}
+		case "mailbox.deleted": {
+			// What went (ADR-0032, decision 15), in totals: each count is checked, nothing else read.
+			const parsed = json(detail);
+			const sum = (value: unknown): number | undefined => {
+				if (value === null || typeof value !== "object" || Array.isArray(value)) return undefined;
+				let total = 0;
+				for (const one of Object.values(value)) {
+					const n = count(one);
+					if (n === undefined) return undefined;
+					total += n;
+				}
+				return total;
+			};
+			const rows = sum(field(parsed, "rows"));
+			const objects = sum(field(parsed, "objects"));
+			const memberships = count(field(field(parsed, "index"), "memberships"));
+			return rows === undefined || objects === undefined || memberships === undefined
+				? {}
+				: { removed: { rows, objects, memberships } };
 		}
 		default:
 			// The other kinds say nothing beyond their kind and their target.

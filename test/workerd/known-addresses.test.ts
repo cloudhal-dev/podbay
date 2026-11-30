@@ -762,7 +762,7 @@ describe("the mailbox's database", () => {
 		await send("owner", { to: ["left@behind.test", "also@behind.test"] }, { mailbox: GONE });
 		expect((await known(GONE)).length).toBe(2);
 		const deleted = await as("owner").fetch(path(GONE), { method: "DELETE" });
-		expect(deleted.status).toBe(204);
+		expect(deleted.status).toBe(200);
 		expect(await known(GONE)).toEqual([]);
 		// The address is no mailbox any more: there is nothing to ask.
 		expect((await as("owner").fetch(`${path(GONE)}/known-addresses?q=left`)).status).toBe(404);

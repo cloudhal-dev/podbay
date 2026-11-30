@@ -77,6 +77,7 @@ export const APPLIED: Readonly<Record<string, string>> = {
 	"mailbox/27_sender_name": "bff755f006ce9023",
 	"mailbox/28_phishing_mark": "2c585447685e38ea",
 	"mailbox/29_delivered_to": "226a946a0504ea14",
+	"mailbox/30_exports": "336186663ab1942e",
 };
 
 export interface Migration {

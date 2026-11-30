@@ -66,6 +66,13 @@ export const NOT_COUNTED_KINDS = [
 	"mailbox.address_removed",
 	// Placed here while building ADR-0027, for the lead: the twelve counted kinds are ADR-0019's.
 	"instance.storage_limit_changed",
+	// An export of one mailbox (ADR-0032): inside a mailbox, so never counted for the instance.
+	"mailbox.export_started",
+	"mailbox.export_finished",
+	"mailbox.export_failed",
+	"mailbox.export_downloaded",
+	"mailbox.export_deleted",
+	"mailbox.export_expired",
 ] as const satisfies readonly AuditKind[];
 
 export function isCountedKind(value: unknown): value is CountedKind {

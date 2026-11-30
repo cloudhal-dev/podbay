@@ -412,23 +412,43 @@ export async function updateMailboxSettings(
 	return (updated?.meta.changes ?? 0) === 1;
 }
 
+/** The rows of the index that go with a mailbox, counted before they go (ADR-0032, decision 15). */
+export interface IndexRemoved {
+	mailbox: number;
+	memberships: number;
+	keyGrants: number;
+	ownerMarks: number;
+}
+
+/** The index's rows of a mailbox, counted as one JSON object. `?1` is the mailbox's id. */
+const INDEX_COUNTS = `json_object(
+	'mailbox', (select count(*) from "mailboxes" where "id" = ?1),
+	'memberships', (select count(*) from "memberships" where "mailbox_id" = ?1),
+	'keyGrants', (select count(*) from "api_key_mailboxes" where "mailbox_id" = ?1),
+	'ownerMarks', (select count(*) from "manager_changes_seen" where "mailbox_id" = ?1))`;
+
 /**
- * Remove the mailbox row; its memberships and its addresses go with it (foreign keys). Each of
- * its aliases is recorded as taken, so a later gift of one says it was another mailbox's
- * (ADR-0036, question 3).
+ * Remove the mailbox row; its memberships, its addresses, the keys' grants for it and its
+ * owners' marks go with it (foreign keys). Each of its aliases is recorded as taken, so a later
+ * gift of one says it was another mailbox's (ADR-0036, question 3). One batch, one transaction:
+ * the rows that go are counted, the audit record of the deletion is written with those counts
+ * and `removed` (what the mailbox's own storage gave up, counts only) in its `detail`, and then
+ * the row goes. The audit records stay (ADR-0032, decision 15).
  */
 export async function deleteMailbox(
 	db: D1Database,
 	mailboxId: string,
 	actorUserId: string,
 	address: string,
-): Promise<void> {
+	removed: Record<string, unknown> = {},
+): Promise<IndexRemoved> {
 	const now = new Date().toISOString();
 	const aliases = await db
 		.prepare(`select "address" from "mailbox_addresses" where "mailbox_id" = ?1 and "own" = 0`)
 		.bind(mailboxId)
 		.all<{ address: string }>();
-	await db.batch([
+	const [counted] = await db.batch<{ counts: string }>([
+		db.prepare(`select ${INDEX_COUNTS} as "counts"`).bind(mailboxId),
 		...aliases.results.map((alias) =>
 			auditStatement(
 				db,
@@ -442,7 +462,20 @@ export async function deleteMailbox(
 				now,
 			),
 		),
+		db
+			.prepare(
+				`insert into "audit" ("id", "at", "actor_user_id", "action", "target", "detail")
+				 values (?2, ?3, ?4, 'mailbox.deleted', ?5, json_set(?6, '$.index', json(${INDEX_COUNTS})))`,
+			)
+			.bind(mailboxId, crypto.randomUUID(), now, actorUserId, address, JSON.stringify(removed)),
 		db.prepare(`delete from "mailboxes" where "id" = ?1`).bind(mailboxId),
-		auditStatement(db, { actorUserId, action: "mailbox.deleted", target: address }, now),
 	]);
+	const text = counted?.results[0]?.counts;
+	const parsed = (typeof text === "string" ? JSON.parse(text) : {}) as Partial<IndexRemoved>;
+	return {
+		mailbox: Number(parsed.mailbox ?? 0),
+		memberships: Number(parsed.memberships ?? 0),
+		keyGrants: Number(parsed.keyGrants ?? 0),
+		ownerMarks: Number(parsed.ownerMarks ?? 0),
+	};
 }

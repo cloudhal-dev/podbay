@@ -112,12 +112,29 @@ export const FIGURE_METHODS: readonly string[] = ["figures"];
  */
 export const STORAGE_METHODS: readonly string[] = ["room"];
 
+/**
+ * A mailbox's export and its deletion (ADR-0032, decision 13): the whole mailbox leaving, or
+ * going, is an owner's act in the app, so no tool starts, lists, reads or deletes an export, and
+ * none names the keys of the mailbox's objects or empties it.
+ */
+export const EXPORT_METHODS: readonly string[] = [
+	"askExport",
+	"exportsOf",
+	"exportFor",
+	"deleteExport",
+	"recheckExports",
+	"allKeys",
+	"purge",
+	"rowsLeft",
+];
+
 const CLOSED_METHODS: readonly string[] = [
 	...SENDING_METHODS,
 	...RULE_METHODS,
 	...IDENTITY_METHODS,
 	...FIGURE_METHODS,
 	...STORAGE_METHODS,
+	...EXPORT_METHODS,
 ];
 
 const refuseSending = (): Promise<never> => {

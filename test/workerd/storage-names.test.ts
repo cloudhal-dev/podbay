@@ -327,7 +327,7 @@ describe("names that say nothing (decisions 3, 4, 10 and 11)", () => {
 	it("makes a mailbox made again at an old address a new object, which holds none of the old", async () => {
 		const first = await made("again@example.com");
 		expect((await deliver(first.address, plain(first.address, "The old mail"))).threw).toBeNull();
-		expect((await as("owner").fetch(path(first.address), { method: "DELETE" })).status).toBe(204);
+		expect((await as("owner").fetch(path(first.address), { method: "DELETE" })).status).toBe(200);
 		const second = await made("again@example.com");
 		expect(second.id).not.toBe(first.id);
 		expect((await objectAt(second)).id.toString()).not.toBe((await objectAt(first)).id.toString());
@@ -593,7 +593,7 @@ describe("deleting a mailbox is checked by its prefix (decision 13)", () => {
 		expect((await allKeys()).filter((key) => key.startsWith("attachments/gone-1/"))).toHaveLength(
 			2,
 		);
-		expect((await as("owner").fetch(path(gone.address), { method: "DELETE" })).status).toBe(204);
+		expect((await as("owner").fetch(path(gone.address), { method: "DELETE" })).status).toBe(200);
 		expect((await bucket.list({ prefix })).objects).toEqual([]);
 		expect((await allKeys()).filter((key) => key.startsWith("attachments/gone-1/"))).toEqual([]);
 	});

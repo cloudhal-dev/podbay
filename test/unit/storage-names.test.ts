@@ -14,9 +14,11 @@ import {
 	mailboxStub,
 } from "../../modules/mail/worker/lib/mailbox-rpc.ts";
 import {
+	EXPORT_KEY,
 	FILE_KEY,
 	MAILBOX_ID,
 	mailboxPrefix,
+	newExportKey,
 	newFileKey,
 	newRawKey,
 	OLD_RAW_KEY,
@@ -107,8 +109,14 @@ describe("the keys of the bucket", () => {
 	it("are the mailbox's id, a kind and 32 hexadecimal characters from random bytes", () => {
 		const raws = new Set(Array.from({ length: 100 }, () => newRawKey(ID)));
 		const files = new Set(Array.from({ length: 100 }, () => newFileKey(ID)));
+		const exports = new Set(Array.from({ length: 100 }, () => newExportKey(ID)));
 		expect(raws.size).toBe(100);
 		expect(files.size).toBe(100);
+		expect(exports.size).toBe(100);
+		for (const key of exports) {
+			expect(key).toMatch(EXPORT_KEY);
+			expect(key.startsWith(mailboxPrefix(ID))).toBe(true);
+		}
 		for (const key of raws) expect(key).toMatch(RAW_KEY);
 		for (const key of files) {
 			expect(key).toMatch(FILE_KEY);
@@ -124,6 +132,7 @@ describe("the keys of the bucket", () => {
 		for (const wrong of ["desk@example.com", "mbx_", "mbx_../x", `${ID}/`, "", ID.toUpperCase()]) {
 			expect(() => newFileKey(wrong), wrong).toThrow();
 			expect(() => newRawKey(wrong), wrong).toThrow();
+			expect(() => newExportKey(wrong), wrong).toThrow();
 		}
 	});
 
@@ -200,6 +209,7 @@ describe("pnpm static storage", () => {
 			code("`attachments/#{id}/#{file}`"),
 			code("`#{prefix}raw/#{hex}`"),
 			code("`#{prefix}file/#{hex}`"),
+			code("`#{prefix}export/#{hex}`"),
 		]) {
 			expect(storageProblems(file, `const key = ${built};`), built).toHaveLength(1);
 			expect(storageProblems(KEYS, `const key = ${built};`), built).toEqual([]);

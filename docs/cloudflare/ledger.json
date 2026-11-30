@@ -617,7 +617,8 @@
 			"code": [
 				"docs/architecture.md",
 				"modules/mail/worker/durableObject/originals.ts",
-				"modules/mail/worker/arrival.ts"
+				"modules/mail/worker/arrival.ts",
+				"modules/mail/worker/durableObject/export-steps.ts"
 			],
 			"note": "The page does not say whether 8 MB is 8,000,000 or 8,388,608 bytes. The local runtime took a string of 8,000,001 bytes and refused one of 8,388,608 (`SQLITE_TOOBIG`; tried in test/workerd on 2026-11-17). Podbay treats more than 8,000,000 bytes of text as too large, and a refusal by the database the same way."
 		},
@@ -677,7 +678,7 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-17",
 			"evidence": "| Memory per isolate | 128 MB |",
-			"code": ["docs/architecture.md"]
+			"code": ["docs/architecture.md", "modules/mail/worker/durableObject/export-steps.ts"]
 		},
 		{
 			"id": "plan.email_sending.beta",
@@ -996,7 +997,10 @@
 			"pageUpdated": "2026-11-04",
 			"verifiedAt": "2026-11-17",
 			"evidence": "`R2GetOptions` accepts a `range` parameter, which can be used to restrict the data returned in `body`.",
-			"code": ["modules/mail/worker/routes/original.ts"],
+			"code": [
+				"modules/mail/worker/routes/original.ts",
+				"modules/mail/worker/durableObject/export-steps.ts"
+			],
 			"note": "That `size` stays the size of the whole object is not said on the page; it is asserted in test/workerd/original-routes.test.ts against the local bucket."
 		},
 		{
@@ -1073,7 +1077,7 @@
 			"pageUpdated": "2026-04-21",
 			"verifiedAt": "2026-11-17",
 			"evidence": "Uses a JSON [MergePatch ↗︎](https://tools.ietf.org/html/rfc7396) approach to merge the provided patch into the target JSON object.",
-			"code": ["workers/auth/choices.ts"],
+			"code": ["workers/auth/choices.ts", "workers/auth/store.ts"],
 			"note": "The page gives no example for `json_patch`. The same table, of `json_valid(json)`: \"Returns 0 (false) for invalid JSON, and 1 (true) for valid JSON.\" That a `null` removes a key, that a key the change does not name stays, and that two merges at once both hold was tried on the local runtime (test/workerd/choices.test.ts)."
 		},
 		{
@@ -1410,7 +1414,11 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-18",
 			"evidence": "Alarm handler invocations have a maximum wall time of 15 minutes.",
-			"code": ["modules/mail/shared/sending.ts", "modules/mail/worker/durableObject/leaving.ts"]
+			"code": [
+				"modules/mail/shared/sending.ts",
+				"modules/mail/worker/durableObject/leaving.ts",
+				"modules/mail/worker/durableObject/export-steps.ts"
+			]
 		},
 		{
 			"id": "runtime.durable_objects.deleteAll.alarm",
@@ -2243,7 +2251,10 @@
 			"pageUpdated": "2026-11-04",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Each part must be uniform in size with an exception for the final part which can be smaller.",
-			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"],
+			"code": [
+				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md",
+				"modules/mail/worker/durableObject/export-steps.ts"
+			],
 			"note": "The same page: \"If `value` is a `ReadableStream`, its length must be known, as for `put()`.\""
 		},
 		{
@@ -2254,7 +2265,11 @@
 			"pageUpdated": "2026-07-29",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Minimum part size: 5 MiB (except for the last part)",
-			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"],
+			"code": [
+				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md",
+				"modules/mail/worker/durableObject/exports.ts",
+				"modules/mail/worker/durableObject/export-steps.ts"
+			],
 			"note": "Same section: \"Maximum number of parts: 10,000\" and \"All parts except the last must be the same size\". The R2 limits page (2026-10-30): \"| Maximum upload parts | 10,000 |\"."
 		},
 		{
@@ -2265,7 +2280,10 @@
 			"pageUpdated": "2026-11-04",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Uncompleted multipart uploads will be automatically aborted after 7 days.",
-			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"]
+			"code": [
+				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md",
+				"modules/mail/worker/durableObject/exports.ts"
+			]
 		},
 		{
 			"id": "runtime.r2.delete.consistent",
@@ -2277,7 +2295,8 @@
 			"evidence": "R2 deletes are strongly consistent. Once the Promise resolves, all subsequent read operations will no longer see the provided key value pairs globally.",
 			"code": [
 				"modules/mail/worker/routes/mailboxes.ts",
-				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"
+				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md",
+				"modules/mail/worker/durableObject/exports.ts"
 			]
 		},
 		{
@@ -2288,7 +2307,10 @@
 			"pageUpdated": "2026-11-25",
 			"verifiedAt": "2026-11-30",
 			"evidence": "| Subrequests to internal services | 1,000 | Matches configured limit (default 10,000) |",
-			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"],
+			"code": [
+				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md",
+				"modules/mail/worker/durableObject/export-steps.ts"
+			],
 			"note": "The row above it gives 50 per invocation on Free and 10,000 on Paid; the page does not say which row counts a call to R2 made from a Durable Object's alarm. Build for the smaller."
 		},
 		{
@@ -2299,7 +2321,10 @@
 			"pageUpdated": "2026-11-25",
 			"verifiedAt": "2026-11-30",
 			"evidence": "There is no hard limit on duration for HTTP-triggered Workers.",
-			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"]
+			"code": [
+				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md",
+				"modules/mail/worker/routes/exports.ts"
+			]
 		},
 		{
 			"id": "limit.durable_objects.cpu",
@@ -2309,7 +2334,10 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-30",
 			"evidence": "By default, the maximum CPU time per Durable Objects invocation (HTTP request, WebSocket message, or Alarm) is set to 30 seconds",
-			"code": ["docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"],
+			"code": [
+				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md",
+				"modules/mail/worker/durableObject/export-steps.ts"
+			],
 			"note": "The same page: \"Durable Objects are Worker scripts, and have the same per invocation CPU limits as any Workers do\", and the Workers limits page gives 10 ms on Free. What an alarm step may take on Workers Free needs verification."
 		},
 		{
@@ -2320,7 +2348,10 @@
 			"pageUpdated": "2026-09-21",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Durable Objects with a SQLite storage backend do not have a partial `deleteAll()` issue because `deleteAll()` operations are atomic (all or nothing).",
-			"code": ["modules/mail/worker/durableObject/index.ts"]
+			"code": [
+				"modules/mail/worker/durableObject/index.ts",
+				"modules/mail/worker/durableObject/deletion.ts"
+			]
 		},
 		{
 			"id": "runtime.email.forwarded_dmarc",

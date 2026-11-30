@@ -409,14 +409,24 @@ export function rawKeysOf(sql: SqlStorage, ids: readonly string[]): string[] {
  * arrival that is not a message yet.
  */
 export function allKeys(storage: Storage): string[] {
+	const { files, originals, arrivals } = keysByKind(storage);
+	return [...files, ...originals, ...arrivals];
+}
+
+/** The same keys, by kind, as the report of a deleted mailbox counts them (ADR-0032). */
+export function keysByKind(storage: Storage): {
+	files: string[];
+	originals: string[];
+	arrivals: string[];
+} {
 	const { sql } = storage;
-	return [
-		...[...sql.exec(`SELECT ${KEY_COLUMNS} FROM attachments`)].flatMap((file) =>
+	return {
+		files: [...sql.exec(`SELECT ${KEY_COLUMNS} FROM attachments`)].flatMap((file) =>
 			fileKeys(file as unknown as Parameters<typeof fileKeys>[0]),
 		),
-		...[...sql.exec(`SELECT raw_key FROM emails WHERE raw_key IS NOT NULL AND raw_key != ''`)].map(
-			(row) => String(row.raw_key),
-		),
-		...[...sql.exec(`SELECT raw_key FROM arrivals`)].map((row) => String(row.raw_key)),
-	];
+		originals: [
+			...sql.exec(`SELECT raw_key FROM emails WHERE raw_key IS NOT NULL AND raw_key != ''`),
+		].map((row) => String(row.raw_key)),
+		arrivals: [...sql.exec(`SELECT raw_key FROM arrivals`)].map((row) => String(row.raw_key)),
+	};
 }

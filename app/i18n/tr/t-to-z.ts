@@ -40,6 +40,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Bu ayarların ve bu postanın açıldığı hesap.",
 	"The addresses are forgotten": "Adresler unutuldu",
 	"The addresses could not be forgotten": "Adresler unutulamadı",
+	"The archive is deleted from this instance. The mail in the mailbox stays.":
+		"Arşiv bu kurulumdan silinir. Posta kutusundaki postalar yerinde kalır.",
 	"The audit log could not be loaded.": "Denetim kaydı yüklenemedi.",
 	"The authenticator app could not be set up.": "Kimlik doğrulama uygulaması kurulamadı.",
 	"The automatic reply could not be loaded.": "Otomatik yanıt yüklenemedi.",
@@ -54,6 +56,12 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"The draft could not be opened.": "Taslak açılamadı.",
 	"The draft will be deleted. This cannot be undone.": "Taslak silinir. Bu işlem geri alınamaz.",
 	"The end must be after the beginning.": "Bitiş, başlangıçtan sonra olmalı.",
+	"The export could not be deleted": "Dışa aktarma silinemedi",
+	"The export could not be downloaded": "Dışa aktarma indirilemedi",
+	"The export could not be started": "Dışa aktarma başlatılamadı",
+	"The export has started. It is listed here when it is ready.":
+		"Dışa aktarma başladı. Hazır olduğunda burada listelenir.",
+	"The export is deleted": "Dışa aktarma silindi",
 	"The file could not be added. Try again.": "Dosya eklenemedi. Yeniden deneyin.",
 	"The font, size and colour a new message and an answer start in. A message already begun keeps its own.":
 		"Yeni bir iletinin ve bir yanıtın başladığı yazı tipi, boyut ve renk. Başlamış bir ileti kendininkini korur.",
@@ -85,6 +93,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"The list of people could not be loaded.": "Kişi listesi yüklenemedi.",
 	"The mailbox and every message in it are deleted. This cannot be undone.":
 		"Posta kutusu ve içindeki her ileti silinir. Bu geri alınamaz.",
+	"The mailbox was not wholly deleted. Delete it again to finish.":
+		"Posta kutusu tamamen silinmedi. Bitirmek için yeniden silin.",
 	"The mailboxes could not be loaded.": "Posta kutuları yüklenemedi.",
 	"The mailboxes you can open, and the keys of the AI clients you connected.":
 		"Açabildiğiniz posta kutuları ve bağladığınız yapay zekâ istemcilerinin anahtarları.",
@@ -194,6 +204,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"This draft is in another mailbox. Open it from there.":
 		"Bu taslak başka bir posta kutusunda. Oradan açın.",
 	"This draft is no longer in Drafts.": "Bu taslak artık Taslaklar'da değil.",
+	"This export expired or was deleted. Export the mailbox again.":
+		"Bu dışa aktarmanın süresi doldu ya da silindi. Posta kutusunu yeniden dışa aktarın.",
 	"This file can do harm": "Bu dosya zarar verebilir",
 	"This file is already attached.": "Bu dosya zaten ekli.",
 	"This folder is empty.": "Bu klasör boş.",
@@ -234,6 +246,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Bu posta kutusu bir saatte gönderilebilecek kadar ileti gönderdi. Daha sonra yeniden deneyin.",
 	"This mailbox holds as many waiting messages as it can.":
 		"Bu posta kutusu tutabileceği kadar bekleyen ileti tutuyor.",
+	"This mailbox is larger than one archive can hold.":
+		"Bu posta kutusu tek bir arşive sığmayacak kadar büyük.",
 	"This mailbox or message has as many labels as it can hold.":
 		"Bu posta kutusu ya da ileti alabileceği kadar etikete sahip.",
 	"This mailbox remembers the addresses mail was sent to from it, and offers them to everyone who writes from it while an address is typed. Mail that arrives teaches it nothing.":
@@ -300,11 +314,14 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Bu adla bir şablonunuz var. Başka bir ad seçin.",
 	"You have as many keys as you can. Revoke one first.":
 		"Olabilecek en çok anahtara sahipsiniz. Önce birini iptal edin.",
+	"You have no export of this mailbox.": "Bu posta kutusunun hiçbir dışa aktarması sizde yok.",
 	"You have no templates yet.": "Henüz şablonunuz yok.",
 	"You have {templates} templates, as many as you can keep. Delete one first.":
 		"{templates} şablonunuz var; tutabileceğiniz en fazla sayı bu. Önce birini silin.",
 	"Your choices were saved by a newer version of Podbay and are left as they are.":
 		"Seçimleriniz Podbay'in daha yeni bir sürümüyle kaydedilmiş; olduğu gibi bırakıldı.",
+	"Your exports": "Dışa aktarmalarınız",
+	"Your exports could not be loaded": "Dışa aktarmalarınız yüklenemedi",
 	"until {date}": "{date} tarihine kadar",
 	"Updating status": "Durum güncelleniyor",
 	"Use a code from the app instead": "Bunun yerine uygulamadaki kodu kullan",
@@ -410,6 +427,12 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"{by} created {mailbox} for another person":
 		"{by}, {mailbox} posta kutusunu başka bir kişi için oluşturdu",
 	"{by} deleted {mailbox}": "{by}, {mailbox} posta kutusunu sildi",
+	"{by} deleted {mailbox}: {rows} rows and {count} stored file went with it":
+		"{by}, {mailbox} posta kutusunu sildi: {rows} satır ve saklanan {count} dosya da silindi",
+	"{by} deleted {mailbox}: {rows} rows and {count} stored files went with it":
+		"{by}, {mailbox} posta kutusunu sildi: {rows} satır ve saklanan {count} dosya da silindi",
+	"{by} downloaded an export of {mailbox}":
+		"{by}, {mailbox} posta kutusunun bir dışa aktarmasını indirdi",
 	"{by} invited {email} as a member": "{by}, {email} adresini üye olarak davet etti",
 	"{by} invited {email} as an administrator": "{by}, {email} adresini yönetici olarak davet etti",
 	"{by} left the mailbox": "{by} posta kutusundan ayrıldı",
@@ -445,6 +468,10 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"{by} revoked a key for programs": "{by}, programlar için bir anahtarı iptal etti",
 	"{by} set up this instance and became its first owner":
 		"{by} bu kurulumu yaptı ve ilk sahibi oldu",
+	"{by} started an export of {mailbox} with {count} message":
+		"{by}, {count} iletiyle {mailbox} posta kutusunun dışa aktarmasını başlattı",
+	"{by} started an export of {mailbox} with {count} messages":
+		"{by}, {count} iletiyle {mailbox} posta kutusunun dışa aktarmasını başlattı",
 	"{by} stopped always showing images from a sender in {mailbox}":
 		"{by}, {mailbox} posta kutusunda bir gönderenin görsellerini her zaman göstermeyi bıraktı",
 	"{by} took back a change to {count} conversation in {mailbox}":
@@ -691,4 +718,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"{by}, bir posta kutusunun boyutunu Workers Free planınınkine, 1 GB'a ayarladı",
 	"This mailbox is full. Delete messages for good, or empty Trash and Spam, to make room.":
 		"Bu posta kutusu dolu. Yer açmak için iletileri kalıcı olarak silin ya da Çöp Kutusu ile Spam'i boşaltın.",
+	"{rows} rows and {count} stored file were removed.":
+		"{rows} satır ve saklanan {count} dosya kaldırıldı.",
+	"{rows} rows and {count} stored files were removed.":
+		"{rows} satır ve saklanan {count} dosya kaldırıldı.",
 };

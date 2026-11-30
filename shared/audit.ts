@@ -53,6 +53,14 @@ export const AUDIT_KINDS = [
 	// Mail: an address given to a mailbox or taken from it by someone who manages the instance.
 	"mailbox.address_added",
 	"mailbox.address_removed",
+	// A mailbox's export (ADR-0032, decision 14): started, finished, failed, downloaded, deleted
+	// and expired, each by its person; the mailbox's alarm writes the three it does by itself.
+	"mailbox.export_started",
+	"mailbox.export_finished",
+	"mailbox.export_failed",
+	"mailbox.export_downloaded",
+	"mailbox.export_deleted",
+	"mailbox.export_expired",
 ] as const;
 export type AuditKind = (typeof AUDIT_KINDS)[number];
 
@@ -115,6 +123,19 @@ export interface AuditDetail {
 	readonly wasAnothers?: boolean;
 	/** `instance.storage_limit_changed`: the limit chosen, in bytes (ADR-0027, decision 4). */
 	readonly storageLimit?: number;
+	/** `mailbox.export_*`: how many messages the export holds (ADR-0032, decision 14). */
+	readonly messages?: number;
+	/** `mailbox.export_*`: the archive's size in bytes, once it has one. */
+	readonly size?: number;
+	/**
+	 * `mailbox.deleted`: what went with the mailbox (ADR-0032, decision 15), in totals: the rows of
+	 * its own database, the objects of the bucket, and its memberships.
+	 */
+	readonly removed?: {
+		readonly rows: number;
+		readonly objects: number;
+		readonly memberships: number;
+	};
 }
 
 export interface AuditRow {

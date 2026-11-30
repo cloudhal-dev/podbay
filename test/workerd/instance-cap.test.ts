@@ -298,7 +298,7 @@ describe("the cap for the whole instance", () => {
 		expect(await placesTaken()).toBe(INSTANCE_SENDS_PER_HOUR);
 
 		const deleted = await as("owner").fetch(base(gone.address), { method: "DELETE" });
-		expect(deleted.status).toBe(204);
+		expect(deleted.status).toBe(200);
 		expect(await placesTaken()).toBe(INSTANCE_SENDS_PER_HOUR);
 		const waits = await sendAndWake(stays.address);
 		expect(stays.fake.calls).toHaveLength(1);

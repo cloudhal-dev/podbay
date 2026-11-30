@@ -43,6 +43,12 @@ export const KIND_LABEL: Record<AuditKind, string> = {
 	"mailbox.bulk_undone": m("Change to many conversations taken back"),
 	"mailbox.address_added": m("Address given to a mailbox"),
 	"mailbox.address_removed": m("Address taken from a mailbox"),
+	"mailbox.export_started": m("Export started"),
+	"mailbox.export_finished": m("Export ready"),
+	"mailbox.export_failed": m("Export failed"),
+	"mailbox.export_downloaded": m("Export downloaded"),
+	"mailbox.export_deleted": m("Export deleted"),
+	"mailbox.export_expired": m("Export expired"),
 };
 
 const MADE_MEMBER = {
@@ -85,7 +91,14 @@ export function auditSentence(row: AuditRow): string {
 		case "mailbox.settings_updated":
 			return t("{by} changed the settings of {mailbox}", { by, mailbox });
 		case "mailbox.deleted":
-			return t("{by} deleted {mailbox}", { by, mailbox });
+			return detail.removed === undefined
+				? t("{by} deleted {mailbox}", { by, mailbox })
+				: plural(
+						detail.removed.objects,
+						"{by} deleted {mailbox}: {rows} rows and {count} stored file went with it",
+						"{by} deleted {mailbox}: {rows} rows and {count} stored files went with it",
+						{ by, mailbox, rows: detail.removed.rows },
+					);
 		case "invitation.created":
 			return detail.role === "admin"
 				? t("{by} invited {email} as an administrator", { by, email })
@@ -202,5 +215,27 @@ export function auditSentence(row: AuditRow): string {
 				mailbox,
 				address: detail.address ?? t("an address"),
 			});
+		case "mailbox.export_started":
+			return plural(
+				detail.messages ?? 0,
+				"{by} started an export of {mailbox} with {count} message",
+				"{by} started an export of {mailbox} with {count} messages",
+				{ by, mailbox },
+			);
+		case "mailbox.export_finished":
+			return plural(
+				detail.messages ?? 0,
+				"An export of {mailbox} for {by} is ready, with {count} message",
+				"An export of {mailbox} for {by} is ready, with {count} messages",
+				{ by, mailbox },
+			);
+		case "mailbox.export_failed":
+			return t("An export of {mailbox} for {by} failed", { by, mailbox });
+		case "mailbox.export_downloaded":
+			return t("{by} downloaded an export of {mailbox}", { by, mailbox });
+		case "mailbox.export_deleted":
+			return t("An export of {mailbox} for {by} was deleted", { by, mailbox });
+		case "mailbox.export_expired":
+			return t("An export of {mailbox} for {by} expired and was deleted", { by, mailbox });
 	}
 }
