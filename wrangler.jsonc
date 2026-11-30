@@ -14,9 +14,13 @@
 		"run_worker_first": ["/api/*", "/mcp", "/agents/*"]
 	},
 	"vars": {
-		// Production deploys must also define POLICY_AUD and TEAM_DOMAIN.
+		// Cloudflare Access in front of the Worker is optional (workers/app.ts): its check is on only
+		// when both POLICY_AUD and TEAM_DOMAIN are set, and an empty value counts as not set. With
+		// neither, the Worker checks no Access token; Podbay's own sign-in still guards every route.
+		// With both, every request that reaches the Worker needs a valid token in
+		// `cf-access-jwt-assertion`, or it is answered 403. With only one, every request is
+		// answered 500 ("half configured") until both or neither are set.
 		// TEAM_DOMAIN may be the base Access URL or the full /cdn-cgi/access/certs URL.
-		// The worker fails closed outside local development if Access is not configured.
 		"DOMAINS": "example.com",
 		"EMAIL_ADDRESSES": [],
 		// Optional features, off by default. Set to "true" to turn one on.

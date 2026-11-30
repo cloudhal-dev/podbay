@@ -1,0 +1,8 @@
+{
+	"name": "release tag creation",
+	"target": "tag",
+	"enforcement": "active",
+	"conditions": { "ref_name": { "include": ["refs/tags/v*"], "exclude": [] } },
+	"bypass_actors": [{ "actor_id": 8898640, "actor_type": "User", "bypass_mode": "always" }],
+	"rules": [{ "type": "creation" }]
+}

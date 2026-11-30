@@ -98,7 +98,7 @@ Result: **pass** / **blocked**.
 | Is there a waiver? | No. Rule S18 has none |
 | What about medium and lower? | They do not block. The record gives each an owner and a status |
 | What does a release need? | A current record: a full audit whose commit includes the release's last change to a trust boundary, less than one quarter old, with the result "pass" |
-| Who checks it? | The project lead, by hand, until the release workflow exists. No release workflow is built yet; when it is, it requires the record |
+| Who checks it? | The project lead, by hand, when reviewing the environment `release` that the release workflow waits for. The workflow is built and has not run, and it does not read the record yet; when it does, it requires it |
 
 What Podbay treats as critical is in [`SECURITY.md`](../../SECURITY.md): reading a mailbox without a membership, sending as someone else, running script from a message, leaking a credential.
 

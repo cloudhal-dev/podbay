@@ -1,0 +1,153 @@
+name: Release
+
+# Issue #21; ADR-0045 (proposed) for the manifest. A release is one build, from one tag, attested
+# and signed, left as a draft for the project lead to publish. It runs only when a tag `v*` is
+# pushed: never on a pull request, a branch, a schedule or by hand. The tag must be `v` and the
+# version of `package.json`, or the manifest step refuses it.
+on:
+  push:
+    tags:
+      - "v*"
+
+# S16: the token reads only, unless a job below says otherwise. Two jobs write, each the least
+# it needs (`WRITES` in scripts/checks/workflows.ts names them): `attest` mints its own OIDC token
+# and stores the attestation, `release` creates the draft. The job that installs and builds
+# writes nothing, so no dependency's script runs with a token that can sign or publish.
+permissions:
+  contents: read
+
+# One release run per tag, never cancelled halfway.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Built once, with what CI runs. Only someone who may create a tag `v*` can start a release
+  # (the ruleset `release tag creation`, docs/repository.md). The environment `release` then
+  # waits for the project lead's review, in which the lead checks that the commit is on `main`;
+  # the first step below refuses a commit that is not. No cache: a release is built from the
+  # lockfile alone.
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The copies check compares files with the import commit.
+          fetch-depth: 0
+          persist-credentials: false
+      # Only a commit of `main` is released: the commit checked out is the one the run names,
+      # and it is an ancestor of `main` as fetched now, by name, from the repository.
+      - run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{commit}')" = "$GITHUB_SHA"
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "The tagged commit $GITHUB_SHA is not on main; nothing is released." >&2
+            exit 1
+          fi
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      # Lint, static checks, typecheck, unit tests and the build: `pnpm build` is its last step,
+      # and `dist/` is what it built.
+      - run: pnpm check
+      # The built tree holds no environment file and no local state, then becomes one archive.
+      # The archive is made the same way each time: names sorted, one owner, one time (the
+      # commit's), no name or time in the gzip header. The tag, the commit and the repository
+      # reach the manifest through the environment GitHub sets for every step.
+      - run: node scripts/release-manifest.ts check-dist dist
+      - run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          mkdir release
+          epoch="$(git log -1 --format=%ct)"
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@${epoch}" \
+            -cf - -C dist . | gzip -n -9 > "release/podbay-${version}.tar.gz"
+          node scripts/release-manifest.ts write "release/podbay-${version}.tar.gz" \
+            "release/podbay-${version}.manifest.json"
+          (cd release && sha256sum -- * > SHA256SUMS)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+          retention-days: 7
+
+  # Provenance and a keyless signature, by GitHub's own action: a SLSA build provenance
+  # statement for the archive and the manifest, signed with a short-lived Sigstore certificate
+  # issued for this job's OIDC token (the public-good instance, since the repository is public)
+  # and stored in the repository's attestations. No key is kept anywhere. This job checks out
+  # nothing and installs nothing: it reads the files the build made, checks them against their
+  # sums, and attests them.
+  attest:
+    name: attest
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - run: cd release && sha256sum --check --strict SHA256SUMS
+      - id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            release/*.tar.gz
+            release/*.manifest.json
+      # The signed bundle is published beside what it signs, for verifying without GitHub's API.
+      - run: |
+          set -euo pipefail
+          cp -- "$BUNDLE" "release/podbay-${GITHUB_REF_NAME#v}.sigstore.json"
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: attestation
+          path: release/*.sigstore.json
+          if-no-files-found: error
+          retention-days: 7
+
+  # A draft release with the archive, the manifest, their sums and the signed attestation. A
+  # draft is not public; the project lead reads it and publishes it, and once published it
+  # cannot change (immutable releases are on). This job writes the repository's contents and
+  # nothing else, and runs no code of the repository.
+  release:
+    name: draft release
+    needs: [build, attest]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: attestation
+          path: release
+      - run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
+          cd release
+          sha256sum --check --strict SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+            --title "Podbay ${version}" \
+            --notes "Built from ${GITHUB_SHA}. How to verify it: the README, Verifying a release." \
+            -- "podbay-${version}.tar.gz" "podbay-${version}.manifest.json" \
+            "podbay-${version}.sigstore.json" SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
