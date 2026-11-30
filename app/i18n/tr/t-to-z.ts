@@ -191,6 +191,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"This document can contain macros, which are programs that run when it is opened.":
 		"Bu belge, açıldığında çalışan programlar olan makrolar içerebilir.",
 	"This does not look like an address": "Bu bir adrese benzemiyor",
+	"This draft is in another mailbox. Open it from there.":
+		"Bu taslak başka bir posta kutusunda. Oradan açın.",
 	"This draft is no longer in Drafts.": "Bu taslak artık Taslaklar'da değil.",
 	"This file can do harm": "Bu dosya zarar verebilir",
 	"This file is already attached.": "Bu dosya zaten ekli.",

@@ -11,7 +11,7 @@
  * because that one closes every note that comes into view, and here the note is pressed.
  */
 import type { Page } from "@playwright/test";
-import { expect, makeMailbox, test } from "./fixtures.ts";
+import { BASE, expect, makeMailbox, test } from "./fixtures.ts";
 
 // Names are matched as text they contain, never as a pattern made from them.
 const row = (page: Page, subject: string) => page.getByRole("button", { name: subject });
@@ -96,6 +96,55 @@ test("Open on the note brings back the message put aside, with every word, and t
 	await expect(compose(page)).toHaveCount(0);
 	await expectDraft(page, "Aside: the second message", "Words of the second, written meanwhile.");
 	await expectDraft(page, "Aside: the first message", "Words of the first, put aside.");
+});
+
+test("Open brings the message back in its own mailbox, named with an @ in the page's address, when the next one was left empty", async ({
+	page,
+	app,
+}) => {
+	// As seen in the built app: a text style chosen, the body written before the subject, the
+	// next message begun from the rail and left as it is, and Open pressed.
+	const chosen = await page.request.put(`${BASE}/api/v1/me/choices`, {
+		headers: { origin: BASE },
+		data: { textFont: "serif", textColour: "blue" },
+	});
+	expect(chosen.status()).toBe(200);
+	const address = app.account.mailbox;
+	expect(address).toContain("@");
+	await page.goto(`/mailbox/${encodeURIComponent(address)}/emails/inbox`);
+	expect(page.url()).toContain("%40");
+	await page.getByRole("button", { name: "Compose" }).first().click();
+
+	// A press in the empty part of the body's panel, below the text, puts the cursor in the text.
+	const text = compose(page).locator(".ProseMirror");
+	const panel = text.locator("xpath=../..");
+	const box = await panel.boundingBox();
+	if (box === null) throw new Error("the body is not on the screen");
+	await panel.click({ position: { x: box.width / 2, y: box.height - 6 } });
+	await page.keyboard.type("The notes are below.");
+	await expect(text).toContainText("The notes are below.");
+	await compose(page).getByLabel("Subject").fill("Notes for Friday");
+
+	await page.getByRole("button", { name: "Compose" }).first().click();
+	const kept = note(page, "Draft saved");
+	await expect(kept.getByRole("button", { name: "Open" })).toBeVisible();
+	await expect(compose(page).getByLabel("Subject")).toHaveValue("");
+
+	// Open asks the mailbox for the draft and opens it, with every word.
+	const asked = page.waitForRequest(
+		(request) =>
+			request.method() === "GET" &&
+			/\/api\/v1\/mailboxes\/[^/]+\/emails\/[^/?]+$/.test(request.url()),
+	);
+	await kept.getByRole("button", { name: "Open" }).click();
+	await asked;
+	await expect(compose(page).getByLabel("Subject")).toHaveValue("Notes for Friday");
+	await expect(text).toContainText("The notes are below.");
+	await expect(text.locator("[data-text-style]")).toContainText("The notes are below.");
+
+	await closeNotesInTheWay(page);
+	await compose(page).getByRole("button", { name: "Discard" }).click();
+	await expect(compose(page)).toHaveCount(0);
 });
 
 test("Open on the note after a move to another mailbox opens nothing of the first mailbox's there", async ({

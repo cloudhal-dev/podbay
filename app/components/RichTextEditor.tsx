@@ -8,6 +8,7 @@ import { type Editor, EditorContent, useEditor } from "@tiptap/react";
 import { type FormEvent, type RefObject, useEffect, useState } from "react";
 import { t } from "~/i18n";
 import { messageExtensions } from "./editor/extensions";
+import { pressBelowText } from "./editor/press";
 import Toolbar from "./editor/Toolbar";
 
 interface RichTextEditorProps {
@@ -85,8 +86,19 @@ export default function RichTextEditor({
 				onLink={() => setLinkAddress(editor.getAttributes("link").href ?? "")}
 			/>
 
-			{/* Editor content */}
-			<div className="flex-1 overflow-y-auto">
+			{/* Editor content. The text is shorter than its panel: a press anywhere in the panel
+			    below it puts the cursor at the end of the text, as a press on the text itself would
+			    near its end. The keyboard reaches the text by Tab, so nothing is lost without it. */}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: only takes a press on the empty panel to the text, which the keyboard reaches by Tab */}
+			<div
+				className="flex-1 overflow-y-auto"
+				onMouseDown={(event) => {
+					if (pressBelowText(event.target)) {
+						event.preventDefault();
+						editor.commands.focus("end");
+					}
+				}}
+			>
 				<EditorContent editor={editor} />
 			</div>
 

@@ -22,6 +22,7 @@ import { useKnownAddresses } from "~/hooks/useKnownAddresses";
 import { type SendRoute, useSending } from "~/hooks/useSending";
 import { type ComposeOptions, useUIStore } from "~/hooks/useUIStore";
 import { quoteLanguage, t } from "~/i18n";
+import { mailboxOfPath, sameMailbox } from "~/lib/mailbox-path";
 import { sameWords, signatureBlock, startingSignature, withSignature } from "~/lib/signatures";
 import {
 	buildQuotedReplyBlock,
@@ -502,8 +503,20 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			],
 		});
 	};
+	/**
+	 * Whether the page on screen shows the mailbox `box`. Asked of the page's address when Open is
+	 * pressed, and compared as addresses: the same mailbox may be named `inbox%40example.com` by one
+	 * part and `inbox@example.com` by another, and in another case. Open must not depend on which
+	 * form each part holds, nor do nothing without a word when they differ.
+	 */
+	const showsMailbox = (box: string) =>
+		sameMailbox(mailboxOfPath(router.state.location.pathname) ?? shownMailbox.current, box);
 	const openAside = async (box: string, id: string, writing: ComposeOptions) => {
-		if (shownMailbox.current !== box) return;
+		if (!showsMailbox(box)) {
+			// Another mailbox's page: nothing of this one opens here (ADR-0038, B4), and it is said.
+			toastManager.add({ title: t("This draft is in another mailbox. Open it from there.") });
+			return;
+		}
 		let draft: Email;
 		try {
 			draft = await api.getEmail(box, id);
@@ -514,7 +527,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			});
 			return;
 		}
-		if (shownMailbox.current !== box) return;
+		if (!showsMailbox(box)) return;
 		if (draft.folder_id !== Folders.DRAFT) {
 			toastManager.add({ title: t("This draft is no longer in Drafts."), variant: "error" });
 			return;
