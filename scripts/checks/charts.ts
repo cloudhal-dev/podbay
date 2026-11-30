@@ -7,12 +7,16 @@
  *   else (Kumo's other charts write HTML tooltips themselves);
  * - no file takes a chart from `@cloudflare/kumo` itself: `Chart`, `TimeseriesChart`,
  *   `SankeyChart`, `BubbleMap`, `ChoroplethMap`, `GlobeMap`, `ChartLegend`, `ChartPalette`;
+ * - no file takes either entry whole (`import * as`, `export * from`, or `import()`), which
+ *   would hold every chart without naming one; the chart module neither, since it too is held
+ *   to the two names above; and no file reaches past the package's entries into Kumo's files
+ *   for its charts (a path under `@cloudflare/kumo/` that names a chart);
  * - the word `dangerousHtmlFormatter` is written nowhere, the chart module included;
  * - the chart module is reached by `import()` in `LAZY_MODULE` alone, never by a static import,
  *   and `LAZY_MODULE` is imported only by the screens that show a chart (`CHART_SCREENS`).
  *
  * The build is held too: `node scripts/budgets.ts` finds the chunks that hold the library and
- * refuses one that the first load reaches, or one with an `eval(` or a second `new Function`.
+ * refuses one that the first load reaches, or one with an `eval(` or a second call of `Function`.
  *
  *   node scripts/check-static.ts charts
  */
@@ -46,9 +50,18 @@ function withoutComments(source: string): string {
 	return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 }
 
-/** Every import of a file: its source, the names it takes, and whether it is an `import()`. */
-function importsOf(code: string): { spec: string; names: string[]; dynamic: boolean }[] {
-	const found: { spec: string; names: string[]; dynamic: boolean }[] = [];
+interface Imported {
+	readonly spec: string;
+	/** The names it takes, by their exported names. */
+	readonly names: string[];
+	readonly dynamic: boolean;
+	/** It takes the module whole: `* as`, `export *`, or `import()`. */
+	readonly whole: boolean;
+}
+
+/** Every import of a file: its source, the names it takes, and whether it takes it whole. */
+function importsOf(code: string): Imported[] {
+	const found: Imported[] = [];
 	for (const match of code.matchAll(
 		/\b(?:import|export)\s+(type\s+)?([\s\S]*?)\s*from\s*["']([^"']+)["']/g,
 	)) {
@@ -62,18 +75,22 @@ function importsOf(code: string): { spec: string; names: string[]; dynamic: bool
 					?.trim(),
 			)
 			.filter((name): name is string => name !== undefined && name !== "");
-		found.push({ spec: match[3] ?? "", names, dynamic: false });
+		const whole = /(^|,)\s*\*(\s+as\s+[\w$]+)?\s*$/.test(clause.trim());
+		found.push({ spec: match[3] ?? "", names, dynamic: false, whole });
 	}
 	for (const match of code.matchAll(/\bimport\s+["']([^"']+)["']/g)) {
-		found.push({ spec: match[1] ?? "", names: [], dynamic: false });
+		found.push({ spec: match[1] ?? "", names: [], dynamic: false, whole: false });
 	}
 	for (const match of code.matchAll(/\bimport\s*\(\s*["'`]([^"'`]+)["'`]\s*\)/g)) {
-		found.push({ spec: match[1] ?? "", names: [], dynamic: true });
+		found.push({ spec: match[1] ?? "", names: [], dynamic: true, whole: true });
 	}
 	return found;
 }
 
 const isEcharts = (spec: string) => spec === "echarts" || spec.startsWith("echarts/");
+/** A path into Kumo's files for its charts, past the package's entries. */
+const isDeepKumoChart = (spec: string) =>
+	spec.startsWith("@cloudflare/kumo/") && spec !== KUMO_CHART_ENTRY && /chart/i.test(spec);
 const namesChartModule = (spec: string) =>
 	/(^|\/)charts\/DailyChart(\.tsx)?$|^\.\/DailyChart(\.tsx)?$/.test(spec);
 const namesLazyModule = (spec: string, file: string) =>
@@ -87,7 +104,13 @@ export function chartProblems(file: string, source: string): string[] {
 	if (/\bdangerousHtmlFormatter\b/.test(code)) {
 		problems.push(`${file}: names dangerousHtmlFormatter; no chart tooltip is HTML (ADR-0019)`);
 	}
-	for (const { spec, names, dynamic } of importsOf(code)) {
+	for (const { spec, names, dynamic, whole } of importsOf(code)) {
+		if ((spec === "@cloudflare/kumo" || spec === KUMO_CHART_ENTRY) && whole) {
+			problems.push(`${file}: takes ${spec} whole; take Kumo's components by name (ADR-0019)`);
+		}
+		if (isDeepKumoChart(spec)) {
+			problems.push(`${file}: reaches into Kumo's files for its charts (${spec}) (ADR-0019)`);
+		}
 		if (isEcharts(spec) && file !== CHART_MODULE) {
 			problems.push(`${file}: imports ${spec}; only ${CHART_MODULE} may (ADR-0019)`);
 		}

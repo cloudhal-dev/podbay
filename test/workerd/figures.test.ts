@@ -15,6 +15,7 @@
  *   mail are nothing; sent counts what left, with the automatic reply said apart; waiting and
  *   not sent are what the rail says;
  * - neither answer holds an address, a subject, a name or a body, after messages full of each;
+ * - a person cannot make a message count as an automatic reply by writing the reply's mark;
  * - the instance's activity counts only the kinds about the instance, only in the last thirty
  *   days, and never a kind it does not know.
  */
@@ -291,5 +292,36 @@ describe("the instance's figures", () => {
 		expect(text).not.toContain(MARK);
 		expect(text).not.toContain("@");
 		expect(text).not.toContain("example.com");
+	});
+});
+
+/**
+ * Last in the file, so the mailbox it makes is not in the instance's counts above: the file's
+ * tests run in their order, in one instance.
+ */
+describe("the automatic reply's mark", () => {
+	const WORDS = "words@example.com";
+	/** The text the figures look for in a stored header list, as a person could write it. */
+	const LOOKALIKE = '"key":"auto-submitted"';
+
+	beforeAll(async () => {
+		expect((await createMailbox(as("owner").cookie, WORDS)).status).toBe(201);
+		await fakeSender(WORDS);
+	});
+
+	it("is not made by a person's words: a subject and a name that hold its text are no automatic reply", async () => {
+		const res = await as("owner").post(`${path(WORDS)}/emails`, {
+			to: "to@elsewhere.test",
+			from: { email: WORDS, name: `Ada ${LOOKALIKE}` },
+			subject: `Hello ${LOOKALIKE}`,
+			html: `<p>${LOOKALIKE}</p>`,
+		});
+		expect(res.status).toBe(202);
+		const { id } = await json<{ id: string }>(res);
+		await letLeave(WORDS);
+		expect(await placeOf(WORDS, id)).toBe("sent");
+		const figures = await json<MailboxFigures>(await figuresOf("owner", WORDS));
+		expect(total(figures.days, "sent")).toBe(1);
+		expect(total(figures.days, "automatic")).toBe(0);
 	});
 });

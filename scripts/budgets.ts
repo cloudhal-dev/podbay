@@ -16,8 +16,11 @@
  *
  * It also holds the chart library where ADR-0019 (decision 7) puts it, which only a build can
  * show (`chartChunkProblems`): the chunks that hold echarts or ZRender are not part of the first load,
- * where the mail screens are, and together they hold no `eval(` and at most one `new Function`,
- * the one echarts keeps for map data given as text where `JSON.parse` is missing.
+ * where the mail screens are, and together they hold no `eval(` and at most one call of the
+ * `Function` constructor, with or without `new`: the one echarts keeps for map data given as
+ * text, which runs only where `JSON.parse` is missing (`GeoJSONResource`). The build of
+ * 2026-11-30 holds none (the bundler left that file out); one is allowed so that a build that
+ * keeps it passes, a second is refused.
  *
  *   node scripts/budgets.ts         check (after pnpm build)
  */
@@ -37,7 +40,7 @@ export const CHART_MARKS = ["_echarts_instance_", "data-zr-dom-id"] as const;
  * What is wrong with where the chart library is in a build: `scripts` maps each script's path to
  * its text, `first` is the first load. Refused: no chunk holds it (the marks moved, or the
  * charts were taken out without this), one of the first load holds it, and an `eval(` or a
- * second `new Function` in the chunks that hold it.
+ * second call of `Function` (`new Function(` or `Function(`) in the chunks that hold it.
  */
 export function chartChunkProblems(
 	scripts: Readonly<Record<string, string>>,
@@ -60,14 +63,15 @@ export function chartChunkProblems(
 	let functions = 0;
 	for (const path of holding) {
 		const text = scripts[path] ?? "";
-		functions += text.match(/\bnew\s+Function\s*\(/g)?.length ?? 0;
+		// `new Function(` and `Function(` alike: the name, not after a word, a `$` or a dot.
+		functions += text.match(/(?<![\w$.])Function\s*\(/g)?.length ?? 0;
 		if (/(?<![\w$.])eval\s*\(/.test(text)) {
 			problems.push(`charts: ${path} calls eval (ADR-0019)`);
 		}
 	}
 	if (functions > 1) {
 		problems.push(
-			`charts: the chart library's chunks hold ${functions} new Function, at most 1 (ADR-0019)`,
+			`charts: the chart library's chunks hold ${functions} calls of Function, at most 1 (ADR-0019)`,
 		);
 	}
 	return problems;
