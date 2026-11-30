@@ -9,7 +9,7 @@
  * and only those, once there is more than one; taking the alias asks first, and the record of
  * the mailbox says both changes.
  */
-import { BASE, choose, expect, makeMailbox, test } from "./fixtures.ts";
+import { BASE, choose, expect, makeMailbox, mime, test } from "./fixtures.ts";
 
 test("an alias is given in the administration area, receives mail, and is written from", async ({
 	page,
@@ -35,23 +35,12 @@ test("an alias is given in the administration area, receives mail, and is writte
 	await expect(line).toContainText("Its domain is one this instance was set up to take mail for.");
 	await expect(line).toContainText("Mail reaches it only once the platform sends it to Podbay");
 
-	// Mail for the alias arrives in the mailbox, by its envelope.
+	// Mail for the alias arrives in the mailbox, by its envelope. The message is the fixtures' own,
+	// with a Message-ID: the local endpoint refuses one without (400).
 	const subject = `For the alias ${stamp}`;
 	const delivered = await fetch(
 		`${BASE}/cdn-cgi/local/email?from=ada@sender.test&to=${encodeURIComponent(alias)}`,
-		{
-			method: "POST",
-			body: [
-				"From: Ada <ada@sender.test>",
-				`To: ${alias}`,
-				`Subject: ${subject}`,
-				"MIME-Version: 1.0",
-				"Content-Type: text/plain; charset=utf-8",
-				"",
-				"Hello",
-				"",
-			].join("\r\n"),
-		},
+		{ method: "POST", body: mime({ subject, to: alias, text: "Hello" }) },
 	);
 	expect(delivered.status).toBe(200);
 	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/inbox`);
