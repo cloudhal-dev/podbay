@@ -537,9 +537,11 @@ describe("a tool gets nothing of the original (ADR-0015, decision 21)", () => {
 		await runInDurableObject(await objectAt(TEAM), (_object, state) => {
 			state.storage.sql.exec(
 				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body, thread_id,
-						raw_headers, raw_key, raw_size, unparsed, auth_results)
+						raw_headers, raw_key, raw_size, unparsed, auth_results,
+						sender_name)
 					 VALUES ('with-original', 'inbox', 'Kept whole', 'ada@sender.test', ?1, ?2, 'Parsed text',
-						'thread-original', '[]', ?3, ?4, NULL, ?5)`,
+						'thread-original', '[]', ?3, ?4, NULL, ?5,
+						'Ada Planted Name')`,
 				TEAM,
 				new Date().toISOString(),
 				KEY,
@@ -630,6 +632,9 @@ describe("a tool gets nothing of the original (ADR-0015, decision 21)", () => {
 				"authentication",
 				"mx.cloudflare.net",
 				"THE-ORIGINAL-BYTES",
+				// A sender's name (ADR-0033, decision 10) is not among the named fields.
+				"sender_name",
+				"Ada Planted Name",
 			]) {
 				expect(answer.text, kept).not.toContain(kept);
 			}

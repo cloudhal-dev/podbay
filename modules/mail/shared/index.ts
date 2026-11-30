@@ -66,6 +66,7 @@ export {
 	replySender,
 	shownRule,
 } from "./rules.ts";
+export * from "./sender-names.ts";
 export {
 	DEFAULT_UNDO_SECONDS,
 	isUndoSeconds,
