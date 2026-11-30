@@ -16,7 +16,7 @@ Everything pushed, every issue, pull request and comment is public. No other mai
 | Setting | Value | Why |
 |---|---|---|
 | Ruleset `main` | `main` cannot be deleted or force-pushed. A change arrives by pull request, merged with a merge commit, with a review from an owner of the code for the paths in [`.github/CODEOWNERS`](../.github/CODEOWNERS) and every conversation resolved. Five checks must be green: `pnpm check (Node 24)`, `pnpm check (Node 26)`, `pnpm e2e (browser)`, `commits (form and sign-off)` and `dependency review`. Code scanning must find no new security alert of level high or above and no new error. A repository administrator may merge their own pull request without the review; nobody can push past the pull request | Rule S16; [`.github/rulesets/main.json`](../.github/rulesets/main.json) |
-| Ruleset `release tags` | A tag cannot be moved or deleted, by anyone. It does not limit who may create a tag: anyone who can push may push a tag `v*`, which starts the release workflow, and the run then waits for the environment's review | [`.github/rulesets/release-tags.json`](../.github/rulesets/release-tags.json) |
+| Ruleset `release tags` | A tag cannot be moved or deleted, by anyone. It does not limit who may create a tag; the ruleset that will is recorded and not yet applied (section 4) | [`.github/rulesets/release-tags.json`](../.github/rulesets/release-tags.json) |
 | Merging | Merge commits only; squash and rebase are off. Auto-merge is on: a pull request merges by itself once its requirements are met | A change keeps its commits and their messages |
 | Branches | Deleted when their pull request merges; "Update branch" offered | |
 | Sign-off | Required for commits made on the web | Every commit carries `Signed-off-by` ([`CONTRIBUTING.md`](../CONTRIBUTING.md)) |
@@ -35,7 +35,7 @@ Everything pushed, every issue, pull request and comment is public. No other mai
 
 The checks of [`.github/workflows/checks.yml`](../.github/workflows/checks.yml) run on every pull request and every push to `main`: `pnpm check` and `pnpm test:workerd` on two versions of Node, and `pnpm e2e`. They use no secret and no account. On 2026-11-18 the Actions cache of the repository held about 1.1 GB.
 
-The release workflow, [`.github/workflows/release.yml`](../.github/workflows/release.yml), runs only when a tag `v*` is pushed, and has not run yet. Its build job waits for the environment `release`, installs and checks as CI does without a cache, and writes nothing; a second job attests and signs the archive and the manifest with its own OIDC token ([ADR-0045](adr/0045-the-release-manifest.md), proposed); a third makes a draft release, which the project lead publishes. It uses no secret: the jobs that write use the run's own token.
+The release workflow, [`.github/workflows/release.yml`](../.github/workflows/release.yml), runs only when a tag `v*` is pushed, and has not run yet. Only someone who may create a tag `v*` can start a release. Its build job waits for the environment `release`, in whose review the project lead checks that the commit is on `main`; it then refuses a commit that is not an ancestor of `main` as fetched in the run, installs and checks as CI does without a cache, and writes nothing; a second job attests and signs the archive and the manifest with its own OIDC token ([ADR-0045](adr/0045-the-release-manifest.md), proposed); a third makes a draft release, which the project lead publishes. It uses no secret: the jobs that write use the run's own token.
 
 ## 3. Asked for and not given
 
@@ -52,6 +52,7 @@ Each browser test file that read the run's own session or account (`.e2e/`) and 
 
 Still open:
 
+- **Who may create a tag `v*`: recorded, not yet applied.** [`.github/rulesets/release-tag-creation.json`](../.github/rulesets/release-tag-creation.json) records a ruleset, `release tag creation`, that lets only the project lead create a tag matching `refs/tags/v*` (the lead is its one bypass actor; its rule is `creation`). It is a ruleset of its own, not a rule added to `release tags`, because a bypass actor passes every rule of its ruleset, and nobody may pass moving or deleting a tag. The project lead applies it; until then anyone who can push may create a tag `v*` and start the release workflow. `test/unit/release-rulesets.test.ts` holds the record to that rule.
 - **Two-factor sign-in is not required by the organisation.** It is the project lead's setting, for the whole organisation.
 - **The name review** ([issue #4](https://github.com/cloudhal-dev/podbay/issues/4)), before version 0.1 ([ADR-0017](adr/0017-the-repository-opens-before-the-name-is-reviewed.md)).
 - **The files of the rulesets are a record, not the source.** Nothing compares them with what GitHub holds; they are compared by hand against `gh api repos/cloudhal-dev/podbay/rulesets/<id>` when either changes.

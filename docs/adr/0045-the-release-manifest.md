@@ -50,7 +50,7 @@ Options A and C, all proposed. Five questions are the lead's; each has the optio
 2. **What a version is.** (a) **The tag is `v` and the version of `package.json`, and the build refuses any other tag** (recommended): the health answer reports that version, so an installer can match a running instance to its manifest. (b) The tag alone, whatever `package.json` says.
 3. **How it is signed.** (a) **GitHub's artifact attestation only** (recommended), Option C. (b) Option D.
 4. **The minimum plan the manifest names.** (a) **Workers Paid** (recommended): every promise of a release holds there, from the ledger. (b) Workers Free, with sending limited to verified addresses, once the ledger records that D1, R2 and Durable Objects with SQLite fit it.
-5. **Who lets a release run.** (a) **The project lead, by the review of the environment `release` before anything is built, and again by publishing the draft** (recommended). (b) Anyone who may push a tag `v*`, with the draft as the only gate.
+5. **Who lets a release run.** (a) **The project lead alone: only the lead may create a tag `v*` (a ruleset of its own, `release tag creation`), the lead checks in the review of the environment `release` that the commit is on `main`, and the lead publishes the draft** (recommended). (b) Anyone who may push a tag `v*`, with the environment's review and the draft as the gates.
 
 ### The manifest
 
@@ -77,20 +77,20 @@ Options A and C, all proposed. Five questions are the lead's; each has the optio
 ### The release
 
 9. **Where it is published.** As assets of a GitHub release under the tag: the archive `podbay-<version>.tar.gz` (the `dist/` that `pnpm build` wrote, made the same way each time: names sorted, one owner, the commit's time), the manifest, `SHA256SUMS`, and the signed bundle `podbay-<version>.sigstore.json`. The workflow leaves it as a draft; the lead publishes it, and it cannot change after that.
-10. **Built once, from the tag.** One job installs from the lockfile, runs `pnpm check` (which builds), refuses a built tree that holds an environment file or local state, and writes the archive and the manifest. It holds no permission that writes.
+10. **Built once, from the tag, from `main`.** One job first refuses a commit that is not an ancestor of `main`, fetched by name in the run; then it installs from the lockfile, runs `pnpm check` (which builds), refuses a built tree that holds an environment file or local state, and writes the archive and the manifest. It holds no permission that writes.
 11. **Attested and signed by another job.** It takes the two files, checks their sums, and makes one provenance statement for both with `actions/attest`, signed with its own OIDC token. Only it holds `id-token: write` and `attestations: write`; it checks out and installs nothing.
-12. **The draft by a third job.** Only it holds `contents: write`; it runs no code of the repository.
-13. **How an installer verifies**: the manifest first, then the archive, each with `gh attestation verify <file> --repo cloudhal-dev/podbay --signer-workflow cloudhal-dev/podbay/.github/workflows/release.yml --source-ref refs/tags/<tag> --deny-self-hosted-runners` (with `--bundle podbay-<version>.sigstore.json` to use the published bundle); then the archive's digest against `build.sha256`, and the manifest's `commit` and `tag` against what it asked for.
+12. **The draft by a third job.** Only it holds `contents: write`; it runs no code of the repository. `pnpm static workflows` refuses, in a job that writes, a checkout or setup action and any command naming `pnpm`, `npm`, `npx`, `node` or `scripts/`.
+13. **How an installer verifies**: the manifest first, then the archive, each with `gh attestation verify <file> --repo cloudhal-dev/podbay --signer-workflow cloudhal-dev/podbay/.github/workflows/release.yml --source-ref refs/tags/<tag> --deny-self-hosted-runners` (with `--bundle podbay-<version>.sigstore.json` to use the published bundle); then the archive's digest against `build.sha256`, the manifest's `commit` and `tag` against what it asked for, and that the `commit` is an ancestor of `main` in a fresh clone or fetch (`git merge-base --is-ancestor <commit> origin/main`).
 
 ## Security: the boundaries it touches
 
 | Boundary | Who, and what they control | What stops them | What a test must show |
 |---|---|---|---|
-| B10: CI and releases | Someone who can push a tag; a dependency's install script in the build; a forged archive | The environment `release` and its review (question 5); the build job holds no token that writes or signs (decisions 10 to 12); the attestation names the workflow, the commit and the tag, and the manifest names the archive's digest (decision 13) | `pnpm static workflows` refuses a write not named for its job in `WRITES`, and a workflow that writes and starts on anything but a pushed tag `v…` (`test/unit/workflows.test.ts`); the release workflow itself passes |
+| B10: CI and releases | Someone who can push a tag; a dependency's install script in the build; a forged archive | Only the lead may create a tag `v*`, and the lead's review checks that the commit is on `main` (question 5); the build refuses a commit not on `main` (decision 10); the build job holds no token that writes or signs, and the jobs that write run no code of the repository (decisions 10 to 12); the attestation names the workflow, the commit and the tag, and the manifest names the archive's digest (decision 13) | `pnpm static workflows` refuses a write not named for its job in `WRITES`, a workflow that writes and starts on anything but a pushed tag `v…`, and a job that writes and checks out, sets up or runs the repository's tools (`test/unit/workflows.test.ts`); `test/unit/release-rulesets.test.ts` holds the record of the creation ruleset to one bypass actor and to the workflow's tag patterns; the release workflow itself passes |
 | B7: bindings and secrets | Whoever reads a release | The manifest carries secret names only; the built tree is refused when it holds an environment file or local state | `test/unit/release-manifest.test.ts`: a value in `.dev.vars.example` never reaches the manifest; `.dev.vars`, `.env`, `.wrangler/` and `.e2e/` are refused in the tree |
 | B9: dependencies | A package of the lockfile | Installed from the frozen lockfile, as CI does, with no Actions cache | By review of the workflow |
 
-What stays possible: an attacker who can push to `main` and tag can release their own code, signed as this workflow's; the rulesets and the lead's review are what stop that, not the signature. A verifier who omits `--signer-workflow` or `--source-ref` accepts any build of this repository.
+What stays possible: only someone who may create a tag `v*` can start a release, so the release is as strong as that rule, and the rule is recorded and not yet applied (the lead applies it). The review of the environment checks that the commit is on `main`, and a verifier checks it again (decision 13); what reaches `main` is held by its own ruleset, not by the signature. A verifier who omits `--signer-workflow` or `--source-ref`, or the check against `main`, accepts any build of this repository.
 
 ## Persisted formats, routes and names (rule D12)
 
@@ -110,7 +110,7 @@ What stays possible: an attacker who can push to `main` and tag can release thei
 
 - The architecture's line on the signed release is true once the first release is published, not before.
 - `scripts/release-manifest.ts` and `.github/workflows/release.yml` follow this record; a change to either that changes a field is a change to this record first.
-- Before the first tag: the lead accepts or changes this record; `package.json` carries the version; the environment's reviewers and tag rule are checked; the audit before version 0.1 ([#22](https://github.com/cloudhal-dev/podbay/issues/22)) has its record.
+- Before the first tag: the lead accepts or changes this record; the lead applies the ruleset `release tag creation` (`.github/rulesets/release-tag-creation.json`); `package.json` carries the version; the environment's reviewers and tag rule are checked; the audit before version 0.1 ([#22](https://github.com/cloudhal-dev/podbay/issues/22)) has its record.
 
 ## Triggers
 

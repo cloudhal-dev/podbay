@@ -64,7 +64,17 @@ for file in "podbay-$version.manifest.json" "podbay-$version.tar.gz"; do
 done
 ```
 
-Add `--bundle "podbay-$version.sigstore.json"` to verify against the bundle published with the release instead of fetching it from GitHub. An installer also checks that the archive's SHA-256 digest is the manifest's `build.sha256`, and that the manifest's `tag` and `commit` are the ones it asked for. Leaving out `--signer-workflow` or `--source-ref` accepts any build of this repository, not this release.
+Add `--bundle "podbay-$version.sigstore.json"` to verify against the bundle published with the release instead of fetching it from GitHub.
+
+Then check that the commit the release was built from is on `main`, in a fresh clone (or after `git fetch origin main` in one you have):
+
+```bash
+commit=$(jq -r .commit "podbay-$version.manifest.json")
+git clone --quiet https://github.com/cloudhal-dev/podbay.git podbay-check
+git -C podbay-check merge-base --is-ancestor "$commit" origin/main && echo "on main"
+```
+
+Do not install a release whose commit is not on `main`. An installer also checks that the archive's SHA-256 digest is the manifest's `build.sha256`, and that the manifest's `tag` and `commit` are the ones it asked for. Leaving out `--signer-workflow` or `--source-ref` accepts any build of this repository, not this release.
 
 ## Documents
 
