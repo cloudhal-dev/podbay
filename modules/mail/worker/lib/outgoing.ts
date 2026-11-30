@@ -28,6 +28,7 @@ import { CAP_WORDS } from "../durableObject/sending";
 import { addressesOf } from "./addresses";
 import { SenderValidationError, textToHtml, validateSender } from "./email-helpers";
 import { fits, headerList } from "./outgoing-message";
+import { namedPictures, PICTURE_SOURCE_REFUSED, pictureIdsOf } from "./picture-sources";
 import { SendEmailRequestSchema } from "./schemas";
 
 type C = Context<ApiContext>;
@@ -96,12 +97,17 @@ export async function sendRequest(
  * The files of the draft a message is sent from, after the limits of a message were asked
  * again with the text that goes with it. Their bytes must be there: they are read when the
  * message leaves, not now.
+ *
+ * Its text names its pictures (ADR-0044, decision 9): a `data:` or `blob:` source, or a `cid:`
+ * that names none of the draft's pictures whose bytes have arrived, refuses the send. A picture
+ * the text no longer names is not part of the message (decision 10): it is not counted here and
+ * goes when the message is taken. `pictures` are the content ids the text names.
  */
 async function draftFiles(
 	c: C,
 	draftId: string,
 	text: { html: string; text?: string },
-): Promise<FileRow[] | Response> {
+): Promise<{ files: FileRow[]; pictures: string[] } | Response> {
 	const draft = (await c.var.mailboxStub.getEmail(draftId)) as {
 		folder_id: string;
 		attachments: FileRow[];
@@ -109,10 +115,15 @@ async function draftFiles(
 	// A send that names a draft is not made twice: the second finds the message waiting.
 	if (draft?.folder_id === Folders.SCHEDULED) return c.json(WAITS, 409);
 	if (draft === null || draft.folder_id !== Folders.DRAFT) return c.json(NO_DRAFT, 404);
-	if (!fits({ to: "to", ...text }, draft.attachments)) {
+	const named = await namedPictures(text.html, pictureIdsOf(draft.attachments));
+	if (named === null) return c.json(PICTURE_SOURCE_REFUSED, 400);
+	const files = draft.attachments.filter(
+		(file) => file.disposition !== "inline" || named.has((file.content_id ?? "").toLowerCase()),
+	);
+	if (!fits({ to: "to", ...text }, files)) {
 		return c.json({ error: "The message is too large to send", code: "MESSAGE_TOO_LARGE" }, 413);
 	}
-	for (const file of draft.attachments) {
+	for (const file of files) {
 		if ((await c.env.BUCKET.head(fileKey(file))) === null) {
 			return c.json(
 				{
@@ -123,7 +134,7 @@ async function draftFiles(
 			);
 		}
 	}
-	return draft.attachments;
+	return { files, pictures: [...named] };
 }
 
 /**
@@ -166,9 +177,14 @@ export async function takeMessage(
 
 	// A row keeps one body, the HTML. The text form is made from it again when it leaves.
 	const html = body.html || textToHtml(body.text ?? "");
+	// The pictures its text names (ADR-0044): a message without a draft has none to name.
+	let pictures: string[] = [];
 	if (body.draft_id !== undefined) {
 		const files = await draftFiles(c, body.draft_id, { html, text: body.text });
 		if (files instanceof Response) return files;
+		pictures = files.pictures;
+	} else if ((await namedPictures(html, [])) === null) {
+		return c.json(PICTURE_SOURCE_REFUSED, 400);
 	}
 
 	const id = body.draft_id ?? crypto.randomUUID();
@@ -180,6 +196,8 @@ export async function takeMessage(
 		sendAt: leaves.at,
 		later: leaves.later,
 		by: c.var.user.id,
+		// The draft's pictures its text does not name leave the message here (decision 10).
+		...(body.draft_id !== undefined ? { pictures } : {}),
 		fields: {
 			subject,
 			sender: fromEmail,

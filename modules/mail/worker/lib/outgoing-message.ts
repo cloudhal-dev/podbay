@@ -9,7 +9,7 @@
  *
  * Pure functions: no binding and no storage.
  */
-import { plainTextOf } from "../../shared/html-text";
+import { sentTextOf } from "../../shared/html-text";
 import { nameOf, storedNames } from "../../shared/recipient-names";
 import { AUTO_REPLY } from "../../shared/rules";
 import { MAX_ATTACHMENTS, MAX_MESSAGE_BYTES, MAX_RECIPIENTS } from "../../shared/sending-limits";
@@ -160,7 +160,8 @@ export function fromStored(
 		from: fromOf(message),
 		subject: message.subject ?? "",
 		html,
-		text: plainTextOf(html),
+		// A picture of the text is its text in brackets there (ADR-0044, decision 11).
+		text: sentTextOf(html),
 		...(Object.keys(headers).length > 0 ? { headers } : {}),
 	};
 }

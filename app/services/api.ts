@@ -216,10 +216,15 @@ export interface DraftFileShown {
 	filename: string;
 	type: string;
 	size: number;
+	/** A picture in the text: the content id its `cid:` names (ADR-0044). */
+	content_id?: string;
 }
 
-/** Why a file of a forwarded message was not copied into the draft. */
-export type DraftFileLeft = "risk" | "size" | "count" | "missing";
+/**
+ * Why a file of another message was not copied into the draft. `kind` and `spam` are only for
+ * the pictures of an earlier message's text (ADR-0044, decision 17).
+ */
+export type DraftFileLeft = "risk" | "size" | "count" | "missing" | "kind" | "spam";
 
 interface EmailListResponse {
 	emails: Email[];
@@ -456,6 +461,24 @@ const api = {
 			type: file.type || "application/octet-stream",
 			size: file.size,
 		}),
+	/**
+	 * Declares a picture in the text of a draft (ADR-0044, decision 6): the Worker gives it its
+	 * content id, and reads its kind from its bytes, which follow with `uploadDraftFile`.
+	 */
+	declareDraftPicture: (
+		mailboxId: string,
+		draftId: string,
+		picture: { name: string; size: number },
+	) =>
+		post<DraftFileShown & { content_id: string }>(
+			`/api/v1/mailboxes/${mailboxId}/drafts/${draftId}/attachments`,
+			{
+				filename: picture.name,
+				type: "application/octet-stream",
+				size: picture.size,
+				inline: true,
+			},
+		),
 	uploadDraftFile,
 	removeDraftFile: (mailboxId: string, draftId: string, fileId: string) =>
 		del<void>(`/api/v1/mailboxes/${mailboxId}/drafts/${draftId}/attachments/${fileId}`),
@@ -463,7 +486,7 @@ const api = {
 	copyDraftFiles: (
 		mailboxId: string,
 		draftId: string,
-		body: { emailId: string; attachmentIds: string[]; acknowledged?: boolean },
+		body: { emailId: string; attachmentIds: string[]; acknowledged?: boolean; inline?: boolean },
 	) =>
 		post<{ copied: DraftFileShown[]; left: { id: string; reason: DraftFileLeft }[] }>(
 			`/api/v1/mailboxes/${mailboxId}/drafts/${draftId}/attachments/copy`,

@@ -6,7 +6,15 @@
 import { Banner, Button, Select, Tooltip } from "@cloudflare/kumo";
 import { FileIcon, FloppyDiskIcon, PaperclipIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/react";
-import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
+import {
+	type DragEvent,
+	type KeyboardEvent,
+	lazy,
+	type ReactNode,
+	Suspense,
+	useEffect,
+	useRef,
+} from "react";
 import type { ComposeForm } from "~/hooks/useComposeForm";
 import { useDisplay } from "~/hooks/useDisplay";
 import { m, t } from "~/i18n";
@@ -14,10 +22,13 @@ import { reasonWords } from "~/lib/sending-words";
 import { formatBytes } from "~/lib/utils";
 import AddressField from "./AddressField";
 import { useConfirm } from "./Confirm";
-import RichTextEditor from "./RichTextEditor";
+import RichTextEditor from "./LazyRichTextEditor";
 import SendLater from "./SendLater";
 import SignatureMenu from "./SignatureMenu";
 import TemplateMenu from "./TemplateMenu";
+
+/** What did not go into the text, loaded the first time there is something to say (rule D13). */
+const PicturesLeftOut = lazy(() => import("./PicturesLeftOut"));
 
 /** Why a file of a forwarded message was not carried into the draft. */
 const LEFT_BEHIND = {
@@ -25,6 +36,8 @@ const LEFT_BEHIND = {
 	size: m("{name} was not carried over: it is too large to send with the rest."),
 	count: m("{name} was not carried over: a message carries no more files."),
 	missing: m("{name} could not be carried over."),
+	kind: m("{name} could not be carried over."),
+	spam: m("{name} could not be carried over."),
 } as const;
 
 const FIELD =
@@ -53,9 +66,12 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 	const editor = useRef<Editor | null>(null);
 	const confirm = useConfirm();
 
-	/** Files dropped anywhere on the message are attached to it. */
+	/**
+	 * Files dropped anywhere on the message are attached to it, but on its text: the editor took
+	 * those as pictures (ADR-0044, decision 12) and said so by preventing the default.
+	 */
 	function onDrop(event: DragEvent<HTMLFormElement>) {
-		if (event.dataTransfer.files.length === 0) return;
+		if (event.nativeEvent.defaultPrevented || event.dataTransfer.files.length === 0) return;
 		event.preventDefault();
 		form.addFiles(event.dataTransfer.files);
 	}
@@ -197,8 +213,19 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 					onChange={form.setBody}
 					focusOnLoad={startsInText}
 					editorRef={editor}
+					pictures={form.pictures.support}
 				/>
 			</div>
+
+			{form.pictures.left.length > 0 && (
+				<Suspense fallback={null}>
+					<PicturesLeftOut
+						left={form.pictures.left}
+						attachInstead={form.pictures.attachInstead}
+						dismiss={form.pictures.dismiss}
+					/>
+				</Suspense>
+			)}
 
 			{form.leftBehind.length > 0 && (
 				<ul

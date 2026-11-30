@@ -27,7 +27,7 @@
 import { Folders } from "../../shared/folders";
 import { retryAfterMs, SENDING, type Submission, type SubmissionState } from "../../shared/sending";
 import { isAutomatic } from "../lib/outgoing-message";
-import { dropUnfinished, type SentFields } from "./drafts";
+import { dropUnfinished, dropUnnamed, type SentFields } from "./drafts";
 import { indexWritten } from "./search-index";
 import { type CapFull, capFull, capsFreeAt, logSend, type SendKind, unlogSend } from "./sending";
 
@@ -111,6 +111,12 @@ export interface ToTake {
 	 * standing instruction, and the right is asked as of the time that was given.
 	 */
 	askedAt?: number;
+	/**
+	 * The content ids of the pictures its text names (ADR-0044, decision 10). A message sent from
+	 * its draft leaves without the draft's other pictures in the text, and their bytes go. Absent,
+	 * every file stays.
+	 */
+	pictures?: readonly string[];
 }
 
 export type Taken =
@@ -150,6 +156,7 @@ export function take(storage: Storage, message: ToTake, now: number): Taken {
 		let swept: string[] = [];
 		if (message.fromDraft) {
 			swept = dropUnfinished(sql, id);
+			if (message.pictures !== undefined) swept.push(...dropUnnamed(sql, id, message.pictures));
 			sql.exec(
 				`UPDATE emails SET folder_id = ?1, subject = ?2, sender = ?3, recipient = ?4, cc = ?5, bcc = ?6,
 					date = ?7, body = ?8, in_reply_to = ?9, email_references = ?10,

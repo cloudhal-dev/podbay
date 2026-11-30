@@ -6,6 +6,7 @@ import {
 	ArrowClockwiseIcon,
 	ArrowCounterClockwiseIcon,
 	HighlighterIcon,
+	ImageIcon,
 	LinkBreakIcon,
 	LinkSimpleIcon,
 	ListBulletsIcon,
@@ -71,16 +72,19 @@ function Tool({
 	icon,
 	on = false,
 	disabled = false,
+	hint,
 	onClick,
 }: {
 	name: string;
 	icon: ReactNode;
 	on?: boolean;
 	disabled?: boolean;
+	/** A line beside the name, when the name alone does not say what the button does. */
+	hint?: string;
 	onClick: () => void;
 }) {
 	return (
-		<Tooltip content={name} side="bottom" asChild>
+		<Tooltip content={hint ?? name} side="bottom" asChild>
 			<Button
 				variant={on ? "secondary" : "ghost"}
 				shape="square"
@@ -143,7 +147,16 @@ const Swatch = ({ colour }: { colour: string }) => (
 const Gap = () => <div className="mx-1 h-5 w-px bg-kumo-fill" />;
 
 /** The formatting bar above the text of a message. */
-export default function Toolbar({ editor, onLink }: { editor: Editor; onLink: () => void }) {
+export default function Toolbar({
+	editor,
+	onLink,
+	onPicture,
+}: {
+	editor: Editor;
+	onLink: () => void;
+	/** Opens the choice of a picture to put in the text (ADR-0044); none for a signature. */
+	onPicture?: () => void;
+}) {
 	const run = () => editor.chain().focus();
 	// A choice from a menu does not ask for the cursor itself: the menu gives it back to the text
 	// when it closes (`finalFocus`). Asked for twice, the second one arrived a moment later and, on
@@ -311,6 +324,15 @@ export default function Toolbar({ editor, onLink }: { editor: Editor; onLink: ()
 					name={t("Remove link")}
 					icon={<LinkBreakIcon size={16} />}
 					onClick={() => run().unsetLink().run()}
+				/>
+			)}
+			{onPicture && (
+				// A picture leaves as it was given, like an attached file (ADR-0044, question 5).
+				<Tool
+					name={t("Picture")}
+					hint={t("Picture, sent as it is: its file may say where a photo was taken.")}
+					icon={<ImageIcon size={16} />}
+					onClick={onPicture}
 				/>
 			)}
 			<Tool

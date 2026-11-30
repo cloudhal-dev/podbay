@@ -439,8 +439,8 @@ export class MailboxDO extends DurableObject<Env> {
 	async draftFile(draftId: string, fileId: string) {
 		return drafts.draftFile(this.ctx.storage, draftId, fileId);
 	}
-	async markStored(draftId: string, fileId: string) {
-		return drafts.markStored(this.ctx.storage, draftId, fileId);
+	async markStored(draftId: string, fileId: string, type?: string) {
+		return drafts.markStored(this.ctx.storage, draftId, fileId, type);
 	}
 	async removeFile(draftId: string, fileId: string) {
 		return drafts.removeFile(this.ctx.storage, draftId, fileId);

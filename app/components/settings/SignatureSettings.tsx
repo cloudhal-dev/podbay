@@ -11,7 +11,7 @@ import {
 } from "@podbay/mail/shared";
 import { useEffect, useState } from "react";
 import { useConfirm } from "~/components/Confirm";
-import RichTextEditor from "~/components/RichTextEditor";
+import RichTextEditor from "~/components/LazyRichTextEditor";
 import { t } from "~/i18n";
 import {
 	choosingDefaults,

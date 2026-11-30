@@ -102,6 +102,13 @@ export const ON_PURPOSE: readonly OnPurpose[] = [
 			"The browser's own file picker, hidden and out of the tab order: Attach files, Kumo's button, opens it. Kumo 2.18.1 has no control that picks files, and only the browser's file input can ask the device for them.",
 	},
 	{
+		file: "app/components/editor/PictureTools.tsx",
+		element: "input",
+		count: 1,
+		reason:
+			"The browser's own file picker for a picture in the text (ADR-0044), hidden and out of the tab order: Picture, Kumo's button in the formatting bar, opens it. Kumo 2.18.1 has no control that picks files, and only the browser's file input can ask the device for them.",
+	},
+	{
 		file: "app/components/Header.tsx",
 		element: "input",
 		count: 1,

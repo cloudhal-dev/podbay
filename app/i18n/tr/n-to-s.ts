@@ -409,4 +409,10 @@ export const trNtoS: Readonly<Record<string, string>> = {
 		"Workers Free planında hesabınız tüm posta kutularına birlikte günde en çok 100.000 satır yazar ve silmek de sayılır. Bunlar tükendiğinde 00:00 UTC'ye kadar hiçbir posta kutusu yeni posta almaz ve hiçbir şey silinemez.",
 	Storage: "Depolama",
 	"Size of a mailbox changed": "Bir posta kutusunun boyutu değiştirildi",
+	// Pictures in the text of a message (ADR-0044)
+	"Only a PNG, JPEG, GIF or WebP picture can go into the text.":
+		"Metne yalnızca PNG, JPEG, GIF ya da WebP resmi eklenebilir.",
+	Picture: "Resim",
+	"Picture, sent as it is: its file may say where a photo was taken.":
+		"Resim, olduğu gibi gönderilir: dosyası bir fotoğrafın nerede çekildiğini söyleyebilir.",
 };
