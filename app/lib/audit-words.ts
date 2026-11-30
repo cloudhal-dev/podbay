@@ -23,6 +23,11 @@ export const KIND_LABEL: Record<AuditKind, string> = {
 	"key.revoked": m("Key revoked"),
 	"recovery.issued": m("Recovery link made"),
 	"recovery.used": m("Recovery link used"),
+	"recovery_address.set": m("Recovery address given"),
+	"recovery_address.proven": m("Recovery address proved"),
+	"recovery_address.removed": m("Recovery address removed"),
+	"reset.sent": m("Link to choose a password mailed"),
+	"reset.used": m("New password chosen by a mailed link"),
 	"mailbox.known_addresses_forgotten": m("Known addresses forgotten"),
 	"mailbox.rules_changed": m("Filters changed"),
 	"mailbox.sender_blocked": m("Sender blocked"),
@@ -62,6 +67,8 @@ export function auditSentence(row: AuditRow): string {
 	const email =
 		target?.kind === "invitation" && target.email !== null ? target.email : t("a person");
 	const detail = row.detail;
+	// A row about the person themselves, at the start of the sentence.
+	const own = who(target?.kind === "person" ? target.person : row.actor, true);
 	switch (row.action) {
 		case "setup.owner_created":
 			return t("{by} set up this instance and became its first owner", { by });
@@ -109,6 +116,20 @@ export function auditSentence(row: AuditRow): string {
 		case "recovery.used":
 			return t("{person} used a recovery link and chose a new password", {
 				person: who(target?.kind === "person" ? target.person : row.actor, true),
+			});
+		case "recovery_address.set":
+			return t("{person} gave a recovery address", { person: own });
+		case "recovery_address.proven":
+			return t("{person} proved their recovery address", { person: own });
+		case "recovery_address.removed":
+			return t("{person} removed their recovery address", { person: own });
+		case "reset.sent":
+			return t("A link to choose a new password was mailed to the recovery address of {person}", {
+				person,
+			});
+		case "reset.used":
+			return t("{person} chose a new password with a link mailed to their recovery address", {
+				person: own,
 			});
 		case "mailbox.known_addresses_forgotten":
 			return t("{by} made {mailbox} forget the addresses it has written to", { by, mailbox });

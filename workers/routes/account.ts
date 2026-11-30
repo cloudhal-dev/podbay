@@ -13,6 +13,7 @@ import { version } from "../../package.json";
 import { AuthNotConfigured, authFor } from "../auth/instance";
 import type { ApiContext } from "../auth/middleware";
 import { MIN_PASSWORD_LENGTH } from "../auth/options";
+import { noticeSender, recoveryOf } from "../auth/reset";
 import { secondStepAnswer } from "../auth/second-step";
 import { claimFirstOwner, mailboxesOf, ownerExists } from "../auth/store";
 import { placeAnswer, placeState } from "../lib/place";
@@ -179,6 +180,16 @@ account.get("/api/v1/me", async (c) => {
 				graceUntil: security?.graceUntil ?? null,
 			}),
 		},
+		// The person's own recovery address (ADR-0042, decision 6); null while the deployer has
+		// not set the address the instance's own mail comes from, and then none is offered.
+		recovery:
+			noticeSender(c.env) === null
+				? null
+				: ((await recoveryOf(c.env.DB, c.var.user.id)) ?? {
+						address: null,
+						proven: false,
+						unreachable: false,
+					}),
 		mailboxes: mailboxes.map((m) => ({ address: m.address, name: m.displayName, role: m.role })),
 	});
 });

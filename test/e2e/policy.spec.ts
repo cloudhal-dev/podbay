@@ -51,6 +51,8 @@ test("no page of the app breaks its own content policy", async ({ page, app }) =
 		["/admin/audit", "Audit log"],
 		[`/members/${mailbox}`, "Who has access"],
 		["/account/security", "Sign-in and security"],
+		// Asking for a link to the recovery address (ADR-0042), a page without a session.
+		["/reset", "Forgot your password?"],
 	];
 	for (const [path, heading] of pages) {
 		await page.goto(path);

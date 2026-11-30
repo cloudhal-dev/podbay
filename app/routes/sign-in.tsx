@@ -37,6 +37,10 @@ export default function SignInRoute() {
 						await navigate({ to: "/" });
 					}}
 				/>
+				{/* A link to the recovery address outside Podbay, when the account has one (ADR-0042). */}
+				<Link to="/reset" className="block text-sm underline text-kumo-default">
+					{t("Forgot your password?")}
+				</Link>
 				<p className="text-xs text-kumo-subtle">
 					{rich(
 						"Cannot sign in? Ask an owner or an administrator of this instance for a recovery link. If you are the only owner, the person who deployed it can {link}.",

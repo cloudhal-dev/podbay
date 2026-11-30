@@ -75,12 +75,17 @@
 		{
 			"id": "wrangler.vars",
 			"kind": "config",
-			"relies": "`vars` sets plain environment variables (the domains, the address allow-list, the feature switches, the data place).",
+			"relies": "`vars` sets plain environment variables (the domains, the address allow-list, the feature switches, the data place, and `NOTICE_FROM`, the address the instance's own mail comes from, ADR-0042).",
 			"source": "https://developers.cloudflare.com/workers/wrangler/configuration/",
 			"pageUpdated": "2026-11-12",
 			"verifiedAt": "2026-11-17",
 			"evidence": "A map of environment variables to set when deploying your Worker.",
-			"code": ["wrangler.jsonc", "modules/mail/worker/lib/features.ts", "workers/lib/place.ts"]
+			"code": [
+				"wrangler.jsonc",
+				"modules/mail/worker/lib/features.ts",
+				"workers/lib/place.ts",
+				"workers/auth/reset.ts"
+			]
 		},
 		{
 			"id": "wrangler.send_email",
@@ -396,12 +401,12 @@
 		{
 			"id": "runtime.ctx.waitUntil",
 			"kind": "runtime",
-			"relies": "`ctx.waitUntil(promise)` lets work continue after the handler has returned. Podbay wakes the agent this way from the inbound queue's consumer, and catches what it rejects, since a rejected `waitUntil` promise fails a consumer's batch. Arrivals left half done are rung for by the mailbox's alarm (ADR-0030), and mail leaves from the alarm too (ADR-0016).",
+			"relies": "`ctx.waitUntil(promise)` lets work continue after the handler has returned. Podbay wakes the agent this way from the inbound queue's consumer, and catches what it rejects, since a rejected `waitUntil` promise fails a consumer's batch. Arrivals left half done are rung for by the mailbox's alarm (ADR-0030), and mail leaves from the alarm too (ADR-0016). A request for a link to choose a new password is answered first, and the lookup and the mail run after the answer this way (ADR-0042, decision 9).",
 			"source": "https://developers.cloudflare.com/workers/runtime-apis/context/",
 			"pageUpdated": "2026-10-12",
 			"verifiedAt": "2026-11-18",
 			"evidence": "`ctx.waitUntil()` extends the lifetime of your Worker, allowing you to perform work without blocking returning a response, and that may continue after a response is returned.",
-			"code": ["modules/mail/worker/filing.ts"]
+			"code": ["modules/mail/worker/filing.ts", "workers/routes/reset.ts"]
 		},
 		{
 			"id": "runtime.access.jwt_header",
@@ -1473,7 +1478,8 @@
 				"modules/mail/shared/sending.ts",
 				"modules/mail/worker/durableObject/leaving.ts",
 				"app/lib/sending-words.ts",
-				"test/unit/sending.test.ts"
+				"test/unit/sending.test.ts",
+				"workers/auth/reset.ts"
 			],
 			"note": "The table's own words for the three: \"Sending rate or concurrent send limit reached\", \"Email Service temporarily unavailable\", \"Domain onboarding has not finished. Retry the send later\". The page says to retry of the third only; reading the first two as \"not now\" is ADR-0016's. `E_DAILY_LIMIT_EXCEEDED` (\"Daily sending quota reached\") is final. `E_DELIVERY_FAILED` does not say whether another recipient was reached. `E_RECIPIENT_PLAN_RESTRICTED` (\"Recipient not allowed by plan\") is what a Workers Free account is told for an address that is not one of its verified destination addresses; it is final. `E_RECIPIENT_SUPPRESSED` (\"At least one recipient is suppressed and **Drop suppressed recipients** is off, or the sender address is suppressed\") is final for the send it refuses, but the suppression behind it need not last: one for a soft bounce ends after 24 hours by default (runtime.email_sending.suppression.soft), and the sender itself can be the one suppressed."
 		},
@@ -1526,7 +1532,7 @@
 		{
 			"id": "runtime.send_email.headers.auto_submitted",
 			"kind": "runtime",
-			"relies": "The sending service takes `Auto-Submitted` in the `headers` map. An automatic reply (ADR-0008, decision 9) is handed over with `Auto-Submitted: auto-replied`, so that no program answers it.",
+			"relies": "The sending service takes `Auto-Submitted` in the `headers` map. An automatic reply (ADR-0008, decision 9) is handed over with `Auto-Submitted: auto-replied`, so that no program answers it; a notice of the instance (ADR-0042, decision 14) with `Auto-Submitted: auto-generated`.",
 			"source": "https://developers.cloudflare.com/email-service/reference/headers/",
 			"pageUpdated": "2026-11-11",
 			"verifiedAt": "2026-11-18",
@@ -1534,9 +1540,10 @@
 			"code": [
 				"modules/mail/worker/lib/outgoing-message.ts",
 				"modules/mail/worker/durableObject/auto-reply.ts",
+				"modules/mail/worker/durableObject/leaving.ts",
 				"modules/mail/shared/rules.ts"
 			],
-			"note": "Not seen on Cloudflare's network: the automatic reply is tried with a send binding of the tests (test/workerd/auto-reply.test.ts)."
+			"note": "Not seen on Cloudflare's network: the automatic reply and the notices are tried with a send binding of the tests (test/workerd/auto-reply.test.ts, test/workerd/reset.test.ts)."
 		},
 		{
 			"id": "runtime.send_email.headers.allowlist",
@@ -2714,34 +2721,41 @@
 		{
 			"id": "plan.email_sending.destinations_uncounted",
 			"kind": "plan",
-			"relies": "A mail to a verified destination address is not counted in the account's monthly or daily sending quota, so on Workers Free a recovery address the operator verified can be mailed (ADR-0042, proposed).",
+			"relies": "A mail to a verified destination address is not counted in the account's monthly or daily sending quota, so on Workers Free a recovery address the operator verified can be mailed (ADR-0042).",
 			"source": "https://developers.cloudflare.com/email-service/configuration/destination-addresses/",
 			"pageUpdated": "2026-11-24",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Sends to verified destination addresses do not count toward your monthly quota or daily sending limits.",
-			"code": ["docs/adr/0042-a-recovery-address-outside-podbay.md"],
+			"code": [
+				"docs/adr/0042-a-recovery-address-outside-podbay.md",
+				"app/components/security/RecoveryAddress.tsx"
+			],
 			"note": "The same page: a destination address is added in the dashboard, and \"Cloudflare sends a verification email to that address\"; until then it is not verified. Only whoever holds the Cloudflare account can add one."
 		},
 		{
 			"id": "limit.email.daily_quota",
 			"kind": "limit",
-			"relies": "An account has a daily sending quota that starts low, and a send past it is refused with `E_DAILY_LIMIT_EXCEEDED`; a reset or a proving mail can be refused this way, and the person who asked for a reset is told nothing (ADR-0042, proposed).",
+			"relies": "An account has a daily sending quota that starts low, and a send past it is refused with `E_DAILY_LIMIT_EXCEEDED`; a reset or a proving mail can be refused this way, and the person who asked for a reset is told nothing (ADR-0042).",
 			"source": "https://developers.cloudflare.com/email-service/platform/limits/",
 			"pageUpdated": "2026-11-24",
 			"verifiedAt": "2026-11-30",
 			"evidence": "New accounts start with a conservative daily quota and scale up over time based on your sending behavior, deliverability rates, and account standing.",
-			"code": ["docs/adr/0042-a-recovery-address-outside-podbay.md"],
+			"code": ["docs/adr/0042-a-recovery-address-outside-podbay.md", "workers/routes/reset.ts"],
 			"note": "The page gives no number for the quota. Its table: the Workers binding answers `E_DAILY_LIMIT_EXCEEDED` when it is reached."
 		},
 		{
 			"id": "runtime.email_sending.suppression",
 			"kind": "runtime",
-			"relies": "The service suppresses a recipient after a bounce or a complaint and then refuses mail to it, so a recovery address that bounced is marked unreachable when its mail is refused (ADR-0042, proposed).",
+			"relies": "The service suppresses a recipient after a bounce or a complaint and then refuses mail to it, so a recovery address that bounced is marked unreachable when its mail is refused (ADR-0042).",
 			"source": "https://developers.cloudflare.com/email-service/concepts/suppressions/",
 			"pageUpdated": "2026-09-25",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Suppression lists prevent Email Service from sending to recipients who should not receive mail. Cloudflare adds entries after eligible bounces and spam complaints.",
-			"code": ["docs/adr/0042-a-recovery-address-outside-podbay.md"],
+			"code": [
+				"docs/adr/0042-a-recovery-address-outside-podbay.md",
+				"workers/auth/reset.ts",
+				"workers/routes/reset.ts"
+			],
 			"note": "The page's table: a hard bounce is suppressed for 7 days, or without end when the mailbox or domain does not exist; a soft bounce for 24 hours; a complaint without end. The Workers API page (2026-11-24): `E_RECIPIENT_SUPPRESSED`, \"At least one recipient is suppressed and **Drop suppressed recipients** is off\". With dropping on, the service removes the recipient without refusing; what a send to one suppressed recipient alone then answers is not said."
 		},
 		{

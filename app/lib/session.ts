@@ -24,7 +24,68 @@ export interface Me {
 		/** The end of a grace that is running, or null. */
 		graceUntil: string | null;
 	};
+	/**
+	 * The person's recovery address outside Podbay (ADR-0042), or null when the instance offers
+	 * none (the deployer has not set the address its own mail comes from).
+	 */
+	recovery: Recovery | null;
 	mailboxes: { address: string; name: string; role: "owner" | "sender" | "reader" }[];
+}
+
+export interface Recovery {
+	address: string | null;
+	proven: boolean;
+	/** The sending service refused a mail to it for a reason of the recipient. */
+	unreachable: boolean;
+}
+
+/** What giving a recovery address answers: the address, and whether its code was mailed. */
+export interface RecoveryGiven {
+	recovery: Recovery | null;
+	mailed: boolean;
+	/** The service's code (or `instance-full`, `unknown`) when the code could not be mailed. */
+	reason?: string;
+}
+
+/** Gives a recovery address and mails it a code; the same address again mails a new code. */
+export function giveRecoveryAddress(address: string): Promise<RecoveryGiven> {
+	return call("/api/v1/me/recovery-address", {
+		method: "PUT",
+		body: JSON.stringify({ address }),
+	});
+}
+
+/** Proves the recovery address with the code mailed to it. */
+export function proveRecoveryAddress(code: string): Promise<{ recovery: Recovery | null }> {
+	return call("/api/v1/me/recovery-address/proof", {
+		method: "POST",
+		body: JSON.stringify({ code }),
+	});
+}
+
+export async function removeRecoveryAddress(): Promise<void> {
+	await call("/api/v1/me/recovery-address", { method: "DELETE" });
+}
+
+/** Asks for a link to choose a new password. The answer is the same whatever the address. */
+export function askForReset(email: string): Promise<unknown> {
+	return call("/api/reset/request", { method: "POST", body: JSON.stringify({ email }) });
+}
+
+/** Whether a link to choose a new password still works. */
+export async function resetWorks(token: string): Promise<boolean> {
+	try {
+		await call("/api/reset/check", { method: "POST", body: JSON.stringify({ token }) });
+		return true;
+	} catch (error) {
+		if (error instanceof ApiError && error.status === 410) return false;
+		throw error;
+	}
+}
+
+/** Sets a new password with a link mailed to the recovery address. */
+export function chooseNewPassword(token: string, password: string): Promise<unknown> {
+	return call("/api/reset/use", { method: "POST", body: JSON.stringify({ token, password }) });
 }
 
 /**

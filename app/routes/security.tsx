@@ -10,6 +10,7 @@ import CopyButton from "~/components/CopyButton";
 import { useFreshProof } from "~/components/FreshProof";
 import QrCode from "~/components/QrCode";
 import Password from "~/components/security/Password";
+import RecoveryAddress from "~/components/security/RecoveryAddress";
 import { message, Problem, Section } from "~/components/security/parts";
 import Sessions from "~/components/security/Sessions";
 import { dateLanguage, t } from "~/i18n";
@@ -417,6 +418,8 @@ export default function SecurityRoute() {
 				{!held && <Passkeys />}
 				{authenticator}
 				{!held && <Password />}
+				{/* Offered only when the instance can mail one (ADR-0042, question 4). */}
+				{!held && me?.recovery && <RecoveryAddress recovery={me.recovery} />}
 				{!held && <Sessions />}
 			</div>
 		</div>

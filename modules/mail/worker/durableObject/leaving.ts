@@ -2,11 +2,15 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 /**
- * The one function that lets mail leave (rule S8; ADR-0016, decisions 4 to 8 and 15).
+ * The one file that lets mail leave, by one call of the service (rule S8; ADR-0016, decisions 4
+ * to 8 and 15, as ADR-0042, decision 13, amends decision 4).
  *
- * `leaveOne` is the only caller of the send binding in Podbay, for one message at a time. It
- * reads the message from the stored rows and its files from the bucket: nothing of a request
- * reaches it. It runs in the mailbox object, from the alarm, with nobody at the screen.
+ * `handTo` is the only caller of the send binding in Podbay. A message of a mailbox leaves from
+ * its alarm by `leaveOne`, one at a time; a notice of the instance (a link to choose a new
+ * password, a code that proves a recovery address) leaves by `leaveNotice`, which stores nothing
+ * of what it sends. `leaveOne` reads the message from the stored rows and its files from the
+ * bucket: nothing of a request reaches it. It runs in the mailbox object, from the alarm, with
+ * nobody at the screen.
  *
  * **At most once.** The handover is `handOver` (`./submissions`): `waiting` becomes `sending`
  * only if the row is still as it was read, and that write is on disk before the service is
@@ -118,6 +122,94 @@ async function carried(bucket: Env["BUCKET"], files: readonly FileRow[]) {
 	return attachments;
 }
 
+/**
+ * The one call of the sending service in Podbay: the file's only read of the send binding and
+ * only call of the adapter. `leaveOne` and `leaveNotice` both hand over through it, and nothing
+ * else does. The answer is the service's, or `unknown` when it gave none within `ms`.
+ */
+async function handTo(
+	env: Pick<Env, "EMAIL">,
+	params: SendEmailParams,
+	ms: number,
+): Promise<Outcome> {
+	try {
+		const answer = await within(sendEmail(env.EMAIL, params), ms);
+		return answer !== NO_ANSWER && typeof answer.messageId === "string" && answer.messageId !== ""
+			? { is: "sent", serviceId: answer.messageId }
+			: outcomeOfRefusal(null);
+	} catch (error) {
+		return outcomeOfRefusal(error);
+	}
+}
+
+/** A mail of the instance itself, to one person (ADR-0042, decisions 13 and 14). */
+export interface Notice {
+	/** What it is, for the log: a link to choose a new password, or a code that proves an address. */
+	readonly kind: "reset" | "proof";
+	/** The one recipient: an address the person gave for this. */
+	readonly to: string;
+	/** The address the deployer set (`NOTICE_FROM`), on a sending domain of the instance. */
+	readonly from: string;
+	readonly subject: string;
+	readonly text: string;
+	readonly html: string;
+}
+
+/**
+ * What became of a notice: it left, or the service's code (or `instance-full`, or `unknown`
+ * when the service gave no answer) for why it did not.
+ */
+export type NoticeLeft = { readonly left: true } | { readonly left: false; readonly code: string };
+
+/**
+ * Lets one notice of the instance leave (ADR-0042, decision 13; it amends ADR-0016, decision 4):
+ * a link to choose a new password, or a code that proves a recovery address. It is not a
+ * mailbox's mail: nothing of it is stored, it is in nobody's Sent, and it is handed over once and
+ * never again (there is no row to keep a state in, and the service takes no idempotency key).
+ *
+ * It takes a place in the instance's count as a mailbox's message does (`takePlace`), and gives
+ * it back when the service says it did not take the notice; no answer keeps the place. The log
+ * line holds the kind and the service's code: never an address or the words.
+ */
+export async function leaveNotice(
+	env: Pick<Env, "EMAIL" | "DB">,
+	notice: Notice,
+	clock: () => number = Date.now,
+	answerWithinMs: number = SENDING.answerWithinMs,
+): Promise<NoticeLeft> {
+	const place = await takePlace(env.DB, clock());
+	if (place === null) {
+		log.warn("notice.instance_full", { kind: notice.kind });
+		return { left: false, code: "instance-full" };
+	}
+	const outcome = await handTo(
+		env,
+		{
+			to: notice.to,
+			from: notice.from,
+			subject: notice.subject,
+			text: notice.text,
+			html: notice.html,
+			headers: { "Auto-Submitted": "auto-generated" },
+		},
+		answerWithinMs,
+	);
+	if (outcome.is === "sent") {
+		log.info("notice.left", { kind: notice.kind });
+		return { left: true };
+	}
+	const code = outcome.is === "again" ? outcome.code : outcome.error;
+	if (code !== "unknown") {
+		try {
+			await givePlace(env.DB, place);
+		} catch (error) {
+			log.error("notice.place_not_returned", { kind: notice.kind, ...errorFields(error) });
+		}
+	}
+	log.warn("notice.refused", { kind: notice.kind, code });
+	return { left: false, code };
+}
+
 type Left = "sent" | "waiting" | "failed" | "held" | "instance-full" | "skipped" | "gone";
 
 /** How soon, at the least, a mailbox held by the instance's cap looks again. */
@@ -218,19 +310,11 @@ async function leaveOne(
 	}
 	await storage.sync();
 
-	let outcome: Outcome;
-	try {
-		const answer = await within(
-			sendEmail(env.EMAIL, { ...message, ...(attachments.length > 0 ? { attachments } : {}) }),
-			leaver.answerWithinMs,
-		);
-		outcome =
-			answer !== NO_ANSWER && typeof answer.messageId === "string" && answer.messageId !== ""
-				? { is: "sent", serviceId: answer.messageId }
-				: outcomeOfRefusal(null);
-	} catch (error) {
-		outcome = outcomeOfRefusal(error);
-	}
+	const outcome = await handTo(
+		env,
+		{ ...message, ...(attachments.length > 0 ? { attachments } : {}) },
+		leaver.answerWithinMs,
+	);
 
 	if (outcome.is === "sent") {
 		if (!markSent(storage, id, outcome.serviceId, clock())) return "skipped";

@@ -59,9 +59,11 @@ function prepare(): void {
 	// The build copied the developer's local variables next to the Worker. They are replaced
 	// for the run and put back afterwards.
 	builtVarsBefore = readIfThere(BUILT_VARS);
+	// The instance's own mail comes from an address on its domain (ADR-0042), so the recovery
+	// address is offered; the local send binding only logs what it is given.
 	writeFileSync(
 		BUILT_VARS,
-		`AUTH_SECRET=${secrets.authSecret}\nSETUP_TOKEN=${secrets.setupToken}\n`,
+		`AUTH_SECRET=${secrets.authSecret}\nSETUP_TOKEN=${secrets.setupToken}\nNOTICE_FROM=notices@example.com\n`,
 		{ mode: 0o600 },
 	);
 	// The tests need the setup token to create the first owner, as a deployer would.

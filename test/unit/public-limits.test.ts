@@ -31,6 +31,8 @@ describe("the limits", () => {
 			setup: { max: 5, windowSeconds: 900 },
 			invitation: { max: 20, windowSeconds: 900 },
 			recovery: { max: 10, windowSeconds: 900 },
+			// ADR-0042: the three calls of a link mailed to a recovery address.
+			reset: { max: 10, windowSeconds: 900 },
 			status: { max: 60, windowSeconds: 60 },
 		});
 	});

@@ -1,7 +1,9 @@
 /**
- * S8 and D7: one send path. Mail leaves by one function, `leaveOne` in the mailbox object
- * (ADR-0016, decision 4), which is the only code that reads the send binding and the only
- * caller of the adapter around it; and the handover that function makes has no other caller.
+ * S8 and D7: one send path. Mail leaves from one file, `leaving.ts` of the mailbox object, by one
+ * call of the service (ADR-0016, decision 4, as ADR-0042, decision 13, amends it): `handTo` is the
+ * only code that reads the send binding and the only caller of the adapter around it, for a
+ * mailbox's message (`leaveOne`) and for a notice of the instance (`leaveNotice`) alike; and the
+ * handover of a mailbox's message has no other caller.
  *
  * - the send binding (`.EMAIL`) is read in one file only;
  * - the adapter (`modules/mail/worker/email-sender.ts`) is called from that file only, and once;

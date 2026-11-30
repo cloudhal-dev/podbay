@@ -38,6 +38,7 @@ import MembersRoute from "~/routes/members";
 import NotFoundRoute from "~/routes/not-found";
 import OwnerRecoveryRoute from "~/routes/owner-recovery";
 import RecoverRoute from "~/routes/recover";
+import ResetRoute from "~/routes/reset";
 import SearchResultsRoute from "~/routes/search-results";
 import SecurityRoute from "~/routes/security";
 import SettingsRoute from "~/routes/settings";
@@ -103,7 +104,7 @@ const KumoLink = forwardRef<
 	);
 });
 
-const SIGNED_OUT_PATHS = ["/sign-in", "/setup", "/setup/recovery"];
+const SIGNED_OUT_PATHS = ["/sign-in", "/setup", "/setup/recovery", "/reset"];
 /** Where a person sets up their authenticator app. */
 const SECURITY_PATH = "/account/security";
 const SIGNED_OUT_PREFIXES = ["/accept/", "/recover/"];
@@ -255,6 +256,13 @@ const ownerRecoveryRoute = createRoute({
 	component: OwnerRecoveryRoute,
 });
 
+/** "Forgot your password?", and where a link mailed to a recovery address lands (ADR-0042). */
+const resetRoute = createRoute({
+	getParentRoute: () => rootRoute,
+	path: "/reset",
+	component: ResetRoute,
+});
+
 const membersRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "/members/$mailboxId",
@@ -339,6 +347,7 @@ const routeTree = rootRoute.addChildren([
 	acceptRoute,
 	recoverRoute,
 	ownerRecoveryRoute,
+	resetRoute,
 	securityRoute,
 	membersRoute,
 	mailboxRoute.addChildren([mailboxIndexRoute, emailListRoute, settingsRoute, searchRoute]),

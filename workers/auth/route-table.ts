@@ -11,7 +11,9 @@ import type { LimitGroup } from "./public-limits";
  * missing here or an entry here matches no route. `public` routes need no session; they are the
  * sign-in endpoints, the health and setup status, the guarded first-owner call (which checks its
  * own token), the two invitation calls and the two recovery calls (where the token in the path
- * is the proof) and the operator's recovery call (which checks the setup token).
+ * is the proof), the operator's recovery call (which checks the setup token), and the three
+ * calls of a link mailed to a recovery address (where the token in the body is the proof, and
+ * asking answers the same whatever is asked).
  *
  * `fresh` marks a sensitive change: the caller must have signed in within the last few minutes
  * (workers/auth/fresh.ts). Better Auth's own sensitive endpoints are held to the same rule in
@@ -58,6 +60,11 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "GET", path: "/api/recovery/:token", right: "public", limit: "recovery" },
 	{ method: "POST", path: "/api/recovery/:token", right: "public", limit: "recovery" },
 	{ method: "POST", path: "/api/setup/recovery", right: "public", limit: "setup" },
+	// A link mailed to a recovery address (ADR-0042): asking answers alike for every address,
+	// and the token is in the body, never in the path.
+	{ method: "POST", path: "/api/reset/request", right: "public", limit: "reset" },
+	{ method: "POST", path: "/api/reset/check", right: "public", limit: "reset" },
+	{ method: "POST", path: "/api/reset/use", right: "public", limit: "reset" },
 
 	// The signed-in person
 	{ method: "GET", path: "/api/v1/me", right: "session" },
@@ -72,6 +79,11 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "POST", path: "/api/v1/me/templates", right: "session" },
 	{ method: "PUT", path: "/api/v1/me/templates/:templateId", right: "session" },
 	{ method: "DELETE", path: "/api/v1/me/templates/:templateId", right: "session" },
+	// The person's own recovery address (ADR-0042, decision 6). No id in the path; setting and
+	// removing it change how the account is recovered, so they need fresh proof.
+	{ method: "PUT", path: "/api/v1/me/recovery-address", right: "session", fresh: true },
+	{ method: "DELETE", path: "/api/v1/me/recovery-address", right: "session", fresh: true },
+	{ method: "POST", path: "/api/v1/me/recovery-address/proof", right: "session" },
 	{ method: "GET", path: "/api/v1/config", right: "session" },
 	{ method: "GET", path: "/api/v1/mailboxes", right: "session" },
 	{ method: "POST", path: "/api/v1/mailboxes", right: "instance.manage" },

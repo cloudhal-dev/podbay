@@ -23,6 +23,10 @@
 		// TEAM_DOMAIN may be the base Access URL or the full /cdn-cgi/access/certs URL.
 		"DOMAINS": "example.com",
 		"EMAIL_ADDRESSES": [],
+		// The address the instance's own mail comes from: the code that proves a recovery address
+		// and the link to choose a new password (ADR-0042). An address on one of DOMAINS, onboarded
+		// for sending, that is no mailbox's. Empty: no recovery address is offered.
+		"NOTICE_FROM": "",
 		// Optional features, off by default. Set to "true" to turn one on.
 		"AGENT_ENABLED": "false",
 		"MCP_ENABLED": "false",

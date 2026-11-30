@@ -62,6 +62,13 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 		"This instance is configured to keep its data in another place than it was set up in. Mail is off until the person who deployed it puts the setting back.",
 	),
 	PLACE_INVALID: m("This instance's data place is not set to a place Podbay offers."),
+	RECOVERY_ADDRESS_INSIDE: m(
+		"A recovery address must be outside Podbay. Give an address at another provider.",
+	),
+	RECOVERY_CODE_WRONG: m(
+		"That code is not right, or it has run out. Try again or ask for a new one.",
+	),
+	RESET_GONE: m("This link is not valid any more. Ask for a new one."),
 	// Mail's routes.
 	MAILBOX_ADDRESS: m("That is not a valid mailbox address."),
 	DOMAIN_NOT_HANDLED: m("This instance does not take mail for that domain."),

@@ -13,6 +13,8 @@
 export { EmailAgent } from "./agent";
 export { receiveEmail } from "./arrival";
 export { MailboxDO } from "./durableObject";
+// A notice of the instance leaves by the one call of the service (ADR-0042, decision 13).
+export { leaveNotice, type Notice, type NoticeLeft } from "./durableObject/leaving";
 export { MAILBOX_SCHEMA } from "./durableObject/migrations";
 export type { MailEnv } from "./env";
 export { consumeInbound, retryDelay } from "./filing";

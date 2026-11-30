@@ -117,6 +117,10 @@ describe("route table", () => {
 			"GET /api/recovery/:token public limit:recovery",
 			"POST /api/recovery/:token public limit:recovery",
 			"POST /api/setup/recovery public limit:setup",
+			// ADR-0042, decisions 9 and 10.
+			"POST /api/reset/request public limit:reset",
+			"POST /api/reset/check public limit:reset",
+			"POST /api/reset/use public limit:reset",
 			"GET /api/v1/me session",
 			"GET /api/v1/me/choices session",
 			"PUT /api/v1/me/choices session",
@@ -125,6 +129,10 @@ describe("route table", () => {
 			"POST /api/v1/me/templates session",
 			"PUT /api/v1/me/templates/:templateId session",
 			"DELETE /api/v1/me/templates/:templateId session",
+			// ADR-0042, decision 6.
+			"PUT /api/v1/me/recovery-address session fresh",
+			"DELETE /api/v1/me/recovery-address session fresh",
+			"POST /api/v1/me/recovery-address/proof session",
 			"GET /api/v1/config session",
 			"GET /api/v1/mailboxes session",
 			"POST /api/v1/mailboxes instance.manage",
@@ -239,6 +247,9 @@ describe("route table", () => {
 			"GET /api/recovery/:token",
 			"POST /api/recovery/:token",
 			"POST /api/setup/recovery",
+			"POST /api/reset/request",
+			"POST /api/reset/check",
+			"POST /api/reset/use",
 		]);
 	});
 

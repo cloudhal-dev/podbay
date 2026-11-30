@@ -364,4 +364,18 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Set it up now": "Şimdi kurun",
 	"Set up an authenticator app first. Until then, only that is open to you.":
 		"Önce bir kimlik doğrulama uygulaması kurun. O zamana kadar size yalnızca bu açıktır.",
+	"New password chosen by a mailed link": "Gönderilen bağlantıyla yeni parola seçildi",
+	"No link to choose a new password can be mailed to you any more. You can give an address again.":
+		"Artık size yeni bir parola seçme bağlantısı gönderilemez. Yeniden bir adres verebilirsiniz.",
+	"Not proved yet. Type the code that was mailed to this address; it works for 15 minutes.":
+		"Henüz kanıtlanmadı. Bu adrese gönderilen kodu yazın; kod 15 dakika boyunca geçerlidir.",
+	"Nothing comes? Ask an owner or an administrator of this instance for a recovery link.":
+		"Hiçbir şey gelmedi mi? Bu kurulumun bir sahibinden ya da yöneticisinden kurtarma bağlantısı isteyin.",
+	Prove: "Kanıtla",
+	Proved: "Kanıtlandı",
+	"Recovery address": "Kurtarma adresi",
+	"Recovery address given": "Kurtarma adresi verildi",
+	"Recovery address proved": "Kurtarma adresi kanıtlandı",
+	"Recovery address removed": "Kurtarma adresi kaldırıldı",
+	"Remove the recovery address?": "Kurtarma adresi kaldırılsın mı?",
 };
