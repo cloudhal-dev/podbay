@@ -33,11 +33,8 @@ import {
 import { PictureShelf } from "../../app/lib/picture-shelf.ts";
 import { isShowableImage } from "../../modules/mail/shared/attachment-risk.ts";
 import { htmlToText, sentTextOf } from "../../modules/mail/shared/html-text.ts";
-import {
-	MAX_PICTURE_TEXT_CHARS,
-	PICTURE_SIGNATURES,
-	pictureText,
-} from "../../modules/mail/shared/picture-kinds.ts";
+import { MAX_PICTURE_TEXT_CHARS, pictureText } from "../../modules/mail/shared/picture-kinds.ts";
+import { PICTURE_SIGNATURES } from "../../modules/mail/shared/picture-signatures.ts";
 import {
 	INLINE_PICTURE_TYPES,
 	inlinePictureKind,
@@ -303,15 +300,15 @@ describe("pasted markup is cleaned before the editor parses it (decisions 12 and
 			'<p>Hi <img src="https://tracker.example/p.gif" alt="x"> there</p>',
 			() => false,
 		);
-		expect(cleaned.html).not.toContain("tracker.example");
-		expect(cleaned.html).not.toContain("<img");
+		expect(cleaned.root.innerHTML).not.toContain("tracker.example");
+		expect(cleaned.root.innerHTML).not.toContain("<img");
 		expect(cleaned.left).toEqual(["remote"]);
 		expect(cleaned.files).toEqual([]);
 	});
 
 	it("a picture written as data: becomes a file to upload, and leaves the markup", async () => {
 		const cleaned = cleanPastedHtml(`<p>a</p><img src="${PNG_DATA}"><p>b</p>`, () => false);
-		expect(cleaned.html).not.toContain("data:");
+		expect(cleaned.root.innerHTML).not.toContain("data:");
 		expect(cleaned.left).toEqual([]);
 		expect(cleaned.files).toHaveLength(1);
 		const file = cleaned.files[0] as File;
@@ -325,9 +322,9 @@ describe("pasted markup is cleaned before the editor parses it (decisions 12 and
 			`<img src="cid:${ID}" alt="mine"><img src="cid:${OTHER}"><img src="blob:x/1">`,
 			(id) => id === ID,
 		);
-		expect(cleaned.html).toContain(`cid:${ID}`);
-		expect(cleaned.html).not.toContain(OTHER);
-		expect(cleaned.html).not.toContain("blob:");
+		expect(cleaned.root.innerHTML).toContain(`cid:${ID}`);
+		expect(cleaned.root.innerHTML).not.toContain(OTHER);
+		expect(cleaned.root.innerHTML).not.toContain("blob:");
 		expect(cleaned.left).toEqual(["unreadable", "remote"]);
 	});
 
@@ -336,14 +333,14 @@ describe("pasted markup is cleaned before the editor parses it (decisions 12 and
 			`<img src="cid:${ID}" srcset="https://x.example/a.png 2x"><picture><source srcset="https://x.example/b.png"></picture><video src="https://x.example/v.mp4"></video>`,
 			() => true,
 		);
-		expect(cleaned.html).not.toContain("x.example");
-		expect(cleaned.html).not.toContain("srcset");
+		expect(cleaned.root.innerHTML).not.toContain("x.example");
+		expect(cleaned.root.innerHTML).not.toContain("srcset");
 	});
 
 	it("pasted markup carries no signature's mark: the mark is the app's to put", () => {
 		const cleaned = cleanPastedHtml('<div data-signature=""><p>Not mine</p></div>', () => false);
-		expect(cleaned.html).toContain("Not mine");
-		expect(cleaned.html).not.toContain("data-signature");
+		expect(cleaned.root.innerHTML).toContain("Not mine");
+		expect(cleaned.root.innerHTML).not.toContain("data-signature");
 	});
 
 	it("data: that is not base64 cannot be read, and is said", () => {
@@ -443,7 +440,7 @@ describe("the editor of a message keeps only cid: (decision 14)", () => {
 		// What the editor writes when it copies: the address out of src.
 		const copied = now.getHTML();
 		expect(copied).toContain(`data-src="cid:${ID}"`);
-		const again = cleanPaste(copied, support);
+		const again = cleanPaste(copied, support).innerHTML;
 		expect(again).toContain(`cid:${ID}`);
 		now.commands.setContent(again);
 		expect(htmlOf(now)).toContain(`src="cid:${ID}"`);
@@ -488,11 +485,35 @@ describe("the editor of a message keeps only cid: (decision 14)", () => {
 		const pasted = cleanPaste(
 			`<p>a<img src="https://example.com/t.gif">b<img src="${PNG_DATA}"><img data-src="https://example.com/c.png"></p>`,
 			support,
-		);
+		).innerHTML;
 		expect(pasted).not.toContain("example.com");
 		expect(pasted).not.toContain("data:");
 		expect(left).toEqual([["remote", "remote"]]);
 		expect(added).toHaveLength(1);
+	});
+
+	it("pasted markup with a script, a handler and a javascript: link reaches the editor without them", () => {
+		const now = open("<p>x</p>");
+		const html =
+			'<p onclick="steal()">Hello <a href="javascript:alert(1)">there</a><script>alert(2)</script><svg><a xlink:href="javascript:alert(3)">x</a></svg><img src="cid:' +
+			`${OTHER}" onerror="alert(4)"></p>`;
+		// A paste as the browser gives it: the editor's own plugin takes it.
+		const paste = new Event("paste", { bubbles: true, cancelable: true });
+		Object.defineProperty(paste, "clipboardData", {
+			value: { files: [], getData: (type: string) => (type === "text/html" ? html : "") },
+		});
+		now.view.dom.dispatchEvent(paste);
+		expect(paste.defaultPrevented).toBe(true);
+		const kept = htmlOf(now);
+		expect(kept).toContain("Hello");
+		for (const gone of ["script", "alert", "onclick", "onerror", "javascript:", "steal"]) {
+			expect(kept, gone).not.toContain(gone);
+		}
+		// And what the cleaning gives on is a node of a document that runs and loads nothing.
+		const root = cleanPaste(html, support);
+		expect(root.ownerDocument).not.toBe(document);
+		expect(root.innerHTML).not.toContain("script");
+		expect(root.innerHTML).not.toContain("javascript:");
 	});
 
 	it("the editor of a signature keeps markup's pictures as before: no picture support there", () => {

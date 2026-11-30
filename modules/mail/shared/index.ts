@@ -32,6 +32,7 @@ export * from "./mailbox-settings.ts";
 export * from "./mcp-tools.ts";
 export * from "./original.ts";
 export * from "./picture-kinds.ts";
+export * from "./picture-signatures.ts";
 export * from "./pictures.ts";
 export * from "./recipient-names.ts";
 export * from "./refusals.ts";

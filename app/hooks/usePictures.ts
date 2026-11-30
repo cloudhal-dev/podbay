@@ -13,7 +13,6 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { attachmentUrl } from "~/lib/attachments";
-import { fetchPicture } from "~/lib/pictures";
 import type { Attachment } from "~/types";
 
 export type HeldPicture =
@@ -70,8 +69,12 @@ export function usePictures(
 			asked.current.add(picture.id);
 			put(picture.id, { state: "loading" });
 			const signal = controller.current?.signal;
-			void fetchPicture(attachmentUrl(mailboxId, emailId, picture.id), picture, signal).then(
-				(blob) => {
+			// The check of a picture's bytes loads when a picture is first shown (rule D13).
+			void import("~/lib/pictures")
+				.then(({ fetchPicture }) =>
+					fetchPicture(attachmentUrl(mailboxId, emailId, picture.id), picture, signal),
+				)
+				.then((blob) => {
 					if (signal?.aborted) return;
 					if (blob === null) {
 						put(picture.id, { state: "refused" });
@@ -80,8 +83,7 @@ export function usePictures(
 					const small = URL.createObjectURL(blob);
 					smallUrls.current.add(small);
 					put(picture.id, { state: "ready", blob, small });
-				},
-			);
+				});
 		},
 		[mailboxId, emailId, offered, put],
 	);

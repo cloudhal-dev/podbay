@@ -30,6 +30,7 @@
 		"app/lib/utils.ts",
 		"app/lib/attachments.ts",
 		"app/lib/pictures.ts",
+		"app/lib/picture-offer.ts",
 		"app/lib/signatures.ts",
 		"app/lib/templates.ts",
 		"app/lib/line-swipe.ts",

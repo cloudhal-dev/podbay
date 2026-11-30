@@ -6,15 +6,17 @@
 import { Button, LayerDialog } from "@cloudflare/kumo";
 import { FileIcon, ImageIcon, PaperclipIcon, WarningIcon } from "@phosphor-icons/react";
 import { type AttachmentRisk, type AttachmentRiskKind, attachmentRisk } from "@podbay/mail/shared";
-import { useState } from "react";
-import PictureViewer from "~/components/PictureViewer";
+import { lazy, Suspense, useState } from "react";
 import { usePictures } from "~/hooks/usePictures";
 import { m, plural, t } from "~/i18n";
 import { attachmentUrl, downloadAcknowledged } from "~/lib/attachments";
 import { inlineImages } from "~/lib/inline-images";
-import { offersShow } from "~/lib/pictures";
+import { offersShow } from "~/lib/picture-offer";
 import { formatBytes } from "~/lib/utils";
 import type { Attachment } from "~/types";
+
+/** The viewer of a picture, loaded when a picture is first shown (rule D13). */
+const PictureViewer = lazy(() => import("~/components/PictureViewer"));
 
 /**
  * Why a file can do harm, in the app's words (#39): the shared code names the kind, and the
@@ -188,11 +190,15 @@ function Files({
 				})}
 			</div>
 
-			<PictureViewer
-				offered={offered}
-				pictures={pictures}
-				downloadUrl={(attachment) => attachmentUrl(mailboxId, emailId, attachment.id)}
-			/>
+			{pictures.at !== null && (
+				<Suspense fallback={null}>
+					<PictureViewer
+						offered={offered}
+						pictures={pictures}
+						downloadUrl={(attachment) => attachmentUrl(mailboxId, emailId, attachment.id)}
+					/>
+				</Suspense>
+			)}
 
 			<LayerDialog.Alert
 				open={asking !== null}

@@ -14,11 +14,12 @@
  *
  * What draws it is an `<img>` in the app's own dialog (`app/components/PictureViewer.tsx`).
  */
-import { attachmentRisk, Folders, isShowableImage, PICTURE_SIGNATURES } from "@podbay/mail/shared";
+import { isShowableImage, PICTURE_SIGNATURES } from "@podbay/mail/shared";
 import type { Attachment } from "~/types";
+import { MAX_SHOWN_PICTURE_BYTES } from "./picture-offer";
 
-/** The largest picture the app offers to show (ADR-0028, decision 3). */
-export const MAX_SHOWN_PICTURE_BYTES = 20 * 1024 * 1024;
+// Asked when a message is read, and kept in a module of their own (`./picture-offer.ts`).
+export { MAX_SHOWN_PICTURE_BYTES, offersShow } from "./picture-offer";
 
 type Bytes = Uint8Array;
 
@@ -43,27 +44,6 @@ export function pictureKind(mimetype: string | null | undefined): PictureKind | 
 	if (!isShowableImage(mimetype)) return null;
 	const type = (mimetype ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
 	return Object.hasOwn(PICTURE_KINDS, type) ? (PICTURE_KINDS[type] ?? null) : null;
-}
-
-/**
- * Whether a file gets "Show" beside its download (ADR-0028, decisions 3 and 8). `folderId` is
- * the place of the message the file belongs to; a message whose place is not known is not
- * known to be outside Spam, and offers nothing.
- */
-export function offersShow(
-	attachment: Pick<Attachment, "filename" | "mimetype" | "size">,
-	folderId: string | null | undefined,
-): boolean {
-	return (
-		typeof folderId === "string" &&
-		folderId !== "" &&
-		folderId !== Folders.SPAM &&
-		pictureKind(attachment.mimetype) !== null &&
-		attachmentRisk(attachment) === null &&
-		Number.isInteger(attachment.size) &&
-		attachment.size > 0 &&
-		attachment.size <= MAX_SHOWN_PICTURE_BYTES
-	);
 }
 
 /**

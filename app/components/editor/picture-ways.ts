@@ -7,7 +7,7 @@
  * not part of the app's first load (rule D13): what it draws for a picture, and what it does with
  * a paste or a drop.
  */
-import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { type Node as ProseMirrorNode, DOMParser as SchemaParser } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import type { EditorView, NodeView } from "@tiptap/pm/view";
 import { cidOf } from "~/lib/cid";
@@ -51,6 +51,21 @@ function pictureView(node: ProseMirrorNode, shelf: PictureShelf): NodeView {
 const files = (list: FileList | null | undefined) => [...(list ?? [])];
 
 /**
+ * Puts the nodes of a cleaned paste in at the cursor, read by the editor's own rules for markup,
+ * as a paste: nothing of them is written into the page as markup.
+ */
+function pasteNodes(view: EditorView, root: HTMLElement): void {
+	const slice = SchemaParser.fromSchema(view.state.schema).parseSlice(root);
+	view.dispatch(
+		view.state.tr
+			.replaceSelection(slice)
+			.scrollIntoView()
+			.setMeta("paste", true)
+			.setMeta("uiEvent", "paste"),
+	);
+}
+
+/**
  * The plugin. Its node view is given by the plugin and not by the editor's own list of node
  * views, which the editor's React component empties when it leaves the page.
  */
@@ -73,7 +88,7 @@ export function pictureWays(support: PasteDesk, shelf: PictureShelf): Plugin {
 					const html = event.clipboardData?.getData("text/html") ?? "";
 					if (html === "") return false;
 					event.preventDefault();
-					view.pasteHTML(cleanPaste(html, support));
+					pasteNodes(view, cleanPaste(html, support));
 					return true;
 				},
 				// Files dropped on the text are pictures placed where they were dropped; a file dropped
@@ -91,7 +106,7 @@ export function pictureWays(support: PasteDesk, shelf: PictureShelf): Plugin {
 						view.dispatch(view.state.tr.setSelection(TextSelection.near(doc.resolve(at.pos))));
 					}
 					if (dropped.length > 0) support.addPictures(dropped, "drop");
-					else view.pasteHTML(cleanPaste(html, support));
+					else pasteNodes(view, cleanPaste(html, support));
 					return true;
 				},
 			},

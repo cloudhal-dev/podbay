@@ -22,7 +22,7 @@ import { reasonWords } from "~/lib/sending-words";
 import { formatBytes } from "~/lib/utils";
 import AddressField from "./AddressField";
 import { useConfirm } from "./Confirm";
-import RichTextEditor from "./RichTextEditor";
+import RichTextEditor from "./LazyRichTextEditor";
 import SendLater from "./SendLater";
 import SignatureMenu from "./SignatureMenu";
 import TemplateMenu from "./TemplateMenu";

@@ -16,7 +16,8 @@
  *   picture of the message (decision 9). `sourceVerdict` decides one value; the Worker reads the
  *   values with `HTMLRewriter` (`modules/mail/worker/lib/picture-sources.ts`).
  */
-import { PICTURE_SIGNATURES, pictureText } from "./picture-kinds.ts";
+import { pictureText } from "./picture-kinds.ts";
+import { PICTURE_SIGNATURES } from "./picture-signatures.ts";
 
 type Bytes = Uint8Array;
 
