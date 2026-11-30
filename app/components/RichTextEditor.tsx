@@ -8,7 +8,7 @@ import { type Editor, EditorContent, useEditor } from "@tiptap/react";
 import { type FormEvent, type RefObject, useEffect, useState } from "react";
 import { t } from "~/i18n";
 import { messageExtensions } from "./editor/extensions";
-import { pressBelowText } from "./editor/press";
+import { pressBelowText, takePressToText } from "./editor/press";
 import Toolbar from "./editor/Toolbar";
 
 interface RichTextEditorProps {
@@ -94,8 +94,9 @@ export default function RichTextEditor({
 				className="flex-1 overflow-y-auto"
 				onMouseDown={(event) => {
 					if (pressBelowText(event.target)) {
+						// Not the browser's own focus, which would land on the panel; the text's, now.
 						event.preventDefault();
-						editor.commands.focus("end");
+						takePressToText(editor);
 					}
 				}}
 			>
