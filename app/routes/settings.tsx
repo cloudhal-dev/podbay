@@ -13,6 +13,7 @@ import GeneralSettings from "~/components/settings/GeneralSettings";
 import LabelSettings from "~/components/settings/LabelSettings";
 import MailboxDetails from "~/components/settings/MailboxDetails";
 import SignatureSettings from "~/components/settings/SignatureSettings";
+import TemplateSettings from "~/components/settings/TemplateSettings";
 import { m, t } from "~/i18n";
 import { useFeatures } from "~/queries/config";
 import { useMailbox } from "~/queries/mailboxes";
@@ -20,6 +21,7 @@ import { useMailbox } from "~/queries/mailboxes";
 const TABS = [
 	{ id: "general", name: m("General") },
 	{ id: "signature", name: m("Signature") },
+	{ id: "templates", name: m("Templates") },
 	{ id: "labels", name: m("Labels") },
 	{ id: "filters", name: m("Filters and blocked senders") },
 	{ id: "auto-reply", name: m("Automatic reply") },
@@ -31,7 +33,8 @@ type TabId = (typeof TABS)[number]["id"];
 
 /**
  * Settings, in tabs as a mail client has them. General is the reader's own choices, kept with
- * their account; the other tabs are about the mailbox and are saved to it.
+ * their account, and Templates the reader's own templates (ADR-0025); the other tabs are about
+ * the mailbox and are saved to it.
  */
 export default function SettingsRoute() {
 	const { mailboxId = "" } = useParams({ strict: false });
@@ -84,6 +87,7 @@ export default function SettingsRoute() {
 				<h2 className="sr-only">{t(tabs.find((tab) => tab.id === current)?.name ?? "")}</h2>
 				{current === "general" && <GeneralSettings mailboxId={mailboxId} />}
 				{current === "signature" && <SignatureSettings mailbox={mailbox} />}
+				{current === "templates" && <TemplateSettings />}
 				{current === "labels" && (
 					<LabelSettings mailboxId={mailboxId} canChange={mailbox.role !== "reader"} />
 				)}

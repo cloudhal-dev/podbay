@@ -11,9 +11,9 @@ import LinkExtension from "@tiptap/extension-link";
 import TextAlign from "@tiptap/extension-text-align";
 import { FontSize, TextStyle } from "@tiptap/extension-text-style";
 import Underline from "@tiptap/extension-underline";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { type Editor, EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, type RefObject, useEffect, useState } from "react";
 import { t } from "~/i18n";
 import { SignatureNode } from "./editor/signature-node";
 import Toolbar from "./editor/Toolbar";
@@ -23,12 +23,15 @@ interface RichTextEditorProps {
 	onChange: (value: string) => void;
 	/** Put the cursor in the text when it is filled in. Off when writing starts in another field. */
 	focusOnLoad?: boolean;
+	/** Given the editor, so a menu outside it can put text in at the cursor (ADR-0025). */
+	editorRef?: RefObject<Editor | null>;
 }
 
 export default function RichTextEditor({
 	value,
 	onChange,
 	focusOnLoad = true,
+	editorRef,
 }: RichTextEditorProps) {
 	const editor = useEditor({
 		extensions: [
@@ -68,6 +71,14 @@ export default function RichTextEditor({
 			return () => cancelAnimationFrame(rafId);
 		}
 	}, [value, editor, focusOnLoad]);
+
+	useEffect(() => {
+		if (!editorRef) return;
+		editorRef.current = editor;
+		return () => {
+			editorRef.current = null;
+		};
+	}, [editor, editorRef]);
 
 	/** The address being edited in the link dialog; `null` while the dialog is closed. */
 	const [linkAddress, setLinkAddress] = useState<string | null>(null);

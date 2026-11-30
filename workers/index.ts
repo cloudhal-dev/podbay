@@ -16,6 +16,7 @@ import { audit } from "./routes/audit";
 import { choices } from "./routes/choices";
 import { people } from "./routes/people";
 import { recovery } from "./routes/recovery";
+import { templates } from "./routes/templates";
 
 const app = new Hono<ApiContext>();
 
@@ -26,6 +27,7 @@ app.route("/", audit);
 app.route("/", choices);
 app.route("/", people);
 app.route("/", recovery);
+app.route("/", templates);
 app.route("/", mail);
 
 export { app };

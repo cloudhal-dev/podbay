@@ -76,7 +76,7 @@ export function startingSignature(
  * Where the quoted text begins: the first block of the body that is a quote, or that begins
  * with the words a forward begins with. `null` when the body quotes nothing.
  */
-function quoteStart(root: HTMLElement, forwardHeader: string): Element | null {
+export function quoteStart(root: HTMLElement, forwardHeader: string): Element | null {
 	for (const child of root.children) {
 		if (child.tagName === "BLOCKQUOTE") return child;
 		if (forwardHeader !== "" && (child.textContent ?? "").trimStart().startsWith(forwardHeader)) {

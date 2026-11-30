@@ -13,7 +13,7 @@
 import { COMMON_REFUSALS } from "@podbay/contract/refusals";
 import { MAIL_REFUSALS } from "@podbay/mail/shared";
 
-/** The codes of the shell's own routes: setup, accounts, invitations, members, recovery, choices. */
+/** The codes of the shell's own routes: setup, accounts, invitations, members, recovery, choices, templates. */
 export const SHELL_CODES = {
 	/** Setup, or the operator's recovery call, without the setup token configured. */
 	setupOff: "SETUP_OFF",
@@ -38,6 +38,10 @@ export const SHELL_CODES = {
 	wrongCode: "INVALID_CODE",
 	/** A person's choices written by a later version, left as they are. */
 	newerChoices: "NEWER_VERSION",
+	/** A person keeps as many templates as they may (ADR-0025, decision 6). */
+	tooManyTemplates: "TOO_MANY_TEMPLATES",
+	/** A person's other template has this name, whatever its case. */
+	templateExists: "TEMPLATE_EXISTS",
 } as const;
 
 /** Every code the Worker refuses with, once. */

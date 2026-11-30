@@ -5,6 +5,7 @@
 
 import { Banner, Button, Tooltip } from "@cloudflare/kumo";
 import { FileIcon, FloppyDiskIcon, PaperclipIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
+import type { Editor } from "@tiptap/react";
 import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import type { ComposeForm } from "~/hooks/useComposeForm";
 import { useDisplay } from "~/hooks/useDisplay";
@@ -16,6 +17,7 @@ import { useConfirm } from "./Confirm";
 import RichTextEditor from "./RichTextEditor";
 import SendLater from "./SendLater";
 import SignatureMenu from "./SignatureMenu";
+import TemplateMenu from "./TemplateMenu";
 
 /** Why a file of a forwarded message was not carried into the draft. */
 const LEFT_BEHIND = {
@@ -48,6 +50,7 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 	const toField = useRef<HTMLInputElement>(null);
 	const filePicker = useRef<HTMLInputElement>(null);
 	const formElement = useRef<HTMLFormElement>(null);
+	const editor = useRef<Editor | null>(null);
 	const confirm = useConfirm();
 
 	/** Files dropped anywhere on the message are attached to it. */
@@ -166,7 +169,12 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 			</div>
 
 			<div className="min-h-0 flex-1 overflow-y-auto p-2">
-				<RichTextEditor value={form.body} onChange={form.setBody} focusOnLoad={startsInText} />
+				<RichTextEditor
+					value={form.body}
+					onChange={form.setBody}
+					focusOnLoad={startsInText}
+					editorRef={editor}
+				/>
 			</div>
 
 			{form.leftBehind.length > 0 && (
@@ -317,6 +325,19 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 						disabled={form.isSending}
 					/>
 				)}
+				{/* The person's own templates (ADR-0025): put one in at the cursor, or save what is written. */}
+				<TemplateMenu
+					body={form.body}
+					disabled={form.isSending}
+					onInsert={(html) => {
+						if (html === "") return;
+						if (editor.current && !editor.current.isDestroyed) {
+							editor.current.chain().focus().insertContent(html).run();
+						} else form.setBody((written) => written + html);
+						// Put in from a menu, not typed: saved with the draft as a typed change is.
+						form.touch();
+					}}
+				/>
 				{form.isSaved && (
 					<span className="ml-1 min-w-0 truncate text-xs text-kumo-subtle">{t("Saved")}</span>
 				)}
