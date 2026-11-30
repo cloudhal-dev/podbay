@@ -17,7 +17,7 @@ import { leaveNotice } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
 import { Hono } from "hono";
 import { z } from "zod";
-import { choicesOf } from "../auth/choices";
+import { languageChoiceOf } from "../auth/choices";
 import { AuthNotConfigured, authFor } from "../auth/instance";
 import type { ApiContext } from "../auth/middleware";
 import { noticeLanguage, noticeWords } from "../auth/notice-words";
@@ -38,6 +38,7 @@ import {
 	proveRecoveryAddress,
 	RECIPIENT_CODES,
 	recoveryOf,
+	redeemReset,
 	removeRecoveryAddress,
 	resetMailed,
 	resetNotMailed,
@@ -45,7 +46,6 @@ import {
 	setRecoveryAddress,
 	tokenHash,
 	typedCode,
-	redeemReset,
 } from "../auth/reset";
 import { secret } from "../lib/secrets";
 import type { Env } from "../types";
@@ -77,7 +77,7 @@ export const reset = new Hono<ApiContext>();
 
 /** The language of a person's mail: their choice, English when they left it to their device. */
 async function languageOf(db: D1Database, userId: string) {
-	return noticeLanguage((await choicesOf(db, userId)).choices.language);
+	return noticeLanguage(await languageChoiceOf(db, userId));
 }
 
 /** The instance secret, which keys the HMAC of a code; null without one. */
