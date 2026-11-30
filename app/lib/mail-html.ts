@@ -20,8 +20,8 @@
  * 3. The component shows that document in a sandboxed frame without same-origin access.
  *
  * The frame is a `srcdoc` document, so the page's own content policy applies to it as well
- * (shared/security-headers.ts): the two are designed together, and a test holds the page's
- * policy to allowing exactly what this document needs.
+ * (packages/platform/security-headers.ts): the two are designed together, and a test holds the
+ * page's policy to allowing exactly what this document needs.
  *
  * Nothing else in the app may inject HTML from a message.
  */

@@ -73,7 +73,7 @@
 		"app/services/api.ts",
 		"app/types/**/*.ts",
 		"workers/**/*",
-		"shared/**/*",
+		"apps/podbay/shared/**/*",
 		"packages/**/*",
 		"modules/**/*",
 		"scripts/**/*",
@@ -99,7 +99,7 @@
 		"module": "ESNext",
 		"moduleResolution": "bundler",
 		"paths": {
-			"shared/*": ["./shared/*"],
+			"shared/*": ["./apps/podbay/shared/*"],
 			"~/*": ["./app/*"]
 		}
 	}

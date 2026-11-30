@@ -19,6 +19,7 @@ import {
 	liveUrl,
 	liveWait,
 } from "../../app/lib/live.ts";
+import { PAGE_CONTENT_POLICY } from "../../apps/podbay/shared/page-headers.ts";
 import {
 	LIVE_CLOSE_CODE,
 	LIVE_CLOSED,
@@ -33,7 +34,6 @@ import {
 	movedKinds,
 	readLiveMessage,
 } from "../../modules/mail/shared/live.ts";
-import { PAGE_CONTENT_POLICY } from "../../shared/security-headers.ts";
 
 const state = (delivery = 0, mail = 0, labels = 0, settings = 0): LiveState => ({
 	delivery: String(delivery),

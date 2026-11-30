@@ -34,7 +34,7 @@ export default defineConfig({
 		})),
 	],
 	resolve: {
-		alias: { "~": here("../../app"), shared: here("../../shared") },
+		alias: { "~": here("../../app"), shared: here("../../apps/podbay/shared") },
 	},
 	test: {
 		root: here("../.."),

@@ -20,8 +20,8 @@ import {
 	readDocument,
 	TRAVELLING,
 	withDocument,
-} from "../../shared/choices.ts";
-import { ChoicesChangeSchema, parseChange } from "../../shared/choices-schema.ts";
+} from "../../apps/podbay/shared/choices.ts";
+import { ChoicesChangeSchema, parseChange } from "../../apps/podbay/shared/choices-schema.ts";
 
 /** Every source file under a folder. */
 function sources(folder: string): string[] {
@@ -326,7 +326,7 @@ describe("the browser's copy and the account's document", () => {
 
 describe("where the schema is loaded", () => {
 	it("keeps the schema library out of the app: the app never loads the strict half", () => {
-		expect(readFileSync("shared/choices.ts", "utf8")).not.toMatch(/from "zod"/);
+		expect(readFileSync("apps/podbay/shared/choices.ts", "utf8")).not.toMatch(/from "zod"/);
 		expect(readFileSync("modules/mail/shared/known-addresses.ts", "utf8")).not.toMatch(
 			/from "zod"/,
 		);

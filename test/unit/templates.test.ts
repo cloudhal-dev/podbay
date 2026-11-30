@@ -20,8 +20,11 @@ import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 import type { SignatureTools } from "../../app/lib/signatures.ts";
 import { templateFrom, templateToInsert } from "../../app/lib/templates.ts";
-import { isTemplateId, nameKey, TEMPLATE_LIMITS } from "../../shared/templates.ts";
-import { parseNewTemplate, parseTemplateChange } from "../../shared/templates-schema.ts";
+import { isTemplateId, nameKey, TEMPLATE_LIMITS } from "../../apps/podbay/shared/templates.ts";
+import {
+	parseNewTemplate,
+	parseTemplateChange,
+} from "../../apps/podbay/shared/templates-schema.ts";
 
 const dom = new JSDOM("");
 const purify = createDOMPurify(dom.window as unknown as Window & typeof globalThis);
@@ -202,7 +205,7 @@ describe("the table", () => {
 				}
 			}
 		};
-		for (const dir of ["app", "workers", "shared", "packages", "modules"]) walk(dir);
+		for (const dir of ["app", "apps", "workers", "packages", "modules"]) walk(dir);
 		expect(named).toEqual([join("workers", "lib", "templates.ts")]);
 	});
 });

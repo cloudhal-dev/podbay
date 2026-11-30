@@ -10,7 +10,7 @@ import {
 	type ChoicesAnswer,
 	type ChoicesChange,
 	readDocument,
-} from "../../shared/choices";
+} from "../../apps/podbay/shared/choices";
 
 const EMPTY = `{"v":${CHOICES_VERSION}}`;
 

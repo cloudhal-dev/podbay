@@ -3,7 +3,7 @@
 
 /**
  * Mail's own choices (ADR-0012): how the mail screens look and behave. Mail gives this table;
- * the shell joins it with the choices that belong to no module (`shared/choices.ts`), and a
+ * the shell joins it with the choices that belong to no module (`apps/podbay/shared/choices.ts`), and a
  * key is given once. Its rules are decision 4 of ADR-0012, the order of a list by decision 25
  * of ADR-0014, the undo window of a send by decision 10 of ADR-0016 (a person's choice like
  * the others; the request carries it, and the Worker never reads it from here), and what a

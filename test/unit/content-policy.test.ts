@@ -11,15 +11,15 @@ import {
 } from "../../app/lib/inline-images.ts";
 import { freshNonce, mailContentPolicy, mailDocument } from "../../app/lib/mail-html.ts";
 import {
+	PAGE_CONTENT_POLICY_DIRECTIVES as PAGE,
+	PAGE_CONTENT_POLICY,
+} from "../../apps/podbay/shared/page-headers.ts";
+import {
 	MAIL_FRAME_SANDBOX,
 	MAIL_FRAME_SCRIPT,
 	MAIL_FRAME_SCRIPT_HASH,
 } from "../../modules/mail/shared/mail-frame.ts";
-import {
-	API_CONTENT_POLICY,
-	PAGE_CONTENT_POLICY_DIRECTIVES as PAGE,
-	PAGE_CONTENT_POLICY,
-} from "../../shared/security-headers.ts";
+import { API_CONTENT_POLICY } from "../../packages/platform/security-headers.ts";
 
 function directives(policy: string): Record<string, string[]> {
 	return Object.fromEntries(

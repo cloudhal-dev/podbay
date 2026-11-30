@@ -11,8 +11,8 @@ import {
 	TEMPLATE_LIMITS,
 	type Template,
 	type TemplateEntry,
-} from "../../shared/templates";
-import type { NewTemplate, TemplateChange } from "../../shared/templates-schema";
+} from "../../apps/podbay/shared/templates";
+import type { NewTemplate, TemplateChange } from "../../apps/podbay/shared/templates-schema";
 
 /** Why a write was refused: too many templates, or a name the person uses already. */
 export type Refused = "too-many" | "name-taken";

@@ -18,7 +18,7 @@ import { shellImports } from "./imports.ts";
 import { type Check, read, readJson, repoFiles } from "./lib.ts";
 
 export const MAX_LINES = 800;
-const SOURCE = /^(app|workers|shared|packages|modules|scripts|test)\/.*\.(ts|tsx)$/;
+const SOURCE = /^(app|apps|workers|packages|modules|scripts|test)\/.*\.(ts|tsx)$/;
 const CONSOLE = /\bconsole\.(log|info|warn|error|debug)\(/g;
 const LOG_MODULE = "packages/platform/log.ts";
 

@@ -14,8 +14,8 @@
  */
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
+import type { AuditPage, AuditRow } from "../../apps/podbay/shared/audit.ts";
 import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
-import type { AuditPage, AuditRow } from "../../shared/audit.ts";
 import {
 	Browser,
 	createMailbox,

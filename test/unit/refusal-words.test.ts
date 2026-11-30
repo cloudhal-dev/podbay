@@ -3,7 +3,7 @@
 
 /**
  * Tier 0: a refusal reaches a screen in the app's words, never in the Worker's English (#39).
- * Every code the Worker can send (the one list, `shared/refusals.ts`) has words in the app's
+ * Every code the Worker can send (the one list, `apps/podbay/shared/refusals.ts`) has words in the app's
  * table in English and in Turkish; every code a Worker file writes is on that list; and an
  * answer is shown by its code, or in the words of the place it happened, whatever its `error`.
  */
@@ -14,7 +14,7 @@ import { setLanguage, t } from "../../app/i18n/index.ts";
 import { tr } from "../../app/i18n/tr.ts";
 import { REFUSAL_WORDS, wordsForCode } from "../../app/lib/refusal-words.ts";
 import { ApiError, refusalWords, Said } from "../../app/services/api.ts";
-import { REFUSAL_CODES } from "../../shared/refusals.ts";
+import { REFUSAL_CODES } from "../../apps/podbay/shared/refusals.ts";
 
 afterEach(() => setLanguage("en"));
 
@@ -84,7 +84,10 @@ describe("the words of a refusal", () => {
 			expect(written.has(code), code).toBe(true);
 		}
 		const unknown = [...written].filter(([code]) => !known.has(code));
-		expect(unknown, "a code with no words in the app: add it to shared/refusals.ts").toEqual([]);
+		expect(
+			unknown,
+			"a code with no words in the app: add it to apps/podbay/shared/refusals.ts",
+		).toEqual([]);
 	});
 
 	it("reads a code written as text, and only one", () => {

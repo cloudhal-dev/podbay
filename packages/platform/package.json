@@ -2,10 +2,11 @@
 	"name": "@podbay/platform",
 	"version": "0.0.0",
 	"private": true,
-	"description": "What every module of Podbay shares about where it runs, with no product logic: the one log module (ADR-0018, decision 2)",
+	"description": "What every module of Podbay shares about where it runs, with no product logic: the one log module, and the response headers and content policies every answer carries (ADR-0018, decision 2)",
 	"license": "Apache-2.0",
 	"type": "module",
 	"exports": {
-		"./log": "./log.ts"
+		"./log": "./log.ts",
+		"./security-headers": "./security-headers.ts"
 	}
 }

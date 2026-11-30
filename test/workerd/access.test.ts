@@ -13,7 +13,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
-import { API_HEADERS } from "../../shared/security-headers.ts";
+import { API_HEADERS } from "../../packages/platform/security-headers.ts";
 import { app as api } from "../../workers/index.ts";
 import {
 	createMailbox,

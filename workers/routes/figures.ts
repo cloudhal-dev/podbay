@@ -11,7 +11,7 @@ import type { ApiContext } from "@podbay/auth/middleware";
  * - how many mailboxes there are;
  * - how many invitations wait (not accepted, not revoked, not expired);
  * - the audit log's entries of the last thirty UTC days, of the kinds about the instance only
- *   (`COUNTED_KINDS` in `shared/figures.ts`), counted by day and kind.
+ *   (`COUNTED_KINDS` in `apps/podbay/shared/figures.ts`), counted by day and kind.
  *
  * Nothing answered names a person, an address or a mailbox, and nothing is counted by who did
  * it or by which mailbox it was about. A mailbox's own figures are a route of that mailbox.
@@ -24,7 +24,7 @@ import {
 	type CountedKind,
 	type InstanceFigures,
 	isCountedKind,
-} from "../../shared/figures";
+} from "../../apps/podbay/shared/figures";
 import type { Env } from "../types";
 
 /** The instance's figures as of `now`, in milliseconds. */

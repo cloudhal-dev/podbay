@@ -15,7 +15,7 @@ import { m, t } from "~/i18n";
 /**
  * The app's own words for every refusal the Worker answers with (#39). The Worker says why in
  * English for programs (`error`) and by a code for the app (`code`, the list in
- * `shared/refusals.ts`); a screen shows only these words, in the person's language, so no
+ * `apps/podbay/shared/refusals.ts`); a screen shows only these words, in the person's language, so no
  * English sentence from the Worker reaches a screen in another one. An answer without a code
  * known here is said in the words of the place it happened, or in `SOMETHING_FAILED`.
  * `test/unit/refusal-words.test.ts` holds that every code has words, in each language.

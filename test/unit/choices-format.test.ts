@@ -16,8 +16,8 @@ import {
 	DEFAULT_CHOICES,
 	readDocument,
 	TRAVELLING,
-} from "../../shared/choices.ts";
-import { parseChange } from "../../shared/choices-schema.ts";
+} from "../../apps/podbay/shared/choices.ts";
+import { parseChange } from "../../apps/podbay/shared/choices-schema.ts";
 
 /** A person who set every choice to something other than its default. */
 const EVERY: Choices = {

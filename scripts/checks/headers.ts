@@ -1,11 +1,11 @@
 /**
  * S11: the static assets carry the same security headers as the API. `public/_headers` is
- * generated from `shared/security-headers.ts`; this check fails when the two differ.
+ * generated from `apps/podbay/shared/page-headers.ts`; this check fails when the two differ.
  *
  *   node scripts/checks/headers.ts --write    regenerate public/_headers
  */
 import { existsSync, writeFileSync } from "node:fs";
-import { headersFile } from "../../shared/security-headers.ts";
+import { headersFile } from "../../apps/podbay/shared/page-headers.ts";
 import { type Check, read } from "./lib.ts";
 
 const FILE = "public/_headers";
@@ -14,7 +14,7 @@ export function headersProblems(current: string | null, expected: string): strin
 	if (current === null) return [`${FILE} is missing; run node scripts/checks/headers.ts --write`];
 	if (current !== expected) {
 		return [
-			`${FILE} differs from shared/security-headers.ts; run node scripts/checks/headers.ts --write`,
+			`${FILE} differs from apps/podbay/shared/page-headers.ts; run node scripts/checks/headers.ts --write`,
 		];
 	}
 	return [];

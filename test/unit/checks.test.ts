@@ -107,11 +107,11 @@ describe("what a package or a module may import, from its own path and manifest"
 	it("holds the shell to its own side of a module: the Worker, the app and their shared code", () => {
 		expect(imports("workers/app.ts", "@podbay/mail/shared")).toEqual([]);
 		expect(imports("app/router.tsx", "@podbay/mail/shared")).toEqual([]);
-		expect(imports("shared/x.ts", "@podbay/mail/shared")).toEqual([]);
+		expect(imports("apps/podbay/shared/x.ts", "@podbay/mail/shared")).toEqual([]);
 		expect(imports("app/router.tsx", "@podbay/mail/worker")).not.toEqual([]);
 		expect(imports("workers/app.ts", "@podbay/mail/app")).not.toEqual([]);
-		expect(imports("shared/x.ts", "@podbay/mail/worker")).not.toEqual([]);
-		expect(imports("shared/x.ts", "@podbay/mail/app")).not.toEqual([]);
+		expect(imports("apps/podbay/shared/x.ts", "@podbay/mail/worker")).not.toEqual([]);
+		expect(imports("apps/podbay/shared/x.ts", "@podbay/mail/app")).not.toEqual([]);
 	});
 
 	it("refuses a path into a module however it is written, and one that climbs out of a name", () => {

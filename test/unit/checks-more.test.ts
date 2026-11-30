@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { headersFile, PAGE_HEADERS } from "../../apps/podbay/shared/page-headers.ts";
+import { API_HEADERS } from "../../packages/platform/security-headers.ts";
 import { accountProblems } from "../../scripts/checks/account.ts";
 import { compatProblems, MAX_AGE_DAYS } from "../../scripts/checks/compat.ts";
 import { dialogProblems } from "../../scripts/checks/dialogs.ts";
+import { MOVED, resolvedLink } from "../../scripts/checks/docs.ts";
 import { headersProblems } from "../../scripts/checks/headers.ts";
 import { htmlProblems } from "../../scripts/checks/html.ts";
 import { secretProblems } from "../../scripts/checks/secrets.ts";
-import { API_HEADERS, headersFile, PAGE_HEADERS } from "../../shared/security-headers.ts";
 
 // Sample credentials are assembled at run time, so this file contains none.
 const join = (...parts: string[]) => parts.join("");
@@ -167,5 +169,22 @@ describe("headers", () => {
 		for (const [name, value] of Object.entries(PAGE_HEADERS)) {
 			expect(file).toContain(`  ${name}: ${value}\n`);
 		}
+	});
+});
+
+describe("links in the documents", () => {
+	const files = new Set(["docs/status.md", "packages/platform/security-headers.ts"]);
+	const exists = (path: string) => files.has(path);
+
+	it("follows a file's move only for an accepted record, which is never edited", () => {
+		expect(MOVED["shared/security-headers.ts"]).toBe("packages/platform/security-headers.ts");
+		expect(resolvedLink("docs/adr/0005-x.md", "../../shared/security-headers.ts", exists)).toBe(
+			"packages/platform/security-headers.ts",
+		);
+		// Any other document follows the file itself.
+		expect(resolvedLink("docs/status.md", "../shared/security-headers.ts", exists)).toBeNull();
+		// A record's link to a file that is gone and was not moved still fails.
+		expect(resolvedLink("docs/adr/0005-x.md", "../../shared/nothing.ts", exists)).toBeNull();
+		expect(resolvedLink("docs/adr/0005-x.md", "../status.md", exists)).toBe("docs/status.md");
 	});
 });

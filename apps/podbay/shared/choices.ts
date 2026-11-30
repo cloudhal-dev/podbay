@@ -7,7 +7,7 @@
  * with a key given once. This is the one schema of them, for the Worker and the app alike.
  *
  * Writing is strict: the Worker refuses a change with a key or a value that is not here
- * (`shared/choices-schema.ts`, built from the table below). Reading is lenient: a stored value
+ * (`apps/podbay/shared/choices-schema.ts`, built from the table below). Reading is lenient: a stored value
  * that is no longer known reads as the default, and a stored key that is not known is left
  * where it is and is not given on.
  *

@@ -4,8 +4,8 @@
  * reach makes one. The requests the Worker makes to its own parts (a Durable Object's `fetch`)
  * are named in `INTERNAL`.
  *
- * In every file the Worker can reach (`workers/`, `shared/`, `packages/`, and each module's
- * `worker/` and `shared/`), the check refuses:
+ * In every file the Worker can reach (`workers/`, the shell's `apps/podbay/shared/`, `packages/`,
+ * and each module's `worker/` and `shared/`), the check refuses:
  *
  * - a call of the global `fetch`, a reference to it, or `globalThis`, `self` or `window` before
  *   it: no outward `fetch` is allowed today, so a feature that needs one adds the one helper
@@ -114,7 +114,7 @@ const OUTWARD_KINDS: Record<string, (value: unknown) => string[]> = {
 };
 
 const WORKER_REACHABLE =
-	/^(workers|shared|packages|modules\/[^/]+\/(worker|shared))\/.*\.(ts|tsx|mts|js|mjs)$/;
+	/^(workers|apps\/[^/]+\/shared|packages|modules\/[^/]+\/(worker|shared))\/.*\.(ts|tsx|mts|js|mjs)$/;
 
 /**
  * The source with comments taken out and every string's contents blanked, newlines kept. The
