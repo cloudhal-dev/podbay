@@ -1,8 +1,8 @@
 # ADR-0044: A picture put into the text of a message leaves as a part of the message that the text points to
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#99](https://github.com/cloudhal-dev/podbay/issues/99)
 - Takes up: [ADR-0011](0011-drafts-keep-their-files.md) (a draft keeps its files) and [ADR-0028](0028-an-attached-picture-can-be-looked-at.md) (which kinds of picture the app draws, and how it checks their bytes).
 - Sources: read on 2026-11-30 on `main` at a51d239 and listed at the end. Six platform facts are relied on; four were in the [ledger](../cloudflare/ledger.json) and were read again today, two are added by this record, and one of those holds a part that needs verification. Nothing of this record is built.
@@ -60,11 +60,11 @@ Options C and E, all proposed. Five questions are the lead's; each has the optio
 
 ### Questions only the lead can answer
 
-1. **Which kinds?** (a) **PNG, JPEG, GIF and WebP** (recommended): the kinds the programs mail is read in show most widely. (b) Every kind `isShowableImage` names, AVIF and BMP too. Never SVG either way.
-2. **How large?** (a) **At most 2 MiB for one picture and 8 MiB for the pictures of one message** (recommended): what Podbay's own reader draws, so a message shows in Sent as it was written. A larger picture is offered to be attached instead. (b) Up to the limits of the files (18 MiB together), with Podbay's reader showing a chip for what is larger.
-3. **Answers and forwards.** (a) **Both carry the pictures of the earlier message's text, after the quoted text, in their order** (recommended), copied inside the account as a forward's files are; none from a message in Spam. (b) Only a forward. (c) Neither.
-4. **The text for people who do not see it starts as:** (a) **the file's name without its extension, or "Picture" in the writer's language when a paste has no name** (recommended); the writer changes it. (b) Empty until the writer gives one.
-5. **Is a picture re-encoded in the browser** (which takes out a photo's place and camera data, and changes its bytes)? (a) **No: it leaves as it was given, like an attached file** (recommended); the line beside the picture button says so. (b) Yes, every picture is drawn again as PNG or JPEG before it is uploaded.
+1. **Which kinds?** (a) **PNG, JPEG, GIF and WebP** (recommended): the kinds the programs mail is read in show most widely. (b) Every kind `isShowableImage` names, AVIF and BMP too. Never SVG either way. *Answered on 2026-11-30: as recommended, (a), PNG, JPEG, GIF and WebP.*
+2. **How large?** (a) **At most 2 MiB for one picture and 8 MiB for the pictures of one message** (recommended): what Podbay's own reader draws, so a message shows in Sent as it was written. A larger picture is offered to be attached instead. (b) Up to the limits of the files (18 MiB together), with Podbay's reader showing a chip for what is larger. *Answered on 2026-11-30: as recommended, (a), 2 MiB and 8 MiB.*
+3. **Answers and forwards.** (a) **Both carry the pictures of the earlier message's text, after the quoted text, in their order** (recommended), copied inside the account as a forward's files are; none from a message in Spam. (b) Only a forward. (c) Neither. *Answered on 2026-11-30: as recommended, (a), both.*
+4. **The text for people who do not see it starts as:** (a) **the file's name without its extension, or "Picture" in the writer's language when a paste has no name** (recommended); the writer changes it. (b) Empty until the writer gives one. *Answered on 2026-11-30: as recommended, (a), the file's name or "Picture".*
+5. **Is a picture re-encoded in the browser** (which takes out a photo's place and camera data, and changes its bytes)? (a) **No: it leaves as it was given, like an attached file** (recommended); the line beside the picture button says so. (b) Yes, every picture is drawn again as PNG or JPEG before it is uploaded. *Answered on 2026-11-30: as recommended, (a), no.*
 
 ### How it leaves
 

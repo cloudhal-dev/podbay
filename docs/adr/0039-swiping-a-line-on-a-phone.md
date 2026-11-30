@@ -1,8 +1,8 @@
 # ADR-0039: On a phone a line can be swiped to archive or delete it, as the person chose, with the button's Undo
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#52](https://github.com/cloudhal-dev/podbay/issues/52)
 - Builds on: [ADR-0012](0012-a-persons-choices-and-known-addresses.md) (a person's choices, kept with the account) and [ADR-0014](0014-acting-on-many-conversations.md) (one request acts on many conversations).
 - Sources: read on 2026-11-30 on `main` at 55dcb3a and listed at the end. No Cloudflare fact is relied on. The accessibility rules are quoted from WCAG 2.2, read today. Nothing of this record is built.
@@ -60,9 +60,9 @@ Options A and D. Everything here is proposed.
 
 ### Questions for the lead
 
-1. **What does a swipe do for someone who never chose?** (a) **Recommended:** archive. (b) Nothing (`off`) until the person turns it on.
-2. **One deed in both directions, or one for each?** (a) **Recommended:** one, in both (option A). (b) One for each direction (option B).
-3. **Kept with the person or with the device?** (a) **Recommended:** with the person (option D). (b) With the device (option E).
+1. **What does a swipe do for someone who never chose?** (a) **Recommended:** archive. (b) Nothing (`off`) until the person turns it on. *Answered on 2026-11-30: as recommended, (a), archive.*
+2. **One deed in both directions, or one for each?** (a) **Recommended:** one, in both (option A). (b) One for each direction (option B). *Answered on 2026-11-30: as recommended, (a), one deed in both directions, option A.*
+3. **Kept with the person or with the device?** (a) **Recommended:** with the person (option D). (b) With the device (option E). *Answered on 2026-11-30: as recommended, (a), with the person, option D.*
 
 ## Security: the boundaries it touches
 

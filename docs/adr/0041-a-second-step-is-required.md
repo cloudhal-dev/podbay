@@ -1,10 +1,10 @@
 # ADR-0041: Owners and administrators must have a second step, and until they do they can only set one up
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#15](https://github.com/cloudhal-dev/podbay/issues/15)
-- Changes, when accepted: the table of section 2 of [sign-in and access](../auth-and-access.md) (see Consequences), and the gap "Nobody is required to have a second step yet, not even owners" in [status](../status.md) closes when it is built.
+- Changes: the table of section 2 of [sign-in and access](../auth-and-access.md) (see Consequences), and the gap "Nobody is required to have a second step yet, not even owners" in [status](../status.md) closes when it is built.
 - Sources: read on 2026-11-30 on `main` at a51d239 and listed at the end. No platform fact is relied on: what is relied on is Better Auth's, read in the version installed (1.7.28). Nothing of this record is built.
 
 ## Context
@@ -52,10 +52,10 @@ Options B and E, all proposed. Four questions are the lead's; each has the optio
 
 ### Questions only the lead can answer
 
-1. **Who must have one?** (a) **Owners and administrators** (recommended): they manage accounts, so one password must not reach everyone's. (b) Everyone. (c) Owners only. Members can always choose one; a switch that requires it of everyone is left to a later record.
-2. **What counts?** (a) **The authenticator app** (recommended), Option B. (b) The app or a passkey, Option A, accepting that the password still opens the account. (c) Option C, which needs a record of its own for refusing a password.
-3. **How long a grace?** (a) **Seven days for a person who is an owner or administrator when this is deployed, and none for anyone after** (recommended): the setup owner, a person made an administrator or owner later, and a person who used a recovery link set it up in the session they already have. (b) Fourteen days. (c) No grace for anyone.
-4. **During the grace, are the sensitive routes refused already?** (a) **Yes** (recommended): every route marked `fresh`, and Better Auth's own sensitive endpoints but those that set up a second step, because fresh proof for such a person is the password again. (b) No: only after the grace.
+1. **Who must have one?** (a) **Owners and administrators** (recommended): they manage accounts, so one password must not reach everyone's. (b) Everyone. (c) Owners only. Members can always choose one; a switch that requires it of everyone is left to a later record. *Answered on 2026-11-30: as recommended, (a), owners and administrators.*
+2. **What counts?** (a) **The authenticator app** (recommended), Option B. (b) The app or a passkey, Option A, accepting that the password still opens the account. (c) Option C, which needs a record of its own for refusing a password. *Answered on 2026-11-30: as recommended, (a), the authenticator app.*
+3. **How long a grace?** (a) **Seven days for a person who is an owner or administrator when this is deployed, and none for anyone after** (recommended): the setup owner, a person made an administrator or owner later, and a person who used a recovery link set it up in the session they already have. (b) Fourteen days. (c) No grace for anyone. *Answered on 2026-11-30: as recommended, (a), seven days for those who hold the role when it is deployed, none for anyone after.*
+4. **During the grace, are the sensitive routes refused already?** (a) **Yes** (recommended): every route marked `fresh`, and Better Auth's own sensitive endpoints but those that set up a second step, because fresh proof for such a person is the password again. (b) No: only after the grace. *Answered on 2026-11-30: as recommended, (a), yes.*
 
 ### What the guard does
 

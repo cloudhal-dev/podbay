@@ -1,8 +1,8 @@
 # ADR-0029: An instance chooses once where its mail rests, and storage is named by ids that say nothing
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issues [#95](https://github.com/cloudhal-dev/podbay/issues/95) and [#17](https://github.com/cloudhal-dev/podbay/issues/17)
 - Sources: read on 2026-11-30 on `main` at 55dcb3a and listed at the end. Every platform fact was read that day in the platform's current pages, or in the types the installed tools ship, and is proposed for the [ledger](../cloudflare/ledger.json) under the id named here; what could not be read is marked **needs verification**. Nothing of this record is built.
 
@@ -107,13 +107,13 @@ Options B, E and H. Every point is proposed; the questions below are the lead's.
 
 **Questions for the lead**
 
-- **Q1. Is the place one setting of the instance, chosen once at setup (decisions 1 and 2)?** Recommended: yes. The other answer is a place per mailbox, which needs a bucket per place and is tenancy.
-- **Q2. What is the default?** Recommended: `none`, asked for by the guide and the installer before the first deployment (decision 6). The other answer is `eu` for every new instance, which assumes a plan and an audience the project has not chosen.
-- **Q3. What happens to an instance that exists?** Recommended: left where it is, recorded as `none`, and refused with `mismatch` if the setting is changed (decision 7). The other answer is a move, which waits for exports.
-- **Q4. Does the mailbox object stop being named by its address?** Recommended: yes for every mailbox made after the build, and old ones keep their name through their row (decision 3). This is what lets a mailbox answer to a second address (#53) and what gives a mailbox made again at an old address an empty object of its own.
-- **Q5. Do keys carry a prefix of the mailbox's id (decision 10)?** Recommended: yes, so deletion can be verified by a listing. The other answer is random keys only (option I).
-- **Q6. Are old file objects moved (decision 12)?** Recommended: yes, now, while no instance holds real mail, because the issue asks that no key holds an address. The other answer is to leave them, readable through their rows, and say so in the status.
-- **Q7. Does the health answer gain `place` (decision 9)?** Recommended: yes. It is one more field in a contract installers read.
+- **Q1. Is the place one setting of the instance, chosen once at setup (decisions 1 and 2)?** Recommended: yes. The other answer is a place per mailbox, which needs a bucket per place and is tenancy. *Answered on 2026-11-30: as recommended, yes.*
+- **Q2. What is the default?** Recommended: `none`, asked for by the guide and the installer before the first deployment (decision 6). The other answer is `eu` for every new instance, which assumes a plan and an audience the project has not chosen. *Answered on 2026-11-30: as recommended, `none`.*
+- **Q3. What happens to an instance that exists?** Recommended: left where it is, recorded as `none`, and refused with `mismatch` if the setting is changed (decision 7). The other answer is a move, which waits for exports. *Answered on 2026-11-30: as recommended, left where it is, recorded as `none`.*
+- **Q4. Does the mailbox object stop being named by its address?** Recommended: yes for every mailbox made after the build, and old ones keep their name through their row (decision 3). This is what lets a mailbox answer to a second address (#53) and what gives a mailbox made again at an old address an empty object of its own. *Answered on 2026-11-30: as recommended, yes.*
+- **Q5. Do keys carry a prefix of the mailbox's id (decision 10)?** Recommended: yes, so deletion can be verified by a listing. The other answer is random keys only (option I). *Answered on 2026-11-30: as recommended, yes.*
+- **Q6. Are old file objects moved (decision 12)?** Recommended: yes, now, while no instance holds real mail, because the issue asks that no key holds an address. The other answer is to leave them, readable through their rows, and say so in the status. *Answered on 2026-11-30: as recommended, yes, now.*
+- **Q7. Does the health answer gain `place` (decision 9)?** Recommended: yes. It is one more field in a contract installers read. *Answered on 2026-11-30: as recommended, yes.*
 
 ## Security: the boundaries it touches
 

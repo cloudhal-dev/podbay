@@ -1,8 +1,8 @@
 # ADR-0031: A mailbox searches its mail through a full-text index in its own database
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-11-30
-- Decided by: not yet: the project lead accepts or changes it
+- Decided by: Halil (@madraka), project lead, on 2026-11-30, as proposed ("Accept all as recommended", in the session where these records were written)
 - Proposed by: the coding agent, for issue [#18](https://github.com/cloudhal-dev/podbay/issues/18)
 - Sources: read on 2026-11-30 on `main` at 55dcb3a and listed at the end. Every platform fact was read that day in the platform's current pages or in the runtime's published source, and is in the [ledger](../cloudflare/ledger.json) or proposed for it under the id named here; how the full-text module itself behaves was read in SQLite's own documentation the same day; what could not be read is marked **needs verification**. Nothing of this record is built.
 
@@ -111,10 +111,10 @@ Options B, E and G. Every point is proposed; the questions below are the lead's.
 
 **Questions for the lead**
 
-- **Q1. Does a search find words by their start (option B), or any piece of a word, as today (option C)?** Recommended: by their start. It keeps the index small in a database with a hard size and handles Turkish endings; what is lost is a piece inside a word.
-- **Q2. Are `ı` and `i`, `İ` and `I`, and letters with and without marks one letter for search (decision 4)?** Recommended: yes. A search then finds a little more than was meant, never less, and finds mail typed on a keyboard without Turkish letters.
-- **Q3. Are drafts indexed at every save (decision 5)?** Recommended: yes, since a search finds drafts today; the cost is rows written while a draft is typed.
-- **Q4. Is a message's text indexed up to 200,000 characters (decision 2)?** Recommended: yes. A message with more text is found by what it says in its first 200,000 characters only.
+- **Q1. Does a search find words by their start (option B), or any piece of a word, as today (option C)?** Recommended: by their start. It keeps the index small in a database with a hard size and handles Turkish endings; what is lost is a piece inside a word. *Answered on 2026-11-30: as recommended, by their start, option B.*
+- **Q2. Are `ı` and `i`, `İ` and `I`, and letters with and without marks one letter for search (decision 4)?** Recommended: yes. A search then finds a little more than was meant, never less, and finds mail typed on a keyboard without Turkish letters. *Answered on 2026-11-30: as recommended, yes.*
+- **Q3. Are drafts indexed at every save (decision 5)?** Recommended: yes, since a search finds drafts today; the cost is rows written while a draft is typed. *Answered on 2026-11-30: as recommended, yes.*
+- **Q4. Is a message's text indexed up to 200,000 characters (decision 2)?** Recommended: yes. A message with more text is found by what it says in its first 200,000 characters only. *Answered on 2026-11-30: as recommended, yes.*
 
 ## Security: the boundaries it touches
 
