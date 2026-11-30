@@ -53,7 +53,12 @@ test("what is written is saved as a template, put into a new message, renamed an
 		await compose.getByRole("button", { name: "Templates", exact: true }).click();
 		await page.getByRole("menuitem", { name: "Save as template" }).click();
 		const naming = page.getByRole("dialog", { name: "Save as template" });
-		await naming.getByLabel("Name of the template").fill(name);
+		// The name takes the focus: what is typed goes into it, not into the message behind it.
+		const nameField = naming.getByLabel("Name of the template");
+		await expect(nameField).toBeFocused();
+		await page.keyboard.type(name);
+		await expect(nameField).toHaveValue(name);
+		await expect(text).not.toContainText(name);
 		await naming.getByRole("button", { name: "Save template" }).click();
 		await expect(page.getByText("Template saved")).toBeVisible();
 		await expect(naming).toHaveCount(0);
@@ -99,6 +104,7 @@ test("what is written is saved as a template, put into a new message, renamed an
 		await list.getByRole("button", { name: `Rename ${name}` }).click();
 		const renaming = page.getByRole("dialog", { name: "Rename the template" });
 		await expect(renaming.getByLabel("Name of the template")).toHaveValue(name);
+		await expect(renaming.getByLabel("Name of the template")).toBeFocused();
 		await renaming.getByLabel("Name of the template").fill(renamed);
 		await renaming.getByRole("button", { name: "Rename", exact: true }).click();
 		await expect(page.getByText("Template renamed")).toBeVisible();

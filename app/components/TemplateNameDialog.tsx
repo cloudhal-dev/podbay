@@ -2,10 +2,13 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Input, LayerDialog } from "@cloudflare/kumo";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { TEMPLATE_LIMITS } from "shared/templates";
 import { t } from "~/i18n";
 import { refusalWords } from "~/services/api";
+
+/** How many frames after opening the name is given the focus back, about a quarter second. */
+const FOCUS_FRAMES = 15;
 
 /**
  * The app's own dialog that asks a template's name (ADR-0025, decisions 10 and 11): to save what
@@ -38,12 +41,27 @@ export default function TemplateNameDialog({
 	const [name, setName] = useState(initialName);
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
+	const form = useRef<HTMLFormElement>(null);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: filled once, when the dialog opens
 	useEffect(() => {
 		if (!open) return;
 		setName(initialName);
 		setError(null);
+		// The name takes the focus, so what is typed goes into it and not into the message behind.
+		// Kumo's dialog takes no element to focus first, and as it opens the dialog places the focus
+		// itself and the menu it was opened from gives the focus back to its button; so the name is
+		// focused again on each of the first frames, while the focus is not inside the form.
+		let frames = 0;
+		let next = 0;
+		const focusName = () => {
+			const field = form.current?.querySelector("input");
+			if (field && !form.current?.contains(document.activeElement)) field.focus();
+			frames += 1;
+			if (frames < FOCUS_FRAMES) next = requestAnimationFrame(focusName);
+		};
+		next = requestAnimationFrame(focusName);
+		return () => cancelAnimationFrame(next);
 	}, [open]);
 
 	async function submit(event: FormEvent) {
@@ -74,7 +92,7 @@ export default function TemplateNameDialog({
 						onKeyDown={(event) => event.stopPropagation()}
 						onInput={(event) => event.stopPropagation()}
 					>
-						<form id="template-name" onSubmit={submit} className="space-y-3">
+						<form ref={form} id="template-name" onSubmit={submit} className="space-y-3">
 							<Input
 								label={t("Name of the template")}
 								value={name}
