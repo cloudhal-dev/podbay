@@ -43,6 +43,7 @@ import {
 import { isFresh, NOT_FRESH } from "./fresh";
 import { AuthNotConfigured, authFor } from "./instance";
 import { MIN_SECRET_LENGTH } from "./options";
+import { pathParam } from "./path-param";
 import { count, LIMITED } from "./public-limits";
 import { entryFor, reachesMail, rightFor } from "./route-table";
 import {
@@ -166,22 +167,6 @@ export async function mailboxDecision(
 	return decision === "allow" && access !== null
 		? { decision, mailbox: access }
 		: { decision: decision === "allow" ? "not_found" : decision };
-}
-
-/**
- * The value of `:name` in `pattern` for this path. The guard runs as middleware on `/api/*`,
- * where the router has not bound the parameters of the route that will handle the request.
- */
-export function pathParam(pattern: string, pathname: string, name: string): string | undefined {
-	const index = pattern.split("/").indexOf(`:${name}`);
-	if (index === -1) return undefined;
-	const segment = pathname.split("/")[index];
-	if (segment === undefined) return undefined;
-	try {
-		return decodeURIComponent(segment);
-	} catch {
-		return undefined;
-	}
 }
 
 export const guard = createMiddleware<ApiContext>(async (c, next) => {

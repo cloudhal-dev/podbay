@@ -75,12 +75,20 @@ export async function placeState(
 	if (!(await ownerExists(env.DB))) return { kind: "unset" };
 	if (configured !== "none") return { kind: "mismatch" };
 	if (options.record) {
-		await env.DB.prepare(
-			`insert or ignore into "instance_settings" ("key", "value", "updated_at", "updated_by")
-			 values (?1, 'none', ?2, null)`,
-		)
-			.bind(DATA_PLACE_KEY, new Date().toISOString())
-			.run();
+		try {
+			await env.DB.prepare(
+				`insert or ignore into "instance_settings" ("key", "value", "updated_at", "updated_by")
+				 values (?1, 'none', ?2, null)`,
+			)
+				.bind(DATA_PLACE_KEY, new Date().toISOString())
+				.run();
+		} catch (error) {
+			// An index the migration has not reached yet: nothing to record in, and nothing recorded.
+			if (error instanceof Error && error.message.includes("no such table")) {
+				return { kind: "set", place: "none" };
+			}
+			throw error;
+		}
 		// Written by this call or by one at the same moment: either way it is what is recorded now.
 		return (await recordedPlace(env.DB)) === "none"
 			? { kind: "set", place: "none" }

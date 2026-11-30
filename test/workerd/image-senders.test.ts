@@ -349,6 +349,8 @@ describe("the mailbox's database", () => {
 		const { createMailbox } = await import("./helpers.ts");
 		expect((await createMailbox(as("owner").cookie, GONE)).status).toBe(201);
 		expect((await add("left@behind.test", "owner", GONE)).status).toBe(201);
+		// Its object is reached from the row it had: the row goes with the mailbox (ADR-0029).
+		expect(await rows(`SELECT sender FROM rules`, GONE)).toHaveLength(1);
 		const fresh = await signedInAgain("owner");
 		expect((await fresh.fetch(path(GONE), { method: "DELETE" })).status).toBe(204);
 		expect(await rows(`SELECT * FROM rules`, GONE)).toEqual([]);

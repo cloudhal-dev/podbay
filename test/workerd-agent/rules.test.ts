@@ -26,7 +26,15 @@ import {
 import { getMailboxStub } from "../../modules/mail/worker/lib/email-helpers.ts";
 import { MCP_TOOL_NAMES } from "../../modules/mail/worker/mcp/server.ts";
 import type { Env } from "../../workers/types.ts";
-import { Browser, createMailbox, json, migrate, ORIGIN, setupOwner } from "../workerd/helpers.ts";
+import {
+	Browser,
+	createMailbox,
+	json,
+	mailboxName,
+	migrate,
+	ORIGIN,
+	setupOwner,
+} from "../workerd/helpers.ts";
 import { type FakeSender, fakeSender, inMailbox, letLeave } from "../workerd/sending-helpers.ts";
 
 const MAILBOX = "ruled@example.com";
@@ -107,10 +115,12 @@ describe("the environment the tools run with", () => {
 		);
 		const before = { rules: await rulesOf(), mail: await mailOf() };
 		const guarded = withoutSend(env as unknown as Env);
+		// However the handle is made: by the shared helper, or by the object's own name (ADR-0029).
+		const name = (await mailboxName(MAILBOX)).id;
 		const handles = [
 			await getMailboxStub(guarded, MAILBOX),
-			guarded.MAILBOX.get(guarded.MAILBOX.idFromName(MAILBOX)),
-			guarded.MAILBOX.getByName(MAILBOX),
+			guarded.MAILBOX.get(guarded.MAILBOX.idFromName(name)),
+			guarded.MAILBOX.getByName(name),
 		] as unknown as Handle[];
 		const arrival = {
 			kind: "parsed",

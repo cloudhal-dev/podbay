@@ -102,11 +102,24 @@ export async function ownerExists(db: D1Database): Promise<boolean> {
 	return row !== null;
 }
 
+/** Whether the index has the instance's settings table yet (migration 0012). */
+async function hasSettings(db: D1Database): Promise<boolean> {
+	try {
+		await db.prepare(`select 1 from "instance_settings" limit 1`).first();
+		return true;
+	} catch (error) {
+		if (error instanceof Error && error.message.includes("no such table")) return false;
+		throw error;
+	}
+}
+
 /**
  * Make `userId` the first owner, and record the place the instance was set up in (ADR-0029,
  * decision 2). The insert only happens while no owner exists, so two setup calls that race
  * cannot both succeed; the place is written in the same transaction, only when this call made
- * the owner, and never over a place already recorded. Returns whether this call created the
+ * the owner, and never over a place already recorded. On an index the migration of that table
+ * has not reached the owner is made without it, and the place is recorded at the first request
+ * that reaches mail once it has (`workers/lib/place.ts`). Returns whether this call created the
  * owner.
  */
 export async function claimFirstOwner(
@@ -115,6 +128,7 @@ export async function claimFirstOwner(
 	place: string,
 ): Promise<boolean> {
 	const now = new Date().toISOString();
+	const settings = await hasSettings(db);
 	const [inserted] = await db.batch([
 		db
 			.prepare(
@@ -122,13 +136,17 @@ export async function claimFirstOwner(
 				 select ?1, 'owner', ?2 where not exists (select 1 from "instance_roles" where "role" = 'owner')`,
 			)
 			.bind(userId, now),
-		db
-			.prepare(
-				`insert or ignore into "instance_settings" ("key", "value", "updated_at", "updated_by")
-				 select 'data_place', ?3, ?2, ?1
-				 where exists (select 1 from "instance_roles" where "user_id" = ?1 and "role" = 'owner' and "created_at" = ?2)`,
-			)
-			.bind(userId, now, place),
+		...(!settings
+			? []
+			: [
+					db
+						.prepare(
+							`insert or ignore into "instance_settings" ("key", "value", "updated_at", "updated_by")
+							 select 'data_place', ?3, ?2, ?1
+							 where exists (select 1 from "instance_roles" where "user_id" = ?1 and "role" = 'owner' and "created_at" = ?2)`,
+						)
+						.bind(userId, now, place),
+				]),
 	]);
 	const created = (inserted?.meta.changes ?? 0) === 1;
 	if (created) {

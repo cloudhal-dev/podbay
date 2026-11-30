@@ -635,42 +635,35 @@ describe("the object keeps its own identity (decision 5)", () => {
 	});
 });
 
-describe("the local runtime and a jurisdiction (needs verification in the record)", () => {
-	it("gives another object for the same name in a jurisdiction, and reaches it", async () => {
-		const plainId = real.MAILBOX.idFromName("probe");
-		const inEu = real.MAILBOX.jurisdiction("eu");
-		const euId = inEu.idFromName("probe");
-		expect(euId.toString()).not.toBe(plainId.toString());
-		expect(euId.jurisdiction).toBe("eu");
-		expect(plainId.jurisdiction).toBeUndefined();
-		const folders = await inEu.get(euId).getFolders();
-		expect(Array.isArray(folders)).toBe(true);
+describe("the local runtime and a jurisdiction (the record's question, answered here)", () => {
+	// Seen on 2026-11-30 with workerd 1.20261123.1: `jurisdiction()` throws in the local runtime.
+	// So the other places are tried with namespaces of the test's in `test/unit/storage-names.test.ts`;
+	// when the runtime implements it, this test fails and the place is tried here end to end.
+	it("does not implement a jurisdiction locally: asking for one throws", () => {
+		expect(() => real.MAILBOX.jurisdiction("eu")).toThrow(/not implemented in workerd/);
+		expect(() => real.EMAIL_AGENT.jurisdiction("eu")).toThrow(/not implemented in workerd/);
 	});
 
-	it("makes, fills and reads a mailbox of an instance set up in the EU, in its jurisdiction", async () => {
+	it("never falls back to the plain namespace for an instance set up in a place", async () => {
 		await record("eu");
-		const made_ = await withPlace("eu", "/api/v1/mailboxes", {
+		const res = await withPlace("eu", "/api/v1/mailboxes", {
 			method: "POST",
 			body: JSON.stringify({ email: "eu-desk@example.com", name: "EU" }),
 		});
-		expect(made_.status).toBe(201);
+		// The object cannot be made here, so the request fails: no object is made outside the place.
+		expect(res.status).toBe(500);
 		const box = await mailboxName("eu-desk@example.com");
-		expect(
-			(await deliver(box.address, plain(box.address, "Kept in the EU"), "eu")).threw,
-		).toBeNull();
-		const res = await withPlace("eu", `${path(box.address)}/emails?folder=inbox`);
-		expect(JSON.stringify(await res.json())).toContain("Kept in the EU");
-		// The object is the jurisdiction's: the plain namespace's of the same name holds nothing.
-		const inEu = real.MAILBOX.jurisdiction("eu");
-		const there = await runInDurableObject(inEu.get(inEu.idFromName(box.id)), (_o, state) => [
-			...state.storage.sql.exec(`SELECT subject FROM emails`),
-		]);
-		expect(there).toEqual([{ subject: "Kept in the EU" }]);
+		expect(box.objectName).toBe(box.id);
 		const plainOne = real.MAILBOX.get(real.MAILBOX.idFromName(box.id));
-		const none = await runInDurableObject(plainOne, (_o, state) => [
-			...state.storage.sql.exec(`SELECT subject FROM emails`),
+		const identity = await runInDurableObject(plainOne, (_o, state) => [
+			...state.storage.sql.exec(`SELECT address FROM identity`),
 		]);
-		expect(none).toEqual([]);
+		expect(identity).toEqual([]);
+		expect((await deliver(box.address, plain(box.address, "Not here"), "eu")).threw).toBeInstanceOf(
+			Error,
+		);
+		expect(await (await withPlace("eu", "/api/health")).json()).toMatchObject({ place: "eu" });
+		await testEnv.DB.prepare(`delete from "mailboxes" where "id" = ?1`).bind(box.id).run();
 		await record("none");
 	});
 });

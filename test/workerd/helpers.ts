@@ -5,7 +5,7 @@
  * invitation and the invitation routes are a later slice. The first owner always goes through
  * the real guarded setup call.
  */
-import { applyD1Migrations, env, SELF } from "cloudflare:test";
+import { applyD1Migrations, env, runInDurableObject, SELF } from "cloudflare:test";
 import { expect } from "vitest";
 import type { MailboxDO } from "../../modules/mail/worker/durableObject/index.ts";
 import {
@@ -339,8 +339,28 @@ export async function settingsRev(address: string): Promise<number> {
  */
 export async function mailboxName(address: string): Promise<MailboxName> {
 	const row = await mailboxNamed(testEnv.DB, address);
-	if (row === null) throw new Error(`no mailbox ${address} in the index`);
-	return row;
+	if (row !== null) {
+		lastSeen.set(address, row);
+		return row;
+	}
+	const before = lastSeen.get(address);
+	if (before === undefined) throw new Error(`no mailbox ${address} in the index`);
+	return before;
+}
+/**
+ * The row each address had when it was last looked up: a test that looks at a mailbox's object
+ * after the mailbox was deleted reaches the object it had. Made again, the new row is found.
+ */
+const lastSeen = new Map<string, MailboxName>();
+
+/** The key a file's row names in the mailbox's object (ADR-0029: read from the row, never built). */
+export async function storedKey(mailbox: string | MailboxName, fileId: string): Promise<string> {
+	const found = await runInDurableObject(await objectAt(mailbox), (_object, state) => [
+		...state.storage.sql.exec(`SELECT storage_key FROM attachments WHERE id = ?1`, fileId),
+	]);
+	const key = found[0]?.storage_key;
+	if (typeof key !== "string") throw new Error(`no key for the file ${fileId}`);
+	return key;
 }
 
 /** A mailbox's object, reached as the Worker reaches it: from its row, by the one function. */

@@ -25,6 +25,7 @@ import {
 	seedMembership,
 	seedUser,
 	setupOwner,
+	storedKey,
 } from "./helpers.ts";
 import {
 	type Answer,
@@ -125,7 +126,7 @@ async function attach(address: string, draftId: string, name: string, content: s
 		{ method: "PUT", body: content },
 	);
 	expect(stored.status).toBe(200);
-	return `attachments/${draftId}/${file.id}/${name}`;
+	return storedKey(address, file.id);
 }
 
 beforeAll(async () => {

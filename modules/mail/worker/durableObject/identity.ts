@@ -7,7 +7,7 @@
  * A mailbox made since ADR-0029 is named by its id, so its object cannot learn its address
  * from its name. It keeps both in its own table instead: one row, written by the Worker when the
  * mailbox is made (`identify`). An object made before is named by its address; it learns that
- * address from its name the first time it wakes after the migration (`learn`), and its id from
+ * address from its name the first time it wakes after the migration (`fromOldName`), and its id from
  * the Worker when the Worker next reaches it from the index.
  *
  * The address the object sends as (`./leaving`) and answers as (`./rules`) is read from here and
@@ -39,7 +39,7 @@ const isAddress = (name: string): boolean => name.includes("@") && !name.startsW
  * At every wake: an object made before ADR-0029, named by its address, that has no identity yet
  * learns its address from its name. Once; an object named by its id learns nothing here.
  */
-export function learn(ctx: DurableObjectState): void {
+export function fromOldName(ctx: DurableObjectState): void {
 	const name = ctx.id.name;
 	if (name === undefined || !isAddress(name)) return;
 	if (read(ctx.storage.sql) !== null) return;

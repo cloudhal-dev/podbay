@@ -52,7 +52,7 @@ export class MailboxDO extends DurableObject<Env> {
 		this.db = drizzle(this.ctx.storage, { schema });
 		applyMigrations(this.ctx.storage.sql, mailboxMigrations, this.ctx.storage);
 		// An object made before ADR-0029 learns its address from its name, once (./identity).
-		identity.learn(this.ctx);
+		identity.fromOldName(this.ctx);
 		live.answerPings(this.ctx);
 		// Whenever the object wakes: something waits and no alarm is set, so it is set (ADR-0016).
 		alarm.repair(this.ctx);

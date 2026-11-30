@@ -29,6 +29,7 @@ import {
 	seedMembership,
 	seedUser,
 	setupOwner,
+	storedKey,
 } from "./helpers.ts";
 import { open } from "./live-helpers.ts";
 import {
@@ -295,7 +296,7 @@ describe("Scheduled is entered and left only by sending", () => {
 		expect((await json<Refusal>(emptied)).code).toBe("NOT_EMPTIABLE");
 
 		expect(await stateOf(DESK, id)).toEqual(before);
-		expect(await bucket.head(`attachments/${id}/${declared.id}/a.txt`)).not.toBeNull();
+		expect(await bucket.head(await storedKey(DESK, declared.id))).not.toBeNull();
 		expect(await outOfPlace(DESK)).toEqual([]);
 		expect((await as("owner").post(`${M}/emails/${id}/unsend`)).status).toBe(200);
 		expect((await del("owner", `${M}/emails/${id}`)).status).toBe(204);
@@ -429,14 +430,15 @@ describe("a deleted mailbox sends nothing", () => {
 		);
 		expect(places.find((place) => place.id === "scheduled")?.waiting).toBe(3);
 		expect(await alarmOf(address)).not.toBeNull();
-		expect(await bucket.head(`attachments/${draft.id}/${declared.id}/plan.txt`)).not.toBeNull();
+		const key = await storedKey(address, declared.id);
+		expect(await bucket.head(key)).not.toBeNull();
 
 		expect((await del("owner", M)).status).toBe(204);
 		expect(await alarmOf(address)).toBeNull();
 		expect(await rowsOf(address, `SELECT email_id FROM submissions`)).toEqual([]);
 		expect(await rowsOf(address, `SELECT at FROM send_log`)).toEqual([]);
 		expect(await rowsOf(address, `SELECT id FROM emails`)).toEqual([]);
-		expect((await bucket.list({ prefix: `attachments/${draft.id}/` })).objects).toEqual([]);
+		expect(await bucket.head(key)).toBeNull();
 		// The clock moves past every time: no alarm runs, and one run by hand finds nothing.
 		expect(await wake(address)).toBe(false);
 		await wakeNow(address);
