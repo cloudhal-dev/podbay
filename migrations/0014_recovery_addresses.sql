@@ -17,6 +17,8 @@ create table "recovery_addresses" (
 create table "recovery_proofs" (
 	"id" text not null primary key,
 	"user_id" text not null references "user" ("id") on delete cascade,
+	-- The address the code was mailed to: only that address is proved by it.
+	"address" text not null,
 	"code_hash" text not null,
 	"expires_at" text not null,
 	"tries" integer not null default 0,
@@ -28,10 +30,14 @@ create index "recovery_proofs_created_idx" on "recovery_proofs" ("created_at");
 
 -- The links to choose a new password. The token is 256 random bits and only its SHA-256 digest
 -- is kept; a link works once, for thirty minutes, and a newer one ends the older. The rows of a
--- day are how many reset mails the account was sent, and those of an hour the instance's.
+-- day are how many reset mails the account was sent, and those of an hour the instance's. Removing
+-- or changing the address, and a recovery link, end the links that wait.
 create table "resets" (
 	"id" text not null primary key,
 	"user_id" text not null references "user" ("id") on delete cascade,
+	-- The recovery address the link was mailed to: it works only while that is still the
+	-- person's proved address.
+	"address" text not null,
 	"token_hash" text not null unique,
 	"created_at" text not null,
 	"expires_at" text not null,

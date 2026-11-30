@@ -62,17 +62,6 @@ export function isInside(address: string, domains: readonly string[]): boolean {
 	return domains.includes(domainOf(address));
 }
 
-/**
- * The address the instance's own mail comes from (`NOTICE_FROM`, question 4), or null while it
- * is not set or is not an address on one of the instance's domains: then no recovery address is
- * offered and nothing is mailed.
- */
-export function noticeSender(env: { NOTICE_FROM?: string; DOMAINS?: string }): string | null {
-	const parsed = AddressSchema.safeParse(env.NOTICE_FROM ?? "");
-	if (!parsed.success) return null;
-	return isInside(parsed.data, instanceDomains(env.DOMAINS)) ? parsed.data : null;
-}
-
 /** A code of eight digits, each of the hundred million as likely as any other. */
 export function newProofCode(): string {
 	const limit = 4_200_000_000; // the largest multiple of 10^8 below 2^32
@@ -146,8 +135,10 @@ export async function recoveryOf(db: D1Database, userId: string): Promise<Recove
 
 /**
  * Gives a person a recovery address, unproved, and a new code for it, which ends the one before.
- * One batch: the code's row is written only while the caps allow one more proving mail, and the
- * address and the audit row only with it. Returns false, changing nothing, when a cap is reached.
+ * One batch: the code's row, with the address it is mailed to, is written only while the caps
+ * allow one more proving mail, and only with it the address, the end of every link that waits
+ * (it was mailed to an address that is no longer proved) and the audit row. Returns false,
+ * changing nothing, when a cap is reached.
  */
 export async function setRecoveryAddress(
 	db: D1Database,
@@ -168,8 +159,8 @@ export async function setRecoveryAddress(
 			.bind(new Date(input.now - DAY_MS).toISOString()),
 		db
 			.prepare(
-				`insert into "recovery_proofs" ("id", "user_id", "code_hash", "expires_at", "tries", "created_at")
-				 select ?1, ?2, ?3, ?4, 0, ?5
+				`insert into "recovery_proofs" ("id", "user_id", "address", "code_hash", "expires_at", "tries", "created_at")
+				 select ?1, ?2, ?10, ?3, ?4, 0, ?5
 				 where (select count(*) from "recovery_proofs" where "user_id" = ?2 and "created_at" > ?6) < ?7
 				   and (select count(*) from "recovery_proofs" where "created_at" > ?8) < ?9`,
 			)
@@ -183,12 +174,19 @@ export async function setRecoveryAddress(
 				NOTICE_CAPS.perAccountDay,
 				new Date(input.now - HOUR_MS).toISOString(),
 				NOTICE_CAPS.perInstanceHour,
+				input.address,
 			),
 		db
 			.prepare(
 				`update "recovery_proofs" set "tries" = ?3 where "user_id" = ?2 and "id" <> ?1 and ${made}`,
 			)
 			.bind(id, input.userId, PROOF_TRIES),
+		db
+			.prepare(
+				`update "resets" set "revoked_at" = ?3
+				 where "user_id" = ?2 and "used_at" is null and "revoked_at" is null and ${made}`,
+			)
+			.bind(id, input.userId, at),
 		db
 			.prepare(
 				`insert into "recovery_addresses" ("user_id", "address", "proven_at", "unreachable_at")
@@ -219,12 +217,12 @@ export async function proveRecoveryAddress(
 	const at = new Date(input.now).toISOString();
 	const latest = await db
 		.prepare(
-			`select p."id", p."code_hash" from "recovery_proofs" p
+			`select p."id", p."address", p."code_hash" from "recovery_proofs" p
 			 join "recovery_addresses" a on a."user_id" = p."user_id"
 			 where p."user_id" = ?1 order by p."created_at" desc limit 1`,
 		)
 		.bind(input.userId)
-		.first<{ id: string; code_hash: string }>();
+		.first<{ id: string; address: string; code_hash: string }>();
 	if (latest === null) return "wrong";
 	// The try is counted before the code is compared, in one statement, so tries at once cannot
 	// pass the limit together.
@@ -237,12 +235,14 @@ export async function proveRecoveryAddress(
 		.run();
 	if ((counted.meta.changes ?? 0) !== 1) return "wrong";
 	if (!sameDigest(latest.code_hash, input.codeHash)) return "wrong";
-	await db.batch([
+	// The code proves the address it was mailed to, and no other the person has given since.
+	const [proven] = await db.batch([
 		db
 			.prepare(
-				`update "recovery_addresses" set "proven_at" = ?2, "unreachable_at" = null where "user_id" = ?1`,
+				`update "recovery_addresses" set "proven_at" = ?2, "unreachable_at" = null
+				 where "user_id" = ?1 and "address" = ?3`,
 			)
-			.bind(input.userId, at),
+			.bind(input.userId, at, latest.address),
 		db
 			.prepare(`update "recovery_proofs" set "tries" = ?2 where "user_id" = ?1`)
 			.bind(input.userId, PROOF_TRIES),
@@ -253,10 +253,13 @@ export async function proveRecoveryAddress(
 			)
 			.bind(crypto.randomUUID(), at, input.userId),
 	]);
-	return "proven";
+	return (proven?.meta.changes ?? 0) === 1 ? "proven" : "wrong";
 }
 
-/** Removes the person's recovery address and its codes. Returns whether there was one. */
+/**
+ * Removes the person's recovery address, ends its codes and every link that waits. Returns
+ * whether there was one.
+ */
 export async function removeRecoveryAddress(
 	db: D1Database,
 	userId: string,
@@ -269,6 +272,12 @@ export async function removeRecoveryAddress(
 		db
 			.prepare(`update "recovery_proofs" set "tries" = ?2 where "user_id" = ?1`)
 			.bind(userId, PROOF_TRIES),
+		db
+			.prepare(
+				`update "resets" set "revoked_at" = ?2
+				 where "user_id" = ?1 and "used_at" is null and "revoked_at" is null`,
+			)
+			.bind(userId, at),
 	]);
 	if ((removed?.meta.changes ?? 0) !== 1) return false;
 	await db
@@ -335,7 +344,13 @@ export async function resetTarget(
  */
 export async function makeReset(
 	db: D1Database,
-	input: { readonly userId: string; readonly tokenHash: string; readonly now: number },
+	input: {
+		readonly userId: string;
+		/** The proved recovery address the link is mailed to. */
+		readonly address: string;
+		readonly tokenHash: string;
+		readonly now: number;
+	},
 ): Promise<{ readonly id: string; readonly expiresAt: Date } | null> {
 	const id = `rst_${crypto.randomUUID()}`;
 	const at = new Date(input.now).toISOString();
@@ -346,8 +361,8 @@ export async function makeReset(
 			.bind(new Date(input.now - DAY_MS).toISOString()),
 		db
 			.prepare(
-				`insert into "resets" ("id", "user_id", "token_hash", "created_at", "expires_at")
-				 select ?1, ?2, ?3, ?4, ?5
+				`insert into "resets" ("id", "user_id", "address", "token_hash", "created_at", "expires_at")
+				 select ?1, ?2, ?10, ?3, ?4, ?5
 				 where (select count(*) from "resets" where "user_id" = ?2 and "created_at" > ?6) < ?7
 				   and (select count(*) from "resets" where "created_at" > ?8) < ?9`,
 			)
@@ -361,6 +376,7 @@ export async function makeReset(
 				NOTICE_CAPS.perAccountDay,
 				new Date(input.now - HOUR_MS).toISOString(),
 				NOTICE_CAPS.perInstanceHour,
+				input.address,
 			),
 		db
 			.prepare(
@@ -392,6 +408,13 @@ export async function resetNotMailed(db: D1Database, id: string, now: number): P
 		.run();
 }
 
+/**
+ * A link works only while the address it was mailed to is still the person's proved recovery
+ * address: changing or removing it, or a recovery link, ends it too.
+ */
+const STILL_PROVED = `exists (select 1 from "recovery_addresses" a
+				 where a."user_id" = s."user_id" and a."address" = s."address" and a."proven_at" is not null)`;
+
 /** The usable reset a token belongs to, or null. Says nothing about why there is none. */
 export async function pendingReset(
 	db: D1Database,
@@ -402,7 +425,8 @@ export async function pendingReset(
 		.prepare(
 			`select s."id", s."user_id" from "resets" s
 			 join "instance_roles" r on r."user_id" = s."user_id"
-			 where s."token_hash" = ?1 and s."used_at" is null and s."revoked_at" is null and s."expires_at" > ?2`,
+			 where s."token_hash" = ?1 and s."used_at" is null and s."revoked_at" is null and s."expires_at" > ?2
+			   and ${STILL_PROVED}`,
 		)
 		.bind(await tokenHash(token), new Date(now).toISOString())
 		.first<{ id: string; user_id: string }>();
@@ -410,7 +434,8 @@ export async function pendingReset(
 }
 
 /**
- * Uses a reset. It is taken by one statement that changes it only while it is usable, and whether
+ * Uses a reset. It is taken by one statement that changes it only while it is usable and the
+ * address it was mailed to is still the person's proved one, and whether
  * that statement changed a row decides: of two requests at once, in whatever isolate, one takes it
  * and the other is told it is gone, whatever the clock says. Only the request that took it then
  * sets the password, ends every session of the person and writes an audit row, in one batch; the
@@ -429,8 +454,9 @@ export async function redeemReset(
 	const at = new Date(input.now).toISOString();
 	const taken = await db
 		.prepare(
-			`update "resets" set "used_at" = ?2
-			 where "id" = ?1 and "used_at" is null and "revoked_at" is null and "expires_at" > ?2`,
+			`update "resets" as s set "used_at" = ?2
+			 where s."id" = ?1 and s."used_at" is null and s."revoked_at" is null and s."expires_at" > ?2
+			   and ${STILL_PROVED}`,
 		)
 		.bind(input.id, at)
 		.run();

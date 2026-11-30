@@ -117,8 +117,12 @@ test("a mailed link lands on its page, leaves the address at once, and sets a ne
 	const digest = createHash("sha256").update(token).digest("base64url");
 	const now = Date.now();
 	onTheIndex(
-		`insert into "resets" ("id", "user_id", "token_hash", "created_at", "expires_at")
-		 select 'rst_e2e_${stamp}', "id", '${digest}', '${new Date(now).toISOString()}',
+		`insert into "recovery_addresses" ("user_id", "address", "proven_at")
+		 select "id", 'rae-${stamp}@elsewhere.test', '${new Date(now).toISOString()}' from "user" where "email" = '${person.email}'`,
+	);
+	onTheIndex(
+		`insert into "resets" ("id", "user_id", "address", "token_hash", "created_at", "expires_at")
+		 select 'rst_e2e_${stamp}', "id", 'rae-${stamp}@elsewhere.test', '${digest}', '${new Date(now).toISOString()}',
 		        '${new Date(now + 30 * 60_000).toISOString()}' from "user" where "email" = '${person.email}'`,
 	);
 

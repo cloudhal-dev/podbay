@@ -616,4 +616,6 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"{person} gave a recovery address": "{person} bir kurtarma adresi verdi",
 	"{person} proved their recovery address": "{person} kurtarma adresini kanıtladı",
 	"{person} removed their recovery address": "{person} kurtarma adresini kaldırdı",
+	"That address is the one this instance sends its own notices from. Choose another address.":
+		"Bu adres, bu kurulumun kendi bildirimlerini gönderdiği adrestir. Başka bir adres seçin.",
 };

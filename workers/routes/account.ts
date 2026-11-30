@@ -2,7 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { parsePlace } from "@podbay/contract/place";
-import { MAILBOX_SCHEMA } from "@podbay/mail/worker";
+import { MAILBOX_SCHEMA, noticeSender } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
 /** Sign-in, the guarded first-owner call, health, and the signed-in person's own view. */
 import { Hono } from "hono";
@@ -13,8 +13,8 @@ import { version } from "../../package.json";
 import { AuthNotConfigured, authFor } from "../auth/instance";
 import type { ApiContext } from "../auth/middleware";
 import { MIN_PASSWORD_LENGTH } from "../auth/options";
-import { noticeSender, recoveryOf } from "../auth/reset";
-import { secondStepAnswer } from "../auth/second-step";
+import { recoveryOf } from "../auth/reset";
+import { secondStepAnswer, secondStepState } from "../auth/second-step";
 import { claimFirstOwner, mailboxesOf, ownerExists } from "../auth/store";
 import { placeAnswer, placeState } from "../lib/place";
 import { sameSecret, secret } from "../lib/secrets";
@@ -165,6 +165,22 @@ account.get("/api/v1/me", async (c) => {
 		.bind(c.var.user.id)
 		.first<{ app: number; passkeys: number; graceUntil: string | null }>();
 	const appOn = security?.app === 1;
+	const facts = {
+		role: c.var.instanceRole,
+		appOn,
+		graceUntil: security?.graceUntil ?? null,
+	};
+	// A held person (ADR-0041) is answered what the app needs to lead them to set the app up:
+	// who they are and how they sign in, and nothing of their mailboxes or recovery address.
+	const held = secondStepState(facts) === "held";
+	const recovery =
+		(await noticeSender(c.env)) === null
+			? null
+			: ((await recoveryOf(c.env.DB, c.var.user.id)) ?? {
+					address: null,
+					proven: false,
+					unreachable: false,
+				});
 	return c.json({
 		user: c.var.user,
 		role: c.var.instanceRole,
@@ -174,22 +190,13 @@ account.get("/api/v1/me", async (c) => {
 		security: {
 			authenticatorApp: appOn,
 			passkeys: security?.passkeys ?? 0,
-			...secondStepAnswer({
-				role: c.var.instanceRole,
-				appOn,
-				graceUntil: security?.graceUntil ?? null,
-			}),
+			...secondStepAnswer(facts),
 		},
 		// The person's own recovery address (ADR-0042, decision 6); null while the deployer has
 		// not set the address the instance's own mail comes from, and then none is offered.
-		recovery:
-			noticeSender(c.env) === null
-				? null
-				: ((await recoveryOf(c.env.DB, c.var.user.id)) ?? {
-						address: null,
-						proven: false,
-						unreachable: false,
-					}),
-		mailboxes: mailboxes.map((m) => ({ address: m.address, name: m.displayName, role: m.role })),
+		recovery: recovery !== null && held ? { ...recovery, address: null } : recovery,
+		mailboxes: held
+			? []
+			: mailboxes.map((m) => ({ address: m.address, name: m.displayName, role: m.role })),
 	});
 });

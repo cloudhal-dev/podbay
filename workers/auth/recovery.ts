@@ -10,7 +10,8 @@
  * - It works once, for a day, and only its digest is stored.
  * - Using it never shows or keeps an old credential. It sets a new password and takes the
  *   account back to that password alone: every session ends, the authenticator app and the
- *   passkeys are removed and the person's keys for programs are revoked, in one batch.
+ *   passkeys are removed, the person's keys for programs are revoked, and their recovery address
+ *   outside Podbay is removed with its codes and the links mailed there that wait, in one batch.
  */
 import { type InstanceRole, isInstanceRole } from "./authorize";
 import { newInvitationToken, tokenHash } from "./people";
@@ -154,6 +155,16 @@ export async function redeemRecovery(
 		db
 			.prepare(
 				`update "api_keys" set "revoked_at" = ?2 where "user_id" = ?1 and "revoked_at" is null`,
+			)
+			.bind(input.userId, now),
+		// The recovery address outside Podbay goes too, with its codes and every link that waits
+		// (ADR-0042): whoever had the account set it, and it is set again by the person if wanted.
+		db.prepare(`delete from "recovery_addresses" where "user_id" = ?1`).bind(input.userId),
+		db.prepare(`delete from "recovery_proofs" where "user_id" = ?1`).bind(input.userId),
+		db
+			.prepare(
+				`update "resets" set "revoked_at" = ?2
+				 where "user_id" = ?1 and "used_at" is null and "revoked_at" is null`,
 			)
 			.bind(input.userId, now),
 		db

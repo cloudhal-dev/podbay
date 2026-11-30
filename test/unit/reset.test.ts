@@ -5,7 +5,8 @@
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { LEAVING, senderProblems } from "../../scripts/checks/sender.ts";
+import { noticeAddress } from "../../modules/mail/worker/lib/notice-sender.ts";
+import { LEAVING, NOTICE_CALLER, senderProblems } from "../../scripts/checks/sender.ts";
 import { REFUSED_AUTH_PATHS } from "../../workers/auth/fresh.ts";
 import { NOTICE_WORDS, noticeLanguage, noticeWords } from "../../workers/auth/notice-words.ts";
 import {
@@ -14,7 +15,6 @@ import {
 	NOTICE_CAPS,
 	newProofCode,
 	newResetToken,
-	noticeSender,
 	PROOF_DIGITS,
 	PROOF_LABEL,
 	PROOF_MINUTES,
@@ -51,13 +51,13 @@ describe("the address", () => {
 	});
 
 	it("is mailed from NOTICE_FROM only when that is an address on one of the domains", () => {
-		expect(noticeSender({ NOTICE_FROM: "", DOMAINS: "example.com" })).toBeNull();
-		expect(noticeSender({ DOMAINS: "example.com" })).toBeNull();
-		expect(noticeSender({ NOTICE_FROM: "not an address", DOMAINS: "example.com" })).toBeNull();
+		expect(noticeAddress({ NOTICE_FROM: "", DOMAINS: "example.com" })).toBeNull();
+		expect(noticeAddress({ DOMAINS: "example.com" })).toBeNull();
+		expect(noticeAddress({ NOTICE_FROM: "not an address", DOMAINS: "example.com" })).toBeNull();
 		expect(
-			noticeSender({ NOTICE_FROM: "notices@elsewhere.test", DOMAINS: "example.com" }),
+			noticeAddress({ NOTICE_FROM: "notices@elsewhere.test", DOMAINS: "example.com" }),
 		).toBeNull();
-		expect(noticeSender({ NOTICE_FROM: " Notices@Example.com ", DOMAINS: "example.com" })).toBe(
+		expect(noticeAddress({ NOTICE_FROM: " Notices@Example.com ", DOMAINS: "example.com" })).toBe(
 			"notices@example.com",
 		);
 	});
@@ -171,5 +171,33 @@ describe("mail still leaves by one call", () => {
 		expect(senderProblems(LEAVING, second).length).toBeGreaterThan(0);
 		const elsewhere = "export const notice = (env: { EMAIL: SendEmail }) => env.EMAIL.send({});";
 		expect(senderProblems("workers/routes/reset.ts", elsewhere).length).toBeGreaterThan(0);
+	});
+	it("a notice comes from the address it reads itself, never from one its caller gives", () => {
+		const notice = /export async function leaveNotice[\s\S]*?\n\}\n/.exec(source)?.[0] ?? "";
+		expect(notice).toContain("await noticeSender(env)");
+		expect(notice).toMatch(/from,\n/);
+		expect(notice).not.toMatch(/notice\.from\b/);
+		const shape = /export interface Notice \{[\s\S]*?\n\}/.exec(source)?.[0] ?? "";
+		expect(shape).not.toMatch(/\bfrom\b/);
+	});
+
+	it("is asked for by the reset routes alone", () => {
+		expect(NOTICE_CALLER).toBe("workers/routes/reset.ts");
+		const call =
+			'await leaveNotice(env, { kind: "reset", to: "x", subject: "", text: "", html: "" });';
+		expect(senderProblems(NOTICE_CALLER, call)).toEqual([]);
+		for (const file of [
+			"workers/routes/account.ts",
+			"modules/mail/worker/routes/mailboxes.ts",
+			"workers/app.ts",
+		]) {
+			expect(senderProblems(file, call), file).toEqual([
+				`${file}: asks for a notice to leave; only ${NOTICE_CALLER} may (ADR-0042)`,
+			]);
+		}
+		// Named again in the file that defines it, it is refused there too.
+		expect(senderProblems(LEAVING, `${source}\n${call}\n`).length).toBeGreaterThan(0);
+		// The real files keep the rule.
+		expect(senderProblems(NOTICE_CALLER, readFileSync(NOTICE_CALLER, "utf8"))).toEqual([]);
 	});
 });

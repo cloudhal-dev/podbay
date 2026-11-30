@@ -35,6 +35,7 @@ import { type SendEmailParams, sendEmail } from "../email-sender";
 import type { MailEnv as Env } from "../env";
 import { givePlace, instanceFreeAt, takePlace } from "../instance-sends";
 import { SenderValidationError, validateSender } from "../lib/email-helpers";
+import { noticeSender } from "../lib/notice-sender";
 import {
 	addressOf,
 	fits,
@@ -148,8 +149,6 @@ export interface Notice {
 	readonly kind: "reset" | "proof";
 	/** The one recipient: an address the person gave for this. */
 	readonly to: string;
-	/** The address the deployer set (`NOTICE_FROM`), on a sending domain of the instance. */
-	readonly from: string;
 	readonly subject: string;
 	readonly text: string;
 	readonly html: string;
@@ -167,16 +166,25 @@ export type NoticeLeft = { readonly left: true } | { readonly left: false; reado
  * mailbox's mail: nothing of it is stored, it is in nobody's Sent, and it is handed over once and
  * never again (there is no row to keep a state in, and the service takes no idempotency key).
  *
+ * It comes from the address the deployer set (`NOTICE_FROM`), which it reads itself
+ * (`noticeSender`), and from nothing a caller gives: while there is none, nothing leaves
+ * (`no-sender`). Its one caller is the shell's reset routes (`pnpm static sender`).
+ *
  * It takes a place in the instance's count as a mailbox's message does (`takePlace`), and gives
  * it back when the service says it did not take the notice; no answer keeps the place. The log
  * line holds the kind and the service's code: never an address or the words.
  */
 export async function leaveNotice(
-	env: Pick<Env, "EMAIL" | "DB">,
+	env: Pick<Env, "EMAIL" | "DB" | "NOTICE_FROM" | "DOMAINS">,
 	notice: Notice,
 	clock: () => number = Date.now,
 	answerWithinMs: number = SENDING.answerWithinMs,
 ): Promise<NoticeLeft> {
+	const from = await noticeSender(env);
+	if (from === null) {
+		log.warn("notice.no_sender", { kind: notice.kind });
+		return { left: false, code: "no-sender" };
+	}
 	const place = await takePlace(env.DB, clock());
 	if (place === null) {
 		log.warn("notice.instance_full", { kind: notice.kind });
@@ -186,7 +194,7 @@ export async function leaveNotice(
 		env,
 		{
 			to: notice.to,
-			from: notice.from,
+			from,
 			subject: notice.subject,
 			text: notice.text,
 			html: notice.html,

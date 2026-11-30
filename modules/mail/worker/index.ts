@@ -27,6 +27,7 @@ export {
 	mailboxStub,
 	routeToAgent,
 } from "./lib/mailbox-rpc";
+export { noticeAddress, noticeSender } from "./lib/notice-sender";
 export { handleMcp, MCP_ROUTE } from "./mcp/server";
 export { app } from "./router";
 export { closeLiveOf } from "./routes/live";

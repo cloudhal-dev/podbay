@@ -10,7 +10,7 @@
  * `node scripts/auth-ddl.ts --check`.
  */
 import { passkey } from "@better-auth/passkey";
-import { log } from "@podbay/platform/log";
+import { errorFields, log } from "@podbay/platform/log";
 import type { BetterAuthOptions } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { twoFactor } from "better-auth/plugins";
@@ -67,9 +67,17 @@ type HookContext = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
  */
 async function holdSecondStep(ctx: HookContext, rule: SecondStepRule | undefined): Promise<void> {
 	if (rule === undefined || HELD_AUTH_PATHS.has(ctx.path)) return;
-	const session = await getSessionFromCtx(ctx, { disableCookieCache: true }).catch(() => null);
+	let session: Awaited<ReturnType<typeof getSessionFromCtx>>;
+	try {
+		session = await getSessionFromCtx(ctx, { disableCookieCache: true });
+	} catch (error) {
+		// A session that cannot be read is not let past the rule: the request is refused.
+		log.error("auth.session_failed", errorFields(error));
+		throw new APIError("UNAUTHORIZED", { message: "Unauthorized" });
+	}
 	// Without a session the endpoint refuses by itself, or needs none.
 	if (session === null) return;
+	// A state that cannot be read throws, and the request is refused with it.
 	const state = await rule.stateOf(session.user.id);
 	if (state === null || authEndpointServed(state, ctx.path)) return;
 	log.info(SECOND_STEP_EVENT, { user: session.user.id, route: `/api/auth${ctx.path}` });

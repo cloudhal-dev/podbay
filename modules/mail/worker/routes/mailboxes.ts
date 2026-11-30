@@ -19,6 +19,7 @@ import { signaturesOf, withSignatures } from "../../shared/signatures";
 import { parseSignatures } from "../../shared/signatures-schema";
 import { mailboxStub } from "../lib/mailbox-rpc";
 import { deleteObjects, deleteUnder } from "../lib/messages";
+import { noticeAddress } from "../lib/notice-sender";
 import { settingsSaved } from "./live";
 
 const CreateBody = z.object({
@@ -108,6 +109,13 @@ mailboxes.post("/api/v1/mailboxes", async (c) => {
 				code: "ADDRESS_NOT_LISTED",
 			},
 			403,
+		);
+	}
+	// The address the instance's own notices come from is no mailbox's (ADR-0042, question 4).
+	if (address === noticeAddress(c.env)) {
+		return c.json(
+			{ error: "That address is the one the instance's notices come from", code: "NOTICE_ADDRESS" },
+			400,
 		);
 	}
 

@@ -72,6 +72,9 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 	// Mail's routes.
 	MAILBOX_ADDRESS: m("That is not a valid mailbox address."),
 	DOMAIN_NOT_HANDLED: m("This instance does not take mail for that domain."),
+	NOTICE_ADDRESS: m(
+		"That address is the one this instance sends its own notices from. Choose another address.",
+	),
 	ADDRESS_NOT_LISTED: m("This instance makes mailboxes only for the addresses it was set up with."),
 	MAILBOX_EXISTS: m("A mailbox with that address already exists."),
 	KEY_MAILBOX: m("A key can name only mailboxes you are a member of."),

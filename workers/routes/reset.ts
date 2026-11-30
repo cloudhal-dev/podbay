@@ -13,7 +13,7 @@
  * looked up; the lookup and the mail run after the answer (`ctx.waitUntil`). The token travels in
  * the link's fragment, which no browser sends to a server, and in a body: never in a path.
  */
-import { leaveNotice } from "@podbay/mail/worker";
+import { leaveNotice, noticeSender } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
 import { Hono } from "hono";
 import { z } from "zod";
@@ -31,7 +31,6 @@ import {
 	markUnreachable,
 	newProofCode,
 	newResetToken,
-	noticeSender,
 	PROOF_MINUTES,
 	pendingReset,
 	proofHash,
@@ -89,9 +88,8 @@ function instanceSecret(env: Env): string | null {
 // ── the person's own address ──────────────────────────────────────────────────────────────────
 
 reset.put("/api/v1/me/recovery-address", async (c) => {
-	const from = noticeSender(c.env);
 	const key = instanceSecret(c.env);
-	if (from === null || key === null) return c.json(RECOVERY_OFF, 404);
+	if ((await noticeSender(c.env)) === null || key === null) return c.json(RECOVERY_OFF, 404);
 	const parsed = AddressBody.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	const address = parsed.data.address;
@@ -117,7 +115,7 @@ reset.put("/api/v1/me/recovery-address", async (c) => {
 		until: new Date(now + PROOF_MINUTES * 60_000),
 	});
 	// The code leaves the Worker once, in the mail, and is not kept.
-	const left = await leaveNotice(c.env, { kind: "proof", to: address, from, ...words });
+	const left = await leaveNotice(c.env, { kind: "proof", to: address, ...words });
 	return c.json({
 		recovery: await recoveryOf(c.env.DB, userId),
 		mailed: left.left,
@@ -133,7 +131,7 @@ reset.delete("/api/v1/me/recovery-address", async (c) => {
 
 reset.post("/api/v1/me/recovery-address/proof", async (c) => {
 	const key = instanceSecret(c.env);
-	if (noticeSender(c.env) === null || key === null) return c.json(RECOVERY_OFF, 404);
+	if ((await noticeSender(c.env)) === null || key === null) return c.json(RECOVERY_OFF, 404);
 	const parsed = ProofBody.safeParse(await c.req.json().catch(() => null));
 	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	const userId = c.var.user.id;
@@ -158,14 +156,14 @@ reset.post("/api/v1/me/recovery-address/proof", async (c) => {
  * told to whoever asked; a log line holds no address.
  */
 async function sendReset(env: Env, origin: string, email: string): Promise<void> {
-	const from = noticeSender(env);
-	if (from === null) return;
+	if ((await noticeSender(env)) === null) return;
 	const target = await resetTarget(env.DB, email);
 	if (target === null) return;
 	const now = Date.now();
 	const token = newResetToken();
 	const made = await makeReset(env.DB, {
 		userId: target.userId,
+		address: target.address,
 		tokenHash: await tokenHash(token),
 		now,
 	});
@@ -177,7 +175,7 @@ async function sendReset(env: Env, origin: string, email: string): Promise<void>
 		link: `${origin}/reset#${token}`,
 		until: made.expiresAt,
 	});
-	const left = await leaveNotice(env, { kind: "reset", to: target.address, from, ...words });
+	const left = await leaveNotice(env, { kind: "reset", to: target.address, ...words });
 	if (left.left) {
 		await resetMailed(env.DB, target.userId, Date.now());
 		return;

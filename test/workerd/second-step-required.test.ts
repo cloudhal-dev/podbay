@@ -196,6 +196,19 @@ describe("an owner without the app", () => {
 		).toBe(0);
 	});
 
+	it("is told who they are and how they sign in, and nothing of the mailboxes they are in", async () => {
+		const me = await json<{ mailboxes: unknown[]; security: Record<string, unknown> }>(
+			await held.fetch("/api/v1/me"),
+		);
+		expect(me.mailboxes).toEqual([]);
+		expect(me.security).toMatchObject({
+			authenticatorApp: false,
+			required: true,
+			graceUntil: null,
+		});
+		expect(JSON.stringify(me)).not.toContain(MAILBOX);
+	});
+
 	it("reaches the four routes that set the app up", async () => {
 		for (const route of HELD_ROUTES) {
 			const [method = "GET", path = ""] = route.split(" ");
