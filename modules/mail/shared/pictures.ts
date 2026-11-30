@@ -232,11 +232,63 @@ export function srcsetSources(raw: string): string[] {
  */
 export function styleSources(css: string): string[] | null {
 	if (css.includes("\\") || css.includes(NUMERIC_REFERENCE)) return null;
-	const plain = plainSource(decodeNamed(css).replace(/\/\*[\s\S]*?\*\//g, ""));
+	const plain = plainSource(withoutComments(decodeNamed(css)));
 	if (plain.includes("data:") || plain.includes("blob:")) return null;
+	return urlsOf(css);
+}
+
+/**
+ * CSS without its comments; an unclosed comment runs to the end, as CSS reads it. A scan, never
+ * a regular expression: the text is a stranger's and may be long (one pass over it).
+ */
+function withoutComments(css: string): string {
+	let out = "";
+	let at = 0;
+	while (at < css.length) {
+		const open = css.indexOf("/*", at);
+		if (open === -1) return out + css.slice(at);
+		out += css.slice(at, open);
+		const close = css.indexOf("*/", open + 2);
+		if (close === -1) return out;
+		at = close + 2;
+	}
+	return out;
+}
+
+const isCssSpace = (char: string | undefined) =>
+	char === " " || char === "\t" || char === "\n" || char === "\r" || char === "\f";
+
+/**
+ * The address of each `url(…)` of CSS, quoted or not, in the order they stand. A scan that moves
+ * forward only, so its time grows with the text and never with the square of it.
+ */
+function urlsOf(css: string): string[] {
+	const lower = css.toLowerCase();
 	const found: string[] = [];
-	for (const match of css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/gi)) {
-		found.push(match[1] ?? match[2] ?? match[3] ?? "");
+	let at = 0;
+	while (at < css.length) {
+		const start = lower.indexOf("url(", at);
+		if (start === -1) break;
+		let from = start + 4;
+		while (isCssSpace(css[from])) from += 1;
+		const quote = css[from];
+		if (quote === '"' || quote === "'") {
+			const end = css.indexOf(quote, from + 1);
+			if (end === -1) {
+				found.push(css.slice(from + 1));
+				break;
+			}
+			found.push(css.slice(from + 1, end));
+			at = end + 1;
+			continue;
+		}
+		const end = css.indexOf(")", from);
+		if (end === -1) {
+			found.push(css.slice(from).trim());
+			break;
+		}
+		found.push(css.slice(from, end).trim());
+		at = end + 1;
 	}
 	return found;
 }

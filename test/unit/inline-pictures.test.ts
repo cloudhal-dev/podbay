@@ -210,6 +210,23 @@ describe("a source of the text (decision 9)", () => {
 		}
 	});
 
+	it("CSS is read in time that grows with its length, whatever a stranger wrote", () => {
+		const long = 100_000;
+		for (const css of [
+			`url(${" ".repeat(long)}`,
+			`url(${" ".repeat(long)}x`,
+			"url(".repeat(long / 4),
+			"/*".repeat(long / 2),
+			`url("${"a".repeat(long)}`,
+		]) {
+			const started = performance.now();
+			styleSources(css);
+			expect(performance.now() - started, css.slice(0, 12)).toBeLessThan(250);
+		}
+		expect(styleSources(`url(${" ".repeat(long)}cid:${ID}   )`)).toEqual([`cid:${ID}`]);
+		expect(styleSources("a /* b */ url( 'x.png' ) /* open")).toEqual(["x.png"]);
+	});
+
 	it("every address of a srcset is read", () => {
 		expect(srcsetSources(`cid:${ID} 1x, data:image/png;base64,AAAA 2x`)).toEqual([
 			`cid:${ID}`,

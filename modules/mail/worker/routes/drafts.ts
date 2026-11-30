@@ -42,8 +42,8 @@ import { type Declared, type FileRow, fileKey } from "../durableObject/drafts";
 import { addressesOf } from "../lib/addresses";
 import { storageFilename } from "../lib/filenames";
 import { NAME_REFUSED, NAMES_NOT_RECIPIENTS } from "../lib/outgoing";
-import { storageLimit } from "../lib/room";
 import { namedPictures, PICTURE_SOURCE_REFUSED, pictureIdsOf } from "../lib/picture-sources";
+import { storageLimit } from "../lib/room";
 import { RecipientNamesSchema } from "../lib/schemas";
 import { newFileKey } from "../lib/storage-keys";
 

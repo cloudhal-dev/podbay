@@ -16,6 +16,12 @@ import { expect, mime, SENT_WITHIN, test } from "./fixtures.ts";
 import { png } from "./png.ts";
 
 const PICTURE = png(40, 30, [200, 40, 40]);
+/**
+ * A picture of the text, and not ProseMirror's own empty image beside an inline picture
+ * (`img.ProseMirror-separator`), which the editor puts around one at the end of a line.
+ */
+const PICTURE_ONLY = "img:not(.ProseMirror-separator)";
+const IN_TEXT = `.ProseMirror ${PICTURE_ONLY}`;
 
 interface Shown {
 	id: string;
@@ -67,7 +73,7 @@ async function write(page: Page, subject: string) {
 /** Whether an image in the editor is drawn: loaded, with a size. */
 const drawn = (page: Page) =>
 	page
-		.locator(".ProseMirror img")
+		.locator(IN_TEXT)
 		.first()
 		.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0);
 
@@ -86,7 +92,7 @@ test("a pasted picture is shown, saved as cid: only, sent as a part and read bac
 	await paste(page, { picture: [...PICTURE] });
 
 	// It is shown where the cursor was, from bytes the window holds, never from an address.
-	const inText = compose.locator(".ProseMirror img");
+	const inText = compose.locator(IN_TEXT);
 	await expect(inText).toHaveCount(1);
 	await expect(inText).toHaveAttribute("src", /^blob:/);
 	await expect(inText).toHaveAttribute("alt", "Picture");
@@ -140,7 +146,7 @@ test("pasted markup with a remote picture contacts no host, and the window says 
 	});
 
 	await expect(compose.locator(".ProseMirror")).toContainText("From the web");
-	await expect(compose.locator(".ProseMirror img")).toHaveCount(0);
+	await expect(compose.locator(IN_TEXT)).toHaveCount(0);
 	await expect(compose.getByRole("list", { name: "Pictures that were left out" })).toContainText(
 		"A picture from the web was left out",
 	);
@@ -196,8 +202,8 @@ test("an answer carries the pictures of the text it answers, and one whose bytes
 
 	// The answer's text ends with the earlier picture, drawn from bytes checked by the window.
 	const text = page.locator(".ProseMirror").first();
-	await expect(text.locator("img")).toHaveCount(1);
-	await expect(text.locator("img")).toHaveAttribute("alt", "harbour");
+	await expect(text.locator(PICTURE_ONLY)).toHaveCount(1);
+	await expect(text.locator(PICTURE_ONLY)).toHaveAttribute("alt", "harbour");
 	await expect.poll(() => drawn(page)).toBe(true);
 	// The SVG that said it was a PNG is not carried, and the window says so.
 	await expect(page.getByRole("list", { name: "Pictures that were left out" })).toContainText(
