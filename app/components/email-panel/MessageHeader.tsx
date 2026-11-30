@@ -257,7 +257,8 @@ export default function MessageHeader({
 					<dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg border border-kumo-line p-3 text-xs">
 						<Detail
 							name={t("From")}
-							value={name === null ? email.sender : `${name} <${email.sender}>`}
+							// The name's direction is isolated (U+2068 … U+2069): it cannot reorder the address.
+							value={name === null ? email.sender : `\u2068${name}\u2069 <${email.sender}>`}
 						/>
 						<Detail name={t("To")} value={withNames(email.recipient, email)} />
 						<Detail name={t("Cc")} value={withNames(email.cc, email)} />

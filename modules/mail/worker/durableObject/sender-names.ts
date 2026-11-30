@@ -32,22 +32,28 @@ const conversationOf = (row: object) => {
 	return String(thread_id ?? id);
 };
 
-/** The stored name of each of these messages that has one. */
-function storedNames(sql: SqlStorage, ids: readonly string[]): Map<string, unknown> {
-	const names = new Map<string, unknown>();
+/** The stored name of each of these messages that has one, with the sender its row keeps. */
+function storedNames(
+	sql: SqlStorage,
+	ids: readonly string[],
+): Map<string, { name: unknown; sender: unknown }> {
+	const names = new Map<string, { name: unknown; sender: unknown }>();
 	for (const chunk of chunked([...new Set(ids)])) {
 		const marks = chunk.map((_, index) => `?${index + 1}`).join(", ");
 		for (const row of sql.exec(
-			`SELECT id, sender_name FROM emails WHERE id IN (${marks}) AND sender_name IS NOT NULL`,
+			`SELECT id, sender, sender_name FROM emails WHERE id IN (${marks}) AND sender_name IS NOT NULL`,
 			...chunk,
 		)) {
-			names.set(String(row.id), row.sender_name);
+			names.set(String(row.id), { name: row.sender_name, sender: row.sender });
 		}
 	}
 	return names;
 }
 
-/** Every message of these conversations that keeps a name, with its sender and date. */
+/**
+ * Every message of these conversations that keeps a name, with its sender and date, outside Spam
+ * and Trash: a name from mail filed away there does not name a participant on the line.
+ */
 function namedInConversations(
 	sql: SqlStorage,
 	conversations: readonly string[],
@@ -58,7 +64,7 @@ function namedInConversations(
 		for (const row of sql.exec(
 			`SELECT COALESCE(thread_id, id) AS conversation, sender, sender_name, date FROM emails
 			 WHERE (thread_id IN (${marks}) OR (thread_id IS NULL AND id IN (${marks})))
-			 AND sender_name IS NOT NULL`,
+			 AND sender_name IS NOT NULL AND folder_id NOT IN ('spam', 'trash')`,
 			...chunk,
 		)) {
 			const key = String(row.conversation);
@@ -85,7 +91,7 @@ export function withSenderNames<T extends object>(
 		const { sender_name: _stored, ...rest } = row as T & { sender_name?: unknown };
 		const shown = {
 			...(rest as Omit<T, "sender_name">),
-			sender_name: shownSenderName(stored.get(idOf(row))),
+			sender_name: shownSenderName(stored.get(idOf(row))?.name, stored.get(idOf(row))?.sender),
 		};
 		if (named === null || !("participants" in row)) return shown;
 		const participants = (row as { participants?: unknown }).participants;

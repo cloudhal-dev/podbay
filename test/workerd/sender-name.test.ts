@@ -137,6 +137,46 @@ describe("B1: the name in From is kept once, cleaned, when the message is filed"
 		expect(await storedName(await arrives(`"Brandt, Ilse" <${ILSE}>`))).toBe("Brandt, Ilse");
 	});
 
+	it.each([
+		["words alone", "PayPal Security"],
+		["an encoded word alone", "=?utf-8?q?PayPal_Security?="],
+		["an empty group", "PayPal Security: ;"],
+	])("a From with no address keeps no name, and none is answered: %s", async (_kind, from) => {
+		const id = await arrives(from);
+		const [row] = await rows<{ sender: string; sender_name: string | null }>(
+			`SELECT sender, sender_name FROM emails WHERE id = ?1`,
+			DESK,
+			id,
+		);
+		expect(row?.sender_name).toBeNull();
+		const one = await json<Answer>(await as("owner").fetch(`${M}/emails/${id}`));
+		expect(one.sender_name).toBeNull();
+		// The list says the address, or nothing: never the words in its place.
+		const list = await json<{ emails: Answer[] }>(
+			await as("owner").fetch(`${M}/emails?folder=inbox`),
+		);
+		expect(list.emails.find((line) => line.id === id)?.sender_name).toBeNull();
+	});
+
+	it("a stored name beside no address is in no answer", async () => {
+		const id = await arrives(`"Ilse Brandt" <${ILSE}>`);
+		await inMailbox((sql) => sql.exec(`UPDATE emails SET sender = '' WHERE id = ?1`, id));
+		const one = await json<Answer>(await as("owner").fetch(`${M}/emails/${id}`));
+		expect(one.sender_name).toBeNull();
+	});
+
+	it("a name from mail filed in Spam names nobody on a conversation's line", async () => {
+		const id = await arrives(`"Ilse Brandt" <${ILSE}>`, "Filed away in Spam");
+		expect((await as("owner").post(`${M}/emails/${id}/move`, { folderId: "spam" })).status).toBe(
+			200,
+		);
+		const lines = await json<{ emails: Answer[] }>(
+			await as("owner").fetch(`${M}/emails?folder=spam&threaded=true`),
+		);
+		const line = lines.emails.find((one) => one.subject === "Filed away in Spam");
+		expect(line?.sender_names).toEqual({});
+	});
+
 	it("a message with no name has none", async () => {
 		expect(await storedName(await arrives(ILSE))).toBeNull();
 		expect(await storedName(await arrives(`<${ILSE}>`))).toBeNull();

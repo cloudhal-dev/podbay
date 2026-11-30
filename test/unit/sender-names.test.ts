@@ -14,9 +14,12 @@ import { hidesWhatTextSays, recipientName } from "../../modules/mail/shared/reci
 import {
 	SENDER_NAME_LIMITS,
 	senderName,
+	senderNameBeside,
 	senderNamesOf,
 	shownSenderName,
 } from "../../modules/mail/shared/sender-names.ts";
+
+const ILSE = "ilse@northwind.test";
 
 describe("a sender's name is kept", () => {
 	it("as the sender gave it, trimmed", () => {
@@ -50,7 +53,7 @@ describe("a sender's name is kept", () => {
 		expect(SENDER_NAME_LIMITS.name).toBe(120);
 		expect(senderName("a".repeat(120))).toBe("a".repeat(120));
 		expect(senderName("a".repeat(121))).toBe("a".repeat(120));
-		const wide = "😀".repeat(121);
+		const wide = "𝐀".repeat(121);
 		expect([...(senderName(wide) ?? "")]).toHaveLength(120);
 		// What the cut leaves at its end is trimmed again.
 		expect(senderName(`${"a".repeat(119)} b`)).toBe("a".repeat(119));
@@ -155,13 +158,44 @@ describe("the refusals are the recipient's name's, shared and not copied", () =>
 
 describe("a stored name is asked again when it is read", () => {
 	it("is shown only when the function gives it back unchanged", () => {
-		expect(shownSenderName("Ilse Brandt")).toBe("Ilse Brandt");
-		expect(shownSenderName("Ilse‮Brandt")).toBeNull();
-		expect(shownSenderName("  Ilse")).toBeNull();
-		expect(shownSenderName("a".repeat(121))).toBeNull();
-		expect(shownSenderName("ilse@northwind.test")).toBeNull();
-		expect(shownSenderName(null)).toBeNull();
-		expect(shownSenderName(7)).toBeNull();
+		expect(shownSenderName("Ilse Brandt", ILSE)).toBe("Ilse Brandt");
+		expect(shownSenderName("Ilse‮Brandt", ILSE)).toBeNull();
+		expect(shownSenderName("  Ilse", ILSE)).toBeNull();
+		expect(shownSenderName("a".repeat(121), ILSE)).toBeNull();
+		expect(shownSenderName("ilse@northwind.test", ILSE)).toBeNull();
+		expect(shownSenderName(null, ILSE)).toBeNull();
+		expect(shownSenderName(7, ILSE)).toBeNull();
+	});
+
+	it("is shown only beside a whole address: a stored row with no address shows none", () => {
+		for (const sender of ["", "PayPal Security", "@northwind.test", "ilse", null, undefined]) {
+			expect(shownSenderName("Ilse Brandt", sender), String(sender)).toBeNull();
+		}
+	});
+});
+
+describe("a name stands beside a whole address, or not at all", () => {
+	it("a From with no address keeps no name", () => {
+		for (const sender of ["", "paypal security", "@paypal.test", "a@b@c.test"]) {
+			expect(senderNameBeside(sender, "PayPal Security"), sender).toBeNull();
+		}
+		expect(senderNameBeside(ILSE, "Ilse Brandt")).toBe("Ilse Brandt");
+	});
+});
+
+describe("a name says something: it has a letter or a number", () => {
+	it("a name drawn as blank, or made of marks alone, is no name", () => {
+		// The Braille pattern blank (U+2800), dashes, dots, symbols and emoji: nothing a reader can
+		// take for a name, and the first is drawn as nothing at all.
+		for (const given of ["⠀", "⠀⠀⠀", "---", "...", "★ ★", "😀😀", "· · ·"]) {
+			expect(senderName(given), JSON.stringify(given)).toBeNull();
+		}
+	});
+
+	it("a letter or a number in any script is enough", () => {
+		for (const given of ["Ö", "名前", "7", "Ада", "علي", "R2-D2 ★"]) {
+			expect(senderName(given), given).toBe(given);
+		}
 	});
 });
 

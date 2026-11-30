@@ -19,10 +19,15 @@
  *   the message is shown with its address alone.
  * - Commas, semicolons, colons and quotes are kept: `Brandt, Ilse` is a name, and this one is
  *   never written into a header.
+ * - **A name stands beside a whole address, or not at all** (decision 6): a `From` with no
+ *   address (words alone, an encoded word, an empty group) keeps no name, at filing and again when
+ *   read, so a name is never shown in the place of an address. And a name with no letter or number
+ *   (only marks, or a character drawn as blank such as U+2800) is no name.
  * - **A name decides nothing** (decisions 8 and 9): it never teaches the mailbox an address, and
  *   blocking, images and every other choice go by the address.
  */
 import { hidesWhatTextSays } from "./recipient-names.ts";
+import { isAddress } from "./rules.ts";
 
 export const SENDER_NAME_LIMITS = {
 	/** Characters of a name as given that are read at all: a longer one is not read. */
@@ -38,6 +43,9 @@ const ADDRESS_MARKS = ["@", "<", ">", "‹", "›", "=?"] as const;
 const FOLD = /\r?\n(?=[ \t])/g;
 /** A space character other than the plain space, and the tab. */
 const OTHER_SPACE = /[\t\p{Zs}]/gu;
+
+/** A letter or a number, in any script: a name holds at least one. */
+const SAYS_SOMETHING = /[\p{L}\p{N}]/u;
 
 /**
  * Only the plain space is trimmed: a line break, a byte-order mark or another character that a
@@ -59,15 +67,24 @@ export function senderName(given: unknown): string | null {
 		if (ADDRESS_MARKS.some((mark) => text.includes(mark))) return null;
 	}
 	const name = spacesTrimmed([...spaced].slice(0, SENDER_NAME_LIMITS.name).join(""));
-	return name === "" ? null : name;
+	return SAYS_SOMETHING.test(name) ? name : null;
+}
+
+/**
+ * The name kept for a message whose sender, as its row keeps it, is `sender`: none unless that
+ * is one whole address, so a name never stands where the address would be.
+ */
+export function senderNameBeside(sender: unknown, given: unknown): string | null {
+	return typeof sender === "string" && isAddress(sender) ? senderName(given) : null;
 }
 
 /**
  * A stored name as it may be shown (decision 4): itself when the function gives it back
- * unchanged, so a rule made stricter later applies to mail already stored, and `null` otherwise.
+ * unchanged beside the row's sender, so a rule made stricter later applies to mail already
+ * stored, and `null` otherwise.
  */
-export function shownSenderName(stored: unknown): string | null {
-	return typeof stored === "string" && senderName(stored) === stored ? stored : null;
+export function shownSenderName(stored: unknown, sender: unknown): string | null {
+	return typeof stored === "string" && senderNameBeside(sender, stored) === stored ? stored : null;
 }
 
 /** An address in lower case to its sender's name, for the line of a conversation (decision 5). */
@@ -93,7 +110,7 @@ export function senderNamesOf(
 	for (const row of named) {
 		if (typeof row.sender !== "string") continue;
 		const address = row.sender.trim().toLowerCase();
-		const name = shownSenderName(row.name);
+		const name = shownSenderName(row.name, address);
 		if (!wanted.has(address) || name === null) continue;
 		const date = typeof row.date === "string" ? row.date : "";
 		const before = newest.get(address);
