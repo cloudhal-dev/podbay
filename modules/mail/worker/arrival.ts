@@ -30,7 +30,7 @@ import { errorFields, log } from "@podbay/platform/log";
 import { type InboundEnvelope, routeInbound } from "../shared/inbound";
 import { MAX_ORIGINAL_BYTES } from "../shared/original";
 import type { MailEnv as Env } from "./env";
-import { mailboxOfAddress, noteArrived } from "./lib/addresses";
+import { ensureOwnAddress, mailboxOfAddress, noteArrived } from "./lib/addresses";
 import { type MailboxName, mailboxStub } from "./lib/mailbox-rpc";
 import { platformStatement } from "./lib/original";
 import { newRawKey } from "./lib/storage-keys";
@@ -97,6 +97,12 @@ export async function receiveEmail(
 		await stub.identify(mailbox.id, mailbox.address);
 	} catch (error) {
 		log.error("mailbox.identify_failed", errorFields(error));
+	}
+	// A mailbox reached by an alias whose own address has no row gets it again (ADR-0036).
+	try {
+		await ensureOwnAddress(env.DB, mailbox);
+	} catch (error) {
+		log.error("mailbox.own_address_failed", errorFields(error));
 	}
 	const id = crypto.randomUUID();
 	const rawKey = newRawKey(mailbox.id);

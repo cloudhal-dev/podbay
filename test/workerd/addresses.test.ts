@@ -142,7 +142,7 @@ describe("who gives and takes an alias (decision 7)", () => {
 
 	it("is a line of the record, which the mailbox's owners read", async () => {
 		expect(await audited("mailbox.address_added")).toEqual([
-			{ actor_user_id: ids.admin, target: DESK, detail: "address: help@example.com" },
+			{ actor_user_id: ids.admin, target: DESK, detail: "address: help@example.com, as: manager" },
 		]);
 		const history = await json<{ change: string; address?: string; by: string }[]>(
 			await as("boxowner").fetch(`${M}/members/history`),
@@ -153,6 +153,8 @@ describe("who gives and takes an alias (decision 7)", () => {
 				address: "help@example.com",
 				by: "admin@example.com",
 				wasAnothers: false,
+				// Given by someone who manages the instance and is not an owner of it (#13).
+				asManager: true,
 			}),
 		);
 	});
@@ -264,9 +266,24 @@ describe("mail for an alias (decision 4, B1)", () => {
 			await as("reader").fetch(`${M}/emails/${filed?.id}`),
 		);
 		expect(shown.delivered_to).toBe("help@example.com");
-		// What the instance has seen of the alias: mail arrived today.
-		const alias = (await listed(DESK)).addresses.find((one) => one.address === "help@example.com");
+		// What the instance has seen of the alias: mail arrived today, told to a member of the
+		// mailbox who manages the instance.
+		const mine = await listed(DESK, "owner");
+		expect(mine.observed).toBe(true);
+		const alias = mine.addresses.find((one) => one.address === "help@example.com");
 		expect(alias?.arrivedOn).toBe(new Date().toISOString().slice(0, 10));
+	});
+
+	it("is not told to a manager who is not a member: managing is not reading", async () => {
+		const theirs = await listed(DESK, "admin");
+		expect(theirs.observed).toBe(false);
+		for (const one of theirs.addresses) {
+			expect([one.arrivedOn, one.leftOn, one.refused], one.address).toEqual([null, null, null]);
+		}
+		// What the instance was told is the same for both.
+		expect(theirs.addresses.map((one) => [one.address, one.own, one.configured])).toEqual(
+			(await listed(DESK, "owner")).addresses.map((one) => [one.address, one.own, one.configured]),
+		);
 	});
 
 	it("is not moved by a To header that names an alias of another mailbox", async () => {
@@ -320,7 +337,7 @@ describe("taking an alias (decision 6)", () => {
 	it("refuses later mail for it and loses nothing that arrived through it", async () => {
 		expect((await take(DESK, "help@example.com")).status).toBe(204);
 		expect(await audited("mailbox.address_removed")).toEqual([
-			{ actor_user_id: ids.admin, target: DESK, detail: "address: help@example.com" },
+			{ actor_user_id: ids.admin, target: DESK, detail: "address: help@example.com, as: manager" },
 		]);
 		const before = (await rows(`SELECT id FROM emails`)).length;
 		const result = await deliver(message("After it was taken"), { to: "help@example.com" });
@@ -339,7 +356,7 @@ describe("taking an alias (decision 6)", () => {
 		expect((await audited("mailbox.address_added")).at(-1)).toEqual({
 			actor_user_id: ids.admin,
 			target: OTHER,
-			detail: "address: help@example.com, was: another mailbox",
+			detail: "address: help@example.com, was: another mailbox, as: manager",
 		});
 		const result = await deliver(message("Now the other's"), { to: "help@example.com" });
 		expect(result).toEqual({ rejections: [], threw: null });
@@ -377,6 +394,70 @@ describe("deleting a mailbox", () => {
 		// Given again, the record says it was another mailbox's.
 		const again = await json<AliasGiven>(await give(OTHER, "gone-alias@example.com"));
 		expect(again.wasAnothers).toBe(true);
+	});
+});
+
+describe("when two ask at once (decision 2)", () => {
+	const rowsFor = async (address: string) =>
+		(
+			await testEnv.DB.prepare(
+				`select count(*) as "n" from "mailbox_addresses" where "address" = ?1`,
+			)
+				.bind(address)
+				.first<{ n: number }>()
+		)?.n ?? 0;
+
+	it("gives one address to one mailbox when it is given to two at once", async () => {
+		const address = "race-one@example.com";
+		const answers = await Promise.all([give(DESK, address), give(OTHER, address)]);
+		expect(answers.map((res) => res.status).sort()).toEqual([201, 409]);
+		expect(await rowsFor(address)).toBe(1);
+	});
+
+	it("lets one win when an alias is given while a mailbox is made at the address", async () => {
+		const address = "race-two@example.com";
+		const [given, made] = await Promise.all([
+			give(DESK, address),
+			createMailbox(as("owner").cookie, address),
+		]);
+		expect([given.status, made.status].sort()).toEqual([201, 409]);
+		expect(await rowsFor(address)).toBe(1);
+		const mailboxes = await testEnv.DB.prepare(
+			`select count(*) as "n" from "mailboxes" where "address" = ?1`,
+		)
+			.bind(address)
+			.first<{ n: number }>();
+		// Either the mailbox was made with its own row, or the alias was given and no mailbox.
+		expect(mailboxes?.n).toBe(made.status === 201 ? 1 : 0);
+	});
+});
+
+describe("a mailbox whose own address has no row", () => {
+	const LOST = "lost@example.com";
+	const ownRow = async () =>
+		testEnv.DB.prepare(`select "own" from "mailbox_addresses" where "address" = ?1 and "own" = 1`)
+			.bind(LOST)
+			.first<{ own: number }>();
+
+	it("cannot have its address given as an alias, and gets the row back when a member reaches it", async () => {
+		expect((await createMailbox(as("owner").cookie, LOST)).status).toBe(201);
+		await testEnv.DB.prepare(`delete from "mailbox_addresses" where "address" = ?1`)
+			.bind(LOST)
+			.run();
+		expect(await ownRow()).toBeNull();
+		const refused = await give(OTHER, LOST);
+		expect(refused.status).toBe(409);
+		expect(await codeOf(refused)).toBe("ADDRESS_TAKEN");
+		expect(await ownRow()).toBeNull();
+		// The guard writes it again after the answer; it is looked for until it is there.
+		expect((await as("owner").fetch(path(LOST))).status).toBe(200);
+		for (let tries = 0; tries < 50 && (await ownRow()) === null; tries++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		}
+		expect(await ownRow()).toEqual({ own: 1 });
+		const result = await deliver(message("After the repair", LOST), { to: LOST });
+		expect(result).toEqual({ rejections: [], threw: null });
+		expect((await stored("After the repair", LOST))?.folder_id).toBe("inbox");
 	});
 });
 

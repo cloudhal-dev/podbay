@@ -27,12 +27,81 @@ export const ADDRESS_ACTIONS = {
 } as const;
 
 /**
- * The detail of an audit row of an address: the address, and, for one given that was another
- * mailbox's before, that it was (question 3). The other mailbox is not named: the owners of
- * this one read the line, and they are not told another mailbox exists.
+ * In what capacity an address was given or taken: as an owner of the mailbox, or as someone who
+ * manages the instance and is not one (#13). The second is in the notice its owners are shown.
  */
-export const addressDetail = (address: string, wasAnothers = false): string =>
-	`address: ${address}${wasAnothers ? ", was: another mailbox" : ""}`;
+export type AddressActorKind = "owner" | "manager";
+
+/**
+ * The detail of an audit row of an address: the address; for one given that was another
+ * mailbox's before, that it was (question 3); and the capacity it was changed in. The other
+ * mailbox is not named: the owners of this one read the line, and they are not told another
+ * mailbox exists. Without a capacity, the form a mailbox's deletion writes.
+ */
+export const addressDetail = (
+	address: string,
+	wasAnothers = false,
+	as?: AddressActorKind,
+): string =>
+	`address: ${address}${wasAnothers ? ", was: another mailbox" : ""}${as === undefined ? "" : `, as: ${as}`}`;
+
+/** Every form the detail of an address row can take, for an exact comparison. */
+const everyDetail = (address: string): string[] =>
+	[false, true].flatMap((was) =>
+		[undefined, "owner" as const, "manager" as const].map((as) => addressDetail(address, was, as)),
+	);
+
+/** Whether the person is an owner of the mailbox now: the capacity a change is recorded in. */
+async function capacityOf(
+	db: D1Database,
+	mailboxId: string,
+	userId: string,
+): Promise<AddressActorKind> {
+	const row = await db
+		.prepare(
+			`select 1 as "owner" from "memberships"
+			 where "mailbox_id" = ?1 and "user_id" = ?2 and "role" = 'owner'`,
+		)
+		.bind(mailboxId, userId)
+		.first<{ owner: number }>();
+	return row === null ? "manager" : "owner";
+}
+
+/**
+ * Whether the person is a member of the mailbox, in any role. What the instance has seen of an
+ * address (when mail last arrived, when a message last left) is a fact about the mailbox's mail,
+ * so it is shown to members only: managing is not reading.
+ */
+export async function isMemberOf(
+	db: D1Database,
+	mailboxId: string,
+	userId: string,
+): Promise<boolean> {
+	const row = await db
+		.prepare(`select 1 as "member" from "memberships" where "mailbox_id" = ?1 and "user_id" = ?2`)
+		.bind(mailboxId, userId)
+		.first<{ member: number }>();
+	return row !== null;
+}
+
+/**
+ * Writes the own address of a mailbox when its row is missing, as the batch that makes a mailbox
+ * writes it (decision 2). A row that is there is left as it is; nothing else is changed.
+ */
+export async function ensureOwnAddress(
+	db: D1Database,
+	mailbox: { readonly id: string; readonly address: string },
+): Promise<void> {
+	await db
+		.prepare(
+			`insert or ignore into "mailbox_addresses" ("address", "mailbox_id", "own", "created_at")
+			 select m."address", m."id", 1, m."created_at" from "mailboxes" m
+			 where m."id" = ?1 and m."address" = ?2
+			   and not exists (select 1 from "mailbox_addresses" a where a."mailbox_id" = m."id" and a."own" = 1)`,
+		)
+		.bind(mailbox.id, mailbox.address)
+		.run();
+}
 
 /** The day of a time, as the observations keep it. */
 export const dayOf = (now: number): string => new Date(now).toISOString().slice(0, 10);
@@ -116,19 +185,28 @@ interface RawAddress {
 
 /**
  * What someone who manages the instance is shown of a mailbox's addresses (decision 12): what
- * the instance was told (`configured`, from `DOMAINS`) and what it has seen, nothing more.
+ * the instance was told (`configured`, from `DOMAINS`) and, with `observed`, what it has seen,
+ * nothing more. When mail last arrived or a message last left is a fact about the mailbox's
+ * mail, so a caller who is not a member is not given it (managing is not reading): the three
+ * fields are `null` for them, and the columns are not read.
  */
 export async function addressViews(
 	db: D1Database,
 	mailboxId: string,
 	domains: readonly string[],
+	observed: boolean,
 ): Promise<AddressView[]> {
 	const rows = await db
 		.prepare(
-			`select a."address", a."own", a."created_at", u."email" as "given_by", a."arrived_on",
-			        a."left_on", a."refused_on", a."refused_code"
-			 from "mailbox_addresses" a left join "user" u on u."id" = a."created_by"
-			 where a."mailbox_id" = ?1 order by a."own" desc, a."address"`,
+			observed
+				? `select a."address", a."own", a."created_at", u."email" as "given_by", a."arrived_on",
+				          a."left_on", a."refused_on", a."refused_code"
+				   from "mailbox_addresses" a left join "user" u on u."id" = a."created_by"
+				   where a."mailbox_id" = ?1 order by a."own" desc, a."address"`
+				: `select a."address", a."own", a."created_at", u."email" as "given_by",
+				          null as "arrived_on", null as "left_on", null as "refused_on", null as "refused_code"
+				   from "mailbox_addresses" a left join "user" u on u."id" = a."created_by"
+				   where a."mailbox_id" = ?1 order by a."own" desc, a."address"`,
 		)
 		.bind(mailboxId)
 		.all<RawAddress>();
@@ -156,7 +234,7 @@ async function wasAnothers(db: D1Database, address: string, ownOfThis: string): 
 	const row = await db
 		.prepare(
 			`select 1 as "was" from "audit"
-			 where ("action" in (?2, ?3) and "target" <> ?4 and ("detail" = ?5 or "detail" = ?6))
+			 where ("action" in (?2, ?3) and "target" <> ?4 and "detail" in (select value from json_each(?5)))
 			    or ("action" = 'mailbox.deleted' and "target" = ?1)
 			 limit 1`,
 		)
@@ -165,10 +243,24 @@ async function wasAnothers(db: D1Database, address: string, ownOfThis: string): 
 			ADDRESS_ACTIONS.given,
 			ADDRESS_ACTIONS.taken,
 			ownOfThis,
-			addressDetail(address),
-			addressDetail(address, true),
+			JSON.stringify(everyDetail(address)),
 		)
 		.first<{ was: number }>();
+	return row !== null;
+}
+
+/**
+ * Whether an address is any mailbox's: a row of `mailbox_addresses`, or the own address of a
+ * mailbox, also one whose own row is missing (decision 2).
+ */
+async function addressInUse(db: D1Database, address: string): Promise<boolean> {
+	const row = await db
+		.prepare(
+			`select 1 as "taken" where exists (select 1 from "mailbox_addresses" where "address" = ?1)
+			    or exists (select 1 from "mailboxes" where "address" = ?1)`,
+		)
+		.bind(address)
+		.first<{ taken: number }>();
 	return row !== null;
 }
 
@@ -186,12 +278,10 @@ export async function giveAlias(
 	alias: string,
 	actorUserId: string,
 ): Promise<Given> {
-	const taken = await db
-		.prepare(`select 1 as "taken" from "mailbox_addresses" where "address" = ?1`)
-		.bind(alias)
-		.first<{ taken: number }>();
-	if (taken !== null) return { given: false, why: "taken" };
+	const taken = await addressInUse(db, alias);
+	if (taken) return { given: false, why: "taken" };
 	const was = await wasAnothers(db, alias, mailbox.address);
+	const as = await capacityOf(db, mailbox.id, actorUserId);
 	const now = new Date().toISOString();
 	let inserted: D1Result | undefined;
 	try {
@@ -200,7 +290,8 @@ export async function giveAlias(
 				.prepare(
 					`insert into "mailbox_addresses" ("address", "mailbox_id", "own", "created_at", "created_by")
 					 select ?1, ?2, 0, ?3, ?4
-					 where (select count(*) from "mailbox_addresses" where "mailbox_id" = ?2 and "own" = 0) < ?5`,
+					 where (select count(*) from "mailbox_addresses" where "mailbox_id" = ?2 and "own" = 0) < ?5
+					   and not exists (select 1 from "mailboxes" where "address" = ?1)`,
 				)
 				.bind(alias, mailbox.id, now, actorUserId, ALIAS_LIMITS.perMailbox),
 			db
@@ -215,21 +306,20 @@ export async function giveAlias(
 					now,
 					actorUserId,
 					mailbox.address,
-					addressDetail(alias, was),
+					addressDetail(alias, was, as),
 					alias,
 					mailbox.id,
 				),
 		]);
 	} catch (error) {
 		// Two gifts of one address raced; the primary key refused the second, and its batch whole.
-		const after = await db
-			.prepare(`select 1 as "taken" from "mailbox_addresses" where "address" = ?1`)
-			.bind(alias)
-			.first<{ taken: number }>();
-		if (after !== null) return { given: false, why: "taken" };
+		if (await addressInUse(db, alias)) return { given: false, why: "taken" };
 		throw error;
 	}
-	if ((inserted?.meta.changes ?? 0) !== 1) return { given: false, why: "full" };
+	if ((inserted?.meta.changes ?? 0) !== 1) {
+		// A mailbox was made at the address meanwhile, or the mailbox has as many as it may.
+		return { given: false, why: (await addressInUse(db, alias)) ? "taken" : "full" };
+	}
 	return { given: true, wasAnothers: was };
 }
 
@@ -251,6 +341,7 @@ export async function takeAlias(
 		.first<{ own: number }>();
 	if (row === null) return "not_alias";
 	if (row.own === 1) return "own";
+	const as = await capacityOf(db, mailbox.id, actorUserId);
 	const now = new Date().toISOString();
 	const [, removed] = await db.batch([
 		db
@@ -265,7 +356,7 @@ export async function takeAlias(
 				now,
 				actorUserId,
 				mailbox.address,
-				addressDetail(alias),
+				addressDetail(alias, false, as),
 				alias,
 				mailbox.id,
 			),

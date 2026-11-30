@@ -7,7 +7,9 @@
  * the member routes without a membership and may give themselves one or replace the owners.
  *
  * Nothing new is recorded to tell them. The notice is read from the audit rows every member
- * change already writes, those made `as: manager` (`membershipDetail` in people.ts), and no
+ * change already writes, those made `as: manager` (`membershipDetail` in people.ts), and the rows
+ * of an address given or taken, which say the same (`addressDetail` in mail's `lib/addresses.ts`,
+ * ADR-0036), and no
  * route deletes or rewrites an audit row, so the person who made a change cannot take it back
  * out of the notice. What is stored is only how far each owner has read: one time for one owner
  * of one mailbox, moved forward by that owner's own session and by no one else's (the route
@@ -54,8 +56,10 @@ export function madeAsManager(detail: string | null): boolean {
 const FROM = `from "audit" a
 	join "mailboxes" m on m."address" = a."target" and a."at" >= m."created_at"
 	left join "manager_changes_seen" s on s."mailbox_id" = m."id" and s."user_id" = ?2`;
+// An address given to the mailbox or taken from it is told as well (ADR-0036): it is a way to
+// receive the mailbox's mail, and its row says `as: manager` in the same way.
 const UNSEEN = `where m."id" = ?1
-	and a."action" in ('membership.set', 'membership.removed')
+	and a."action" in ('membership.set', 'membership.removed', 'mailbox.address_added', 'mailbox.address_removed')
 	and substr(a."detail", -${AS_MANAGER.length}) = ?3
 	and (a."actor_user_id" is null or a."actor_user_id" <> ?2)
 	and (s."seen_up_to" is null or a."at" > s."seen_up_to")`;

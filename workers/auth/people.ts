@@ -344,9 +344,13 @@ export async function memberHistory(
 }
 
 /** The detail of an address row, as mail's `lib/addresses.ts` writes it (ADR-0036). */
-const ADDRESS_DETAIL = /^address: (\S{3,254}?)(, was: another mailbox)?$/;
+const ADDRESS_DETAIL = /^address: (\S{3,254}?)(, was: another mailbox)?(?:, as: (owner|manager))?$/;
 
-/** An address row of the record as its readers see it: always made as a manager of the instance. */
+/**
+ * An address row of the record as its readers see it. An address is given and taken by someone
+ * who manages the instance; `asManager` says they were not an owner of the mailbox then. A row
+ * written by the deletion of a mailbox carries no capacity and is not counted as a manager's.
+ */
 function addressChange(row: MembershipRow): MemberChangeView {
 	const found = ADDRESS_DETAIL.exec(row.detail ?? "");
 	const added = row.action === "mailbox.address_added";
@@ -359,7 +363,7 @@ function addressChange(row: MembershipRow): MemberChangeView {
 		person: null,
 		role: null,
 		self: false,
-		asManager: true,
+		asManager: found?.[3] === "manager",
 	};
 }
 

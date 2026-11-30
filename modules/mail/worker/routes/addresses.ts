@@ -33,7 +33,7 @@ import {
 import { mailboxAddressFor } from "../../shared/inbound";
 import { MAIL_CODES } from "../../shared/refusals";
 import type { MailEnv } from "../env";
-import { addressViews, giveAlias, takeAlias } from "../lib/addresses";
+import { addressViews, giveAlias, isMemberOf, takeAlias } from "../lib/addresses";
 import { mailboxNamed } from "../lib/mailbox-rpc";
 
 const R = "/api/v1/registry/mailboxes/:mailbox/addresses";
@@ -90,10 +90,13 @@ async function mailboxOfPath(db: D1Database, raw: string | undefined) {
 addresses.get(R, async (c) => {
 	const mailbox = await mailboxOfPath(c.env.DB, c.req.param("mailbox"));
 	if (mailbox === null) return c.json(NOT_FOUND, 404);
+	// What the instance has seen of an address is told to a member of the mailbox only.
+	const observed = await isMemberOf(c.env.DB, mailbox.id, c.var.user.id);
 	const answer: AddressesAnswer = {
 		mailbox: mailbox.address,
-		addresses: await addressViews(c.env.DB, mailbox.id, configuredDomains(c.env.DOMAINS)),
+		addresses: await addressViews(c.env.DB, mailbox.id, configuredDomains(c.env.DOMAINS), observed),
 		limit: ALIAS_LIMITS.perMailbox,
+		observed,
 	};
 	return c.json(answer);
 });

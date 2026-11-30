@@ -695,4 +695,6 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"Bir posta kutusunun kendi adresi dışında en çok {aliases} adresi olabilir.",
 	"A mailbox's own address cannot be taken away or changed.":
 		"Bir posta kutusunun kendi adresi alınamaz ve değiştirilemez.",
+	"Mail reaches it only once the platform sends it to Podbay, by a catch-all of its domain or a rule for this address.":
+		"Posta bu adrese ancak platform onu Podbay'e gönderdiğinde ulaşır: alan adının tüm adreslerini yakalayan bir kuralla ya da bu adres için bir kuralla.",
 };

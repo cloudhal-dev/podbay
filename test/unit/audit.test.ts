@@ -138,6 +138,16 @@ describe("what a detail gives", () => {
 		expect(projectDetail("mailbox.address_removed", "address: help@example.com")).toEqual({
 			address: "help@example.com",
 		});
+		// The capacity it was changed in is read by the owners' notice, not given by the log.
+		expect(
+			projectDetail(
+				"mailbox.address_added",
+				"address: help@example.com, was: another mailbox, as: manager",
+			),
+		).toEqual({ address: "help@example.com", wasAnothers: true });
+		expect(
+			projectDetail("mailbox.address_removed", "address: help@example.com, as: owner"),
+		).toEqual({ address: "help@example.com" });
 		for (const planted of [
 			"address: help@example.com, token: pbk_secret",
 			"address: <script>@example.com",

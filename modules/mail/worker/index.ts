@@ -18,6 +18,7 @@ export { leaveNotice, type Notice, type NoticeLeft } from "./durableObject/leavi
 export { MAILBOX_SCHEMA } from "./durableObject/migrations";
 export type { MailEnv } from "./env";
 export { consumeInbound, retryDelay } from "./filing";
+export { ensureOwnAddress } from "./lib/addresses";
 export { bodyWithin } from "./lib/body";
 export { features } from "./lib/features";
 export {

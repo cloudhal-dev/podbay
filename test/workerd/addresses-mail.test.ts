@@ -78,7 +78,7 @@ describe("sending from an alias (decision 9)", () => {
 		expect(handed.length).toBe(1);
 		expect(addressOf(handed[0]?.from ?? "")).toBe(ALIAS);
 		// What the instance has seen of the alias: a message left from it today.
-		const seen = await json<AddressesAnswer>(await as("admin").fetch(R(DESK)));
+		const seen = await json<AddressesAnswer>(await as("owner").fetch(R(DESK)));
 		expect(seen.addresses.find((one) => one.address === ALIAS)?.leftOn).toBe(
 			new Date().toISOString().slice(0, 10),
 		);

@@ -658,4 +658,6 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"That address already belongs to a mailbox.": "Bu adres zaten bir posta kutusuna ait.",
 	"That address is not one of this mailbox's.":
 		"Bu adres bu posta kutusunun adreslerinden biri değil.",
+	"You are not a member of this mailbox, so when mail last arrived at its addresses or left from them is not shown to you.":
+		"Bu posta kutusunun üyesi değilsiniz; bu yüzden adreslerine en son ne zaman posta geldiği ya da onlardan ne zaman posta gönderildiği size gösterilmez.",
 };

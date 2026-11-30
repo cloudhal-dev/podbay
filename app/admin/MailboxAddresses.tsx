@@ -23,14 +23,26 @@ const day = (value: string) =>
 
 /**
  * What the instance was told and has seen of one address (ADR-0036, decision 12), and nothing
- * more: never that it "works", is "verified" or is "owned". A row proves none of that.
+ * more: never that it "works", is "verified" or is "owned". A row proves none of that. What it
+ * has seen is told only to a member of the mailbox (`observed`); for anyone else the Worker
+ * withholds it, and the screen says nothing about it.
  */
-function seen(address: AddressView): string[] {
+function seen(address: AddressView, observed: boolean): string[] {
 	const lines = [
 		address.configured
 			? t("Its domain is one this instance was set up to take mail for.")
 			: t("Its domain is not one this instance was set up to take mail for."),
 	];
+	if (!observed) {
+		if (!address.own) {
+			lines.push(
+				t(
+					"Mail reaches it only once the platform sends it to Podbay, by a catch-all of its domain or a rule for this address.",
+				),
+			);
+		}
+		return lines;
+	}
 	if (address.arrivedOn !== null) {
 		lines.push(t("Mail last arrived for it on {date}.", { date: day(address.arrivedOn) }));
 	} else if (!address.own) {
@@ -146,6 +158,13 @@ export default function MailboxAddresses({ mailboxId }: { mailboxId: string }) {
 					"Mail sent to any of these addresses is filed in this mailbox, and its members can write from each of them. An address added here receives mail only once the platform sends that mail to Podbay: a catch-all of its domain, or a rule for the address, which whoever deploys this instance makes.",
 				)}
 			>
+				{!answer.data.observed && (
+					<p className="m-0 mb-3 text-sm text-kumo-subtle">
+						{t(
+							"You are not a member of this mailbox, so when mail last arrived at its addresses or left from them is not shown to you.",
+						)}
+					</p>
+				)}
 				<ul className="m-0 list-none rounded-lg border border-kumo-line p-0 divide-y divide-kumo-line">
 					{list.map((one) => (
 						<li key={one.address} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-3 py-2">
@@ -155,7 +174,7 @@ export default function MailboxAddresses({ mailboxId }: { mailboxId: string }) {
 									{one.own && <Badge variant="secondary">{t("Own address")}</Badge>}
 								</p>
 								<ul className="m-0 mt-1 list-none space-y-0.5 p-0 text-xs text-kumo-subtle">
-									{seen(one).map((line) => (
+									{seen(one, answer.data.observed).map((line) => (
 										<li key={line}>{line}</li>
 									))}
 								</ul>

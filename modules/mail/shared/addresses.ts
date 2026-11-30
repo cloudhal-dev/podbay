@@ -124,6 +124,12 @@ export interface AddressesAnswer {
 	readonly addresses: readonly AddressView[];
 	/** How many aliases a mailbox may have. */
 	readonly limit: number;
+	/**
+	 * Whether the caller is a member of the mailbox. Only a member is told what the instance has
+	 * seen of its addresses (`arrivedOn`, `leftOn`, `refused`): for anyone else they are `null`,
+	 * since when a mailbox received and sent is a fact about its mail (managing is not reading).
+	 */
+	readonly observed: boolean;
 }
 
 /** The answer of an alias given: whether it was another mailbox's before (question 3). */

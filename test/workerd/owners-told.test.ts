@@ -12,7 +12,9 @@
  *   origin;
  * - owners the administrator put in are told too; owners they removed are not members and are
  *   not told;
- * - the table comes with the index of the release before it.
+ * - the table comes with the index of the release before it;
+ * - an address given to the mailbox or taken from it by such an administrator is in the notice
+ *   too, and one given by an owner is not (ADR-0036).
  */
 import { applyD1Migrations, SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -322,5 +324,53 @@ describe("a long run of changes", () => {
 		expect(bob.changes.map((c) => c.by)).toContain("owner@example.com");
 		await seen("bob", bob.upTo, SOLO);
 		expect((await read("bob", SOLO)).total).toBe(0);
+	});
+});
+
+describe("an address given or taken by an administrator without a membership (ADR-0036)", () => {
+	it("is in the notice of every owner, and one given by an owner is not", async () => {
+		const box = "aliased@example.com";
+		const addresses = `/api/v1/registry/mailboxes/${encodeURIComponent(box)}/addresses`;
+		const made = await as("admin").post("/api/v1/mailboxes", {
+			email: box,
+			name: "aliased",
+			ownerUserId: ids.lead,
+		});
+		expect(made.status).toBe(201);
+		// The instance's owner, made an owner of the mailbox: a change of theirs is an owner's.
+		expect((await add("lead", "owner@example.com", "owner", box)).status).toBe(201);
+		const byOwner = await as("owner").post(addresses, { address: "by-owner@example.com" });
+		expect(byOwner.status).toBe(201);
+		expect((await read("lead", box)).total).toBe(0);
+
+		const given = await as("admin").post(addresses, { address: "moved@example.com" });
+		expect(given.status).toBe(201);
+		const taken = await as("admin").fetch(
+			`${addresses}/${encodeURIComponent("moved@example.com")}`,
+			{
+				method: "DELETE",
+			},
+		);
+		expect(taken.status).toBe(204);
+		for (const who of ["lead", "owner"]) {
+			const told = await read(who, box);
+			expect(told.total, who).toBe(2);
+			expect(
+				told.changes.map((c) => [
+					c.change,
+					c.by,
+					(c as Change & { address?: string }).address,
+					c.asManager,
+				]),
+			).toEqual(
+				// Newest first; two made in the same millisecond may come in either order.
+				expect.arrayContaining([
+					["address_removed", "admin@example.com", "moved@example.com", true],
+					["address_added", "admin@example.com", "moved@example.com", true],
+				]),
+			);
+		}
+		// Whoever made them cannot read the notice: they are not a member.
+		expect((await notice("admin", box)).status).toBe(404);
 	});
 });
