@@ -103,7 +103,7 @@ describe("route table", () => {
 				r.method,
 				r.path,
 				r.right,
-				...(["fresh", "upgrade", "sensitive"] as const).filter((f) => r[f]),
+				...(["fresh", "upgrade", "sensitive", "form"] as const).filter((f) => r[f]),
 				...(r.limit === undefined ? [] : [`limit:${r.limit}`]),
 			].join(" "),
 		);
@@ -162,7 +162,7 @@ describe("route table", () => {
 			"POST /api/v1/mailboxes/:mailboxId/exports mailbox.manage fresh",
 			"GET /api/v1/mailboxes/:mailboxId/exports mailbox.manage",
 			"DELETE /api/v1/mailboxes/:mailboxId/exports/:exportId mailbox.manage",
-			"POST /api/v1/mailboxes/:mailboxId/exports/:exportId/download mailbox.manage fresh",
+			"POST /api/v1/mailboxes/:mailboxId/exports/:exportId/download mailbox.manage fresh form",
 			"GET /api/v1/mailboxes/:mailboxId/live mailbox.read upgrade",
 			// ADR-0019: a mailbox's own figures, for its members.
 			"GET /api/v1/mailboxes/:mailboxId/figures mailbox.read",

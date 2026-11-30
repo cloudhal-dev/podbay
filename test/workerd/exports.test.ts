@@ -226,6 +226,38 @@ describe("who reaches an export", () => {
 			).status,
 		).toBe(403);
 		expect((await as("owner").fetch(`${box.base}/exports/${mine.id}/download`)).status).toBe(404);
+		// The page's form, as Chrome posts it under the page's `no-referrer`: `Origin: null`, and the
+		// browser's own word that it is a top-level navigation from this origin. It is served.
+		const form = (fetchSite: string, mode = "navigate", dest = "document") => ({
+			origin: "null",
+			"content-type": "application/x-www-form-urlencoded",
+			"sec-fetch-site": fetchSite,
+			"sec-fetch-mode": mode,
+			"sec-fetch-dest": dest,
+		});
+		const posted = await download("owner", box.base, mine.id, { headers: form("same-origin") });
+		expect(posted.status).toBe(200);
+		expect(posted.headers.get("content-type")).toBe("application/zip");
+		await posted.body?.cancel();
+		// Another site's page, a frame with an opaque origin, a request that is not a navigation,
+		// and the same words on a route no form posts to: refused.
+		for (const headers of [
+			form("cross-site"),
+			form("same-site"),
+			form("same-origin", "cors", "empty"),
+			form("same-origin", "navigate", "iframe"),
+			{ origin: "null", "content-type": "application/x-www-form-urlencoded" },
+		]) {
+			const refused = await download("owner", box.base, mine.id, { headers });
+			expect(refused.status, JSON.stringify(headers)).toBe(403);
+			expect(await json<{ code: string }>(refused)).toMatchObject({ code: "CROSS_ORIGIN" });
+		}
+		const notAForm = await as("owner").fetch(`${box.base}/exports`, {
+			method: "POST",
+			headers: form("same-origin"),
+			body: "download=1",
+		});
+		expect(notAForm.status).toBe(403);
 		// A sign-in older than ten minutes: asked to prove itself, and the check says so in JSON.
 		await ageSessions(ids.owner as string, 11);
 		as("owner").forget("session_data");
@@ -234,7 +266,7 @@ describe("who reaches an export", () => {
 		expect(await json<{ code: string }>(stale)).toMatchObject({ code: "SESSION_NOT_FRESH" });
 		expect((await download("owner", box.base, mine.id)).status).toBe(403);
 		await freshly("owner");
-		expect(await audited(box.address, "mailbox.export_downloaded")).toHaveLength(1);
+		expect(await audited(box.address, "mailbox.export_downloaded")).toHaveLength(2);
 	});
 
 	it("is lost by someone who stops being an owner: refused at once, and gone at the next run", async () => {

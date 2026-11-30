@@ -8,7 +8,8 @@ import { errorFields, log } from "@podbay/platform/log";
  * The guard in front of every API route (rules S1, S2 and S11).
  *
  * 1. The route must be in the route table, or it is refused.
- * 2. A request that changes state must come from the app's own origin.
+ * 2. A request that changes state must come from the app's own origin. A route marked `form`
+ *    also takes a top-level form post the browser says is this origin's (`formFromThisOrigin`).
  * 3. Unless the route is public, there must be a session.
  * 4. A mailbox route resolves the mailbox through the index, with the caller's membership. A
  *    caller who is not a member gets 404, whatever their instance role.
@@ -93,6 +94,26 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 export function sameOrigin(request: Request): boolean {
 	const origin = request.headers.get("origin");
 	return origin !== null && origin === new URL(request.url).origin;
+}
+
+/**
+ * True when a request is a form the app's own page posted as a top-level navigation, said by the
+ * browser itself (ADR-0032, decision 12). Under the page's `Referrer-Policy: no-referrer` a
+ * browser sends such a post with `Origin: null`, or with none, so `sameOrigin` cannot see where
+ * it came from; the `Sec-Fetch-*` headers are written by the browser and no page can set them.
+ * Only a missing or `null` Origin is read this way: a named origin must be the app's own. A
+ * frame with an opaque origin (a sandboxed one, as the mail frame is) is `cross-site` to the
+ * browser, and another site's page is `cross-site` or `same-site`: both are refused.
+ */
+export function formFromThisOrigin(request: Request): boolean {
+	const headers = request.headers;
+	const origin = headers.get("origin");
+	if (origin !== null && origin !== "null") return false;
+	return (
+		headers.get("sec-fetch-site") === "same-origin" &&
+		headers.get("sec-fetch-mode") === "navigate" &&
+		headers.get("sec-fetch-dest") === "document"
+	);
 }
 
 /**
@@ -191,7 +212,13 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 	const right = entry?.right;
 	if (right === undefined) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 
-	if (!SAFE_METHODS.has(method) && !pattern?.startsWith("/api/auth/") && !sameOrigin(c.req.raw)) {
+	if (
+		!SAFE_METHODS.has(method) &&
+		!pattern?.startsWith("/api/auth/") &&
+		!sameOrigin(c.req.raw) &&
+		// A route a page's form posts to: the browser's own word that the post is this origin's.
+		!(entry?.form === true && formFromThisOrigin(c.req.raw))
+	) {
 		// Better Auth checks the origin of its own endpoints.
 		return c.json({ error: "Cross-origin request refused", code: "CROSS_ORIGIN" }, 403);
 	}
