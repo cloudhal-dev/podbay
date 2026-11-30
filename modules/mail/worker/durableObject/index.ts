@@ -175,9 +175,7 @@ export class MailboxDO extends DurableObject<Env> {
 		return this.#shown(list);
 	}
 
-	/**
-	 * Count total emails matching the given filters (for pagination).
-	 */
+	/** Count total emails matching the given filters (for pagination). */
 	async countEmails(options: { folder?: string; thread_id?: string } = {}) {
 		const { folder, thread_id } = options;
 		const conditions: string[] = [];
@@ -197,7 +195,6 @@ export class MailboxDO extends DurableObject<Env> {
 		const row = [
 			...this.ctx.storage.sql.exec(`SELECT COUNT(*) as total FROM emails ${where}`, ...params),
 		][0] as { total: number } | undefined;
-
 		return row?.total ?? 0;
 	}
 
@@ -536,8 +533,6 @@ export class MailboxDO extends DurableObject<Env> {
 		const row = [...this.ctx.storage.sql.exec(`SELECT folder_id FROM emails WHERE id = ?1`, id)][0];
 		return row === undefined ? null : String(row.folder_id);
 	}
-
-	/** The mailbox's own figures (ADR-0019, decision 2): counts only, read from this database. */
 	async figures() {
 		return figures.figuresOf(this.ctx.storage.sql, Date.now());
 	}
