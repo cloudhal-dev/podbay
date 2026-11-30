@@ -68,6 +68,9 @@ const ORDER: readonly ChoiceKey[] = [
 	"undoSeconds",
 	// Added after the keys that were there, so no document already stored changes its order.
 	"lineSwipe",
+	"textFont",
+	"textSize",
+	"textColour",
 	"notifications",
 ];
 

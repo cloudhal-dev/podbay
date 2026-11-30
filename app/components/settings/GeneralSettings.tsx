@@ -16,6 +16,7 @@ import { LANGUAGE_NAMES, LANGUAGES, m, t } from "~/i18n";
 import { forgetMailboxSearches } from "~/lib/past-searches";
 import { useMe } from "~/lib/session";
 import Row, { Choice } from "./Row";
+import TextStyleSetting from "./TextStyleSetting";
 
 /**
  * How the mail screens look and behave for this person. A choice takes effect at once. Most
@@ -253,6 +254,8 @@ export default function GeneralSettings({ mailboxId }: { mailboxId: string }) {
 					onChange={(undoSeconds) => choices.choose({ undoSeconds })}
 				/>
 			</Row>
+
+			<TextStyleSetting />
 
 			<Row
 				name={t("Notifications")}

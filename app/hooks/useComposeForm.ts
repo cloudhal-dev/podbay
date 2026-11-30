@@ -6,10 +6,13 @@
 import { useKumoToastManager } from "@cloudflare/kumo";
 import {
 	Folders,
+	inTextStyle,
 	MAX_RECIPIENTS,
+	NO_TEXT_STYLE,
 	namesFor,
 	type RecipientNames,
 	storedNames,
+	type TextStyleNames,
 } from "@podbay/mail/shared";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -132,7 +135,24 @@ function startingKind(
 	return original && answers ? "answer" : "new";
 }
 
+/**
+ * The fields a message begins with. A new message, an answer, an answer to all and a forward
+ * begin inside the block of the person's text style, with all of it inside: the line to write
+ * on, the signature and the quoted text (ADR-0043, decision 7). A draft keeps the style it has
+ * (decision 9), whatever the choice says since.
+ */
 export function buildInitialComposeFields(
+	composeOptions: ReturnType<typeof useUIStore.getState>["composeOptions"],
+	mailboxEmail: string | undefined,
+	blocks: StartingBlocks,
+	style: TextStyleNames = NO_TEXT_STYLE,
+): ComposeFormFields {
+	const fields = unstyledFields(composeOptions, mailboxEmail, blocks);
+	if (composeOptions.draftEmail) return fields;
+	return { ...fields, body: inTextStyle(fields.body, style) };
+}
+
+function unstyledFields(
 	composeOptions: ReturnType<typeof useUIStore.getState>["composeOptions"],
 	mailboxEmail: string | undefined,
 	blocks: StartingBlocks,
@@ -337,7 +357,13 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		writtenIn.current = mailboxId;
 		setOwnMailbox(mailboxId);
 
-		const initialFields = buildInitialComposeFields(composeOptions, currentMailbox?.email, blocks);
+		// The person's text style as it is now: a change of it applies to messages begun after it.
+		const { textFont: font, textSize: size, textColour: colour } = useDisplay.getState();
+		const initialFields = buildInitialComposeFields(composeOptions, currentMailbox?.email, blocks, {
+			font,
+			size,
+			colour,
+		});
 		signatureToCome.current =
 			settings === undefined && !composeOptions.draftEmail ? startingKind(composeOptions) : null;
 		startedWith.current = initialFields.body;

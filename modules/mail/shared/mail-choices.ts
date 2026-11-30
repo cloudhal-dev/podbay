@@ -7,11 +7,20 @@
  * key is given once. Its rules are decision 4 of ADR-0012, the order of a list by decision 25
  * of ADR-0014, the undo window of a send by decision 10 of ADR-0016 (a person's choice like
  * the others; the request carries it, and the Worker never reads it from here), and what a
- * swipe of a line does by decision 2 of ADR-0039 (stored, and never read by the Worker).
+ * swipe of a line does by decision 2 of ADR-0039, and the text style of a new message by
+ * decision 4 of ADR-0043 (each stored, and never read by the Worker).
  */
 import type { ChoiceTable } from "@podbay/contract/choices";
 import { LIST_ORDERS, type ListOrder } from "./list-order.ts";
 import { DEFAULT_UNDO_SECONDS, UNDO_SECONDS, type UndoSeconds } from "./sending.ts";
+import {
+	TEXT_COLOUR_CHOICES,
+	TEXT_FONT_CHOICES,
+	TEXT_SIZE_CHOICES,
+	type TextColour,
+	type TextFont,
+	type TextSize,
+} from "./text-style.ts";
 
 export const DENSITIES = ["default", "comfortable", "compact"] as const;
 export type Density = (typeof DENSITIES)[number];
@@ -55,6 +64,13 @@ export interface MailChoices {
 	undoSeconds: UndoSeconds;
 	/** What a swipe of a line does on a phone, or nothing (ADR-0039). Only a shortcut. */
 	lineSwipe: LineSwipe;
+	/**
+	 * The font, size and colour a new message starts in (ADR-0043), each a name of the table in
+	 * `./text-style.ts`, never a CSS value; `default` is none.
+	 */
+	textFont: TextFont;
+	textSize: TextSize;
+	textColour: TextColour;
 	/** Whether new mail is announced by a notification of this device. */
 	notifications: boolean;
 }
@@ -73,5 +89,8 @@ export const MAIL_CHOICES: ChoiceTable<MailChoices> = {
 	sendAndArchive: { values: YES_OR_NO, initial: false, kept: "person" },
 	undoSeconds: { values: UNDO_SECONDS, initial: DEFAULT_UNDO_SECONDS, kept: "person" },
 	lineSwipe: { values: LINE_SWIPES, initial: "archive", kept: "person" },
+	textFont: { values: TEXT_FONT_CHOICES, initial: "default", kept: "person" },
+	textSize: { values: TEXT_SIZE_CHOICES, initial: "default", kept: "person" },
+	textColour: { values: TEXT_COLOUR_CHOICES, initial: "default", kept: "person" },
 	notifications: { values: YES_OR_NO, initial: false, kept: "device" },
 };

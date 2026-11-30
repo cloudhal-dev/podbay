@@ -56,6 +56,14 @@ describe("which choices there are", () => {
 			undoSeconds: [[5, 10, 30], 10, "person"],
 			// ADR-0039: archive for someone who never chose (its question 1), with the person.
 			lineSwipe: [["archive", "delete", "off"], "archive", "person"],
+			// ADR-0043, decision 5: names from fixed lists, never a CSS value; default is none.
+			textFont: [["default", "sans", "serif", "fixed", "wide", "narrow"], "default", "person"],
+			textSize: [["default", "small", "large", "huge"], "default", "person"],
+			textColour: [
+				["default", "grey", "red", "orange", "green", "teal", "blue", "purple"],
+				"default",
+				"person",
+			],
 			notifications: [[true, false], false, "device"],
 		});
 		expect(CHOICES_VERSION).toBe(1);
@@ -65,7 +73,7 @@ describe("which choices there are", () => {
 		}
 	});
 
-	it("lets ten travel with the person, and the order of a list, the undo window and the swipe with them; three stay with the device", () => {
+	it("lets ten travel with the person, and the order of a list, the undo window, the swipe and the text style with them; three stay with the device", () => {
 		// Decision 4 of ADR-0012, in its order. The collapsed rail, the fourth choice of the
 		// device, is not among these at all: it is kept by `useUIStore`.
 		const record = [
@@ -83,7 +91,10 @@ describe("which choices there are", () => {
 		// ADR-0014, decision 25: the order of a list is kept where the page size is kept.
 		// ADR-0016, decision 10: the undo window of a send is a person's choice like the others.
 		// ADR-0039, decision 2: what a swipe of a line does is kept with the person.
-		expect([...TRAVELLING].sort()).toEqual([...record, "order", "undoSeconds", "lineSwipe"].sort());
+		// ADR-0043, decision 4: so is the text style of a new message.
+		expect([...TRAVELLING].sort()).toEqual(
+			[...record, "order", "undoSeconds", "lineSwipe", "textFont", "textSize", "textColour"].sort(),
+		);
 		const device = Object.keys(CHOICES).filter((key) => !isTravelling(key));
 		expect(device).toEqual(["density", "readingPane", "notifications"]);
 		expect(isTravelling("rail")).toBe(false);
@@ -111,6 +122,9 @@ describe("which choices there are", () => {
 			sendAndArchive: false,
 			undoSeconds: 10,
 			lineSwipe: "archive",
+			textFont: "default",
+			textSize: "default",
+			textColour: "default",
 			notifications: false,
 		});
 	});
@@ -171,6 +185,23 @@ describe("writing is strict", () => {
 			{ lineSwipe: "snooze" },
 			{ lineSwipe: true },
 			{ lineSwipe: "" },
+			// A text style is a name, never a CSS value, a URL or a value written another way
+			// (ADR-0043, decision 4).
+			{ textFont: "Arial, Helvetica, sans-serif" },
+			{ textFont: "Comic Sans MS" },
+			{ textFont: "url(https://fonts.example.test/x.woff2)" },
+			{ textFont: " default" },
+			{ textFont: "default " },
+			{ textFont: "Serif" },
+			{ textSize: "13px" },
+			{ textSize: "normal" },
+			{ textSize: 18 },
+			{ textColour: "#c62828" },
+			{ textColour: "red; background: url(x)" },
+			{ textColour: "var(--kumo-brand)" },
+			{ textColour: "@import" },
+			{ textColour: "Red" },
+			{ textColour: true },
 		]) {
 			expect(parseChange(change), JSON.stringify(change)).toBeNull();
 		}

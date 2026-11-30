@@ -43,6 +43,8 @@
 		"app/components/EmailAttachmentList.tsx",
 		"app/components/PictureViewer.tsx",
 		"app/components/editor/signature-node.ts",
+		"app/components/editor/text-style-node.ts",
+		"app/components/editor/extensions.ts",
 		"app/services/api.ts",
 		"app/types/**/*.ts",
 		"workers/**/*",

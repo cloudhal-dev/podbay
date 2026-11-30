@@ -4,18 +4,10 @@
 // Modified by the Podbay contributors.
 
 import { Input, LayerDialog } from "@cloudflare/kumo";
-import { Color } from "@tiptap/extension-color";
-import Highlight from "@tiptap/extension-highlight";
-import TiptapImage from "@tiptap/extension-image";
-import LinkExtension from "@tiptap/extension-link";
-import TextAlign from "@tiptap/extension-text-align";
-import { FontSize, TextStyle } from "@tiptap/extension-text-style";
-import Underline from "@tiptap/extension-underline";
 import { type Editor, EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
 import { type FormEvent, type RefObject, useEffect, useState } from "react";
 import { t } from "~/i18n";
-import { SignatureNode } from "./editor/signature-node";
+import { messageExtensions } from "./editor/extensions";
 import Toolbar from "./editor/Toolbar";
 
 interface RichTextEditorProps {
@@ -34,18 +26,7 @@ export default function RichTextEditor({
 	editorRef,
 }: RichTextEditorProps) {
 	const editor = useEditor({
-		extensions: [
-			StarterKit,
-			Underline,
-			TextAlign.configure({ types: ["heading", "paragraph"] }),
-			LinkExtension.configure({ openOnClick: false }),
-			TiptapImage,
-			TextStyle,
-			FontSize,
-			Color,
-			Highlight.configure({ multicolor: true }),
-			SignatureNode,
-		],
+		extensions: messageExtensions(),
 		content: value,
 		editorProps: {
 			attributes: {

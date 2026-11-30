@@ -16,8 +16,9 @@
  *
  * The browser's sanitiser and parser are the default; a test hands in its own.
  */
+import { TEXT_STYLE_MARK } from "@podbay/mail/shared";
 import DOMPurify from "dompurify";
-import { quoteStart, SIGNATURE_MARK, type SignatureTools } from "./signatures";
+import { messageRoot, quoteStart, SIGNATURE_MARK, type SignatureTools } from "./signatures";
 
 function browserTools(): SignatureTools {
 	const parser = new DOMParser();
@@ -79,7 +80,9 @@ export function templateFrom(
 	forwardHeader: string,
 	tools: SignatureTools = browserTools(),
 ): string {
-	const root = bodyOf(body, tools);
+	// The person's words, without the block of the message's text style: a template is put into
+	// a message that has its own (ADR-0043).
+	const root = messageRoot(bodyOf(body, tools));
 	const quote = quoteStart(root, forwardHeader);
 	if (quote !== null) {
 		while (quote.nextSibling !== null) quote.nextSibling.remove();
@@ -101,11 +104,12 @@ export function templateFrom(
 }
 
 /**
- * A template's body as it is put into a message: cleaned by DOMPurify, with no signature's mark
- * and no picture that is `data:` or `cid:`.
+ * A template's body as it is put into a message: cleaned by DOMPurify, with no signature's mark,
+ * no mark of a text style's block (the message has its own, ADR-0043) and no picture that is
+ * `data:` or `cid:`.
  */
 export function templateToInsert(html: string, tools: SignatureTools = browserTools()): string {
-	const cleaned = tools.sanitize(html, { FORBID_ATTR: [SIGNATURE_MARK] });
+	const cleaned = tools.sanitize(html, { FORBID_ATTR: [SIGNATURE_MARK, TEXT_STYLE_MARK] });
 	const root = bodyOf(cleaned, tools);
 	withoutEmbedded(root);
 	return root.innerHTML.trim();

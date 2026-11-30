@@ -14,6 +14,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"Templates are your own: the same ones in every mailbox, and nobody else sees them. Save one from the Templates menu of the writing window. {limit} at most.":
 		"Şablonlar size aittir: her posta kutusunda aynılardır ve onları başka kimse görmez. Yazma penceresinin Şablonlar menüsünden bir tane kaydedin. En fazla {limit} tane.",
 	"Text colour": "Metin rengi",
+	"Text of new messages": "Yeni iletilerin metni",
 	"That address already has an account.": "Bu adresin zaten bir hesabı var.",
 	"That code is not right, or it has run out. Try again.":
 		"Bu kod doğru değil ya da süresi doldu. Yeniden deneyin.",
@@ -54,6 +55,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"The draft will be deleted. This cannot be undone.": "Taslak silinir. Bu işlem geri alınamaz.",
 	"The end must be after the beginning.": "Bitiş, başlangıçtan sonra olmalı.",
 	"The file could not be added. Try again.": "Dosya eklenemedi. Yeniden deneyin.",
+	"The font, size and colour a new message and an answer start in. A message already begun keeps its own.":
+		"Yeni bir iletinin ve bir yanıtın başladığı yazı tipi, boyut ve renk. Başlamış bir ileti kendininkini korur.",
 	"The file could not be downloaded.": "Dosya indirilemedi.",
 	"The file holds the whole message as it arrived, with every attachment. Another program will open it without Podbay's protections.":
 		"Dosya, iletinin geldiği haliyle tamamını ve bütün eklerini içerir. Başka bir program onu Podbay'in korumaları olmadan açar.",
@@ -120,6 +123,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"The prompt could not be saved": "İstem kaydedilemedi",
 	"The prompt is what the assistant is told before it reads any mail of this mailbox: how to write and what to mind. The assistant never sends; it saves drafts for a person to send.":
 		"İstem, asistana bu posta kutusundaki postaları okumadan önce söylenenlerdir: nasıl yazacağı ve nelere dikkat edeceği. Asistan hiçbir zaman göndermez; bir kişinin göndermesi için taslak kaydeder.",
+	"The recipient's device shows the font if it has it, and a font of the same family otherwise.":
+		"Alıcının cihazı yazı tipine sahipse onu, değilse aynı aileden bir yazı tipini gösterir.",
 	"The recovery link could not be created.": "Kurtarma bağlantısı oluşturulamadı.",
 	"The request came from another site and was refused.":
 		"İstek başka bir siteden geldiği için reddedildi.",
@@ -191,6 +196,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"This file is already attached.": "Bu dosya zaten ekli.",
 	"This folder is empty.": "Bu klasör boş.",
 	"This instance already has an owner.": "Bu kurulumun zaten bir sahibi var.",
+	"This is how a new message begins.": "Yeni bir ileti böyle başlar.",
 	"This instance does not take mail for that domain.": "Bu kurulum o alan adı için posta almıyor.",
 	"This instance has an owner.": "Bu kurulumun bir sahibi var.",
 	"This instance has no owner yet. {link}.": "Bu kurulumun henüz sahibi yok. {link}.",
@@ -281,6 +287,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"Unsubscribe from this list?": "Bu listenin aboneliğinden çıkılsın mı?",
 	"Who it was sent to": "Kime gönderildiği",
 	"Who sent it": "Kimin gönderdiği",
+	Wide: "Geniş",
 	"With an attachment": "Eki olan",
 	"Words in the subject": "Konudaki sözcükler",
 	"Write something first: there is nothing to save.":
@@ -306,6 +313,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"Use an address outside this instance, so you can still be reached if mail here stops.":
 		"Bu kurulumun dışında bir adres kullanın; buradaki posta durursa size yine ulaşılabilsin.",
 	"Usual colour": "Olağan renk",
+	"Usual font": "Olağan yazı tipi",
 	"Valid for": "Geçerlilik süresi",
 	"Wait until the files are attached.": "Dosyaların eklenmesi bitene kadar bekleyin.",
 	Waiting: "Bekliyor",

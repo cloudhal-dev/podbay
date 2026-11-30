@@ -14,7 +14,7 @@
  * are not decided by ADR-0022. The mark carries nothing of the person or the mailbox. The
  * browser's sanitiser and parser are the default; a test hands in its own.
  */
-import type { MailboxSignatures, Signature } from "@podbay/mail/shared";
+import { type MailboxSignatures, type Signature, TEXT_STYLE_MARK } from "@podbay/mail/shared";
 import DOMPurify from "dompurify";
 import { m, t } from "~/i18n";
 
@@ -35,9 +35,12 @@ function browserTools(): SignatureTools {
 	};
 }
 
-/** A signature's HTML, cleaned. Its own mark is taken out, so a block never holds another. */
+/**
+ * A signature's HTML, cleaned. Its own mark is taken out, so a block never holds another, and so
+ * is the mark of a text style's block, so a message has one (ADR-0043).
+ */
 function cleaned(html: string, tools: SignatureTools): string {
-	return tools.sanitize(html, { FORBID_ATTR: [SIGNATURE_MARK] }).trim();
+	return tools.sanitize(html, { FORBID_ATTR: [SIGNATURE_MARK, TEXT_STYLE_MARK] }).trim();
 }
 
 /** The block a signature is in a message, or "" when it has nothing to put in. */
@@ -70,6 +73,16 @@ export function startingSignature(
 ): Signature | null {
 	const id = settings?.signatureFor?.[kind] ?? null;
 	return settings?.signatures?.find((one) => one.id === id) ?? null;
+}
+
+/**
+ * Where a message's own blocks are: inside the block of its text style when it begins with one
+ * (ADR-0043, decision 7: the line to write on, the signature and the quoted text are all in
+ * it), and otherwise the body itself.
+ */
+export function messageRoot(body: HTMLElement): HTMLElement {
+	const first = body.firstElementChild;
+	return first?.hasAttribute(TEXT_STYLE_MARK) ? (first as HTMLElement) : body;
 }
 
 /**
@@ -110,13 +123,14 @@ export function withSignature(
 	tools: SignatureTools = browserTools(),
 ): string {
 	const doc = tools.parse(`<!doctype html><html><body>${body}</body></html>`);
-	const root = doc.body;
+	// Inside the block of the message's text style, when it has one (ADR-0043).
+	const root = messageRoot(doc.body);
 	const quote = quoteStart(root, forwardHeader);
 	const present = signatureIn(root, quote);
 	const content = html === null ? "" : cleaned(html, tools);
 	if (content === "") {
 		present?.remove();
-		return root.innerHTML;
+		return doc.body.innerHTML;
 	}
 	const block = doc.createElement("div");
 	block.setAttribute(SIGNATURE_MARK, "");
@@ -130,7 +144,7 @@ export function withSignature(
 		if (root.childNodes.length === 0) root.appendChild(doc.createElement("p"));
 		root.appendChild(block);
 	}
-	return root.innerHTML;
+	return doc.body.innerHTML;
 }
 
 /** The part of a mailbox's settings the signature changes below make, and leave the rest of. */
