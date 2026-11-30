@@ -12,15 +12,18 @@ import { check as controls } from "./checks/controls.ts";
 import { check as copies } from "./checks/copies.ts";
 import { check as dialogs } from "./checks/dialogs.ts";
 import { check as docs } from "./checks/docs.ts";
+import { check as generated } from "./checks/generated.ts";
 import { check as guidance } from "./checks/guidance.ts";
 import { check as headers } from "./checks/headers.ts";
 import { check as hosts } from "./checks/hosts.ts";
 import { check as html } from "./checks/html.ts";
 import { check as imports } from "./checks/imports.ts";
+import { check as inputs } from "./checks/inputs.ts";
 import { check as ledger } from "./checks/ledger.ts";
 import type { Check } from "./checks/lib.ts";
 import { check as licences } from "./checks/licences.ts";
 import { check as messages } from "./checks/messages.ts";
+import { check as migrations } from "./checks/migrations.ts";
 import { check as names } from "./checks/names.ts";
 import { check as outward } from "./checks/outward.ts";
 import { check as ratchets } from "./checks/ratchets.ts";
@@ -63,6 +66,7 @@ const ALL: Check[] = [
 	imports,
 	sender,
 	outward,
+	inputs,
 	html,
 	controls,
 	dialogs,
@@ -70,6 +74,7 @@ const ALL: Check[] = [
 	hosts,
 	workflows,
 	headers,
+	generated,
 	compat,
 	ledger,
 	vendored,
@@ -77,6 +82,7 @@ const ALL: Check[] = [
 	guidance,
 	ratchets,
 	schemas,
+	migrations,
 	authDdl,
 ];
 

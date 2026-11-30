@@ -166,3 +166,39 @@ describe("the route that moves one message", () => {
 		}
 	});
 });
+
+describe("the route that marks one message (rule D2)", () => {
+	const mark = (address: string, id: string, body: string) =>
+		owner.fetch(`${base(address)}/emails/${id}`, { method: "PUT", body });
+	const marks = async (address: string, id: string) =>
+		(
+			await rowsOf<{ read: number; starred: number }>(
+				address,
+				`SELECT read, starred FROM emails WHERE id = '${id}'`,
+			)
+		)[0];
+
+	it("takes read and starred as true or false, and refuses any other body without changing a mark", async () => {
+		const address = await mailbox("marks");
+		const arrived = await received(address, "to mark");
+		expect(await marks(address, arrived)).toEqual({ read: 0, starred: 0 });
+		const wrong = [
+			JSON.stringify({ read: "yes" }),
+			JSON.stringify({ starred: 1 }),
+			JSON.stringify({ read: true, folder_id: "sent" }),
+			JSON.stringify([true]),
+			JSON.stringify(null),
+			"not json",
+		];
+		for (const body of wrong) {
+			const res = await mark(address, arrived, body);
+			expect(res.status, body).toBe(400);
+			expect((await json<{ code: string }>(res)).code).toBe("INVALID");
+			expect(await marks(address, arrived), body).toEqual({ read: 0, starred: 0 });
+		}
+		expect((await mark(address, arrived, JSON.stringify({}))).status).toBe(200);
+		const both = JSON.stringify({ read: true, starred: true });
+		expect((await mark(address, arrived, both)).status).toBe(200);
+		expect(await marks(address, arrived)).toEqual({ read: 1, starred: 1 });
+	});
+});

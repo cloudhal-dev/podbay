@@ -43,6 +43,8 @@ const AcceptBody = z.object({
 	password: z.string().min(MIN_PASSWORD_LENGTH).max(256),
 });
 const MemberBody = z.object({ role: z.string() });
+/** How far an owner has seen the changes made as a manager: a time, which `seenMark` reads. */
+const SeenBody = z.object({ upTo: z.string().max(40) });
 const AddMemberBody = z.object({
 	email: z.string().trim().toLowerCase().email().max(254),
 	role: z.string(),
@@ -172,11 +174,8 @@ people.get("/api/v1/mailboxes/:mailboxId/manager-changes", async (c) =>
 );
 
 people.post("/api/v1/mailboxes/:mailboxId/manager-changes/seen", async (c) => {
-	const body: unknown = await c.req.json().catch(() => null);
-	const upTo = seenMark(
-		body !== null && typeof body === "object" ? (body as { upTo?: unknown }).upTo : undefined,
-		new Date(),
-	);
+	const parsed = SeenBody.safeParse(await c.req.json().catch(() => null));
+	const upTo = parsed.success ? seenMark(parsed.data.upTo, new Date()) : null;
 	if (upTo === null) return c.json({ error: "Invalid request" }, 400);
 	await markManagerChangesSeen(c.env.DB, c.var.mailboxRow.id, c.var.user.id, upTo);
 	return c.json(await managerChanges(c.env.DB, c.var.mailboxRow.id, c.var.user.id));

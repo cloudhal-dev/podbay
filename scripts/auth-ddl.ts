@@ -3,7 +3,9 @@
  *
  *   node scripts/auth-ddl.ts            print the DDL for an empty database
  *   node scripts/auth-ddl.ts --check    fail when the auth migrations no longer produce the
- *                                       schema the configuration needs
+ *                                       schema the configuration needs, or when an auth table
+ *                                       differs from the one Better Auth makes in an empty
+ *                                       database (a column, an index or a reference by hand)
  *
  * The tables are never written by hand. After a configuration change that adds a table or a
  * column, run with --delta to get the statements for a new migration file.
@@ -39,6 +41,80 @@ export function migratedDatabase(): DatabaseSync {
 	return database;
 }
 
+const order = (a: unknown, b: unknown) => JSON.stringify(a).localeCompare(JSON.stringify(b));
+const quoted = (name: unknown) => `"${String(name).replaceAll('"', '""')}"`;
+
+/**
+ * Columns whose default differs, on purpose, from what Better Auth writes for an empty database,
+ * with the reason. Better Auth's `--delta` adds a column to a table that exists with
+ * `alter table … add column … default …`, and a create in an empty database has no default.
+ */
+export const DELTA_DEFAULTS: Readonly<Record<string, string>> = {
+	"user.twoFactorEnabled": "0005_second_step.sql adds it by Better Auth's delta, with default 0",
+};
+
+/** One table as SQLite keeps it: its columns, its indexes and its references, in a fixed order. */
+export function tableShape(database: DatabaseSync, table: string) {
+	const columns = database
+		.prepare(`pragma table_info(${quoted(table)})`)
+		.all()
+		.map((c) => ({
+			name: c.name,
+			type: String(c.type).toLowerCase(),
+			notnull: c.notnull,
+			default: `${table}.${String(c.name)}` in DELTA_DEFAULTS ? "(delta)" : c.dflt_value,
+			pk: c.pk,
+		}))
+		.sort(order);
+	const indexes = database
+		.prepare(`pragma index_list(${quoted(table)})`)
+		.all()
+		.map((index) => ({
+			unique: index.unique,
+			origin: index.origin,
+			columns: database
+				.prepare(`pragma index_info(${quoted(index.name)})`)
+				.all()
+				.map((c) => c.name),
+		}))
+		.sort(order);
+	const references = database
+		.prepare(`pragma foreign_key_list(${quoted(table)})`)
+		.all()
+		.map((r) => ({ table: r.table, from: r.from, to: r.to, onDelete: r.on_delete }))
+		.sort(order);
+	return { columns, indexes, references };
+}
+
+/**
+ * Rule D10: the auth tables are what Better Auth generates, exactly. Better Auth's own delta
+ * names only what is missing, so a column added by hand to a generated migration, a changed
+ * type, or an index or a reference that is gone would pass it. This compares every table Better
+ * Auth makes in an empty database, column by column, with the same table after the migrations.
+ * The index's own tables are not Better Auth's and are not compared.
+ */
+export async function authTableDifferences(migrated: DatabaseSync): Promise<string[]> {
+	const generated = new DatabaseSync(":memory:");
+	generated.exec(await pendingDdl(new DatabaseSync(":memory:")));
+	const tables = generated
+		.prepare(
+			"select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name",
+		)
+		.all()
+		.map((row) => String(row.name));
+	const differences: string[] = [];
+	for (const table of tables) {
+		const want = JSON.stringify(tableShape(generated, table));
+		const have = JSON.stringify(tableShape(migrated, table));
+		if (want !== have) {
+			differences.push(
+				`the table "${table}" is not what Better Auth generates:\n  generated ${want}\n  migrated  ${have}`,
+			);
+		}
+	}
+	return differences;
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
 	const argv = process.argv.slice(2);
 	if (argv.includes("--check") || argv.includes("--delta")) {
@@ -51,7 +127,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 			);
 			process.exitCode = 1;
 		} else {
-			process.stdout.write("auth-ddl ok\n");
+			const differences = await authTableDifferences(migratedDatabase());
+			for (const difference of differences) process.stderr.write(`auth-ddl: ${difference}\n`);
+			if (differences.length > 0) process.exitCode = 1;
+			else process.stdout.write("auth-ddl ok\n");
 		}
 	} else {
 		process.stdout.write(`${await pendingDdl(new DatabaseSync(":memory:"))}\n`);

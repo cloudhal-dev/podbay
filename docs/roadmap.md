@@ -13,7 +13,7 @@ Self-hosted mail for a person, a family or a small organisation, running entirel
 
 | # | Milestone | State | What is left |
 |---|---|---|---|
-| 1 | Repository bootstrap | Done, except the checks listed | The developer rules without a check yet (D2, D3, D9, D10, D13 in [status](status.md), section 2) |
+| 1 | Repository bootstrap | Done: since #25 each developer rule has a check (D2, D3, D10 and D13 their own, D9 the design lint and the phone scenarios) | What those checks do not hold yet, each with the milestone it waits for ([status](status.md), section 2): a schema the Worker and the app share, at the mailbox object and for a URL's query (D2); migrating from the previous release (D3); Kumo beyond controls and dialogs, and a phone scenario for every screen (D9); the platform's CPU time of the `email` handler (D13) |
 | 2 | Accounts and roles | Built: sign-in with password, authenticator app and passkeys; invitations; recovery; fresh proof; memberships on every route, tool and key; member management; the audit log, and reading it in the app; limits on Podbay's own public routes | A security review with a record; a recovery address outside Podbay |
 | 3 | Standalone version 0.1 | Started: the content policies, attachments as downloads and plain pictures looked at in the app when the reader asks (ADR-0028, #120), browser tests, the original of a received message kept in R2 ([ADR-0015](adr/0015-the-original-message-is-kept.md)) | Queues; search; exports; the health endpoint for an installer; a signed release; every phase A row of the [feature matrix](feature-scope.md#3-feature-matrix); a full security audit record |
 | 4 | Installer support | Not started | The installer contract of the [architecture](architecture.md#5-the-installer-contract) |
