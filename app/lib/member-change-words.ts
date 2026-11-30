@@ -24,6 +24,19 @@ const MADE_THEMSELVES: Record<MailboxRole | "member", string> = {
  */
 export function changeText(change: MemberChange): string {
 	const by = change.by ?? t("A person whose account is gone");
+	// An address given or taken by someone who manages the instance (ADR-0036, decision 7).
+	if (change.change === "address_added" || change.change === "address_removed") {
+		const address = change.address || t("an address");
+		if (change.change === "address_removed") {
+			return t("{by} took the address {address} from this mailbox", { by, address });
+		}
+		return change.wasAnothers
+			? t("{by} gave this mailbox the address {address}, which was another mailbox's", {
+					by,
+					address,
+				})
+			: t("{by} gave this mailbox the address {address}", { by, address });
+	}
 	const person = change.person ?? t("a person whose account is gone");
 	if (change.change === "removed") {
 		return change.self

@@ -13,10 +13,12 @@ import {
 	mailboxesOf,
 	updateMailboxSettings,
 } from "../../../../workers/auth/store";
+import { configuredDomains } from "../../shared/addresses";
 import { mailboxAddressFor } from "../../shared/inbound";
 import { SETTINGS_STALE } from "../../shared/mailbox-settings";
 import { signaturesOf, withSignatures } from "../../shared/signatures";
 import { parseSignatures } from "../../shared/signatures-schema";
+import { addressesOf, addressesOfMany } from "../lib/addresses";
 import { mailboxStub } from "../lib/mailbox-rpc";
 import { deleteObjects, deleteUnder } from "../lib/messages";
 import { noticeAddress } from "../lib/notice-sender";
@@ -49,12 +51,15 @@ const INVALID = { error: "Invalid request", code: "INVALID" };
 
 /**
  * The shape the app has always used: the address is the public id of a mailbox. Its signatures
- * are shown in the new form, whichever form is stored (ADR-0022, decision 6).
+ * are shown in the new form, whichever form is stored (ADR-0022, decision 6). `addresses` is
+ * every address of the mailbox, its own first: its members choose among them when they write
+ * (ADR-0036, decision 7). The path keeps naming the mailbox by its own address (decision 13).
  */
-function view(mailbox: MailboxRow, role?: string) {
+function view(mailbox: MailboxRow, addresses: readonly string[], role?: string) {
 	return {
 		id: mailbox.address,
 		email: mailbox.address,
+		addresses: addresses.length > 0 ? addresses : [mailbox.address],
 		name: mailbox.displayName,
 		settings: withSignatures(mailbox.settings, signaturesOf(mailbox.settings)),
 		rev: mailbox.rev,
@@ -72,18 +77,15 @@ function forwardingOf(settings: unknown): { enabled: boolean; email: string } {
 	};
 }
 
-function configuredDomains(env: { DOMAINS?: string }): string[] {
-	return (env.DOMAINS ?? "")
-		.split(",")
-		.map((d) => d.trim().toLowerCase())
-		.filter(Boolean);
-}
-
 export const mailboxes = new Hono<ApiContext>();
 
 mailboxes.get("/api/v1/mailboxes", async (c) => {
 	const mine = await mailboxesOf(c.env.DB, c.var.user.id);
-	return c.json(mine.map((m) => view(m, m.role)));
+	const addresses = await addressesOfMany(
+		c.env.DB,
+		mine.map((m) => m.id),
+	);
+	return c.json(mine.map((m) => view(m, addresses.get(m.id) ?? [], m.role)));
 });
 
 mailboxes.post("/api/v1/mailboxes", async (c) => {
@@ -95,7 +97,7 @@ mailboxes.post("/api/v1/mailboxes", async (c) => {
 	}
 
 	const domain = address.slice(address.indexOf("@") + 1);
-	if (!configuredDomains(c.env).includes(domain)) {
+	if (!configuredDomains(c.env.DOMAINS).includes(domain)) {
 		return c.json(
 			{ error: "This instance does not handle mail for that domain", code: "DOMAIN_NOT_HANDLED" },
 			400,
@@ -150,11 +152,11 @@ mailboxes.post("/api/v1/mailboxes", async (c) => {
 	) {
 		throw new Error("A new mailbox's object already says it is another mailbox");
 	}
-	return c.json(view(result.mailbox), 201);
+	return c.json(view(result.mailbox, [address]), 201);
 });
 
-mailboxes.get("/api/v1/mailboxes/:mailboxId", (c) =>
-	c.json(view(c.var.mailbox, c.var.mailbox.role)),
+mailboxes.get("/api/v1/mailboxes/:mailboxId", async (c) =>
+	c.json(view(c.var.mailbox, await addressesOf(c.env.DB, c.var.mailbox.id), c.var.mailbox.role)),
 );
 
 mailboxes.put("/api/v1/mailboxes/:mailboxId", async (c) => {
@@ -197,7 +199,13 @@ mailboxes.put("/api/v1/mailboxes/:mailboxId", async (c) => {
 	// The settings are in the index, so the mailbox object is told that they changed: it is
 	// the one change to a mailbox that is not made in it (ADR-0013, decision 6).
 	await settingsSaved(c.var.mailboxStub);
-	return c.json(view({ ...mailbox, settings, rev: mailbox.rev + 1 }, mailbox.role));
+	return c.json(
+		view(
+			{ ...mailbox, settings, rev: mailbox.rev + 1 },
+			await addressesOf(c.env.DB, mailbox.id),
+			mailbox.role,
+		),
+	);
 });
 
 /**

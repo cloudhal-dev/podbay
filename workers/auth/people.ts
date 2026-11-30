@@ -299,7 +299,15 @@ export function parseMembershipDetail(detail: string | null): MembershipDetail |
 
 export interface MemberChangeView {
 	readonly at: string;
-	readonly change: "set" | "removed";
+	/**
+	 * A membership given or changed, or taken; or an address given to the mailbox or taken from
+	 * it by someone who manages the instance (ADR-0036, decision 7).
+	 */
+	readonly change: "set" | "removed" | "address_added" | "address_removed";
+	/** For an address: the address given or taken, an address of the instance's own. */
+	readonly address?: string;
+	/** For an address given: it was another mailbox's before (ADR-0036, question 3). */
+	readonly wasAnothers?: boolean;
 	/** Who made the change: an address, or null when that account is gone. */
 	readonly by: string | null;
 	/** Whose membership changed. */
@@ -313,7 +321,9 @@ export interface MemberChangeView {
 
 /**
  * How the members of a mailbox changed, newest first: the record a mailbox's owners read to see
- * who was given access, by whom, and whether someone gave it to themselves.
+ * who was given access, by whom, and whether someone gave it to themselves; and which addresses
+ * were given to it or taken from it (ADR-0036, decision 7), since an address is a way to receive
+ * the mailbox's mail.
  */
 export async function memberHistory(
 	db: D1Database,
@@ -324,12 +334,37 @@ export async function memberHistory(
 			`select a."at", a."action", a."detail", b."email" as "by" from "audit" a
 			 join "mailboxes" m on m."address" = a."target" and a."at" >= m."created_at"
 			 left join "user" b on b."id" = a."actor_user_id"
-			 where m."id" = ?1 and a."action" in ('membership.set', 'membership.removed')
+			 where m."id" = ?1 and a."action" in
+			   ('membership.set', 'membership.removed', 'mailbox.address_added', 'mailbox.address_removed')
 			 order by a."at" desc limit 100`,
 		)
 		.bind(mailboxId)
 		.all<MembershipRow>();
 	return changeViews(db, rows.results);
+}
+
+/** The detail of an address row, as mail's `lib/addresses.ts` writes it (ADR-0036). */
+const ADDRESS_DETAIL = /^address: (\S{3,254}?)(, was: another mailbox)?(?:, as: (owner|manager))?$/;
+
+/**
+ * An address row of the record as its readers see it. An address is given and taken by someone
+ * who manages the instance; `asManager` says they were not an owner of the mailbox then. A row
+ * written by the deletion of a mailbox carries no capacity and is not counted as a manager's.
+ */
+function addressChange(row: MembershipRow): MemberChangeView {
+	const found = ADDRESS_DETAIL.exec(row.detail ?? "");
+	const added = row.action === "mailbox.address_added";
+	return {
+		at: row.at,
+		change: added ? "address_added" : "address_removed",
+		address: found?.[1] ?? "",
+		...(added ? { wasAnothers: found?.[2] !== undefined } : {}),
+		by: row.by,
+		person: null,
+		role: null,
+		self: false,
+		asManager: found?.[3] === "manager",
+	};
 }
 
 /** An audit row of a membership change, as `memberHistory` and the owners' notice read it. */
@@ -346,7 +381,10 @@ export async function changeViews(
 	db: D1Database,
 	rows: readonly MembershipRow[],
 ): Promise<MemberChangeView[]> {
-	const parsed = rows.map((row) => ({ row, detail: parseMembershipDetail(row.detail) }));
+	const parsed = rows.map((row) => ({
+		row,
+		detail: row.action.startsWith("mailbox.address_") ? null : parseMembershipDetail(row.detail),
+	}));
 	const ids = [...new Set(parsed.flatMap((p) => (p.detail ? [p.detail.userId] : [])))];
 	const emails = new Map<string, string>();
 	if (ids.length > 0) {
@@ -358,7 +396,19 @@ export async function changeViews(
 			.all<{ id: string; email: string }>();
 		for (const person of people.results) emails.set(person.id, person.email);
 	}
-	return parsed.map(({ row, detail }) => ({
+	return parsed.map(({ row, detail }) =>
+		row.action.startsWith("mailbox.address_")
+			? addressChange(row)
+			: membershipChange(row, detail, emails),
+	);
+}
+
+function membershipChange(
+	row: MembershipRow,
+	detail: MembershipDetail | null,
+	emails: ReadonlyMap<string, string>,
+): MemberChangeView {
+	return {
 		at: row.at,
 		change: row.action === "membership.removed" ? "removed" : "set",
 		by: row.by,
@@ -366,7 +416,7 @@ export async function changeViews(
 		role: detail?.role ?? null,
 		self: detail?.self ?? false,
 		asManager: detail?.as === "manager",
-	}));
+	};
 }
 
 export type MemberChange = "ok" | "no_such_user" | "last_owner" | "not_a_member";

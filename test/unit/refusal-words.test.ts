@@ -64,6 +64,7 @@ describe("the words of a refusal", () => {
 					images: 500,
 					characters: 120,
 					templates: 50,
+					aliases: 20,
 				}),
 			);
 			expect(wordsForCode(code), code).not.toContain("{");

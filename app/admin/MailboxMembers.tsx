@@ -246,7 +246,9 @@ export default function MailboxMembers({
 					{showHistory && canManage && (
 						<Card
 							title={t("Record of changes")}
-							description={t("Every change to who has access, newest first. It cannot be edited.")}
+							description={t(
+								"Every change to who has access and to the addresses of the mailbox, newest first. It cannot be edited.",
+							)}
 						>
 							{(history.data ?? []).length === 0 ? (
 								<Empty size="sm" title={t("Nothing has changed yet.")} />

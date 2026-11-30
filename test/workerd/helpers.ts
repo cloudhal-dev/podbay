@@ -254,23 +254,44 @@ export function mime(headers: Record<string, string>, body = "Hello"): string {
 }
 
 /**
+ * The header fields of a message as the platform hands them beside its bytes: every field of
+ * the header block, unfolded, under its name. A test about what a header must not decide gives
+ * the handler these, so that code reading a header would find it there.
+ */
+export function headerFields(raw: string): Headers {
+	const block = raw.split(/\r?\n\r?\n/, 1)[0] ?? "";
+	const fields = new Headers();
+	for (const line of block.replace(/\r?\n[ \t]+/g, " ").split(/\r?\n/)) {
+		const colon = line.indexOf(":");
+		if (colon <= 0) continue;
+		fields.append(line.slice(0, colon).trim(), line.slice(colon + 1).trim());
+	}
+	return fields;
+}
+
+/**
  * A message as the `email` handler is given it. `raw` may be bytes, for a message that is not
- * text; `headers` is what the platform hands over beside the bytes; `rawSize` is the size the
- * platform declares, when a test wants it to differ from the bytes that come.
+ * text; `headers` is what the platform hands over beside the bytes, or `"from-raw"` for the
+ * fields of the message's own header block (`headerFields`); `rawSize` is the size the platform
+ * declares, when a test wants it to differ from the bytes that come.
  */
 export function inbound(
 	to: string,
 	raw: string | Uint8Array,
-	options: { headers?: Headers; from?: string; rawSize?: number } = {},
+	options: { headers?: Headers | "from-raw"; from?: string; rawSize?: number } = {},
 ) {
 	const bytes = typeof raw === "string" ? new TextEncoder().encode(raw) : raw;
 	const rejections: string[] = [];
 	/** How many times the handler asked the stream for bytes. */
 	const read = { pulls: 0 };
+	const headers =
+		options.headers === "from-raw"
+			? headerFields(typeof raw === "string" ? raw : new TextDecoder().decode(raw))
+			: (options.headers ?? new Headers());
 	const message = {
 		from: options.from ?? "ada@sender.test",
 		to,
-		headers: options.headers ?? new Headers(),
+		headers,
 		// Nothing is asked of the stream until the handler reads it.
 		raw: new ReadableStream<Uint8Array>(
 			{

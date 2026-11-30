@@ -134,6 +134,12 @@
 					"status": "modified"
 				},
 				{
+					"path": "app/lib/answer-fields.ts",
+					"upstream": "app/hooks/useComposeForm.ts",
+					"status": "modified",
+					"note": "the recipients of an answer to all, moved out of the compose form into their own file"
+				},
+				{
 					"path": "app/hooks/useUIStore.ts",
 					"upstream": "app/hooks/useUIStore.ts",
 					"status": "modified"

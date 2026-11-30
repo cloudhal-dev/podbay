@@ -25,6 +25,7 @@ import { MAIL_CODES } from "../../shared/refusals";
 import { SEND_CODES, type SendAnswer, whenToLeave } from "../../shared/sending";
 import { type FileRow, fileKey } from "../durableObject/drafts";
 import { CAP_WORDS } from "../durableObject/sending";
+import { addressesOf } from "./addresses";
 import { SenderValidationError, textToHtml, validateSender } from "./email-helpers";
 import { fits, headerList } from "./outgoing-message";
 import { SendEmailRequestSchema } from "./schemas";
@@ -134,13 +135,15 @@ export async function takeMessage(
 	body: z.infer<typeof SendEmailRequestSchema>,
 	threading: Threading,
 ): Promise<Response> {
-	const mailboxId = c.req.param("mailboxId") ?? "";
 	const { to, cc, bcc, from, subject } = body;
 	const stub = c.var.mailboxStub;
+	// The addresses `From` may be: the mailbox's own and its aliases, read from the index now,
+	// never from the request or the path (ADR-0036, decision 9).
+	const addresses = await addressesOf(c.env.DB, c.var.mailbox.id);
 
 	let toStr: string, fromEmail: string, fromDomain: string;
 	try {
-		({ toStr, fromEmail, fromDomain } = validateSender(to, from, mailboxId));
+		({ toStr, fromEmail, fromDomain } = validateSender(to, from, addresses));
 	} catch (e) {
 		if (e instanceof SenderValidationError) {
 			return c.json({ error: e.message, code: MAIL_CODES.sender }, 400);

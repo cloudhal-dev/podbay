@@ -76,6 +76,15 @@ describe("a message sent to the mailbox directly (decision 6)", () => {
 	it("never is for a mailbox address that is not one", () => {
 		expect(addressedDirectly("not an address", "not an address")).toBe(false);
 	});
+
+	it("is any address of the mailbox, an alias too (ADR-0036, decision 10)", () => {
+		const addresses = [DESK, "help@example.com"];
+		expect(addressedDirectly("Help+x@Example.com", addresses)).toBe(true);
+		expect(addressedDirectly("team@lists.test, help@example.com", addresses)).toBe(true);
+		expect(addressedDirectly("help@example.com", [DESK])).toBe(false);
+		expect(addressedDirectly("helpdesk@example.com", addresses)).toBe(false);
+		expect(addressedDirectly(DESK, [])).toBe(false);
+	});
 });
 
 describe("where mail that arrives is filed (decision 8)", () => {

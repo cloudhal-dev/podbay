@@ -13,8 +13,12 @@ import { receive } from "./queue-helpers.ts";
 
 let cookie: string;
 
+/**
+ * Delivers as the platform does: the envelope recipient, the bytes, and the message's header
+ * fields beside them, so code that read a header to route would find `To:` there.
+ */
 async function deliver(to: string, raw: string) {
-	const { message, rejections } = inbound(to, raw);
+	const { message, rejections } = inbound(to, raw, { headers: "from-raw" });
 	const ctx = createExecutionContext();
 	await receive(message, env, ctx);
 	await waitOnExecutionContext(ctx);

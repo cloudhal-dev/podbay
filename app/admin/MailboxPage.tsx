@@ -15,17 +15,19 @@ import { queryKeys } from "~/queries/keys";
 import { useDeleteMailbox } from "~/queries/mailboxes";
 import api from "~/services/api";
 import Card from "./Card";
+import MailboxAddresses from "./MailboxAddresses";
 import MailboxMembers from "./MailboxMembers";
 import PageHead from "./PageHead";
 import { useAdminTitle } from "./useAdminTitle";
 
 /**
  * One mailbox of the instance (#127): what it is, its figures when the viewer is a member of it
- * (ADR-0019), who its members are with the record of their changes, and deleting it. Deleting is its owners' (the Worker's `mailbox.manage`): a manager
+ * (ADR-0019), who its members are with the record of their changes, the addresses it answers
+ * to (ADR-0036), and deleting it. Deleting is its owners' (the Worker's `mailbox.manage`): a manager
  * who is not an owner of it is told so, and does not see the button.
  */
 /** The parts of a mailbox's page, each a tab. */
-export const MAILBOX_TABS = ["details", "figures", "members", "history"] as const;
+export const MAILBOX_TABS = ["details", "figures", "members", "addresses", "history"] as const;
 export type MailboxTab = (typeof MAILBOX_TABS)[number];
 
 export default function MailboxPage() {
@@ -62,6 +64,7 @@ export default function MailboxPage() {
 								{ value: "details", label: t("Details") },
 								{ value: "figures", label: t("Figures") },
 								{ value: "members", label: t("Members") },
+								{ value: "addresses", label: t("Addresses") },
 								{ value: "history", label: t("History") },
 							]}
 						/>
@@ -92,6 +95,8 @@ export default function MailboxPage() {
 				)
 			) : tab === "members" ? (
 				<MailboxMembers mailboxId={mailboxId} part="members" />
+			) : tab === "addresses" ? (
+				<MailboxAddresses mailboxId={mailboxId} />
 			) : tab === "history" ? (
 				<MailboxMembers mailboxId={mailboxId} part="history" />
 			) : (

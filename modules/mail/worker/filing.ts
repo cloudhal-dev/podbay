@@ -45,6 +45,7 @@ import { fileKey } from "./durableObject/drafts";
 import type { MailboxDO } from "./durableObject/index";
 import { type Arrival, type Filed, MAX_ROW_BYTES, rowWeight } from "./durableObject/originals";
 import type { MailEnv as Env } from "./env";
+import { addressesOf } from "./lib/addresses";
 import { features } from "./lib/features";
 import { storageFilename } from "./lib/filenames";
 import { type ArrivalPointer, parseArrivalPointer } from "./lib/inbound-pointer";
@@ -190,6 +191,9 @@ async function parseAndFile(
 					// What the mailbox's rules are told about the message (ADR-0008). They run in the
 					// mailbox, with this call: after the message was parsed, before its row is written.
 					facts: factsOfParsed(parsed),
+					// Every address of the mailbox, from the index and never from the message: the
+					// automatic reply and mute treat each as the mailbox (ADR-0036, decision 10).
+					addresses: await addressesOf(env.DB, mailbox.id),
 				});
 	if (filed === "too_large") {
 		log.warn("inbound.unparsed", { emailId: id, error: "too_large" });

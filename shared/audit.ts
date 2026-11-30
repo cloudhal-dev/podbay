@@ -48,6 +48,9 @@ export const AUDIT_KINDS = [
 	"mailbox.phishing_cleared",
 	"mailbox.bulk",
 	"mailbox.bulk_undone",
+	// Mail: an address given to a mailbox or taken from it by someone who manages the instance.
+	"mailbox.address_added",
+	"mailbox.address_removed",
 ] as const;
 export type AuditKind = (typeof AUDIT_KINDS)[number];
 
@@ -101,6 +104,13 @@ export interface AuditDetail {
 	readonly knownOnly?: boolean;
 	/** `mailbox.bulk`, `mailbox.bulk_undone`: how many conversations. */
 	readonly conversations?: number;
+	/**
+	 * `mailbox.address_added`, `mailbox.address_removed`: the address given or taken (ADR-0036).
+	 * An address of the instance's own, never a correspondent's.
+	 */
+	readonly address?: string;
+	/** `mailbox.address_added`: the address was another mailbox's before (ADR-0036, question 3). */
+	readonly wasAnothers?: boolean;
 }
 
 export interface AuditRow {

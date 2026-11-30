@@ -546,6 +546,12 @@ export interface ReplyQuestion {
 	now: number;
 	/** The mailbox's own address. */
 	mailbox: string;
+	/**
+	 * Every address of the mailbox, its own and its aliases (ADR-0036, decision 10), from the
+	 * index. A reply is owed when any of them is in To or Cc, and never goes to any of them.
+	 * Without it the mailbox is its own address alone.
+	 */
+	addresses?: readonly string[];
 	/** The envelope sender of the message: the only address a reply goes to. */
 	envelopeFrom: string;
 	/**
@@ -617,14 +623,18 @@ export function replyOwed(question: ReplyQuestion): { to: string } | { no: NoRep
 	}
 	if (facts.list) return { no: "list" };
 	const mailbox = fold(question.mailbox.trim());
-	if (mailbox === "" || !facts.recipients.some((one) => fold(one) === mailbox)) {
+	// The mailbox is every one of its addresses: its own, and its aliases (ADR-0036).
+	const ours = [mailbox, ...(question.addresses ?? []).map((one) => fold(one.trim()))].filter(
+		(one) => one !== "",
+	);
+	if (mailbox === "" || !facts.recipients.some((one) => ours.includes(fold(one)))) {
 		return { no: "not_addressed" };
 	}
 	const to = replySender(question.envelopeFrom);
 	if (
 		!isAddress(to) ||
-		to === mailbox ||
-		(question.envelopeRoutesTo !== null && fold(question.envelopeRoutesTo) === mailbox) ||
+		ours.includes(to) ||
+		(question.envelopeRoutesTo !== null && ours.includes(fold(question.envelopeRoutesTo))) ||
 		isProgram(to.slice(0, to.indexOf("@")))
 	) {
 		return { no: "no_sender" };

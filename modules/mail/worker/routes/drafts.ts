@@ -16,15 +16,18 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiContext } from "../../../../workers/auth/middleware";
+import { isAddressOf } from "../../shared/addresses";
 import { attachmentRisk } from "../../shared/attachment-risk";
 import { Folders } from "../../shared/folders";
 import { checkedNames, namesColumn } from "../../shared/recipient-names";
+import { MAIL_CODES } from "../../shared/refusals";
 import {
 	MAX_COPIED_AT_ONCE,
 	MAX_FILE_TYPE_CHARS,
 	MAX_FILENAME_BYTES,
 } from "../../shared/sending-limits";
 import { type Declared, type FileRow, fileKey } from "../durableObject/drafts";
+import { addressesOf } from "../lib/addresses";
 import { storageFilename } from "../lib/filenames";
 import { NAME_REFUSED, NAMES_NOT_RECIPIENTS } from "../lib/outgoing";
 import { RecipientNamesSchema } from "../lib/schemas";
@@ -43,6 +46,8 @@ const DraftBody = z.object({
 	thread_id: z.string().optional(),
 	/** The names a person gave its recipients (ADR-0024, decision 4), as the send routes take them. */
 	recipient_names: RecipientNamesSchema.optional(),
+	/** The address it is written from: one of the mailbox's (ADR-0036, decision 8). */
+	from: z.string().max(254).optional(),
 });
 type Draft = z.infer<typeof DraftBody>;
 const DeclareBody = z.object({
@@ -94,13 +99,29 @@ async function draftBody(c: C): Promise<Draft | Response> {
 	if ("refused" in names) {
 		return c.json(names.refused === "name" ? NAME_REFUSED : NAMES_NOT_RECIPIENTS, 400);
 	}
-	return { ...body, recipient_names: names.names ?? undefined };
+	// The address a draft is written from is one of the mailbox's, read from the index now, or
+	// none given: its own (ADR-0036, decision 8). Any other refuses the save whole.
+	const own = c.var.mailbox.address;
+	if (body.from !== undefined) {
+		const addresses = await addressesOf(c.env.DB, c.var.mailbox.id);
+		if (!isAddressOf(addresses, body.from) || body.from.trim() !== body.from) {
+			return c.json(
+				{ error: "From address must be an address of the mailbox", code: MAIL_CODES.sender },
+				400,
+			);
+		}
+	}
+	return {
+		...body,
+		from: (body.from ?? own).toLowerCase(),
+		recipient_names: names.names ?? undefined,
+	};
 }
 
-function fields(mailboxId: string, body: Draft, now: string) {
+function fields(body: Draft, now: string) {
 	return {
 		subject: body.subject || "",
-		sender: mailboxId.toLowerCase(),
+		sender: body.from ?? "",
 		recipient: (body.to || "").toLowerCase(),
 		cc: body.cc?.toLowerCase() || null,
 		bcc: body.bcc?.toLowerCase() || null,
@@ -119,7 +140,7 @@ drafts.post(`${M}/drafts`, async (c) => {
 	await c.var.mailboxStub.createEmail(
 		Folders.DRAFT,
 		{
-			...fields(c.req.param("mailboxId"), body, now),
+			...fields(body, now),
 			id,
 			email_references: null,
 			thread_id: body.thread_id || body.in_reply_to || id,
@@ -140,7 +161,7 @@ drafts.put(`${M}/drafts/:draftId`, async (c) => {
 	const id = c.req.param("draftId");
 	const now = new Date().toISOString();
 	const saved = await c.var.mailboxStub.saveDraft(id, {
-		...fields(c.req.param("mailboxId"), body, now),
+		...fields(body, now),
 		thread_id: body.thread_id || null,
 	});
 	if (saved === null) return c.json(NOT_A_DRAFT, 404);

@@ -30,7 +30,8 @@ import { errorFields, log } from "@podbay/platform/log";
 import { type InboundEnvelope, routeInbound } from "../shared/inbound";
 import { MAX_ORIGINAL_BYTES } from "../shared/original";
 import type { MailEnv as Env } from "./env";
-import { type MailboxName, mailboxNamed, mailboxStub } from "./lib/mailbox-rpc";
+import { ensureOwnAddress, mailboxOfAddress, noteArrived } from "./lib/addresses";
+import { type MailboxName, mailboxStub } from "./lib/mailbox-rpc";
 import { platformStatement } from "./lib/original";
 import { newRawKey } from "./lib/storage-keys";
 
@@ -66,26 +67,20 @@ export async function receiveEmail(
 	_ctx: ExecutionContext,
 ): Promise<void> {
 	// a. Route by the envelope recipient, before the body is read. The `To:` header is the
-	// sender's text: it is missing for Bcc and names the list for list mail.
-	// The row it names is kept: the mailbox's objects and its keys are reached from it alone.
-	const named: { row: MailboxName | null } = { row: null };
-	const decision = await routeInbound(
+	// sender's text: it is missing for Bcc and names the list for list mail. The recipient may be
+	// the mailbox's own address or one of its aliases (ADR-0036, decision 4): either only picks a
+	// row of the index, and the mailbox's objects and its keys are reached from that row alone,
+	// never from the address the message came to.
+	const decision = await routeInbound<MailboxName>(
 		event.to,
 		(env.EMAIL_ADDRESSES ?? []) as string[],
-		async (address) => {
-			named.row = await mailboxNamed(env.DB, address);
-			return named.row !== null;
-		},
+		(address) => mailboxOfAddress(env.DB, address),
 	);
 	if (!decision.deliver) {
 		event.setReject(decision.reason);
 		return;
 	}
-	const mailbox = named.row;
-	if (mailbox === null || mailbox.address !== decision.mailboxId) {
-		event.setReject("Unknown recipient");
-		return;
-	}
+	const mailbox = decision.mailbox;
 
 	// b. The platform rejects mail above 25 MiB; one that arrives all the same is refused here.
 	const size = event.rawSize;
@@ -103,6 +98,12 @@ export async function receiveEmail(
 	} catch (error) {
 		log.error("mailbox.identify_failed", errorFields(error));
 	}
+	// A mailbox reached by an alias whose own address has no row gets it again (ADR-0036).
+	try {
+		await ensureOwnAddress(env.DB, mailbox);
+	} catch (error) {
+		log.error("mailbox.own_address_failed", errorFields(error));
+	}
 	const id = crypto.randomUUID();
 	const rawKey = newRawKey(mailbox.id);
 
@@ -114,6 +115,9 @@ export async function receiveEmail(
 		raw_size: size,
 		envelope_from: String(event.from ?? "").slice(0, MAX_ENVELOPE_FROM),
 		auth_results: platformStatement(event.headers),
+		// The address it came to, as routing read it: the mailbox's own or an alias, lower case
+		// and without its tag (ADR-0036, decision 5). Never a header.
+		delivered_to: decision.address,
 	});
 
 	// d. The bytes, exactly as they came: nothing added, removed or decoded, and no metadata.
@@ -140,5 +144,12 @@ export async function receiveEmail(
 		await stub.arrived(id);
 	} catch (error) {
 		log.error("inbound.ring_failed", { emailId: id, ...errorFields(error) });
+	}
+	// What the instance has seen of the address (ADR-0036, decision 12): mail arrived for it
+	// today. Only a day is kept, and a failure to note it changes nothing about the message.
+	try {
+		await noteArrived(env.DB, decision.address, Date.now());
+	} catch (error) {
+		log.warn("address.not_noted", errorFields(error));
 	}
 }

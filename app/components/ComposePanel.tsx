@@ -3,7 +3,7 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified by the Podbay contributors.
 
-import { Banner, Button, Tooltip } from "@cloudflare/kumo";
+import { Banner, Button, Select, Tooltip } from "@cloudflare/kumo";
 import { FileIcon, FloppyDiskIcon, PaperclipIcon, TrashIcon, XIcon } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/react";
 import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
@@ -101,6 +101,29 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 				</div>
 			)}
 
+			{form.addresses.length > 1 && (
+				// The mailbox answers to more than one address: the message is written from one of
+				// them, and only those (ADR-0036, decision 8). The Worker checks it again.
+				<div className="flex items-center gap-2 border-b border-kumo-line px-4 py-1">
+					<span className="shrink-0 text-sm text-kumo-subtle" aria-hidden="true">
+						{t("From")}
+					</span>
+					<Select
+						aria-label={t("From")}
+						size="sm"
+						value={form.from}
+						onValueChange={(value) => {
+							if (typeof value === "string" && value) form.chooseFrom(value);
+						}}
+					>
+						{form.addresses.map((one) => (
+							<Select.Option key={one} value={one}>
+								{one}
+							</Select.Option>
+						))}
+					</Select>
+				</div>
+			)}
 			<Line label={t("To")} id="compose-to">
 				<AddressField
 					inputRef={toField}

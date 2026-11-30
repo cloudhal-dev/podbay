@@ -47,6 +47,7 @@ export const APPLIED: Readonly<Record<string, string>> = {
 	"d1/0012_data_place": "48ea0ec376648f97",
 	"d1/0013_second_step_grace": "6575c8d7f05d8bcf",
 	"d1/0014_recovery_addresses": "40683d871b8a7bf8",
+	"d1/0015_mailbox_addresses": "00454ef0dd7b5090",
 	"mailbox/1_initial_setup": "5fe8aed8a3881798",
 	"mailbox/2_add_email_threading": "8cc638214ea6e241",
 	"mailbox/3_add_draft_folder": "6dbc7e86bfb5f8fa",
@@ -75,6 +76,7 @@ export const APPLIED: Readonly<Record<string, string>> = {
 	"mailbox/26_submissions_sent_at": "117d701f484b7bd4",
 	"mailbox/27_sender_name": "bff755f006ce9023",
 	"mailbox/28_phishing_mark": "2c585447685e38ea",
+	"mailbox/29_delivered_to": "226a946a0504ea14",
 };
 
 export interface Migration {

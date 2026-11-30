@@ -85,13 +85,14 @@ export function unmute(storage: Storage, emailId: string): Unmuted | "not_found"
 
 /**
  * What mute says about a message that arrives in a conversation: whether the conversation is
- * muted, and whether the message was sent to the mailbox directly (its address in To).
+ * muted, and whether the message was sent to the mailbox directly (one of its addresses, its own
+ * or an alias, in To: ADR-0036, decision 10).
  */
 export function atArrival(
 	sql: SqlStorage,
 	conversation: string,
 	to: string | null | undefined,
-	mailbox: string,
+	mailbox: readonly string[],
 ): { muted: boolean; direct: boolean } {
 	const muted =
 		[

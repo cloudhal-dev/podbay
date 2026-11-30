@@ -2,6 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import {
+	ALIAS_LIMITS,
 	IMAGE_SENDER_LIMIT,
 	LABEL_LIMITS,
 	RECIPIENT_NAME_LIMITS,
@@ -75,11 +76,11 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 	NOTICE_ADDRESS: m(
 		"That address is the one this instance sends its own notices from. Choose another address.",
 	),
-	ADDRESS_NOT_LISTED: m("This instance makes mailboxes only for the addresses it was set up with."),
+	ADDRESS_NOT_LISTED: m("This instance takes only the addresses it was set up with."),
 	MAILBOX_EXISTS: m("A mailbox with that address already exists."),
 	KEY_MAILBOX: m("A key can name only mailboxes you are a member of."),
 	KEY_LIMIT: m("You have as many keys as you can. Revoke one first."),
-	WRONG_SENDER: m("A message from this mailbox must be sent from its own address."),
+	WRONG_SENDER: m("A message from this mailbox must be sent from one of its addresses."),
 	SEND_LIMIT_HOUR: m("This mailbox has sent as many messages as an hour allows. Try again later."),
 	SEND_LIMIT_DAY: m("This mailbox has sent as many messages as a day allows. Try again tomorrow."),
 	MESSAGE_TOO_LARGE: m("The message is too large to send."),
@@ -118,6 +119,11 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 		"This attachment can do harm when opened. It is downloaded only when you ask for it.",
 	),
 	STALE: m("The settings were changed in the meantime. Try again."),
+	// The addresses of a mailbox (ADR-0036).
+	ADDRESS_TAKEN: m("That address already belongs to a mailbox."),
+	TOO_MANY_ADDRESSES: m("A mailbox has at most {aliases} addresses besides its own."),
+	OWN_ADDRESS: m("A mailbox's own address cannot be taken away or changed."),
+	NOT_AN_ALIAS: m("That address is not one of this mailbox's."),
 	RECIPIENT_NAME: m(
 		"A recipient's name has at most {characters} characters, with no line breaks, no invisible marks or unusual spaces, and none of @ < > ‹ › \" \\ , ; : or =?",
 	),
@@ -141,6 +147,7 @@ const VALUES = {
 	images: IMAGE_SENDER_LIMIT,
 	characters: RECIPIENT_NAME_LIMITS.name,
 	templates: TEMPLATE_LIMITS.count,
+	aliases: ALIAS_LIMITS.perMailbox,
 };
 
 /** What the app says when nothing more is known. */

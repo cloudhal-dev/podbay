@@ -11,6 +11,7 @@
  * Two files name a type `Outcome`: what the rules decide for a message (`RuleOutcome` here) and
  * what became of a message that was sent (`SendOutcome` here). Everything else keeps its name.
  */
+export * from "./addresses.ts";
 export * from "./assistant-lines.ts";
 export * from "./attachment-risk.ts";
 export type * from "./bulk.ts";

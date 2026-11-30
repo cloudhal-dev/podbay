@@ -57,7 +57,13 @@ const TARGET_OF: Record<AuditKind, AuditTarget["kind"] | null> = {
 	"mailbox.phishing_cleared": "mailbox",
 	"mailbox.bulk": "mailbox",
 	"mailbox.bulk_undone": "mailbox",
+	"mailbox.address_added": "mailbox",
+	"mailbox.address_removed": "mailbox",
 };
+
+/** The detail of an address row, as its writer gives it (ADR-0036; mail's `lib/addresses.ts`). */
+const ADDRESS_DETAIL =
+	/^address: ([a-z0-9][a-z0-9._%-]{0,63}@[a-z0-9.-]{1,253})(, was: another mailbox)?(?:, as: (?:owner|manager))?$/;
 
 /** The kinds whose target is a mailbox's address: what the mailbox filter looks among. */
 export const MAILBOX_KINDS: readonly AuditKind[] = AUDIT_KINDS.filter(
@@ -207,6 +213,15 @@ export function projectDetail(
 		case "mailbox.bulk_undone": {
 			const conversations = count(field(json(detail), "conversations"));
 			return conversations === undefined ? {} : { conversations };
+		}
+		case "mailbox.address_added":
+		case "mailbox.address_removed": {
+			const found = ADDRESS_DETAIL.exec(detail ?? "");
+			if (found === null || found[1] === undefined) return {};
+			return {
+				address: found[1],
+				...(action === "mailbox.address_added" ? { wasAnothers: found[2] !== undefined } : {}),
+			};
 		}
 		default:
 			// The other kinds say nothing beyond their kind and their target.

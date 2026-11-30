@@ -2,7 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { mailboxAddressFor } from "@podbay/mail/shared";
-import { type MailboxDO, mailboxStub } from "@podbay/mail/worker";
+import { ensureOwnAddress, type MailboxDO, mailboxStub } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
 /**
  * The guard in front of every API route (rules S1, S2 and S11).
@@ -297,6 +297,13 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 				stub
 					.identify(found.row.id, found.row.address)
 					.catch((error: unknown) => log.error("mailbox.identify_failed", errorFields(error))),
+			);
+			// Its own address is a row of the index's addresses (ADR-0036, decision 2); one whose
+			// row is missing gets it again here, and one that has it is left as it is.
+			c.executionCtx.waitUntil(
+				ensureOwnAddress(c.env.DB, found.row).catch((error: unknown) =>
+					log.error("mailbox.own_address_failed", errorFields(error)),
+				),
 			);
 		}
 	}

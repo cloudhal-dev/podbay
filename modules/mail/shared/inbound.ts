@@ -39,26 +39,38 @@ export function mailboxAddressFor(envelopeTo: string): string | null {
 	return `${local}@${domain}`;
 }
 
-export type InboundDecision =
-	| { readonly deliver: true; readonly mailboxId: string }
+export type InboundDecision<T> =
+	| {
+			readonly deliver: true;
+			/**
+			 * The address the envelope recipient was delivered to, lower case and without its tag:
+			 * the mailbox's own address or one of its aliases (ADR-0036, decision 4).
+			 */
+			readonly address: string;
+			/** The mailbox the index's row for that address names. */
+			readonly mailbox: T;
+	  }
 	| { readonly deliver: false; readonly reason: string };
 
 /**
  * Decide where an envelope recipient goes, before the message body is read.
- * `allowed` is the optional allow-list from configuration; `exists` says whether a mailbox is
- * registered for an address.
+ * `allowed` is the optional allow-list from configuration; `lookup` asks the index which
+ * mailbox has an address, as its own or as an alias (`mailbox_addresses`, ADR-0036), and gives
+ * that mailbox's row or `null`. A `+tag` of an alias is the alias, as for the own address.
+ * Nothing of a header is read here: the `To:` field never picks a mailbox.
  */
-export async function routeInbound(
+export async function routeInbound<T>(
 	envelopeTo: string,
 	allowed: readonly string[],
-	exists: (mailboxId: string) => Promise<boolean>,
-): Promise<InboundDecision> {
-	const mailboxId = mailboxAddressFor(envelopeTo);
-	if (mailboxId === null) return { deliver: false, reason: "Invalid recipient address" };
+	lookup: (address: string) => Promise<T | null>,
+): Promise<InboundDecision<T>> {
+	const address = mailboxAddressFor(envelopeTo);
+	if (address === null) return { deliver: false, reason: "Invalid recipient address" };
 	const allowList = allowed.map((a) => a.toLowerCase());
-	if (allowList.length > 0 && !allowList.includes(mailboxId)) {
+	if (allowList.length > 0 && !allowList.includes(address)) {
 		return { deliver: false, reason: "Unknown recipient" };
 	}
-	if (!(await exists(mailboxId))) return { deliver: false, reason: "Unknown recipient" };
-	return { deliver: true, mailboxId };
+	const mailbox = await lookup(address);
+	if (mailbox === null) return { deliver: false, reason: "Unknown recipient" };
+	return { deliver: true, address, mailbox };
 }

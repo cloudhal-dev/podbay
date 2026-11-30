@@ -38,8 +38,6 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"A mailbox shows images always for at most {images} senders.":
 		"Bir posta kutusu en çok {images} gönderenin görsellerini her zaman gösterebilir.",
 	"A mailbox with that address already exists.": "Bu adresle bir posta kutusu zaten var.",
-	"A message from this mailbox must be sent from its own address.":
-		"Bu posta kutusundan giden bir ileti, kutunun kendi adresinden gönderilmelidir.",
 	"A place, such as the inbox": "Gelen Kutusu gibi bir yer",
 	"After a day, written as 2026-01-31": "Bir günden sonra, 2026-01-31 biçiminde",
 	"Add a signature": "İmza ekle",
@@ -333,8 +331,6 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	Entries: "Kayıtlar",
 	"Every browser that is signed in to your account. End one you do not recognise, then change your password.":
 		"Hesabınızda oturumu açık olan her tarayıcı. Tanımadığınız birini sonlandırın, ardından parolanızı değiştirin.",
-	"Every change to who has access, newest first. It cannot be edited.":
-		"Kimin erişimi olduğuna ilişkin her değişiklik, en yenisi en üstte. Düzenlenemez.",
 	"Every kind": "Tüm türler",
 	"Every mailbox": "Tüm posta kutuları",
 	Everyone: "Herkes",
@@ -673,4 +669,32 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Mail me a link": "Bana bağlantı gönder",
 	"Mail to this address was refused. Prove it again, or give another address: until then no link can reach you.":
 		"Bu adrese gönderilen posta reddedildi. Adresi yeniden kanıtlayın ya da başka bir adres verin: o zamana kadar size hiçbir bağlantı ulaşamaz.",
+	"Its domain is one this instance was set up to take mail for.":
+		"Alan adı, bu kurulumun posta almak üzere ayarlandığı alan adlarından biri.",
+	"Its domain is not one this instance was set up to take mail for.":
+		"Alan adı, bu kurulumun posta almak üzere ayarlandığı alan adlarından biri değil.",
+	"Mail last arrived for it on {date}.": "Bu adrese en son {date} tarihinde posta geldi.",
+	"A message last left from it on {date}.":
+		"Bu adresten en son {date} tarihinde bir ileti gönderildi.",
+	"Address added": "Adres eklendi",
+	"Mail sent to it afterwards is refused. What arrived through it stays in the mailbox, and a message waiting to be sent from it is not sent.":
+		"Bundan sonra bu adrese gönderilen posta reddedilir. Bu adres üzerinden gelenler posta kutusunda kalır; bu adresten gönderilmeyi bekleyen ileti gönderilmez.",
+	"Mail sent to any of these addresses is filed in this mailbox, and its members can write from each of them. An address added here receives mail only once the platform sends that mail to Podbay: a catch-all of its domain, or a rule for the address, which whoever deploys this instance makes.":
+		"Bu adreslerden herhangi birine gönderilen posta bu posta kutusuna konur ve kutunun üyeleri her birinden yazabilir. Burada eklenen bir adrese posta ancak platform o postayı Podbay'e gönderdiğinde gelir: alan adının tüm adreslerini yakalayan bir kuralla ya da adres için bir kuralla. Bu kuralı kurulumu yayına alan kişi oluşturur.",
+	"Add an address": "Adres ekle",
+	"At most {limit} addresses besides its own. An address can belong to one mailbox only.":
+		"Kendi adresi dışında en çok {limit} adres. Bir adres yalnızca bir posta kutusuna ait olabilir.",
+	"Every change to who has access and to the addresses of the mailbox, newest first. It cannot be edited.":
+		"Kimin erişimi olduğuna ve posta kutusunun adreslerine ilişkin her değişiklik, en yenisi en üstte. Düzenlenemez.",
+	"Address given to a mailbox": "Posta kutusuna adres verildi",
+	"Address taken from a mailbox": "Posta kutusundan adres alındı",
+	"an address": "bir adres",
+	"A message from this mailbox must be sent from one of its addresses.":
+		"Bu posta kutusundan giden bir ileti, kutunun adreslerinden biriyle gönderilmelidir.",
+	"A mailbox has at most {aliases} addresses besides its own.":
+		"Bir posta kutusunun kendi adresi dışında en çok {aliases} adresi olabilir.",
+	"A mailbox's own address cannot be taken away or changed.":
+		"Bir posta kutusunun kendi adresi alınamaz ve değiştirilemez.",
+	"Mail reaches it only once the platform sends it to Podbay, by a catch-all of its domain or a rule for this address.":
+		"Posta bu adrese ancak platform onu Podbay'e gönderdiğinde ulaşır: alan adının tüm adreslerini yakalayan bir kuralla ya da bu adres için bir kuralla.",
 };

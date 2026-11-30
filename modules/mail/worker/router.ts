@@ -21,6 +21,7 @@ import { deleteMessage } from "./lib/messages";
 import { sendRequest, takeMessage, WAITS } from "./lib/outgoing";
 import { withRemoteImages } from "./lib/remote-images";
 import { withoutFileKeys } from "./lib/storage-keys";
+import { addresses } from "./routes/addresses";
 import { bulk } from "./routes/bulk";
 import { drafts } from "./routes/drafts";
 import { figures } from "./routes/figures";
@@ -71,6 +72,7 @@ const app = new Hono<ApiContext>();
 // Mail's routes. The shell mounts them behind its guard (workers/index.ts), which decides access
 // for every one of them; nothing here checks access again.
 app.route("/", mailboxes);
+app.route("/", addresses);
 app.route("/", keys);
 app.route("/", drafts);
 app.route("/", labels);
