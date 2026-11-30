@@ -85,6 +85,17 @@ const WITHOUT_LINKS_CONFIG = {
 /** What makes an element a link, or makes a link open somewhere. */
 const LINK_ATTRIBUTES = ["href", "xlink:href", "target", "rel"];
 
+/**
+ * Puts a `<span>` with no attribute in the place of an element, holding its children. The
+ * sanitiser walks the document in order, so the span and the children it holds are cleaned after
+ * this, as any other element is.
+ */
+function asPlainText(node: Element): void {
+	const span = node.ownerDocument.createElement("span");
+	while (node.firstChild) span.appendChild(node.firstChild);
+	node.replaceWith(span);
+}
+
 /** What an address parser drops wherever it stands in an address. */
 const DROPPED_IN_ADDRESS = /[\t\n\r]/g;
 
@@ -345,8 +356,9 @@ function readStyle(node: Element, allowRemote: boolean): number {
  * Sanitise a message body. With `allowRemote` false, every attribute that would load a remote
  * resource is removed and counted, so the reader can be told and can choose to load them. With
  * `links` false (a message reported as phishing, ADR-0034), no element of the result is a link:
- * every element loses `href`, `xlink:href`, `target` and `rel` and keeps its text, and an image
- * map's `<area>` is taken out; nothing in the frame can be followed.
+ * every element loses `href`, `xlink:href`, `target` and `rel`, each `<a>` becomes a plain
+ * `<span>` holding its words, so nothing looks like a link, and an image map's `<area>` is taken
+ * out; nothing in the frame can be followed.
  */
 export function sanitizeMailHtml(
 	body: string,
@@ -358,6 +370,11 @@ export function sanitizeMailHtml(
 		if (!links) {
 			for (const attribute of LINK_ATTRIBUTES) node.removeAttribute(attribute);
 			node.removeAttributeNS("http://www.w3.org/1999/xlink", "href");
+			if (node.nodeName.toLowerCase() === "a") {
+				// What was a link reads as plain text: no link style invites a press that does nothing.
+				asPlainText(node);
+				return;
+			}
 		} else if (node.tagName === "A") {
 			// A link opens outside the frame and tells the destination nothing about the reader.
 			node.setAttribute("target", "_blank");

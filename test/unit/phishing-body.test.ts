@@ -86,6 +86,8 @@ describe("a message reported as phishing", () => {
 		expect(frameDocument()).toContain("Sign in here");
 		expect(frameDocument()).not.toContain(LINK);
 		expect(frameDocument()).not.toMatch(/href=/);
+		// What was a link reads as text: no <a> is left for a link style to apply to.
+		expect(frameDocument()).not.toMatch(/<a[\s>]/i);
 		expect(frameDocument()).not.toContain(REMOTE);
 		expect(frameDocument()).not.toContain("img-src data: https:");
 		// Neither way to load the pictures is offered: the warning's question is the only one.

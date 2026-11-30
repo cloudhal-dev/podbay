@@ -33,26 +33,30 @@ export default function PhishingWarning({
 			icon={<WarningOctagonIcon weight="fill" />}
 			title={t("Reported as phishing on {date}", { date: formatDetailDate(at, dateLanguage()) })}
 			description={
-				<>
-					{turnedOn
-						? t("You turned its links and pictures on for now.")
-						: t("Its links and pictures are off.")}{" "}
-					{t(
-						"Phishing is mail that pretends to come from someone you trust, to make you open a link, sign in or pay.",
+				// The actions stand under the words and wrap, at every width: in Kumo's own slot they
+				// stay beside the text, and a phone cuts them off.
+				<div>
+					<p>
+						{turnedOn
+							? t("You turned its links and pictures on for now.")
+							: t("Its links and pictures are off.")}{" "}
+						{t(
+							"Phishing is mail that pretends to come from someone you trust, to make you open a link, sign in or pay.",
+						)}
+					</p>
+					{(!turnedOn || onNotPhishing) && (
+						<div className="mt-2 flex flex-wrap gap-2">
+							{!turnedOn && (
+								<Banner.Action onClick={onTurnOn}>{t("Turn on links and pictures")}</Banner.Action>
+							)}
+							{onNotPhishing && (
+								<Banner.Action variant="ghost" onClick={onNotPhishing}>
+									{t("Not phishing")}
+								</Banner.Action>
+							)}
+						</div>
 					)}
-				</>
-			}
-			action={
-				<>
-					{!turnedOn && (
-						<Banner.Action onClick={onTurnOn}>{t("Turn on links and pictures")}</Banner.Action>
-					)}
-					{onNotPhishing && (
-						<Banner.Action variant="ghost" onClick={onNotPhishing}>
-							{t("Not phishing")}
-						</Banner.Action>
-					)}
-				</>
+				</div>
 			}
 		/>
 	);

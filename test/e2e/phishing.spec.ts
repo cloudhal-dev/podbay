@@ -78,12 +78,25 @@ test("a reported message opens under the warning with no link and no picture unt
 		await expect(page.getByText("Its links and pictures are off.")).toBeVisible();
 		await expect(page.getByRole("button", { name: "Show images" })).toHaveCount(0);
 		await expect(page.getByText("Images from this sender are always shown.")).toHaveCount(0);
-		await expect(frame.locator("a[href]")).toHaveCount(0);
-		await expect(frame.locator("#lure")).toHaveText("Sign in here");
-		await frame.locator("#lure").click();
+		// What was a link is plain text: no <a>, so no link style, and pressing it opens nothing.
+		await expect(frame.locator("a")).toHaveCount(0);
+		const words = frame.getByText("Sign in here", { exact: true });
+		await expect(words).toBeVisible();
+		await words.click();
 		await page.waitForTimeout(1000);
 		expect(app.watch.popups, "pressing the words of the link").toEqual([]);
 		expect(await app.contacted()).toEqual(contactedBefore);
+
+		// On a phone the warning's two buttons stand under its words, each wholly in view.
+		await page.setViewportSize({ width: 375, height: 812 });
+		await app.openMessage(subject);
+		for (const name of ["Turn on links and pictures", "Not phishing"]) {
+			const button = page.getByRole("button", { name, exact: true });
+			await button.scrollIntoViewIfNeeded();
+			await expect(button, name).toBeInViewport({ ratio: 1 });
+		}
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await app.openMessage(subject);
 
 		// After the app's question, the link opens and the picture loads.
 		await page.getByRole("button", { name: "Turn on links and pictures" }).click();

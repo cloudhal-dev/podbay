@@ -485,19 +485,34 @@ describe("links: false, for a message reported as phishing", () => {
 		for (const allowRemote of [false, true]) {
 			const { html } = withoutLinks(body, allowRemote);
 			expect(linking(html), html).toEqual([]);
+			expect(parse(html).querySelectorAll("a"), html).toHaveLength(0);
 			expect(html).not.toMatch(/href|xlink|<area/i);
 		}
 	});
 
-	it("keeps the words of a link, and its element, as text", () => {
+	it("keeps the words of a link as plain text: no <a> survives, so nothing looks like a link", () => {
 		const document = parse(
-			withoutLinks('<p>Please <a href="https://bank.example.test/">sign in here</a> today.</p>')
-				.html,
+			withoutLinks(
+				'<p>Please <a href="https://bank.example.test/" style="color:blue" class="cta" id="lure"><b>sign in</b> here</a> today.</p>',
+			).html,
 		);
 		expect(document.body.textContent).toBe("Please sign in here today.");
-		const anchor = document.querySelector("a");
-		expect(anchor?.textContent).toBe("sign in here");
-		expect(anchor?.attributes).toHaveLength(0);
+		expect(document.querySelectorAll("a")).toHaveLength(0);
+		const span = document.querySelector("p > span");
+		expect(span?.textContent).toBe("sign in here");
+		expect(span?.attributes).toHaveLength(0);
+		// What the link held is kept, and cleaned as anything else is.
+		expect(span?.querySelector("b")?.textContent).toBe("sign in");
+	});
+
+	it("cleans what a link held after it becomes text: a nested link and a handler go too", () => {
+		const { html } = withoutLinks(
+			'<a href="https://x.test"><img src="data:image/gif;base64,AA==" onerror="steal()"><a href="https://y.test">inner</a><script>steal()</script></a>',
+		);
+		const document = parse(html);
+		expect(document.querySelectorAll("a, script, [onerror]")).toHaveLength(0);
+		expect(html).not.toMatch(/href|onerror|steal/);
+		expect(document.body.textContent).toContain("inner");
 	});
 
 	it("still takes a remote picture out and counts it, and active content still goes", () => {
