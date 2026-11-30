@@ -34,7 +34,7 @@ Podbay runs on one platform and depends on its exact behaviour. That behaviour c
 	"pageUpdated": "2026-11-12",
 	"verifiedAt": "2026-11-17",
 	"evidence": "You can also specify `run_worker_first` as an array of route patterns ...",
-	"code": ["wrangler.jsonc", "workers/app.ts"]
+	"code": ["wrangler.jsonc", "apps/podbay/workers/app.ts"]
 }
 ```
 
