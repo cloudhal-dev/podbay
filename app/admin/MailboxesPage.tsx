@@ -15,13 +15,11 @@ import {
 	useKumoToastManager,
 } from "@cloudflare/kumo";
 import { PlusIcon, TrayIcon } from "@phosphor-icons/react";
+import { api, queryKeys, refusalWords, useCreateMailbox } from "@podbay/mail/app";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { plural, t } from "~/i18n";
-import { queryKeys } from "~/queries/keys";
-import { useCreateMailbox } from "~/queries/mailboxes";
-import api, { refusalWords } from "~/services/api";
 import Card from "./Card";
 import PageHead from "./PageHead";
 import { useAdminTitle } from "./useAdminTitle";

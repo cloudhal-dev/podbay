@@ -7,7 +7,7 @@
  * frame is not told that its sender's pictures are shown.
  */
 import { describe, expect, it } from "vitest";
-import { heldUntilAnswered } from "~/lib/held-images";
+import { heldUntilAnswered } from "../../modules/mail/app/lib/held-images";
 
 const kept = { id: "m1", subject: "Your password expires", remote_images: "sender" as const };
 

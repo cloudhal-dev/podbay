@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unsubscribeFor, unsubscribeOf } from "../../app/lib/unsubscribe.ts";
+import { unsubscribeFor, unsubscribeOf } from "../../modules/mail/app/lib/unsubscribe.ts";
 
 const headers = (value: string) => JSON.stringify([{ key: "list-unsubscribe", value }]);
 

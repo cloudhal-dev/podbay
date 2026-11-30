@@ -18,13 +18,13 @@ import { join } from "node:path";
 import createDOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
-import type { SignatureTools } from "../../app/lib/signatures.ts";
-import { templateFrom, templateToInsert } from "../../app/lib/templates.ts";
-import { isTemplateId, nameKey, TEMPLATE_LIMITS } from "../../apps/podbay/shared/templates.ts";
 import {
 	parseNewTemplate,
 	parseTemplateChange,
 } from "../../apps/podbay/shared/templates-schema.ts";
+import type { SignatureTools } from "../../modules/mail/app/lib/signatures.ts";
+import { templateFrom, templateToInsert } from "../../modules/mail/app/lib/templates.ts";
+import { isTemplateId, nameKey, TEMPLATE_LIMITS } from "../../modules/mail/shared/templates.ts";
 
 const dom = new JSDOM("");
 const purify = createDOMPurify(dom.window as unknown as Window & typeof globalThis);

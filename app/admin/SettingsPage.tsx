@@ -7,14 +7,12 @@ import {
 	type StorageLimit,
 	type StoragePlan,
 } from "@podbay/contract/storage-limit";
+import { queryKeys, refusalWords, useStorageLimit } from "@podbay/mail/app";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
 import { m, t } from "~/i18n";
 import { writeStorageLimit } from "~/lib/session";
-import { queryKeys } from "~/queries/keys";
-import { useStorageLimit } from "~/queries/storage";
-import { refusalWords } from "~/services/api";
 import Card from "./Card";
 import PageHead from "./PageHead";
 import { useAdminTitle } from "./useAdminTitle";

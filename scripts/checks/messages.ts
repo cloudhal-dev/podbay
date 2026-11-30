@@ -1,7 +1,10 @@
 /**
  * D8: the app's words are messages. A message is named by its English text and shown through
  * `t("…")`, `plural(…)` or `rich("…")`, or kept in a constant under `m("…")`; every other
- * language has a catalog in `app/i18n/<language>.ts`.
+ * language has a catalog. Each part of the app keeps its own (ADR-0018, decision 8): the shell's
+ * code (`app/`, and the design components of `packages/ui/`, which have no words of their own)
+ * in `app/i18n/<language>.ts`, and each module's app side in `modules/<m>/app/i18n/<language>.ts`.
+ * Each catalog is held to the code of its own part; a message two parts name is in both.
  *
  * This check holds four things:
  *  - every message the code names has a translation in every catalog, with the same `{values}`;
@@ -22,8 +25,24 @@ import { existsSync, readdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { type Check, read, repoFiles } from "./lib.ts";
 
-const UI_FILE = /^(app|packages\/ui)\/.*\.(ts|tsx)$/;
-const CATALOG_DIR = "app/i18n";
+const UI_FILE = /^(app|packages\/ui|modules\/[^/]+\/app)\/.*\.(ts|tsx)$/;
+
+/** A part of the app with words of its own: the files that name them, and where its catalogs are. */
+export interface WordPlace {
+	readonly code: RegExp;
+	readonly catalogs: string;
+}
+
+/** The shell's words, and each module's app side's (ADR-0018, decision 8). */
+export function wordPlaces(modules: readonly string[]): WordPlace[] {
+	return [
+		{ code: /^(app|packages\/ui)\/.*\.(ts|tsx)$/, catalogs: "app/i18n" },
+		...modules.map((name) => ({
+			code: new RegExp(`^modules/${name}/app/.*\\.(ts|tsx)$`),
+			catalogs: `modules/${name}/app/i18n`,
+		})),
+	];
+}
 /** Files of the translation module that are not catalogs. */
 const NOT_A_CATALOG = new Set(["index.ts", "rich.ts"]);
 
@@ -110,6 +129,7 @@ export function catalogProblems(
 	language: string,
 	named: ReadonlyMap<string, string>,
 	catalog: Readonly<Record<string, string>>,
+	dir = "app/i18n",
 ): string[] {
 	const problems: string[] = [];
 	for (const [message, file] of named) {
@@ -117,17 +137,17 @@ export function catalogProblems(
 		if (translation === undefined) {
 			problems.push(`${file}: ${JSON.stringify(message)} has no translation in ${language}`);
 		} else if (translation.trim() === "") {
-			problems.push(`${CATALOG_DIR}/${language}.ts: ${JSON.stringify(message)} is empty`);
+			problems.push(`${dir}/${language}.ts: ${JSON.stringify(message)} is empty`);
 		} else if (valuesOf(translation) !== valuesOf(message)) {
 			problems.push(
-				`${CATALOG_DIR}/${language}.ts: ${JSON.stringify(message)} takes {${valuesOf(message)}} but its translation has {${valuesOf(translation)}}`,
+				`${dir}/${language}.ts: ${JSON.stringify(message)} takes {${valuesOf(message)}} but its translation has {${valuesOf(translation)}}`,
 			);
 		}
 	}
 	for (const message of Object.keys(catalog)) {
 		if (!named.has(message)) {
 			problems.push(
-				`${CATALOG_DIR}/${language}.ts: ${JSON.stringify(message)} is not a message of the app any more`,
+				`${dir}/${language}.ts: ${JSON.stringify(message)} is not a message of its part any more`,
 			);
 		}
 	}
@@ -184,14 +204,14 @@ export function handedWords(file: string, source: string): string[] {
 	return problems;
 }
 
-async function catalogs(): Promise<Map<string, Readonly<Record<string, string>>>> {
+async function catalogs(dir: string): Promise<Map<string, Readonly<Record<string, string>>>> {
 	const found = new Map<string, Readonly<Record<string, string>>>();
-	if (!existsSync(CATALOG_DIR)) return found;
-	for (const name of readdirSync(CATALOG_DIR).sort()) {
+	if (!existsSync(dir)) return found;
+	for (const name of readdirSync(dir).sort()) {
 		if (!name.endsWith(".ts") || NOT_A_CATALOG.has(name)) continue;
 		const language = name.slice(0, -3);
 		const module: Record<string, unknown> = await import(
-			pathToFileURL(`${process.cwd()}/${CATALOG_DIR}/${name}`).href
+			pathToFileURL(`${process.cwd()}/${dir}/${name}`).href
 		);
 		const catalog = module[language];
 		if (typeof catalog === "object" && catalog !== null) {
@@ -205,18 +225,30 @@ export const check: Check = {
 	name: "messages",
 	async run() {
 		const problems: string[] = [];
-		/** Each message, with the first file that names it. */
-		const named = new Map<string, string>();
+		const modules = existsSync("modules")
+			? readdirSync("modules").filter((name) => existsSync(`modules/${name}/app/i18n`))
+			: [];
+		const places = wordPlaces(modules);
+		/** For each part, each message it names, with the first file that names it. */
+		const named = places.map(() => new Map<string, string>());
 		for (const file of repoFiles()) {
-			if (!UI_FILE.test(file) || file.startsWith(`${CATALOG_DIR}/`) || !existsSync(file)) continue;
+			if (!UI_FILE.test(file) || !existsSync(file)) continue;
+			if (places.some((place) => file.startsWith(`${place.catalogs}/`))) continue;
 			const source = read(file);
-			for (const message of messagesOf(source)) if (!named.has(message)) named.set(message, file);
+			places.forEach((place, index) => {
+				if (!place.code.test(file)) return;
+				const own = named[index] as Map<string, string>;
+				for (const message of messagesOf(source)) if (!own.has(message)) own.set(message, file);
+			});
 			problems.push(...unreadPlurals(file, source));
 			problems.push(...bareWords(file, source));
 			problems.push(...handedWords(file, source));
 		}
-		for (const [language, catalog] of await catalogs()) {
-			problems.push(...catalogProblems(language, named, catalog));
+		for (const [index, place] of places.entries()) {
+			for (const [language, catalog] of await catalogs(place.catalogs)) {
+				const own = named[index] as Map<string, string>;
+				problems.push(...catalogProblems(language, own, catalog, place.catalogs));
+			}
 		}
 		return problems;
 	},

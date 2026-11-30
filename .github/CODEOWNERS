@@ -11,8 +11,8 @@
 /.claude/skills/          @madraka
 /docs/security/           @madraka
 /docs/cloudflare/         @madraka
-/app/lib/mail-html.ts     @madraka
-/app/components/EmailIframe.tsx @madraka
+/modules/mail/app/lib/mail-html.ts     @madraka
+/modules/mail/app/components/EmailIframe.tsx @madraka
 /packages/platform/log.ts             @madraka
 /.github/dependabot.yml   @madraka
 /packages/auth/           @madraka

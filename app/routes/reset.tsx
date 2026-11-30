@@ -2,12 +2,12 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Button, Input } from "@cloudflare/kumo";
+import { refusalWords } from "@podbay/mail/app";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { t } from "~/i18n";
 import { askForReset, chooseNewPassword, resetWorks, sessionChanged } from "~/lib/session";
-import { refusalWords } from "~/services/api";
 
 const MIN_PASSWORD_LENGTH = 12;
 const PAGE = "min-h-screen bg-kumo-recessed flex items-center justify-center p-4";

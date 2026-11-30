@@ -5,16 +5,14 @@
 
 import { Button, Loader } from "@cloudflare/kumo";
 import { EnvelopeIcon } from "@phosphor-icons/react";
+import { rich } from "@podbay/i18n/rich";
+import { api, queryKeys, useMailboxes } from "@podbay/mail/app";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useNavigate } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef } from "react";
 import { dateLanguage, t } from "~/i18n";
-import { rich } from "~/i18n/rich";
 import { addressBreaks } from "~/lib/address-breaks";
 import { signOut, useMe } from "~/lib/session";
-import { queryKeys } from "~/queries/keys";
-import { useMailboxes } from "~/queries/mailboxes";
-import api from "~/services/api";
 
 export function meta() {
 	return [{ title: "Podbay" }];

@@ -11,8 +11,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage } from "../../app/i18n/index.ts";
-import { tr } from "../../app/i18n/tr.ts";
-import { WORKER_LINE_WORDS, wordsForLine, wordsForPart } from "../../app/lib/assistant-words.ts";
+import { tr } from "../../modules/mail/app/i18n/tr.ts";
+import {
+	WORKER_LINE_WORDS,
+	wordsForLine,
+	wordsForPart,
+} from "../../modules/mail/app/lib/assistant-words.ts";
 import {
 	WORKER_LINE_CODES,
 	WORKER_LINE_VALUES,
@@ -97,7 +101,7 @@ describe("the words of the Worker's lines in the chat", () => {
 
 describe("the assistant's panel", () => {
 	const source = readFileSync(
-		join(import.meta.dirname, "../../app/components/AgentPanel.tsx"),
+		join(import.meta.dirname, "../../modules/mail/app/components/AgentPanel.tsx"),
 		"utf8",
 	);
 

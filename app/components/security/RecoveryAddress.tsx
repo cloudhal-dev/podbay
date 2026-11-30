@@ -2,13 +2,13 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Badge, Button, Input } from "@cloudflare/kumo";
+import { reasonWords } from "@podbay/mail/app";
 import { useConfirm } from "@podbay/ui/confirm";
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
 import { message, Problem, Section } from "~/components/security/parts";
 import { t } from "~/i18n";
-import { reasonWords } from "~/lib/sending-words";
 import {
 	giveRecoveryAddress,
 	proveRecoveryAddress,

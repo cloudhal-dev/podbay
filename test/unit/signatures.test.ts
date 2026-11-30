@@ -24,7 +24,7 @@ import {
 	signatureBlock,
 	startingSignature,
 	withSignature,
-} from "../../app/lib/signatures.ts";
+} from "../../modules/mail/app/lib/signatures.ts";
 import {
 	isSignatureId,
 	newSignatureId,

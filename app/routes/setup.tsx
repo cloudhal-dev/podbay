@@ -2,12 +2,12 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Button, Input } from "@cloudflare/kumo";
+import { refusalWords } from "@podbay/mail/app";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { t } from "~/i18n";
 import { createFirstOwner, sessionChanged, signIn, useSetupStatus } from "~/lib/session";
-import { refusalWords } from "~/services/api";
 
 const MIN_PASSWORD_LENGTH = 12;
 

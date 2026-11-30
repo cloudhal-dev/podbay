@@ -6,7 +6,7 @@
  * and the assistant drafts a reply by itself, the Worker writes two lines into the mailbox's
  * chat: what arrived, and what became of the draft. They are stored as a code with its values,
  * a part of the chat message of its own kind, and never as English: the app shows each in its
- * words, in the person's language (`app/lib/assistant-words.ts`), and the Worker gives the model
+ * words, in the person's language (`modules/mail/app/lib/assistant-words.ts`), and the Worker gives the model
  * its own English for it (`modules/mail/worker/agent/auto-draft.ts`). A line in the history
  * that is the model's own text stays what the model wrote, and lines stored before this record
  * stay the English text they were.

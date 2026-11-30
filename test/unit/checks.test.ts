@@ -212,6 +212,18 @@ describe("what a package or a module may import, from its own path and manifest"
 		expect(manifestNameProblems([["modules/mail", undefined]])).toHaveLength(1);
 	});
 
+	it("has a module's screens take their words from the module's own catalogs, not the runtime", () => {
+		expect(imports("modules/mail/app/components/A.tsx", "@podbay/i18n")).not.toEqual([]);
+		expect(imports("modules/mail/app/i18n/index.ts", "@podbay/i18n")).toEqual([]);
+		expect(imports("modules/mail/app/components/A.tsx", "../i18n/index")).toEqual([]);
+		expect(imports("modules/mail/app/components/A.tsx", "@podbay/i18n/rich")).toEqual([]);
+		// And never the shell's words, by its alias or by a path.
+		expect(imports("modules/mail/app/components/A.tsx", "~/i18n")).not.toEqual([]);
+		expect(imports("modules/mail/app/components/A.tsx", "../../../../app/i18n/index")).not.toEqual(
+			[],
+		);
+	});
+
 	it("keeps the design components out of the Worker, by the package's name and by a path into it", () => {
 		expect(imports("workers/routes/a.ts", "@podbay/ui/confirm")).not.toEqual([]);
 		expect(imports("workers/routes/a.ts", "../../packages/ui/Confirm")).not.toEqual([]);

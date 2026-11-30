@@ -2,13 +2,13 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Button, Input } from "@cloudflare/kumo";
+import { rich } from "@podbay/i18n/rich";
+import { refusalWords } from "@podbay/mail/app";
+import CopyButton from "@podbay/ui/copy-button";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
-import CopyButton from "~/components/CopyButton";
 import { t } from "~/i18n";
-import { rich } from "~/i18n/rich";
 import { issueOwnerRecovery, type RecoveryLink } from "~/lib/session";
-import { refusalWords } from "~/services/api";
 
 /**
  * The operator path: a recovery link for an owner who cannot sign in, for the person who holds
@@ -89,7 +89,11 @@ export default function OwnerRecoveryRoute() {
 						</p>
 						<div className="flex items-start gap-1">
 							<code className="flex-1 break-all text-xs text-kumo-default">{issued.link}</code>
-							<CopyButton text={issued.link} label={t("Copy the recovery link")} />
+							<CopyButton
+								text={issued.link}
+								label={t("Copy the recovery link")}
+								copied={t("Copied!")}
+							/>
 						</div>
 					</div>
 				)}

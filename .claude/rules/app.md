@@ -2,6 +2,7 @@
 paths:
   - "app/**"
   - "packages/ui/**"
+  - "modules/*/app/**"
   - "index.html"
   - "public/**"
 ---

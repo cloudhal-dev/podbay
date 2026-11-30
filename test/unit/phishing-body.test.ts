@@ -12,8 +12,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import MessageBody from "~/components/MessageBody";
-import type { Email } from "~/types";
+import MessageBody from "../../modules/mail/app/components/MessageBody";
+import type { Email } from "../../modules/mail/app/types/index";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

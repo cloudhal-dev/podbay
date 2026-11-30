@@ -2,16 +2,14 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Badge, Banner, Button, Input, Loader, useKumoToastManager } from "@cloudflare/kumo";
+import { api, queryKeys, reasonWords, refusalWords } from "@podbay/mail/app";
 import type { AddressView } from "@podbay/mail/shared";
 import { useConfirm } from "@podbay/ui/confirm";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
 import { dateLanguage, t } from "~/i18n";
-import { reasonWords } from "~/lib/sending-words";
 import { sessionKeys } from "~/lib/session";
-import { queryKeys } from "~/queries/keys";
-import api, { refusalWords } from "~/services/api";
 import Card from "./Card";
 
 /** A day the instance noted, as a person reads it. Kept as a day in UTC, shown as one. */

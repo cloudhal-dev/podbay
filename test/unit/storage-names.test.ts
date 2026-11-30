@@ -217,7 +217,7 @@ describe("pnpm static storage", () => {
 		// The app builds addresses of routes, never keys.
 		expect(
 			storageProblems(
-				"app/services/api.ts",
+				"modules/mail/app/services/api.ts",
 				code("const url = `/emails/#{id}/attachments/#{file}`;"),
 			),
 		).toEqual([]);

@@ -10,8 +10,8 @@
 import { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { afterEach, describe, expect, it } from "vitest";
-import { SignatureNode } from "../../app/components/editor/signature-node.ts";
-import { withSignature } from "../../app/lib/signatures.ts";
+import { SignatureNode } from "../../modules/mail/app/components/editor/signature-node.ts";
+import { withSignature } from "../../modules/mail/app/lib/signatures.ts";
 
 let editor: Editor | null = null;
 afterEach(() => {

@@ -6,7 +6,7 @@ import {
 	parseSearchQuery,
 	searchOptionsOf,
 	toggleOperator,
-} from "../../app/lib/search-parser.ts";
+} from "../../modules/mail/app/lib/search-parser.ts";
 
 describe("search options", () => {
 	it("writes nothing for no options", () => {

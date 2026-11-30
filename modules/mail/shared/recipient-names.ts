@@ -44,7 +44,7 @@ export type RecipientNames = Record<string, string>;
  * Whether a character makes a line read otherwise than its characters stand without being a
  * control character: one that changes the direction of text, a separator that would break the
  * line, or one that takes no room at all. The original's view draws each as a mark
- * (`app/lib/original-text.ts`); a name refuses them.
+ * (`modules/mail/app/lib/original-text.ts`); a name refuses them.
  */
 export function changesHowTextReads(code: number): boolean {
 	if (code === 0x061c || code === 0x00ad || code === 0xfeff) return true;

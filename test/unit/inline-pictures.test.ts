@@ -19,18 +19,21 @@
  */
 import { Editor } from "@tiptap/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { messageExtensions } from "../../app/components/editor/extensions.ts";
-import { htmlOf } from "../../app/components/editor/html.ts";
-import type { PictureSupport } from "../../app/components/editor/picture-node.ts";
-import { PICTURE_WAYS, pictureWays } from "../../app/components/editor/picture-ways.ts";
-import { cidOf } from "../../app/lib/cid.ts";
+import { messageExtensions } from "../../modules/mail/app/components/editor/extensions.ts";
+import { htmlOf } from "../../modules/mail/app/components/editor/html.ts";
+import type { PictureSupport } from "../../modules/mail/app/components/editor/picture-node.ts";
+import {
+	PICTURE_WAYS,
+	pictureWays,
+} from "../../modules/mail/app/components/editor/picture-ways.ts";
+import { cidOf } from "../../modules/mail/app/lib/cid.ts";
 import {
 	cleanPaste,
 	cleanPastedHtml,
 	fileOfDataAddress,
 	type PasteDesk,
-} from "../../app/lib/pasted-pictures.ts";
-import { PictureShelf } from "../../app/lib/picture-shelf.ts";
+} from "../../modules/mail/app/lib/pasted-pictures.ts";
+import { PictureShelf } from "../../modules/mail/app/lib/picture-shelf.ts";
 import { isShowableImage } from "../../modules/mail/shared/attachment-risk.ts";
 import { htmlToText, sentTextOf } from "../../modules/mail/shared/html-text.ts";
 import { MAX_PICTURE_TEXT_CHARS, pictureText } from "../../modules/mail/shared/picture-kinds.ts";

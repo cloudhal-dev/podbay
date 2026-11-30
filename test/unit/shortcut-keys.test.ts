@@ -8,7 +8,7 @@
  * Enter on a link or a button of the rail is that link's or that button's.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { shortcutTakes } from "~/lib/shortcut-keys";
+import { shortcutTakes } from "../../modules/mail/app/lib/shortcut-keys";
 
 const LINE = "[data-line]";
 

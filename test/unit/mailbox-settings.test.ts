@@ -11,8 +11,8 @@ import {
 	SAVE_TRIES,
 	type SettingsCopy,
 	saveOnTop,
-} from "../../app/lib/mailbox-settings.ts";
-import type { MailboxSettings } from "../../app/types/index.ts";
+} from "../../modules/mail/app/lib/mailbox-settings.ts";
+import type { MailboxSettings } from "../../modules/mail/app/types/index.ts";
 
 const stale = () => ({ status: 409, body: { error: "changed", code: SETTINGS_STALE } });
 

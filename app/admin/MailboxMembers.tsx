@@ -2,15 +2,14 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Badge, Banner, Button, Empty, Input, Select } from "@cloudflare/kumo";
+import type { MailboxRole, Member } from "@podbay/mail/app";
+import { api, queryKeys, refusalWords } from "@podbay/mail/app";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
 import { dateLanguage, m, t } from "~/i18n";
 import { changeText } from "~/lib/member-change-words";
 import { sessionKeys, useMe } from "~/lib/session";
-import { queryKeys } from "~/queries/keys";
-import api, { refusalWords } from "~/services/api";
-import type { MailboxRole, Member } from "~/types";
 import Card from "./Card";
 
 const ROLES: { value: MailboxRole; label: string; means: string }[] = [

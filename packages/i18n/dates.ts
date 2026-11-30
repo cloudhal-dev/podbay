@@ -7,7 +7,7 @@
  * Consolidated date formatting utilities. Each takes the language to write in; without one
  * the device decides, as before.
  *
- * Previously spread across `app/lib/utils.ts` (4 functions) and
+ * Previously spread across `modules/mail/app/lib/utils.ts` (4 functions) and
  * `workers/lib/html.ts` (`formatEmailDate`). Now one canonical set
  * imported by both the frontend and backend.
  */

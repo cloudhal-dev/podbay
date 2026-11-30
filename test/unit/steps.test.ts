@@ -2,7 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { describe, expect, it } from "vitest";
-import { type ListPage, stepFrom } from "../../app/lib/steps.ts";
+import { type ListPage, stepFrom } from "../../modules/mail/app/lib/steps.ts";
 
 /** A list of seven lines, three on a page: a b c | d e f | g. */
 const pages: Record<number, ListPage> = {

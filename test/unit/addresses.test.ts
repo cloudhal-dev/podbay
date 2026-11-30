@@ -7,7 +7,7 @@
  * Workers runtime (test/workerd/addresses.test.ts).
  */
 import { describe, expect, it } from "vitest";
-import { buildReplyAllFields } from "../../app/lib/answer-fields.ts";
+import { buildReplyAllFields } from "../../modules/mail/app/lib/answer-fields.ts";
 import {
 	ADDRESS_CODES,
 	ALIAS_LIMITS,

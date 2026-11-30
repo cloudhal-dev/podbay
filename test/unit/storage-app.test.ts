@@ -18,9 +18,9 @@ import {
 	sendsReadMarks,
 	sizeText,
 	writesRefused,
-} from "~/lib/storage";
-import { queryKeys } from "~/queries/keys";
-import { refreshStorage } from "~/queries/storage";
+} from "../../modules/mail/app/lib/storage";
+import { queryKeys } from "../../modules/mail/app/queries/keys";
+import { refreshStorage } from "../../modules/mail/app/queries/storage";
 
 const GB = 1_000_000_000;
 const at = (percent: number, state: MailboxStorage["state"]): MailboxStorage => ({

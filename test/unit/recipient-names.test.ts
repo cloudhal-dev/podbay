@@ -18,8 +18,8 @@ import { generateText, stepCountIs } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { chipOf, typeNamed } from "../../app/lib/address-suggestions.ts";
-import { markOriginal } from "../../app/lib/original-text.ts";
+import { chipOf, typeNamed } from "../../modules/mail/app/lib/address-suggestions.ts";
+import { markOriginal } from "../../modules/mail/app/lib/original-text.ts";
 import { Folders } from "../../modules/mail/shared/folders.ts";
 import {
 	changesHowTextReads,

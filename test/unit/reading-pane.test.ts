@@ -6,7 +6,7 @@
  * and what `useSplit` opens. A pane a screen cannot hold is not offered as if it could.
  */
 import { describe, expect, it } from "vitest";
-import { PANE_NEEDS, paneFits, paneRefusal } from "../../app/lib/reading-pane.ts";
+import { PANE_NEEDS, paneFits, paneRefusal } from "../../modules/mail/app/lib/reading-pane.ts";
 
 const panes = (width: number, height: number) =>
 	(["none", "right", "below"] as const).filter((pane) => paneFits(pane, width, height));

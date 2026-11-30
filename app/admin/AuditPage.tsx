@@ -3,14 +3,13 @@
 
 import { Badge, Banner, Button, Empty, Loader, Select, Table } from "@cloudflare/kumo";
 import { ListMagnifyingGlassIcon } from "@phosphor-icons/react";
+import { api, queryKeys } from "@podbay/mail/app";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { AUDIT_KINDS } from "shared/audit";
 import { dateLanguage, t } from "~/i18n";
 import { auditSentence, KIND_LABEL } from "~/lib/audit-words";
 import { type AuditFilter, listPeople, readAuditLog } from "~/lib/session";
-import { queryKeys } from "~/queries/keys";
-import api from "~/services/api";
 import Card from "./Card";
 import PageHead from "./PageHead";
 import { useAdminTitle } from "./useAdminTitle";

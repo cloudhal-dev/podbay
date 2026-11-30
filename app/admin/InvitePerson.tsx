@@ -2,12 +2,12 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Button, Input, Select } from "@cloudflare/kumo";
+import { refusalWords } from "@podbay/mail/app";
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
 import { t } from "~/i18n";
 import { type CreatedInvitation, invite } from "~/lib/session";
-import { refusalWords } from "~/services/api";
 import Card from "./Card";
 import { INVITATIONS } from "./Invitations";
 

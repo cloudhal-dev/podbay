@@ -1,12 +1,12 @@
 /**
  * S4: one renderer for mail HTML. No file in the UI may inject HTML into the page, and only the
- * mail frame component may set a frame's `srcdoc`, which it builds with `app/lib/mail-html.ts`.
+ * mail frame component may set a frame's `srcdoc`, which it builds with `modules/mail/app/lib/mail-html.ts`.
  */
 import { existsSync } from "node:fs";
 import { type Check, read, repoFiles } from "./lib.ts";
 
 const UI_FILE = /^(app|packages\/ui)\/.*\.(ts|tsx)$/;
-const FRAME_COMPONENT = "app/components/EmailIframe.tsx";
+const FRAME_COMPONENT = "modules/mail/app/components/EmailIframe.tsx";
 const INJECTION: [string, RegExp][] = [
 	["innerHTML", /\.innerHTML\s*=(?!=)/],
 	["outerHTML", /\.outerHTML\s*=(?!=)/],

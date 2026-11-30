@@ -12,8 +12,8 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import EmailAttachmentList from "~/components/EmailAttachmentList";
-import type { Attachment } from "~/types";
+import EmailAttachmentList from "../../modules/mail/app/components/EmailAttachmentList";
+import type { Attachment } from "../../modules/mail/app/types/index";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -44,7 +44,10 @@ const BYTES: Record<string, Uint8Array> = { a1: PNG, a5: PNG, a6: SVG };
 // the app's first load (rule D13). Loaded here before any test, so how long the first load of a
 // module takes never decides what a test sees.
 beforeAll(async () => {
-	await Promise.all([import("~/components/PictureViewer"), import("~/lib/pictures")]);
+	await Promise.all([
+		import("../../modules/mail/app/components/PictureViewer"),
+		import("../../modules/mail/app/lib/pictures"),
+	]);
 });
 
 let host: HTMLElement;

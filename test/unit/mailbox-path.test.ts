@@ -8,7 +8,7 @@
  * mailbox never.
  */
 import { describe, expect, it } from "vitest";
-import { mailboxOfPath, sameMailbox } from "../../app/lib/mailbox-path.ts";
+import { mailboxOfPath, sameMailbox } from "../../modules/mail/app/lib/mailbox-path.ts";
 
 describe("the mailbox a page shows", () => {
 	it("is read from the path, decoded", () => {

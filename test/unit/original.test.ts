@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { setLanguage } from "../../app/i18n/index.ts";
-import { authenticationWords, markOriginal } from "../../app/lib/original-text.ts";
+import { authenticationWords, markOriginal } from "../../modules/mail/app/lib/original-text.ts";
 import {
 	AUTHENTICATION_SHOWN,
 	MAX_ORIGINAL_BYTES,

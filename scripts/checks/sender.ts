@@ -21,7 +21,7 @@ const ADAPTER = "modules/mail/worker/email-sender.ts";
 const HANDOVER = "modules/mail/worker/durableObject/submissions.ts";
 /** The one file that asks for a notice of the instance to leave (ADR-0042). */
 export const NOTICE_CALLER = "workers/routes/reset.ts";
-const SHIPPED = /^(workers|apps\/[^/]+\/shared|packages|modules)\/.*\.ts$/;
+const SHIPPED = /^(workers|apps\/[^/]+\/shared|packages|modules\/[^/]+\/(worker|shared))\/.*\.ts$/;
 
 /** Comments are prose about the rule, not code that breaks it. */
 function withoutComments(source: string): string {
