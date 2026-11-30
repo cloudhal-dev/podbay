@@ -35,6 +35,10 @@ export const queryKeys = {
 	},
 	config: ["config"] as const,
 	accessKeys: ["access-keys"] as const,
+	templates: {
+		list: ["templates"] as const,
+		detail: (id: string) => ["templates", id] as const,
+	},
 	members: {
 		list: (mailboxId: string) => ["members", mailboxId] as const,
 		history: (mailboxId: string) => ["members", mailboxId, "history"] as const,

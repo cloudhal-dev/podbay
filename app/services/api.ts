@@ -23,6 +23,7 @@ import type {
 	RulesAnswer,
 	SendAnswer,
 } from "@podbay/mail/shared";
+import type { Template, TemplatesAnswer } from "shared/templates";
 import { t } from "~/i18n";
 import { SOMETHING_FAILED, wordsForCode } from "~/lib/refusal-words";
 import type {
@@ -232,6 +233,15 @@ const api = {
 		expiresInDays?: number;
 	}) => post<CreatedAccessKey>("/api/v1/keys", key),
 	revokeKey: (keyId: string) => del<void>(`/api/v1/keys/${encodeURIComponent(keyId)}`),
+
+	// The signed-in person's own templates (ADR-0025)
+	listTemplates: () => get<TemplatesAnswer>("/api/v1/me/templates"),
+	getTemplate: (id: string) => get<Template>(`/api/v1/me/templates/${encodeURIComponent(id)}`),
+	createTemplate: (template: { name: string; html: string }) =>
+		post<Template>("/api/v1/me/templates", template),
+	updateTemplate: (id: string, change: { name?: string; html?: string }) =>
+		put<Template>(`/api/v1/me/templates/${encodeURIComponent(id)}`, change),
+	deleteTemplate: (id: string) => del<void>(`/api/v1/me/templates/${encodeURIComponent(id)}`),
 
 	// Members of a mailbox
 	listMembers: (mailboxId: string) =>

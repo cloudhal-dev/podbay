@@ -264,6 +264,8 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Delete mailbox": "Posta kutusunu sil",
 	'Delete the label "{name}"?': '"{name}" etiketi silinsin mi?',
 	"Delete signature": "İmzayı sil",
+	"Delete template": "Şablonu sil",
+	"Delete the template {name}?": "{name} şablonu silinsin mi?",
 	"Delete this conversation forever?": "Bu yazışma kalıcı olarak silinsin mi?",
 	"Delete this filter?": "Bu filtre silinsin mi?",
 	"Delete this mailbox": "Bu posta kutusunu sil",
@@ -273,6 +275,7 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Delete this signature?": "Bu imza silinsin mi?",
 	"Delete {count} conversations forever?": "{count} yazışma kalıcı olarak silinsin mi?",
 	"Delete {holds} forever?": "{holds} kalıcı olarak silinsin mi?",
+	"Delete {name}": "{name} öğesini sil",
 	"Deleted emails will appear here. You can restore them or permanently delete them.":
 		"Silinen e-postalar burada görünür. Geri yükleyebilir ya da kalıcı olarak silebilirsiniz.",
 	"Deleting: {count} message so far": "Siliniyor: şimdiye kadar {count} ileti",
@@ -450,6 +453,10 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Invitations waiting": "Bekleyen davetler",
 	"Invite a person": "Kişi davet et",
 	Invited: "Davet edilen",
+	"It can no longer be put into a message. Messages already written keep their text.":
+		"Artık bir iletiye eklenemez. Önceden yazılmış iletiler metinlerini korur.",
+	"It gets what is written here in place of its text. Its old text cannot be brought back.":
+		"Metninin yerine burada yazılanı alır. Eski metni geri getirilemez.",
 	"It has an attachment": "Eki var",
 	"It is built in a way Podbay does not read.": "Podbay'in okumadığı bir biçimde kurulmuş.",
 	"It is kept exactly as it arrived, and you can see or save that.":

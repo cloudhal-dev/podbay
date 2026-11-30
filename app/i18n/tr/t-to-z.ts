@@ -6,6 +6,13 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"Take it off": "Kaldır",
 	"Take the label {name} off {holds}?": "{holds} üzerinden şu etiket kaldırılsın mı: {name}?",
 	Teal: "Camgöbeği",
+	"Template deleted": "Şablon silindi",
+	"Template renamed": "Şablon yeniden adlandırıldı",
+	"Template replaced": "Şablon değiştirildi",
+	"Template saved": "Şablon kaydedildi",
+	Templates: "Şablonlar",
+	"Templates are your own: the same ones in every mailbox, and nobody else sees them. Save one from the Templates menu of the writing window. {limit} at most.":
+		"Şablonlar size aittir: her posta kutusunda aynılardır ve onları başka kimse görmez. Yazma penceresinin Şablonlar menüsünden bir tane kaydedin. En fazla {limit} tane.",
 	"Text colour": "Metin rengi",
 	"That address already has an account.": "Bu adresin zaten bir hesabı var.",
 	"That code is not right, or it has run out. Try again.":
@@ -138,6 +145,12 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Listede, konudan sonra iletinin başlangıcı.",
 	"The subject contains": "Konu şunu içeriyor",
 	"The subject contains {value}": "Konu şunu içeriyor: {value}",
+	"The template could not be deleted.": "Şablon silinemedi.",
+	"The template could not be put in.": "Şablon eklenemedi.",
+	"The template could not be renamed.": "Şablon yeniden adlandırılamadı.",
+	"The template could not be saved.": "Şablon kaydedilemedi.",
+	"The template keeps the text you wrote, without the subject, the files, the signature or the quoted message. Only you can use it.":
+		"Şablon, yazdığınız metni konu, dosyalar, imza ve alıntılanan ileti olmadan saklar. Onu yalnızca siz kullanabilirsiniz.",
 	"The two passwords are not the same.": "İki parola aynı değil.",
 	"The whole message as it arrived: {size}.": "İletinin geldiği haliyle tamamı: {size}.",
 	"Their email": "Kişinin e-postası",
@@ -219,6 +232,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Bu ileti, Podbay özgün iletileri saklamaya başlamadan önce geldi; bu yüzden özgün hali yok. Bunlar, saklanan üstbilgi alanlarıdır.",
 	"This message has no header data.": "Bu iletide üstbilgi verisi yok.",
 	"This message has no original.": "Bu iletinin özgün hali yok.",
+	"This message is too long to save as a template.":
+		"Bu ileti şablon olarak kaydedilemeyecek kadar uzun.",
 	"This message is waiting to be sent. Take it back before changing it.":
 		"Bu ileti gönderilmeyi bekliyor. Değiştirmeden önce geri alın.",
 	"This opens {host} in a new tab, where the list takes you off. Podbay sends nothing by itself.":
@@ -262,12 +277,19 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"Who sent it": "Kimin gönderdiği",
 	"With an attachment": "Eki olan",
 	"Words in the subject": "Konudaki sözcükler",
+	"Write something first: there is nothing to save.":
+		"Önce bir şey yazın: kaydedilecek bir şey yok.",
 	"You are not allowed to do that here.": "Burada bunu yapma izniniz yok.",
 	"You are signed out. Sign in again.": "Oturumunuz kapandı. Yeniden oturum açın.",
 	"You cannot make a recovery link for yourself. Ask another owner.":
 		"Kendiniz için kurtarma bağlantısı oluşturamazsınız. Başka bir sahipten isteyin.",
+	"You have a template with this name. Choose another name.":
+		"Bu adla bir şablonunuz var. Başka bir ad seçin.",
 	"You have as many keys as you can. Revoke one first.":
 		"Olabilecek en çok anahtara sahipsiniz. Önce birini iptal edin.",
+	"You have no templates yet.": "Henüz şablonunuz yok.",
+	"You have {templates} templates, as many as you can keep. Delete one first.":
+		"{templates} şablonunuz var; tutabileceğiniz en fazla sayı bu. Önce birini silin.",
 	"Your choices were saved by a newer version of Podbay and are left as they are.":
 		"Seçimleriniz Podbay'in daha yeni bir sürümüyle kaydedilmiş; olduğu gibi bırakıldı.",
 	"until {date}": "{date} tarihine kadar",
@@ -349,6 +371,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"Your password, your passkeys, your authenticator app, and the browsers you are signed in with.":
 		"Parolanız, geçiş anahtarlarınız, kimlik doğrulama uygulamanız ve oturum açtığınız tarayıcılar.",
 	"Your sessions could not be loaded.": "Oturumlarınız yüklenemedi.",
+	"Your templates could not be loaded.": "Şablonlarınız yüklenemedi.",
 	"to {names}": "alıcı: {names}",
 	"to {names} and {count} more": "alıcı: {names} ve {count} kişi daha",
 	"{address} could not be forgotten": "{address} unutulamadı",

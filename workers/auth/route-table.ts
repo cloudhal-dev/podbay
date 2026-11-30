@@ -65,6 +65,13 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	// and no other route reads or sets them.
 	{ method: "GET", path: "/api/v1/me/choices", right: "session" },
 	{ method: "PUT", path: "/api/v1/me/choices", right: "session" },
+	// The person's own templates (ADR-0025). No person in the path: the session says whose they
+	// are, and a template id that is not the person's is not there.
+	{ method: "GET", path: "/api/v1/me/templates", right: "session" },
+	{ method: "GET", path: "/api/v1/me/templates/:templateId", right: "session" },
+	{ method: "POST", path: "/api/v1/me/templates", right: "session" },
+	{ method: "PUT", path: "/api/v1/me/templates/:templateId", right: "session" },
+	{ method: "DELETE", path: "/api/v1/me/templates/:templateId", right: "session" },
 	{ method: "GET", path: "/api/v1/config", right: "session" },
 	{ method: "GET", path: "/api/v1/mailboxes", right: "session" },
 	{ method: "POST", path: "/api/v1/mailboxes", right: "instance.manage" },

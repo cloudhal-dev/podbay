@@ -57,7 +57,14 @@ describe("the words of a refusal", () => {
 		for (const code of REFUSAL_CODES) {
 			const words = REFUSAL_WORDS[code];
 			expect(wordsForCode(code), code).toBe(
-				t(words, { length: 64, filters: 100, blocked: 500, images: 500, characters: 120 }),
+				t(words, {
+					length: 64,
+					filters: 100,
+					blocked: 500,
+					images: 500,
+					characters: 120,
+					templates: 50,
+				}),
 			);
 			expect(wordsForCode(code), code).not.toContain("{");
 		}

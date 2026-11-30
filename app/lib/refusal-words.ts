@@ -8,6 +8,7 @@ import {
 	RULE_LIMITS,
 } from "@podbay/mail/shared";
 import type { RefusalCode } from "shared/refusals";
+import { TEMPLATE_LIMITS } from "shared/templates";
 import { m, t } from "~/i18n";
 
 /**
@@ -50,6 +51,10 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 	NEWER_VERSION: m(
 		"Your choices were saved by a newer version of Podbay and are left as they are.",
 	),
+	TOO_MANY_TEMPLATES: m(
+		"You have {templates} templates, as many as you can keep. Delete one first.",
+	),
+	TEMPLATE_EXISTS: m("You have a template with this name. Choose another name."),
 	// Mail's routes.
 	MAILBOX_ADDRESS: m("That is not a valid mailbox address."),
 	DOMAIN_NOT_HANDLED: m("This instance does not take mail for that domain."),
@@ -118,6 +123,7 @@ const VALUES = {
 	blocked: RULE_LIMITS.blocked,
 	images: IMAGE_SENDER_LIMIT,
 	characters: RECIPIENT_NAME_LIMITS.name,
+	templates: TEMPLATE_LIMITS.count,
 };
 
 /** What the app says when nothing more is known. */
