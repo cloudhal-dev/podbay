@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { tableFont } from "@podbay/mail/shared";
 import { Color } from "@tiptap/extension-color";
 import Highlight from "@tiptap/extension-highlight";
 import TiptapImage from "@tiptap/extension-image";
@@ -11,6 +12,37 @@ import Underline from "@tiptap/extension-underline";
 import StarterKit from "@tiptap/starter-kit";
 import { SignatureNode } from "./signature-node";
 import { TextStyleNode } from "./text-style-node";
+
+/**
+ * The bar's font menu (ADR-0043, decision 13), with the installed text-style package's font
+ * extension, held to the table: a font is kept only when it is one of the table's fonts, so a
+ * pasted span, a stored draft or a signature cannot bring any other `font-family` value (a
+ * variable of the app's theme, say) into a message. What is kept is written as the table writes
+ * it. The size and the colour marks are not held so: a pasted size or colour that is not the
+ * bar's is kept, as it always was.
+ */
+export const TableFontFamily = FontFamily.extend({
+	addGlobalAttributes() {
+		return [
+			{
+				types: this.options.types,
+				attributes: {
+					fontFamily: {
+						default: null,
+						parseHTML: (element: HTMLElement) =>
+							tableFont(element.style.getPropertyValue("font-family")),
+						renderHTML: (attributes: Record<string, unknown>) => {
+							const font = tableFont(
+								typeof attributes.fontFamily === "string" ? attributes.fontFamily : null,
+							);
+							return font === null ? {} : { style: `font-family: ${font}` };
+						},
+					},
+				},
+			},
+		];
+	},
+});
 
 /**
  * What the editor of a message is made of, in one list, so a test builds the same editor the
@@ -27,8 +59,7 @@ export function messageExtensions() {
 		TiptapImage,
 		TextStyle,
 		FontSize,
-		// The bar's font menu (ADR-0043, decision 13), with the installed text-style package.
-		FontFamily,
+		TableFontFamily,
 		Color,
 		Highlight.configure({ multicolor: true }),
 		SignatureNode,

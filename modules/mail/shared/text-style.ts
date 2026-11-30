@@ -108,6 +108,25 @@ export function textStyleValues(style: TextStyleNames): {
 	};
 }
 
+/** A list of fonts without its quotes and the spaces around its commas, to compare two by. */
+const bareFonts = (fonts: string) =>
+	fonts
+		.replace(/["']/g, "")
+		.split(",")
+		.map((one) => one.trim().toLowerCase())
+		.join(",");
+
+/**
+ * The table's own value for a `font-family` the formatting bar's mark holds, or `null` when it is
+ * none of the table's. A browser writes a font list again in its own way (quotes, spaces), so the
+ * two are compared without them; what is kept is always the table's value as the table writes it.
+ */
+export function tableFont(value: string | null | undefined): string | null {
+	if (typeof value !== "string" || value.trim() === "") return null;
+	const bare = bareFonts(value);
+	return Object.values(TEXT_FONTS).find((font) => bareFonts(font) === bare) ?? null;
+}
+
 /** Whether a text style chooses anything: otherwise a message has no block. */
 export function hasTextStyle(style: TextStyleNames): boolean {
 	return textStyleCss(style) !== "";

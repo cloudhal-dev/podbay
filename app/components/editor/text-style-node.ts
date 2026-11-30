@@ -8,8 +8,8 @@ import {
 	textStyleCss,
 	textStyleOf,
 } from "@podbay/mail/shared";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
-import { findWrapping } from "@tiptap/pm/transform";
+import { AllSelection, NodeSelection, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import { canJoin, findWrapping } from "@tiptap/pm/transform";
 import { Node } from "@tiptap/react";
 
 /**
@@ -46,24 +46,51 @@ export const TextStyleNode = Node.create({
 		return [
 			new Plugin({
 				key: new PluginKey("textStyleBlockKept"),
-				// Selecting everything and writing over it, or deleting it, takes the block with the
-				// rest: what is written then is put back inside a block of the same style. A message
-				// put in whole (a new one, a draft opened, the signature menu) is left as it is: that
-				// is `setContent`, which marks its transaction.
+				// In a message that starts with the block nothing written lands outside it.
 				appendTransaction: (transactions, before, after) => {
-					if (!transactions.some((one) => one.docChanged)) return null;
-					if (transactions.some((one) => one.getMeta("preventUpdate") !== undefined)) return null;
+					if (!transactions.some((one) => one.docChanged || one.selectionSet)) return null;
+					const tr = after.tr;
+					// Selecting everything and writing over it, or deleting it, takes the block with the
+					// rest: what is left is put back inside a block of the same style. A message put in
+					// whole (a new one, a draft opened, the signature menu) is left as it is: that is
+					// `setContent`, which marks its transaction.
 					const had = before.doc.firstChild;
-					if (had?.type !== type) return null;
+					const whole = transactions.some((one) => one.getMeta("preventUpdate") !== undefined);
 					let kept = false;
-					after.doc.forEach((child) => {
+					tr.doc.forEach((child) => {
 						if (child.type === type) kept = true;
 					});
-					if (kept || after.doc.childCount === 0) return null;
-					const range = after.doc.resolve(0).blockRange(after.doc.resolve(after.doc.content.size));
-					const wrapping = range && findWrapping(range, type, had.attrs);
-					if (!range || !wrapping) return null;
-					return after.tr.wrap(range, wrapping);
+					if (!whole && had?.type === type && !kept && tr.doc.childCount > 0) {
+						const range = tr.doc.resolve(0).blockRange(tr.doc.resolve(tr.doc.content.size));
+						const wrapping = range && findWrapping(range, type, had.attrs);
+						if (range && wrapping) tr.wrap(range, wrapping);
+					}
+					// What stands after the block (typed where a click below it put the cursor, pasted
+					// there, or in a stored draft) goes into it, at its end.
+					const first = tr.doc.firstChild;
+					if (first?.type === type && tr.doc.childCount > 1) {
+						const range = tr.doc
+							.resolve(first.nodeSize)
+							.blockRange(tr.doc.resolve(tr.doc.content.size));
+						const wrapping = range && findWrapping(range, type, first.attrs);
+						if (range && wrapping) {
+							tr.wrap(range, wrapping);
+							if (canJoin(tr.doc, first.nodeSize)) tr.join(first.nodeSize);
+						}
+					}
+					// The cursor is never between the blocks of the document: a click below the block,
+					// or a key past its end, puts it at the end of the block's text.
+					const block = tr.doc.firstChild;
+					const selection = tr.selection;
+					if (
+						block?.type === type &&
+						!(selection instanceof AllSelection) &&
+						!(selection instanceof NodeSelection) &&
+						selection.$head.depth === 0
+					) {
+						tr.setSelection(TextSelection.near(tr.doc.resolve(block.nodeSize - 1), -1));
+					}
+					return tr.docChanged || tr.selectionSet ? tr : null;
 				},
 			}),
 		];

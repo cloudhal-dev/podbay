@@ -9,6 +9,8 @@
  * only ever the table's values, whatever a stored draft held.
  */
 import { inTextStyle, NO_TEXT_STYLE, type TextStyleNames } from "@podbay/mail/shared";
+import { GapCursor } from "@tiptap/pm/gapcursor";
+import { TextSelection } from "@tiptap/pm/state";
 import { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import createDOMPurify from "dompurify";
@@ -193,5 +195,98 @@ describe("the signature menu and the templates inside the block", () => {
 			tools,
 		);
 		expect(changed).not.toContain("data-text-style");
+	});
+});
+
+describe("nothing written lands outside the block", () => {
+	/** The position at the end of the block's text, where a key past its end leaves the cursor. */
+	const endOfText = (one: Editor) => {
+		const block = one.state.doc.firstChild;
+		if (block === null) throw new Error("no block");
+		return TextSelection.near(one.state.doc.resolve(block.nodeSize - 1), -1);
+	};
+
+	it("takes the cursor into the block from a click below it, and what is typed then is inside", () => {
+		const one = open(`${BLOCK}<p></p></div>`);
+		const block = one.state.doc.firstChild;
+		if (block === null) throw new Error("no block");
+		// A click below the block puts the cursor between the document's blocks, after it.
+		one.view.dispatch(
+			one.state.tr.setSelection(new GapCursor(one.state.doc.resolve(block.nodeSize))),
+		);
+		expect(one.state.selection.$head.depth).toBeGreaterThan(0);
+		one.view.dispatch(one.state.tr.insertText("Hello Ada, the notes for Friday are below."));
+		expect(one.getHTML()).toBe(`${BLOCK}<p>Hello Ada, the notes for Friday are below.</p></div>`);
+	});
+
+	it("moves a line put after the block into it, at its end, with the cursor", () => {
+		const one = open(`${BLOCK}<p>Words</p></div>`);
+		const { schema } = one.state;
+		const after = one.state.doc.content.size;
+		const tr = one.state.tr.insert(after, schema.nodes.paragraph.create(null, schema.text("Late")));
+		tr.setSelection(TextSelection.create(tr.doc, after + 5));
+		one.view.dispatch(tr);
+		expect(one.getHTML()).toBe(`${BLOCK}<p>Words</p><p>Late</p></div>`);
+		one.view.dispatch(one.state.tr.insertText("r"));
+		expect(one.getHTML()).toBe(`${BLOCK}<p>Words</p><p>Later</p></div>`);
+	});
+
+	it("keeps a new line made by Enter at its end inside it", () => {
+		const one = open(`${BLOCK}<p>Words</p></div>`);
+		one.view.dispatch(one.state.tr.setSelection(endOfText(one)));
+		one.commands.keyboardShortcut("Enter");
+		one.view.dispatch(one.state.tr.insertText("Next line"));
+		expect(one.getHTML()).toBe(`${BLOCK}<p>Words</p><p>Next line</p></div>`);
+	});
+
+	it("keeps what is pasted at its end inside it", () => {
+		const one = open(`${BLOCK}<p>Words</p></div>`);
+		one.view.dispatch(one.state.tr.setSelection(endOfText(one)));
+		// jsdom has no clipboard event; the editor makes one to say where the paste came from.
+		const scope = globalThis as { ClipboardEvent?: unknown };
+		scope.ClipboardEvent ??= class extends Event {
+			clipboardData = null;
+		};
+		one.view.pasteHTML("<p>Pasted one</p><p>Pasted two</p>");
+		const html = one.getHTML();
+		expect(html.startsWith(BLOCK), html).toBe(true);
+		expect(html.match(/data-text-style/g)).toHaveLength(1);
+		expect(html.endsWith("Pasted two</p></div>"), html).toBe(true);
+	});
+
+	it("makes no block in a message without one", () => {
+		const one = open("<p>Words</p><blockquote><p>Hi</p></blockquote>");
+		one.view.dispatch(one.state.tr.setSelection(endOfText(one)));
+		one.view.dispatch(one.state.tr.insertText("!"));
+		// The editor's own empty line after a quote is added as before; nothing else changes.
+		expect(one.getHTML()).toBe("<p>Words!</p><blockquote><p>Hi</p></blockquote><p></p>");
+	});
+});
+
+describe("the bar's font is one of the table's", () => {
+	it("keeps a font of the table, however the quotes were written, and drops any other", () => {
+		expect(
+			edited('<p><span style="font-family: Verdana, Geneva, sans-serif">Kept</span></p>'),
+		).toBe('<p><span style="font-family: Verdana, Geneva, sans-serif;">Kept</span></p>');
+		expect(
+			edited(`<p><span style="font-family: 'Courier New', Courier, monospace">Kept</span></p>`),
+		).toContain("Courier New");
+		for (const font of [
+			"var(--x)",
+			"var(--kumo-font)",
+			"Comic Sans MS",
+			"Verdana",
+			"url(https://fonts.example.test/x.woff2)",
+		]) {
+			const html = edited(`<p><span style="font-family: ${font}">Dropped</span></p>`);
+			expect(html, font).not.toContain("font-family");
+			expect(html, font).toContain("Dropped");
+		}
+	});
+
+	it("drops a font that is not the table's from a stored draft's block as well", () => {
+		const html = edited(`${BLOCK}<p><span style="font-family: var(--x)">Inside</span></p></div>`);
+		// The span stays, empty of style, as the text-style mark keeps one it parsed.
+		expect(html).toBe(`${BLOCK}<p><span>Inside</span></p></div>`);
 	});
 });

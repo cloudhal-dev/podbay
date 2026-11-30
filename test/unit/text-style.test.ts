@@ -24,6 +24,7 @@ import {
 	TEXT_SIZES,
 	TEXT_STYLE_MARK,
 	type TextStyleNames,
+	tableFont,
 	textStyleCss,
 	textStyleOf,
 	textStyleValues,
@@ -180,5 +181,30 @@ describe("reading a block's style back", () => {
 		});
 		// A property's name is read in any case, as CSS does; its value only as written.
 		expect(textStyleOf("FONT-SIZE: 26px")).toEqual({ ...NO_TEXT_STYLE, size: "huge" });
+	});
+});
+
+describe("the font a mark of the bar keeps", () => {
+	it("is a font of the table, written as the table writes it, however a browser quoted it", () => {
+		for (const font of Object.values(TEXT_FONTS)) expect(tableFont(font)).toBe(font);
+		expect(tableFont("Georgia, Times New Roman, serif")).toBe(TEXT_FONTS.serif);
+		expect(tableFont("'Courier New',Courier,  monospace")).toBe(TEXT_FONTS.fixed);
+		expect(tableFont("ARIAL, Helvetica, Sans-Serif")).toBe(TEXT_FONTS.sans);
+	});
+
+	it("is nothing for any other value", () => {
+		for (const value of [
+			null,
+			undefined,
+			"",
+			"var(--x)",
+			"Verdana",
+			"Verdana, Geneva",
+			"Comic Sans MS, cursive",
+			"url(https://fonts.example.test/x.woff2)",
+			"Arial, Helvetica, sans-serif; color: red",
+		]) {
+			expect(tableFont(value), String(value)).toBeNull();
+		}
 	});
 });

@@ -93,6 +93,16 @@ test("a message written after a style is chosen is one block with the chosen lit
 	await expect(block).toContainText("Words in the chosen style.");
 	await expect(block).toHaveCSS("font-size", "18px");
 
+	// A click in the empty body below the first line, and what is typed then, stay in the block:
+	// nothing written stands after it, where it would leave unstyled.
+	const text = compose(page).locator(".ProseMirror");
+	const box = await text.boundingBox();
+	if (box === null) throw new Error("the body is not on the screen");
+	await text.click({ position: { x: 40, y: box.height - 12 } });
+	await page.keyboard.type(" Hello Ada, the notes for Friday are below.");
+	await expect(block).toContainText("Hello Ada, the notes for Friday are below.");
+	await expect(compose(page).locator(".ProseMirror > :not([data-text-style])")).toHaveCount(0);
+
 	// The bar's font menu writes a font of the same table over part of it.
 	await page.keyboard.type(" Fixed.");
 	await page.keyboard.down("Shift");
@@ -109,6 +119,9 @@ test("a message written after a style is chosen is one block with the chosen lit
 	const body = (await stored(page, mailbox, "Style: chosen and sent"))?.body ?? "";
 	expect(body.startsWith(BLOCK), body).toBe(true);
 	expect(body.match(/data-text-style/g)).toHaveLength(1);
+	// Everything written is in the block: nothing of the person's stands after it.
+	expect(body.endsWith("</div>"), body).toBe(true);
+	expect(body).toContain("Hello Ada, the notes for Friday are below.");
 	// A mark's style is written by the browser's CSS object, in its own form (ending in a
 	// semicolon); the font is still the table's.
 	expect(body).toMatch(
