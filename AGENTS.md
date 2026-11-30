@@ -19,7 +19,7 @@ Podbay is self-hosted mail that runs entirely in the user's own Cloudflare accou
 
 ```bash
 pnpm install          # once; pnpm 12, Node 24 or newer
-pnpm check            # lint → static checks → typecheck → unit tests → build (what CI runs)
+pnpm check            # lint → static checks → typecheck → unit tests → build → budgets (what CI runs)
 pnpm test:workerd [name]   # handlers in the real Workers runtime, every binding local, two suites, four files
                       #   at a time (scripts/test-workerd.ts; about three minutes); with a name, only the files that hold it
 pnpm e2e              # the built app in the installed Chrome, under its real headers, on its own throwaway
@@ -29,6 +29,7 @@ pnpm dev              # local development on http://localhost:5173, simulated ma
 PODBAY_STATE_DIR=<dir> pnpm exec vite preview   # the built app with its real response headers, on its own
                       #   throwaway data (apply migrations there: wrangler d1 migrations apply DB --local --persist-to <dir>)
 node scripts/auth-ddl.ts --check   # the auth migrations still produce Better Auth's schema (--delta: what to add)
+node scripts/budgets.ts            # after a build: the app's first load, the whole app and the Worker against their budgets
 pnpm format           # Biome formatting and safe fixes
 pnpm static [name]    # one static check: pins, copies, licences, names, secrets, account, imports, sender,
                       #   outward, inputs, html, controls, dialogs, messages, hosts, workflows, headers, generated, compat, ledger, vendored, docs, guidance,
