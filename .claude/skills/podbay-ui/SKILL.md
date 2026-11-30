@@ -23,7 +23,8 @@ The app is a single-page app served as static assets. It shows strangers' mail i
 2. **The page runs under a strict content policy** ([`shared/security-headers.ts`](../../../shared/security-headers.ts)): its own origin only, no inline script, no `eval`, no other host for scripts, styles, fonts, images or requests. A library that needs any of these does not fit. Draw what you need in the page (the QR code is an SVG built from data), and ship fonts and images with the app.
 3. **The Worker decides; the app shows.** Hiding a button is a convenience, never a control. Every action must be safe when called directly.
 4. **A sensitive change goes through `useFreshProof()`** ([`app/components/FreshProof.tsx`](../../../app/components/FreshProof.tsx)): it runs the change, and when the Worker asks for fresh proof it shows the sign-in steps and runs the change once more. Do not build a second confirmation. After anything the app does that changes the session, call `sessionChanged` from `app/lib/session.ts`, never `invalidateQueries()`: `sessionChanged(queryClient)` after signing in, an accepted invitation, setup or a recovery, and `sessionChanged(queryClient, sessionKeys.me)` after fresh proof and a change of the second step or the passkeys; it cancels what is on its way before it asks again, so an answer given to the session before cannot undo the change (#140, `test/unit/session-changed.test.ts`).
-5. **A secret is shown once and kept nowhere**: a key, a link, a recovery code lives in component state until dismissed. Never in storage, a URL, a query cache or a log.
+5. **A secret is shown once and kept nowhere**: a key, a link, a recovery code lives in component state until dismissed. Never in storage, a URL, a query cache or a log. A token that arrives in a link's fragment (a link mailed to a recovery address, `/reset#…`, ADR-0042) is read into the page's state and taken out of the address at once (`app/routes/reset.tsx`), and travels only in a request's body.
+   **The Worker decides who must set up the authenticator app** (ADR-0041): `GET /api/v1/me` says `security.required` and `security.graceUntil`, `isHeld` in `app/lib/session.ts` reads them, `SessionGate` in `app/router.tsx` leads a held person to "Sign-in and security", which then offers the app and signing out and nothing else, and any answer `SECOND_STEP_REQUIRED` asks for the person again. A section of that page keeps its place whether the person is held or not, so turning the app on keeps its recovery codes on the screen.
 6. **A control is Kumo's, and has a name** (`pnpm static controls`). No `<select>`, `<textarea>`, `<input>` or `<button>` is written by hand:
    - a choice from a list is `Select`, or `Combobox` when it can be typed into;
    - one choice of a few is `Radio`, a yes or no is `Checkbox`, and an on or off that takes effect at once is `Switch`;
@@ -209,7 +210,7 @@ A new behaviour of this kind gets a line here and a test there, in the same chan
 - Plain words, short sentences, the reader's point of view: say what happens, not how it works.
 - One sentence for a failed sign-in or a bad code, the same for every reason, so the answer does not say which part was wrong.
 - Say what a button will do before it does something that cannot be undone.
-- A term is used one way everywhere: owner, administrator, member (of the instance); owner, sender, reader (of a mailbox); key; recovery link; authenticator app; passkey.
+- A term is used one way everywhere: owner, administrator, member (of the instance); owner, sender, reader (of a mailbox); key; recovery link; recovery address (an address outside Podbay, proved by a code mailed to it); a link to choose a new password (what is mailed there); authenticator app; passkey.
 - The experience to match is a first-class web mail client: fast, quiet, predictable. No other product is named in the app or the repository.
 
 ### Words are messages (D8, `pnpm static messages`)
@@ -238,6 +239,8 @@ The app speaks English and Turkish. Every word a person reads or hears goes thro
 |---|---|
 | A setting: its name and a line about it, then the control | `Row` and `Choice` in `app/components/settings/Row.tsx` |
 | A page outside a mailbox | `app/routes/security.tsx`, `app/routes/members.tsx`: a centred column of bordered sections |
+| Something of the person's own that a code mailed elsewhere proves, with why a mail could not leave in the app's words | `app/components/security/RecoveryAddress.tsx` (`reasonWords` for the service's code) |
+| A page without a session that answers the same whatever is asked | `app/routes/reset.tsx` |
 | A form that makes something shown once | `app/components/InvitePerson.tsx`, `app/components/AccessKeys.tsx` |
 | A list with an action per row and a confirmation | `app/components/People.tsx`, the rows in `AccessKeys.tsx` |
 | Copy to the clipboard | `app/components/CopyButton.tsx` |
