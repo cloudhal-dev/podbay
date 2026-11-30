@@ -30,7 +30,7 @@ import { useShortcuts } from "~/hooks/useShortcuts";
 import { type ListPaging, useSteps } from "~/hooks/useSteps";
 import { useUIStore } from "~/hooks/useUIStore";
 import { plural, t } from "~/i18n";
-import { unsubscribeOf } from "~/lib/unsubscribe";
+import { unsubscribeFor } from "~/lib/unsubscribe";
 import { htmlToPlainText, splitEmailList, toEmailListValue } from "~/lib/utils";
 import { useDeleteEmail, useEmail, useThreadReplies } from "~/queries/emails";
 import { useMailbox } from "~/queries/mailboxes";
@@ -387,7 +387,7 @@ export default function EmailPanel({
 	 * message is written for the person to send.
 	 */
 	const leaveList = (msg: Email) => {
-		const way = msg.sender === currentMailbox?.email ? null : unsubscribeOf(msg.raw_headers);
+		const way = msg.sender === currentMailbox?.email ? null : unsubscribeFor(msg);
 		if (way === null) return undefined;
 		return async () => {
 			if (way.kind === "mail") {

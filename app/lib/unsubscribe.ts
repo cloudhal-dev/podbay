@@ -91,3 +91,15 @@ export function unsubscribeOf(rawHeaders: string | null | undefined): Unsubscrib
 	}
 	return null;
 }
+
+/**
+ * The way to leave the list a message came from, as the app offers it: none for a message
+ * reported as phishing (ADR-0034), whose links stay off and whose sender is not to be answered.
+ */
+export function unsubscribeFor(message: {
+	raw_headers?: string | null;
+	phishing?: { at: string } | null;
+}): Unsubscribe | null {
+	if ((message.phishing ?? null) !== null) return null;
+	return unsubscribeOf(message.raw_headers);
+}
