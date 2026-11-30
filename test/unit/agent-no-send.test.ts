@@ -364,9 +364,14 @@ describe("the environment the assistant's tools run with", () => {
 		>;
 		expect([...RULE_METHODS].sort()).toEqual([
 			"addImageSender",
+			"arrivalOf",
+			"arrived",
 			"beginArrival",
 			"blockSender",
+			"claimArrival",
+			"dropArrival",
 			"fileArrival",
+			"filesStored",
 			"getAutoReply",
 			"getImageSenders",
 			"getRules",

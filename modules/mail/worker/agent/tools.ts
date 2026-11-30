@@ -66,8 +66,8 @@ export const SENDING_METHODS: readonly string[] = ["submit", "unsend", "reschedu
  * The methods of the mailbox object that are not a tool's to call (ADR-0008). The rules of a
  * mailbox decide where everyone's mail goes, and the automatic reply makes the mailbox send:
  * the record gives neither to the assistant or to MCP, so no tool reads or changes them. And
- * mail arrives by the `email` handler alone: filing an arrival is what the automatic reply
- * answers, so no tool files one.
+ * mail arrives by the `email` handler and the inbound queue's consumer alone (ADR-0030): filing an
+ * arrival is what the automatic reply answers, so no tool files, claims, reads or removes one.
  */
 export const RULE_METHODS: readonly string[] = [
 	"getRules",
@@ -82,6 +82,13 @@ export const RULE_METHODS: readonly string[] = [
 	"removeImageSender",
 	"beginArrival",
 	"fileArrival",
+	// ADR-0030: the queue's consumer claims, reads, files and removes an arrival, and the handler
+	// tells the mailbox it is stored. None of these is a tool's.
+	"arrived",
+	"arrivalOf",
+	"claimArrival",
+	"dropArrival",
+	"filesStored",
 ];
 
 /**
