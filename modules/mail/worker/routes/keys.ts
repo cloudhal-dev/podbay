@@ -1,13 +1,13 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { createKey, KEY_ACCESS, listKeys, revokeKey } from "@podbay/auth/keys";
+import { mailboxesOf } from "@podbay/auth/store";
 /** A person's own keys for programs: list, create (the token is shown once), revoke. */
 import { Hono } from "hono";
 import { z } from "zod";
-import { createKey, KEY_ACCESS, listKeys, revokeKey } from "../../../../workers/auth/keys";
-import type { ApiContext } from "../../../../workers/auth/middleware";
-import { mailboxesOf } from "../../../../workers/auth/store";
 import { mailboxAddressFor } from "../../shared/inbound";
+import type { MailContext } from "../context";
 
 const CreateBody = z.object({
 	name: z.string().trim().min(1).max(80),
@@ -16,7 +16,7 @@ const CreateBody = z.object({
 	expiresInDays: z.number().int().min(1).max(366).optional(),
 });
 
-export const keys = new Hono<ApiContext>();
+export const keys = new Hono<MailContext>();
 
 keys.get("/api/v1/keys", async (c) => c.json(await listKeys(c.env.DB, c.var.user.id)));
 

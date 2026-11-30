@@ -18,8 +18,8 @@
  */
 import { applyD1Migrations, SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { membershipDetail } from "../../workers/auth/people.ts";
-import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
+import { membershipDetail } from "../../packages/auth/people.ts";
+import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import { Browser, json, ORIGIN, request, seedUser, setupOwner, testEnv } from "./helpers.ts";
 
 const TEAM = "team@example.com";

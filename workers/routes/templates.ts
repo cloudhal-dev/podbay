@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import type { ApiContext } from "@podbay/auth/middleware";
 /**
  * The signed-in person's own templates (ADR-0025, decision 7): five routes under
  * `/api/v1/me/templates`.
@@ -15,7 +16,6 @@ import { bodyWithin } from "@podbay/mail/worker";
 import { Hono } from "hono";
 import { isTemplateId, TEMPLATE_LIMITS, type TemplatesAnswer } from "../../shared/templates";
 import { parseNewTemplate, parseTemplateChange } from "../../shared/templates-schema";
-import type { ApiContext } from "../auth/middleware";
 import {
 	addTemplate,
 	changeTemplate,
@@ -23,7 +23,8 @@ import {
 	type Refused,
 	templateOf,
 	templatesOf,
-} from "../auth/templates";
+} from "../lib/templates";
+import type { Env } from "../types";
 
 const PATH = "/api/v1/me/templates";
 
@@ -46,7 +47,7 @@ async function bodyOf(request: Request): Promise<unknown | 413 | 400> {
 	}
 }
 
-export const templates = new Hono<ApiContext>();
+export const templates = new Hono<ApiContext<Env>>();
 
 templates.get(PATH, async (c) => {
 	const answer: TemplatesAnswer = { templates: await templatesOf(c.env.DB, c.var.user.id) };

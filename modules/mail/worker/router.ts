@@ -5,13 +5,13 @@
 
 import { type Context, Hono } from "hono";
 import { z } from "zod";
-import type { ApiContext } from "../../../workers/auth/middleware";
 import {
 	attachmentRisk,
 	NEEDS_ACKNOWLEDGEMENT_CODE,
 	servedContentType,
 } from "../shared/attachment-risk";
 import { isLabelId } from "../shared/labels";
+import type { MailContext } from "./context";
 import { fileKey } from "./durableObject/drafts";
 import { features } from "./lib/features";
 import { headerFilename } from "./lib/filenames";
@@ -39,7 +39,7 @@ import { sending } from "./routes/sending";
 import { snooze } from "./routes/snooze";
 import { fullAnswer, storage } from "./routes/storage";
 
-type AppContext = Context<ApiContext>;
+type AppContext = Context<MailContext>;
 
 // -- Request body schemas (kept for validation) ---------------------
 
@@ -69,7 +69,7 @@ function boolQuery(c: AppContext, key: string): boolean | undefined {
 
 // -- App & middleware -----------------------------------------------
 
-const app = new Hono<ApiContext>();
+const app = new Hono<MailContext>();
 
 // Mail's routes. The shell mounts them behind its guard (workers/index.ts), which decides access
 // for every one of them; nothing here checks access again.

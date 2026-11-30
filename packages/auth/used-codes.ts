@@ -30,7 +30,7 @@
  * the code, which is the safe side, and is logged once, so an operator learns that the database
  * refuses writes. The line never carries the code, the key or an address.
  *
- * This module imports nothing of Cloudflare's; workers/auth/options.ts does.
+ * This module imports nothing of Cloudflare's; packages/auth/options.ts does.
  */
 import { errorFields, log } from "@podbay/platform/log";
 import { APIError, type createAuthMiddleware, getSessionFromCtx } from "better-auth/api";

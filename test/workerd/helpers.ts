@@ -14,8 +14,8 @@ import {
 	mailboxNamed,
 	mailboxStub,
 } from "../../modules/mail/worker/lib/mailbox-rpc.ts";
-import type { InstanceRole, MailboxRole } from "../../workers/auth/authorize.ts";
-import { authFor } from "../../workers/auth/instance.ts";
+import type { InstanceRole, MailboxRole } from "../../packages/auth/authorize.ts";
+import { authFor } from "../../packages/auth/instance.ts";
 import { createPasskey, type SoftwarePasskey, totpCode } from "../helpers/authenticator.ts";
 
 export const ORIGIN = "https://podbay.test";

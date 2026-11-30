@@ -1,5 +1,5 @@
 /**
- * Tier 0: the limits of Podbay's own public routes (workers/auth/public-limits.ts, issue #10)
+ * Tier 0: the limits of Podbay's own public routes (packages/auth/public-limits.ts, issue #10)
  * and the comparison of the setup token they stand in front of.
  *
  * - the limits and the answer of a refused request are written out, so a change is on purpose;
@@ -19,8 +19,8 @@ import {
 	limitKey,
 	NO_ADDRESS,
 	PUBLIC_LIMITS,
-} from "../../workers/auth/public-limits.ts";
-import { sameSecret } from "../../workers/lib/secrets.ts";
+} from "../../packages/auth/public-limits.ts";
+import { sameSecret } from "../../packages/auth/secrets.ts";
 
 const SECRET = "s".repeat(32);
 const hmac = (message: string) => createHmac("sha256", SECRET).update(message).digest("hex");

@@ -83,8 +83,8 @@
 			"code": [
 				"wrangler.jsonc",
 				"modules/mail/worker/lib/features.ts",
-				"workers/lib/place.ts",
-				"workers/auth/reset.ts"
+				"packages/auth/place.ts",
+				"packages/auth/reset.ts"
 			]
 		},
 		{
@@ -357,7 +357,7 @@
 			"evidence": "Named Durable Objects are the most common method of referring to Durable Objects.",
 			"code": [
 				"modules/mail/worker/arrival.ts",
-				"workers/auth/middleware.ts",
+				"modules/mail/worker/context.ts",
 				"modules/mail/worker/routes/mailboxes.ts"
 			]
 		},
@@ -740,7 +740,7 @@
 			"pageUpdated": "2026-08-25",
 			"verifiedAt": "2026-11-17",
 			"evidence": "\"binding\": \"prod_d1_tutorial\", // available in your Worker on env.DB",
-			"code": ["wrangler.jsonc", "workers/auth/store.ts"],
+			"code": ["wrangler.jsonc", "packages/auth/store.ts"],
 			"note": "`migrations_dir` on the same binding points at `migrations/` (source: https://developers.cloudflare.com/d1/reference/migrations/, page updated 2026-06-08)."
 		},
 		{
@@ -768,9 +768,9 @@
 			"verifiedAt": "2026-11-29",
 			"evidence": "Batched statements are [SQL transactions ↗︎](https://www.sqlite.org/lang_transaction.html).",
 			"code": [
-				"workers/auth/store.ts",
-				"workers/auth/people.ts",
-				"workers/auth/choices.ts",
+				"packages/auth/store.ts",
+				"packages/auth/people.ts",
+				"workers/lib/choices.ts",
 				"modules/mail/worker/instance-sends.ts"
 			]
 		},
@@ -849,9 +849,9 @@
 			"verifiedAt": "2026-11-29",
 			"evidence": "When no Worker subrequest is triggered, `cf-connecting-ip` reflects the client's IP address and the `x-real-ip` header is stripped.",
 			"code": [
-				"workers/auth/options.ts",
-				"workers/auth/middleware.ts",
-				"workers/auth/public-limits.ts"
+				"packages/auth/options.ts",
+				"packages/auth/middleware.ts",
+				"packages/auth/public-limits.ts"
 			],
 			"note": "The page also says that another Worker in front, on the same zone, can alter `x-real-ip` and with it this header. An instance placed behind such a Worker must trust it. The page's section on Pseudo IPv4 says that with it set to overwrite, Cloudflare puts a pseudo IPv4 address in this header in place of an IPv6 one, so without it the header can hold an IPv6 address; the public routes count an IPv6 address by its /64 (a choice of Podbay's, not a fact of the platform). The page shows no date; `pageUpdated` is its metadata's `dateModified`."
 		},
@@ -1078,7 +1078,7 @@
 			"pageUpdated": "2026-04-21",
 			"verifiedAt": "2026-11-17",
 			"evidence": "Uses a JSON [MergePatch ↗︎](https://tools.ietf.org/html/rfc7396) approach to merge the provided patch into the target JSON object.",
-			"code": ["workers/auth/choices.ts", "workers/auth/store.ts"],
+			"code": ["workers/lib/choices.ts", "packages/auth/store.ts"],
 			"note": "The page gives no example for `json_patch`. The same table, of `json_valid(json)`: \"Returns 0 (false) for invalid JSON, and 1 (true) for valid JSON.\" That a `null` removes a key, that a key the change does not name stays, and that two merges at once both hold was tried on the local runtime (test/workerd/choices.test.ts)."
 		},
 		{
@@ -1089,7 +1089,7 @@
 			"pageUpdated": "2026-04-21",
 			"verifiedAt": "2026-11-17",
 			"evidence": "D1 is compatible with most SQLite's SQL convention since it leverages SQLite's query engine.",
-			"code": ["workers/auth/choices.ts", "workers/auth/people.ts"],
+			"code": ["workers/lib/choices.ts", "packages/auth/people.ts"],
 			"note": "The source is narrower than the code: it says \"most\" and does not name the upsert clause. The statement is proven on the local runtime (test/workerd/choices.test.ts: a first write, a merge, a refused merge that changes no row); `RETURNING` is not used, the merged document is read in the same batch."
 		},
 		{
@@ -1253,7 +1253,7 @@
 			"evidence": "Validate requests in your Worker to avoid billing for invalid requests against a Durable Object.",
 			"code": [
 				"modules/mail/worker/routes/live.ts",
-				"workers/auth/middleware.ts",
+				"packages/auth/middleware.ts",
 				"modules/mail/worker/durableObject/live.ts"
 			],
 			"note": "The page's Worker passes the browser's own request on; Podbay builds a new one, so that no cookie or header of the browser reaches the object (ADR-0013, decision 10). The page's example answers a request that is not an upgrade with 426, as the guard does."
@@ -1492,7 +1492,7 @@
 				"modules/mail/worker/durableObject/leaving.ts",
 				"app/lib/sending-words.ts",
 				"test/unit/sending.test.ts",
-				"workers/auth/reset.ts",
+				"packages/auth/reset.ts",
 				"modules/mail/worker/lib/addresses.ts",
 				"app/admin/MailboxAddresses.tsx"
 			],
@@ -1772,7 +1772,10 @@
 			"pageUpdated": "2026-06-26",
 			"verifiedAt": "2026-11-30",
 			"evidence": "It is possible to have the same name represent different IDs in different jurisdictions.",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md", "workers/lib/place.ts"]
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"packages/auth/place.ts"
+			]
 		},
 		{
 			"id": "runtime.durable_objects.no_relocation",
@@ -1784,7 +1787,7 @@
 			"evidence": "Durable Objects do not currently change locations after they are created",
 			"code": [
 				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
-				"workers/lib/place.ts",
+				"packages/auth/place.ts",
 				"docs/architecture.md"
 			],
 			"note": "Footnote: \"Dynamic relocation of existing Durable Objects is planned for the future.\""
@@ -2848,7 +2851,7 @@
 			"evidence": "Suppression lists prevent Email Service from sending to recipients who should not receive mail. Cloudflare adds entries after eligible bounces and spam complaints.",
 			"code": [
 				"docs/adr/0042-a-recovery-address-outside-podbay.md",
-				"workers/auth/reset.ts",
+				"packages/auth/reset.ts",
 				"workers/routes/reset.ts"
 			],
 			"note": "The page's table: a hard bounce is suppressed for 7 days, or without end when the mailbox or domain does not exist; a soft bounce for 24 hours; a complaint without end. The Workers API page (2026-11-24): `E_RECIPIENT_SUPPRESSED`, \"At least one recipient is suppressed and **Drop suppressed recipients** is off\". With dropping on, the service removes the recipient without refusing; what a send to one suppressed recipient alone then answers is not said."

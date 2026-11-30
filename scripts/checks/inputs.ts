@@ -23,19 +23,23 @@
  * What it does not see (docs/status.md): a body read under a name it does not know (a request
  * that is not typed `Request`, a reader not in `READERS`); that the parser the next line calls
  * gets the read value and that its answer is used, since the next-line rule proves only the call;
- * whether a name ending in `Schema` is one; code under `shared/` and `packages/`; tools written in
- * another shape; Podbay's Better Auth hooks, which cast `ctx.body` (`workers/auth/options.ts`,
- * `workers/auth/used-codes.ts`); the assistant's chat messages on its WebSocket and the MCP
- * JSON-RPC body, which their SDKs read. Nor that a schema is shared with the app, that a Durable
- * Object's methods check what the Worker hands them, or the query of a URL.
+ * whether a name ending in `Schema` is one; code under `shared/` and the packages but `auth`;
+ * tools written in another shape; Podbay's Better Auth hooks, which cast `ctx.body`
+ * (`packages/auth/options.ts`, `packages/auth/used-codes.ts`); the assistant's chat messages on
+ * its WebSocket and the MCP JSON-RPC body, which their SDKs read. Nor that a schema is shared
+ * with the app, that a Durable Object's methods check what the Worker hands them, or the query of
+ * a URL.
  */
 import { existsSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 import { parseJsonc } from "./ledger.ts";
 import { type Check, read, repoFiles } from "./lib.ts";
 
-/** The Worker's own code: the shell's and every module's Worker side. Tests are not here. */
-const WORKER = /^(workers|modules\/[^/]+\/worker)\/.*\.ts$/;
+/**
+ * The Worker's own code: the shell's, sign-in and access (`packages/auth`, ADR-0018 step 2.5)
+ * and every module's Worker side. Tests are not here.
+ */
+const WORKER = /^(workers|packages\/auth|modules\/[^/]+\/worker)\/.*\.ts$/;
 
 /**
  * The functions that read a body within a limit and give it back unparsed. A read inside one

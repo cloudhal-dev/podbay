@@ -1,7 +1,7 @@
 /** Who may issue a recovery link for whom (rule S10). The store and the routes are in tier 3. */
 import { describe, expect, it } from "vitest";
-import { INSTANCE_ROLES } from "../../workers/auth/authorize.ts";
-import { mayIssueRecovery, RECOVERY_TTL_HOURS } from "../../workers/auth/recovery.ts";
+import { INSTANCE_ROLES } from "../../packages/auth/authorize.ts";
+import { mayIssueRecovery, RECOVERY_TTL_HOURS } from "../../packages/auth/recovery.ts";
 
 const person = (id: string, role: (typeof INSTANCE_ROLES)[number]) => ({
 	id,

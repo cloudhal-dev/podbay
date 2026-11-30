@@ -1,22 +1,11 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import { closeLiveOf } from "@podbay/mail/worker";
-import { errorFields, log } from "@podbay/platform/log";
-/**
- * Invitations, the people on the instance, and the members of a mailbox.
- *
- * An invitation is the only way a second account comes to exist. The person who creates it gets
- * a link to pass on; Podbay does not need to be able to send mail for that. Accepting creates
- * the account on the server with the invited address.
- */
-import { Hono } from "hono";
-import { z } from "zod";
-import { isMailboxRole } from "../auth/authorize";
-import { AuthNotConfigured, authFor } from "../auth/instance";
-import { managerChanges, markManagerChangesSeen, seenMark } from "../auth/manager-changes";
-import type { ApiContext } from "../auth/middleware";
-import { MIN_PASSWORD_LENGTH } from "../auth/options";
+import { isMailboxRole } from "@podbay/auth/authorize";
+import { AuthNotConfigured, authFor } from "@podbay/auth/instance";
+import { managerChanges, markManagerChangesSeen, seenMark } from "@podbay/auth/manager-changes";
+import type { ApiContext } from "@podbay/auth/middleware";
+import { MIN_PASSWORD_LENGTH } from "@podbay/auth/options";
 import {
 	acceptInvitation,
 	createInvitation,
@@ -30,9 +19,21 @@ import {
 	removeMember,
 	revokeInvitation,
 	setMember,
-} from "../auth/people";
-import { personByEmail } from "../auth/recovery";
-import { listAllMailboxes } from "../auth/store";
+} from "@podbay/auth/people";
+import { personByEmail } from "@podbay/auth/recovery";
+import { listAllMailboxes } from "@podbay/auth/store";
+import { closeLiveOf } from "@podbay/mail/worker";
+import { errorFields, log } from "@podbay/platform/log";
+/**
+ * Invitations, the people on the instance, and the members of a mailbox.
+ *
+ * An invitation is the only way a second account comes to exist. The person who creates it gets
+ * a link to pass on; Podbay does not need to be able to send mail for that. Accepting creates
+ * the account on the server with the invited address.
+ */
+import { Hono } from "hono";
+import { z } from "zod";
+import type { Env } from "../types";
 
 const InviteBody = z.object({
 	email: z.string().trim().toLowerCase().email().max(254),
@@ -56,7 +57,7 @@ const NO_INVITATION = {
 	code: "INVITATION_GONE",
 } as const;
 
-export const people = new Hono<ApiContext>();
+export const people = new Hono<ApiContext<Env>>();
 
 people.get("/api/v1/users", async (c) => c.json(await listPeople(c.env.DB)));
 

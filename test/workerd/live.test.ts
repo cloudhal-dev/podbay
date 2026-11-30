@@ -24,8 +24,8 @@ import {
 	LIVE_PONG,
 } from "../../modules/mail/shared/live.ts";
 import { liveRequest } from "../../modules/mail/worker/durableObject/live.ts";
-import { upgradeRefusal } from "../../workers/auth/middleware.ts";
-import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
+import { upgradeRefusal } from "../../packages/auth/middleware.ts";
+import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import {
 	Browser,
 	createMailbox,

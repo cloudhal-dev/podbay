@@ -14,14 +14,9 @@
  * - No tool calls a model.
  */
 import { McpServer } from "@modelcontextprotocol/server";
+import { type KeyCaller, type KeyNeed, keyAllows, keyMailboxes } from "@podbay/auth/keys";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
-import {
-	type KeyCaller,
-	type KeyNeed,
-	keyAllows,
-	keyMailboxes,
-} from "../../../../workers/auth/keys";
 import {
 	FOLDER_TOOL_DESCRIPTION,
 	Folders,

@@ -1,25 +1,25 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-/** The mailbox registry: list, create, read, change settings, delete. The index is D1. */
-import { errorFields, log } from "@podbay/platform/log";
-import { Hono } from "hono";
-import { z } from "zod";
-import { NOT_FRESH } from "../../../../workers/auth/fresh";
-import type { ApiContext } from "../../../../workers/auth/middleware";
+import { NOT_FRESH } from "@podbay/auth/fresh";
 import {
 	createMailbox,
 	deleteMailbox,
 	type MailboxRow,
 	mailboxesOf,
 	updateMailboxSettings,
-} from "../../../../workers/auth/store";
+} from "@podbay/auth/store";
+/** The mailbox registry: list, create, read, change settings, delete. The index is D1. */
+import { errorFields, log } from "@podbay/platform/log";
+import { Hono } from "hono";
+import { z } from "zod";
 import { configuredDomains } from "../../shared/addresses";
 import { DELETE_UNFINISHED_CODE, type DeletionReport } from "../../shared/exports";
 import { mailboxAddressFor } from "../../shared/inbound";
 import { SETTINGS_STALE } from "../../shared/mailbox-settings";
 import { signaturesOf, withSignatures } from "../../shared/signatures";
 import { parseSignatures } from "../../shared/signatures-schema";
+import type { MailContext } from "../context";
 import { addressesOf, addressesOfMany } from "../lib/addresses";
 import { mailboxStub } from "../lib/mailbox-rpc";
 import { deleteObjects, deleteUnder, listedUnder } from "../lib/messages";
@@ -79,7 +79,7 @@ function forwardingOf(settings: unknown): { enabled: boolean; email: string } {
 	};
 }
 
-export const mailboxes = new Hono<ApiContext>();
+export const mailboxes = new Hono<MailContext>();
 
 mailboxes.get("/api/v1/mailboxes", async (c) => {
 	const mine = await mailboxesOf(c.env.DB, c.var.user.id);

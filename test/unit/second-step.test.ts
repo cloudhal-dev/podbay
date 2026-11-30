@@ -7,9 +7,9 @@ import { DatabaseSync } from "node:sqlite";
 import { COMMON_REFUSALS } from "@podbay/contract/refusals";
 import { betterAuth } from "better-auth";
 import { describe, expect, it } from "vitest";
-import { FRESH_AUTH_PATHS } from "../../workers/auth/fresh.ts";
-import { authOptions } from "../../workers/auth/options.ts";
-import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
+import { FRESH_AUTH_PATHS } from "../../packages/auth/fresh.ts";
+import { authOptions } from "../../packages/auth/options.ts";
+import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import {
 	APP_OFF_PATH,
 	authEndpointServed,
@@ -23,7 +23,7 @@ import {
 	type SecondStepState,
 	secondStepAnswer,
 	secondStepState,
-} from "../../workers/auth/second-step.ts";
+} from "../../packages/auth/second-step.ts";
 
 const NOW = Date.parse("2026-12-01T12:00:00.000Z");
 const later = new Date(NOW + 1000).toISOString();

@@ -6,7 +6,7 @@
  *
  * The guard has already decided: each route needs `mailbox.manage`, so only an owner of the
  * mailbox reaches it, and someone who is not a member, whatever they manage, is told it does not
- * exist; asking for one and downloading it also need fresh proof (`workers/auth/route-table.ts`).
+ * exist; asking for one and downloading it also need fresh proof (`packages/auth/route-table.ts`).
  * Then the mailbox decides who the export is: every call names the signed-in person, and an
  * export that is not theirs, another owner's included, is not there for them.
  *
@@ -17,8 +17,8 @@
  * would be served (`{ "check": true }`), so that a request for fresh proof is answered in the
  * app's own dialog and not as a page.
  *
- * Nothing here names `workers/auth/`: the route takes the person, the mailbox and its storage from
- * the guard, as `./figures` does (ADR-0018, step 2.5). The audit log is written through the one
+ * Nothing here names `@podbay/auth`: the route takes the person, the mailbox and its storage from
+ * the guard, as `./figures` does. The audit log is written through the one
  * writer the mailbox's alarm also uses (`../standing`).
  */
 import { log } from "@podbay/platform/log";

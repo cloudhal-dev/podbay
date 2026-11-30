@@ -11,7 +11,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FRESH_SECONDS } from "../../workers/auth/fresh.ts";
+import { FRESH_SECONDS } from "../../packages/auth/fresh.ts";
 import {
 	clientAddress,
 	freshShared,

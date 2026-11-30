@@ -15,7 +15,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { getMigrations } from "better-auth/db/migration";
-import { authOptions } from "../workers/auth/options.ts";
+import { authOptions } from "../packages/auth/options.ts";
 
 const MIGRATIONS_DIR = "migrations";
 

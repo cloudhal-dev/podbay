@@ -3,6 +3,12 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified by the Podbay contributors.
 
+import { callerForToken, touchKey } from "@podbay/auth/keys";
+import { mailboxDecision, sameOrigin } from "@podbay/auth/middleware";
+import { PLACE_MISMATCH, placeState } from "@podbay/auth/place";
+import { SECOND_STEP_REQUIRED } from "@podbay/auth/second-step";
+import { secret } from "@podbay/auth/secrets";
+import { mailboxAddressFor } from "@podbay/mail/shared";
 import {
 	AGENT_PATH_PART,
 	consumeInbound,
@@ -17,12 +23,7 @@ import { errorFields, log } from "@podbay/platform/log";
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { API_CACHE_CONTROL, API_HEADERS } from "../shared/security-headers";
-import { callerForToken, touchKey } from "./auth/keys";
-import { mailboxDecision, sameOrigin } from "./auth/middleware";
-import { SECOND_STEP_REQUIRED } from "./auth/second-step";
 import { app as apiApp } from "./index";
-import { PLACE_MISMATCH, placeState } from "./lib/place";
-import { secret } from "./lib/secrets";
 import type { Env } from "./types";
 
 export { EmailAgent, MailboxDO } from "@podbay/mail/worker";
@@ -142,7 +143,8 @@ app.all("/agents/*", async (c) => {
 	const asked = await mailboxDecision(
 		c.env,
 		c.req.raw,
-		decodeURIComponent(parts[3] ?? ""),
+		// The address from the path is read as every name from a request is (hard rule 4).
+		mailboxAddressFor(decodeURIComponent(parts[3] ?? "")),
 		"mailbox.write",
 	);
 	if (asked.decision === "unauthorized") {

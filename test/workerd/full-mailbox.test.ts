@@ -22,9 +22,9 @@ import { STORAGE_METHODS } from "../../modules/mail/worker/agent/tools.ts";
 import { MailboxDO } from "../../modules/mail/worker/durableObject/index.ts";
 import { DELETING, READING } from "../../modules/mail/worker/durableObject/room.ts";
 import { ADDS_DATA, NOT_WEIGHED } from "../../modules/mail/worker/routes/storage.ts";
+import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import { NOT_FRESH_CODE } from "../../packages/contract/fresh-proof.ts";
 import { STORAGE_LIMITS } from "../../packages/contract/storage-limit.ts";
-import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
 import {
 	clearSeen,
 	fill,

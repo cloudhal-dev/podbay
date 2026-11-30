@@ -24,12 +24,12 @@
  *   the app on. Everything else works: the grace is for reading mail while the app is set up.
  * - A person who must have the app cannot turn it off (decision 9), also with fresh proof.
  * - Keys for programs and the assistant's connection of a held person are refused (decision 8):
- *   `workers/auth/keys.ts` and `mailboxDecision` in `workers/auth/middleware.ts`.
+ *   `packages/auth/keys.ts` and `mailboxDecision` in `packages/auth/middleware.ts`.
  *
  * The rule is one pure function of the role, the flag and the grace (`secondStepState`), and the
  * app is told its answer (`security.required` and `security.graceUntil` of `GET /api/v1/me`), so
  * it never decides who is held. This module imports nothing of Cloudflare's: the Better Auth
- * configuration (workers/auth/options.ts) loads it in Node too.
+ * configuration (packages/auth/options.ts) loads it in Node too.
  */
 import { COMMON_REFUSALS } from "@podbay/contract/refusals";
 import { INSTANCE_ROLES, type InstanceRole } from "@podbay/contract/rights";

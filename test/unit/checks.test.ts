@@ -2,24 +2,24 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { hostProblems } from "../../scripts/checks/hosts.ts";
 import {
-	authImports,
-	debtProblems,
 	importProblems,
 	importSpecs,
 	manifestNameProblems,
+	shellImports,
 	type World,
 } from "../../scripts/checks/imports.ts";
 import { checkLicences, licenceAllowed } from "../../scripts/checks/licences.ts";
 import { forbiddenWords } from "../../scripts/checks/names.ts";
 import { compare } from "../../scripts/checks/ratchets.ts";
 
-/** A repository of three packages, one of them with a dependency, and two modules. */
+/** A repository of four packages, two of them with a dependency, and two modules. */
 const WORLD: World = {
 	manifest(root) {
 		const exports = { "./worker": "", "./app": "", "./shared": "" };
 		const manifests: Record<string, NonNullable<ReturnType<World["manifest"]>>> = {
 			"packages/platform": {},
 			"packages/i18n": {},
+			"packages/auth": { dependencies: { hono: "catalog:" } },
 			"packages/ui": { dependencies: { react: "catalog:" } },
 			"modules/mail": {
 				exports,
@@ -212,32 +212,36 @@ describe("what a package or a module may import, from its own path and manifest"
 		expect(manifestNameProblems([["modules/mail", undefined]])).toHaveLength(1);
 	});
 
-	it("lets a module's Worker side import the shell's sign-in and access code only as a counted debt", () => {
-		// By path from the Worker side it is not refused file by file; it is counted.
-		expect(
-			imports("modules/mail/worker/routes/a.ts", "../../../../workers/auth/middleware"),
-		).toEqual([]);
+	it("lets a module take sign-in and access only by the package's name, and never the shell by path", () => {
+		// Sign-in and access are the package `@podbay/auth` (ADR-0018, step 2.5): taken by its name.
+		expect(imports("modules/mail/worker/routes/a.ts", "@podbay/auth/middleware")).toEqual([]);
+		expect(imports("modules/mail/worker/a.ts", "@podbay/auth/store")).toEqual([]);
+		// By path, into the package or into the shell, from any side: refused, with no debt let through.
+		for (const spec of [
+			"../../../../packages/auth/middleware",
+			"../../../../workers/auth/middleware",
+			"../../../../workers/lib/audit",
+			"../../../../workers/routes/account",
+		]) {
+			expect(imports("modules/mail/worker/routes/a.ts", spec), spec).not.toEqual([]);
+		}
 		expect(imports("modules/mail/app/a.tsx", "../../../workers/auth/middleware")).not.toEqual([]);
+		// The package imports no module, not even the side that mounts behind its guard.
+		expect(imports("packages/auth/middleware.ts", "@podbay/mail/worker")).not.toEqual([]);
+		expect(imports("packages/auth/middleware.ts", "@podbay/mail/shared")).not.toEqual([]);
+		expect(imports("packages/auth/middleware.ts", "../../workers/types")).not.toEqual([]);
+		expect(imports("packages/auth/middleware.ts", "hono/factory")).toEqual([]);
+		// What the ratchet counts as `authDebt`: a module's files that reach the shell's Worker by path.
 		const files: [string, string][] = [
 			[
 				"modules/mail/worker/a.ts",
-				'import { a } from "../../../workers/auth/store";\nimport { b } from "../../../workers/auth/store.ts";',
+				'import { a } from "../../../workers/lib/audit";\nimport { b } from "../../../workers/lib/audit.ts";',
 			],
-			["modules/mail/worker/routes/b.ts", 'import { a } from "../../../../workers/auth/store";'],
-			["modules/mail/worker/c.ts", 'import { g } from "../../../workers/auth/middleware";'],
-			["workers/app.ts", 'import { a } from "./auth/store";'],
+			["modules/mail/worker/routes/b.ts", 'import { a } from "../../../../workers/lib/audit";'],
+			["modules/mail/worker/c.ts", 'import { g } from "@podbay/auth/middleware";'],
+			["workers/app.ts", 'import { a } from "./lib/audit";'],
 		];
-		const counts = authImports(files);
-		expect(Object.fromEntries(counts)).toEqual({
-			"workers/auth/store.ts": 2,
-			"workers/auth/middleware.ts": 1,
-		});
-		const debt = { "workers/auth/store.ts": 2, "workers/auth/middleware.ts": 1 };
-		expect(debtProblems(counts, debt)).toEqual([]);
-		// A count above the debt, a file not on it, and a count below it are each refused.
-		expect(debtProblems(new Map([...counts, ["workers/auth/store.ts", 3]]), debt)).toHaveLength(1);
-		expect(debtProblems(new Map([...counts, ["workers/auth/keys.ts", 1]]), debt)).toHaveLength(1);
-		expect(debtProblems(new Map([["workers/auth/store.ts", 2]]), debt)).toHaveLength(1);
+		expect(Object.fromEntries(shellImports(files))).toEqual({ "workers/lib/audit.ts": 2 });
 	});
 });
 
@@ -341,7 +345,7 @@ describe("imports", () => {
 });
 
 describe("ratchets", () => {
-	const base = { lintWarnings: 10, consoleCalls: 5, oversizedFiles: { "a.ts": 900 }, authDebt: 26 };
+	const base = { lintWarnings: 10, consoleCalls: 5, oversizedFiles: { "a.ts": 900 }, authDebt: 0 };
 
 	it("passes when nothing moved", () => {
 		expect(compare(base, base)).toEqual([]);
@@ -350,13 +354,13 @@ describe("ratchets", () => {
 	it("fails when a number grows", () => {
 		expect(compare(base, { ...base, lintWarnings: 11 })).toHaveLength(1);
 		expect(compare(base, { ...base, consoleCalls: 6 })).toHaveLength(1);
-		// A module that imports the shell's sign-in and access code once more.
-		expect(compare(base, { ...base, authDebt: 27 })).toHaveLength(1);
+		// A module that reaches the shell's Worker code by path again.
+		expect(compare(base, { ...base, authDebt: 1 })).toHaveLength(1);
 	});
 
 	it("asks for a lower baseline when a number shrinks", () => {
 		expect(compare(base, { ...base, lintWarnings: 9 })[0]).toContain("lower the baseline");
-		expect(compare(base, { ...base, authDebt: 25 })[0]).toContain("lower the baseline");
+		expect(compare({ ...base, authDebt: 1 }, base)[0]).toContain("lower the baseline");
 	});
 
 	it("fails on a new oversized file and on a listed one that grew", () => {

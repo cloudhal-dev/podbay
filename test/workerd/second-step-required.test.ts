@@ -17,15 +17,15 @@
  * test/workerd-agent/second-step.test.ts.
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { REFUSED_AUTH_PATHS } from "../../workers/auth/fresh.ts";
-import { authFor } from "../../workers/auth/instance.ts";
-import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
+import { REFUSED_AUTH_PATHS } from "../../packages/auth/fresh.ts";
+import { authFor } from "../../packages/auth/instance.ts";
+import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import {
 	HELD_AUTH_PATHS,
 	HELD_ROUTES,
 	SECOND_STEP_EVENT,
 	SECOND_STEP_REQUIRED,
-} from "../../workers/auth/second-step.ts";
+} from "../../packages/auth/second-step.ts";
 import {
 	AUTH,
 	Browser,

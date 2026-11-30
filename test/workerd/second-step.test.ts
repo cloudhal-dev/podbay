@@ -12,9 +12,9 @@
  * the server's verification is the real one.
  */
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { authFor } from "../../workers/auth/instance.ts";
-import { authOptions } from "../../workers/auth/options.ts";
-import { CLAIM_FAILED_EVENT, USED_CODE_SECONDS } from "../../workers/auth/used-codes.ts";
+import { authFor } from "../../packages/auth/instance.ts";
+import { authOptions } from "../../packages/auth/options.ts";
+import { CLAIM_FAILED_EVENT, USED_CODE_SECONDS } from "../../packages/auth/used-codes.ts";
 import { createPasskey, type SoftwarePasskey, totpCode } from "../helpers/authenticator.ts";
 import {
 	AUTH,

@@ -40,7 +40,7 @@ const R = "/api/v1/registry/mailboxes/:mailbox/addresses";
 
 /**
  * What these routes take from the guard: the signed-in person, and nothing of a mailbox. So the
- * file needs nothing of the shell's `workers/auth/` (ADR-0018, step 2.5).
+ * file needs nothing of sign-in and access (`@podbay/auth`).
  */
 type Guarded = { Bindings: MailEnv; Variables: { user: { readonly id: string } } };
 

@@ -3,8 +3,8 @@
  * who was not one of its owners (issue #13). The routes are in test/workerd/owners-told.test.ts.
  */
 import { describe, expect, it } from "vitest";
-import { madeAsManager, seenMark } from "../../workers/auth/manager-changes.ts";
-import { membershipDetail } from "../../workers/auth/people.ts";
+import { madeAsManager, seenMark } from "../../packages/auth/manager-changes.ts";
+import { membershipDetail } from "../../packages/auth/people.ts";
 
 const NOW = new Date("2026-11-29T10:00:00.000Z");
 

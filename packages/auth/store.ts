@@ -123,7 +123,7 @@ async function hasSettings(db: D1Database): Promise<boolean> {
  * cannot both succeed; the place is written in the same transaction, only when this call made
  * the owner, and never over a place already recorded. On an index the migration of that table
  * has not reached the owner is made without it, and the place is recorded at the first request
- * that reaches mail once it has (`workers/lib/place.ts`). Returns whether this call created the
+ * that reaches mail once it has (`packages/auth/place.ts`). Returns whether this call created the
  * owner.
  */
 export async function claimFirstOwner(

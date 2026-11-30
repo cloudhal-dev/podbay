@@ -3,7 +3,7 @@
 
 /**
  * Better Auth configuration. Better Auth answers one question only: who is this? What that
- * person may do is decided by Podbay's own code (workers/auth/authorize.ts).
+ * person may do is decided by Podbay's own code (packages/auth/authorize.ts).
  *
  * This module has no Cloudflare import, so `scripts/auth-ddl.ts` can load it in Node to generate
  * the tables. Changing anything here that affects the schema needs a new migration: run

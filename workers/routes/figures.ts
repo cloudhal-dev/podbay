@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import type { ApiContext } from "@podbay/auth/middleware";
 /**
  * The instance's figures (ADR-0019, decision 1): `GET /api/v1/instance/figures`, for whoever
  * manages the instance (`instance.manage` in the route table). It only reads, and only the
@@ -24,7 +25,7 @@ import {
 	type InstanceFigures,
 	isCountedKind,
 } from "../../shared/figures";
-import type { ApiContext } from "../auth/middleware";
+import type { Env } from "../types";
 
 /** The instance's figures as of `now`, in milliseconds. */
 export async function instanceFigures(db: D1Database, now: number): Promise<InstanceFigures> {
@@ -74,7 +75,7 @@ export async function instanceFigures(db: D1Database, now: number): Promise<Inst
 	};
 }
 
-export const figures = new Hono<ApiContext>();
+export const figures = new Hono<ApiContext<Env>>();
 
 figures.get("/api/v1/instance/figures", async (c) =>
 	c.json(await instanceFigures(c.env.DB, Date.now())),

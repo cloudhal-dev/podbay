@@ -27,11 +27,11 @@
  *
  * Every package and module is named `@podbay/<its folder>`: the rule reads a name as a folder.
  *
- * One debt is let through, by name and count: the files of the shell's sign-in and access code
- * (`workers/auth/`) that mail's Worker side imports until that code is a package of its own
- * (ADR-0018, step 2.5). `AUTH_DEBT` gives, for each such file, how many of a module's files import
- * it. A count above its number is refused, and so is one below it until the number is lowered;
- * a file not listed is refused. The list only shrinks.
+ * No debt is let through. Mail's Worker side once reached the shell's sign-in and access code
+ * (`workers/auth/`) by path, counted file by file; that code is the package `@podbay/auth` since
+ * ADR-0018's step 2.5, and a module takes it by its name like any package. A module's file that
+ * reaches into the shell by path is refused like any other path out of its own side, and
+ * `authDebt` in `ratchets.json` (counted by `shellImports`) stays at 0.
  */
 import { existsSync, readdirSync } from "node:fs";
 import { posix } from "node:path";
@@ -43,8 +43,8 @@ import { type Check, read, readJson, repoFiles } from "./lib.ts";
  * - **The whole text** (`wideSpecs`): every `from "…"`, `import "…"` and `import("…")`, in code,
  *   strings and comments alike. Every rule where a miss is the danger reads this: a path into a
  *   module or the shell, the wrong side's entry, a climb out of a name, the Node-only modules,
- *   the UI and the Worker apart, and the counted debt. Words that only look like an import cost
- *   a false alarm, which costs a line; nothing that is an import can hide from it.
+ *   the UI and the Worker apart. Words that only look like an import cost a false alarm, which
+ *   costs a line; nothing that is an import can hide from it.
  * - **Statements** (`importSpecs`): the source of an import or export statement, with comments
  *   taken out. Only the question "is this bare name declared in the manifest" reads this, since
  *   prose in a string (the assistant's prompt says 'from "…"') would otherwise be read as an
@@ -77,15 +77,6 @@ export function importSpecs(source: string): string[] {
 }
 /** The message runtime itself, by its name or its path, but not its dates. */
 const RUNTIME = /^(@podbay\/i18n|.*\bpackages\/i18n)(\/index(\.ts)?)?$/;
-
-/** For each file of the shell's sign-in and access code a module imports: how many of its files do. */
-export const AUTH_DEBT: Readonly<Record<string, number>> = {
-	"workers/auth/middleware.ts": 14,
-	"workers/auth/store.ts": 7,
-	"workers/auth/keys.ts": 2,
-	"workers/auth/authorize.ts": 1,
-	"workers/auth/fresh.ts": 1,
-};
 
 interface Manifest {
 	dependencies?: Record<string, string>;
@@ -187,8 +178,6 @@ export function boundaryProblems(
 			const own =
 				place.side === null ? [] : place.side === "shared" ? ["shared"] : [place.side, "shared"];
 			if (own.some((side) => target.startsWith(`${place.root}/${side}/`))) continue;
-			const debt = target.startsWith("workers/auth/") && place.side === "worker";
-			if (debt) continue; // counted, by file, in `debtProblems`
 			refuse(
 				spec,
 				`a module's ${place.side ?? "file"} imports only its own side and its shared code by path`,
@@ -268,8 +257,12 @@ export function manifestNameProblems(manifests: readonly [string, string | undef
 	return problems;
 }
 
-/** For each file of `workers/auth/` the given module files import, how many of them import it. */
-export function authImports(files: readonly [string, string][]): Map<string, number> {
+/**
+ * For each file of the shell's Worker (`workers/`) the given module files reach by path, how many
+ * of them do. The boundary refuses every such path; this count is what `ratchets.json` holds at
+ * 0 as `authDebt`, the debt ADR-0018's step 2.5 paid.
+ */
+export function shellImports(files: readonly [string, string][]): Map<string, number> {
 	const counts = new Map<string, number>();
 	for (const [file, source] of files) {
 		const place = placeOf(file);
@@ -278,38 +271,11 @@ export function authImports(files: readonly [string, string][]): Map<string, num
 		for (const spec of wideSpecs(source)) {
 			if (!spec.startsWith(".")) continue;
 			const target = posix.normalize(posix.join(posix.dirname(file), spec)).replace(/\.ts$/, "");
-			if (target.startsWith("workers/auth/")) reached.add(`${target}.ts`);
+			if (target.startsWith("workers/")) reached.add(`${target}.ts`);
 		}
 		for (const target of reached) counts.set(target, (counts.get(target) ?? 0) + 1);
 	}
 	return counts;
-}
-
-/** The counts held to the debt: none above it, none below it until it is lowered, none not on it. */
-export function debtProblems(
-	counts: ReadonlyMap<string, number>,
-	debt: Readonly<Record<string, number>> = AUTH_DEBT,
-): string[] {
-	const problems: string[] = [];
-	for (const [target, count] of counts) {
-		const allowed = debt[target];
-		if (allowed === undefined) {
-			problems.push(`${target}: imported by ${count} file(s) of a module, and not in AUTH_DEBT`);
-		} else if (count > allowed) {
-			problems.push(
-				`${target}: imported by ${count} file(s) of a module, more than AUTH_DEBT's ${allowed}`,
-			);
-		}
-	}
-	for (const [target, allowed] of Object.entries(debt)) {
-		const count = counts.get(target) ?? 0;
-		if (count < allowed) {
-			problems.push(
-				`${target}: imported by ${count} file(s) of a module; lower AUTH_DEBT from ${allowed}`,
-			);
-		}
-	}
-	return problems;
 }
 
 export function importProblems(file: string, source: string, world: World = repository): string[] {
@@ -348,14 +314,10 @@ export const check: Check = {
 	name: "imports",
 	run() {
 		const problems: string[] = [];
-		const modules: [string, string][] = [];
 		for (const file of repoFiles()) {
 			if (!/\.(ts|tsx)$/.test(file) || !existsSync(file)) continue;
-			const source = read(file);
-			problems.push(...importProblems(file, source));
-			if (file.startsWith("modules/")) modules.push([file, source]);
+			problems.push(...importProblems(file, read(file)));
 		}
-		problems.push(...debtProblems(authImports(modules)));
 		const manifests: [string, string | undefined][] = [];
 		for (const kind of ["packages", "modules"]) {
 			if (!existsSync(kind)) continue;

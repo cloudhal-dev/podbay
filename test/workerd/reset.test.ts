@@ -19,9 +19,9 @@
  * The days and minutes are not waited for: the rows are aged.
  */
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { tokenHash } from "../../workers/auth/people.ts";
-import { LIMITED } from "../../workers/auth/public-limits.ts";
-import { redeemReset } from "../../workers/auth/reset.ts";
+import { tokenHash } from "../../packages/auth/people.ts";
+import { LIMITED } from "../../packages/auth/public-limits.ts";
+import { redeemReset } from "../../packages/auth/reset.ts";
 import {
 	AUTH,
 	ageSessions,

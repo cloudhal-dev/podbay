@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { writeAudit } from "@podbay/auth/store";
 /**
  * The addresses a mailbox has written to (ADR-0012, decisions 18 to 20).
  *
@@ -15,18 +16,17 @@
  * calls any of this.
  */
 import { Hono } from "hono";
-import type { ApiContext } from "../../../../workers/auth/middleware";
-import { writeAudit } from "../../../../workers/auth/store";
 import {
 	isKnownId,
 	KNOWN_LIMITS,
 	type KnownAddressesAnswer,
 	typedForCompletion,
 } from "../../shared/known-addresses";
+import type { MailContext } from "../context";
 
 const M = "/api/v1/mailboxes/:mailboxId";
 
-export const knownAddresses = new Hono<ApiContext>();
+export const knownAddresses = new Hono<MailContext>();
 
 knownAddresses.get(`${M}/known-addresses`, async (c) => {
 	// What is typed: something, and no more than the completion takes. It is never a pattern.

@@ -5,15 +5,16 @@
  * - `lintWarnings`: Biome warnings (the seed's debt, listed per file in biome.json overrides)
  * - `consoleCalls`: `console.*` calls outside the log module, per directory
  * - `oversizedFiles`: files above MAX_LINES, with their line counts
- * - `authDebt`: how many imports of the shell's `workers/auth/` a module's files make, in all
- *   (`AUTH_DEBT` in `imports.ts` holds the same debt file by file; ADR-0018, step 2.5 pays it)
+ * - `authDebt`: how many imports of the shell's Worker code (`workers/`) a module's files make by
+ *   path, in all. ADR-0018's step 2.5 paid it: sign-in and access are the package `@podbay/auth`,
+ *   and `pnpm static imports` refuses such a path. It stays at 0
  *
  *   node scripts/checks/ratchets.ts            check
  *   node scripts/checks/ratchets.ts --update   write the current numbers (only ever lower them)
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
-import { authImports } from "./imports.ts";
+import { shellImports } from "./imports.ts";
 import { type Check, read, readJson, repoFiles } from "./lib.ts";
 
 export const MAX_LINES = 800;
@@ -59,7 +60,7 @@ export function measure(): Ratchets {
 			consoleCalls += text.match(CONSOLE)?.length ?? 0;
 		}
 	}
-	const authDebt = [...authImports(modules).values()].reduce((sum, count) => sum + count, 0);
+	const authDebt = [...shellImports(modules).values()].reduce((sum, count) => sum + count, 0);
 	return { lintWarnings: lintWarnings(), consoleCalls, oversizedFiles, authDebt };
 }
 

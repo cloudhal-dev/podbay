@@ -8,9 +8,10 @@
  * is public there must be a session with the right the table names. Nothing after it checks
  * access again.
  */
-import { app as mail } from "@podbay/mail/worker";
+import { type ApiContext, guardWith } from "@podbay/auth/middleware";
+import { mailboxAddressFor } from "@podbay/mail/shared";
+import { enterMailbox, type MailVariables, app as mail } from "@podbay/mail/worker";
 import { Hono } from "hono";
-import { type ApiContext, guard } from "./auth/middleware";
 import { account } from "./routes/account";
 import { audit } from "./routes/audit";
 import { choices } from "./routes/choices";
@@ -20,8 +21,13 @@ import { recovery } from "./routes/recovery";
 import { reset } from "./routes/reset";
 import { storageLimitRoutes } from "./routes/storage-limit";
 import { templates } from "./routes/templates";
+import type { Env } from "./types";
 
-const app = new Hono<ApiContext>();
+const app = new Hono<ApiContext<Env>>();
+
+// The guard is a package and imports no module: what it needs of mail is handed in here, how an
+// address in a path is read and what a member's request is given to reach the mailbox.
+const guard = guardWith<Env, MailVariables>({ mailboxAddress: mailboxAddressFor, enterMailbox });
 
 app.use("/api/*", guard);
 
