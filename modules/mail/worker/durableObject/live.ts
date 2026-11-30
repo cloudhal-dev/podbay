@@ -85,18 +85,26 @@ const MAIL: Kinds = ["mail"];
 const NOTHING: Kinds = [];
 
 /**
- * What a method answers when every row it changed is one no read of mail shows. The alarm
- * answers it when it did nothing but ring for arrivals not filed yet (ADR-0030) or index mail
- * from before the search index (ADR-0031): two hundred messages a run, which would otherwise
- * have every open app read its lists again at every run.
+ * Alarm runs whose every changed row is one no read of mail shows: the alarm did nothing but ring
+ * for arrivals not filed yet (ADR-0030) or index mail from before the search index (ADR-0031),
+ * two hundred messages a run, which would otherwise have every open app read its lists again at
+ * every run. The alarm marks its own run (`unseenRun`); the signal takes the mark off as it
+ * reads it, so a mark never outlives its run. An alarm answers nothing, so it is told this way.
  */
-export const UNSEEN = "unseen" as const;
+const UNSEEN_RUNS = new WeakSet<DurableObjectState>();
+
+/** The alarm's run that is ending changed only rows no read of mail shows. */
+export function unseenRun(ctx: DurableObjectState): void {
+	UNSEEN_RUNS.add(ctx);
+}
 
 /**
  * What a call that changed a row is about. A method that is not named here is about mail.
  * `test/workerd/live-signal.test.ts` holds this list against the object's methods.
  */
-export const ABOUT: Readonly<Record<string, Kinds | ((answer: unknown) => Kinds)>> = {
+export const ABOUT: Readonly<
+	Record<string, Kinds | ((answer: unknown, ctx?: DurableObjectState) => Kinds)>
+> = {
 	// Mail arrived: the one thing a notification of the device is raised from.
 	fileArrival: ["delivery", "mail"],
 	createLabel: ["labels"],
@@ -109,7 +117,7 @@ export const ABOUT: Readonly<Record<string, Kinds | ((answer: unknown) => Kinds)
 	// It moves its own counter: the settings are not in this database.
 	settingsSaved: NOTHING,
 	// Mail that left, came back from Snoozed or moved its files; nothing when it only indexed.
-	alarm: (answer) => (answer === UNSEEN ? NOTHING : MAIL),
+	alarm: (_answer, ctx) => (ctx !== undefined && UNSEEN_RUNS.delete(ctx) ? NOTHING : MAIL),
 	// The rules of a mailbox (ADR-0008) are settings of it: an open settings screen reads them
 	// again. What a rule does to a message is told by the arrival itself.
 	setRules: ["settings"],
@@ -166,7 +174,7 @@ export function watch<T extends object>(
 					// the change it counts: all of it or none (docs/cloudflare/ledger.json).
 					if (changes(ctx.storage.sql) !== before) {
 						const about = ABOUT[name] ?? MAIL;
-						move(ctx.storage.sql, typeof about === "function" ? about(answer) : about);
+						move(ctx.storage.sql, typeof about === "function" ? about(answer, ctx) : about);
 						tell(ctx, Date.now());
 					}
 				} catch (error) {

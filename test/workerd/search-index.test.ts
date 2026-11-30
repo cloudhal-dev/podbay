@@ -244,14 +244,15 @@ describe("Spam and Trash, as before (decision 3)", () => {
 	});
 
 	it("are left out of a search that names no place, for words, phrases, exclusions and each operator", async () => {
-		for (const params of [
+		const asked: Record<string, string>[] = [
 			{ query: "kumquat" },
 			{ query: '"kumquat phrase"' },
 			{ query: "-fatura -invoice -ilik" },
 			{ from: "spam@hidden" },
 			{ to: "words@example" },
 			{ subject: "hidden" },
-		]) {
+		];
+		for (const params of asked) {
 			const found = await search(params);
 			expect(
 				found.emails.filter((line) => line.subject.startsWith("Hidden")),
@@ -409,7 +410,7 @@ describe("deleting for good leaves nothing in the index (decision 5; S13)", () =
 
 		await move("Gone one", "trash");
 		const id = await idOf("Gone one");
-		expect((await owner.fetch(`${M}/emails/${id}`, { method: "DELETE" })).status).toBe(200);
+		expect((await owner.fetch(`${M}/emails/${id}`, { method: "DELETE" })).status).toBe(204);
 		expect(await subjects({ query: "uniqueonegrapefruit", folder: "trash" })).toEqual([]);
 		expect(await vocabulary("uniqueone")).toEqual([]);
 
@@ -432,15 +433,12 @@ describe("deleting for good leaves nothing in the index (decision 5; S13)", () =
 		await deliver(GONE, "Kept for a moment", "vanishingword");
 		expect(await vocabulary("vanishing", GONE)).toEqual(["vanishingword"]);
 		const stub = await objectAt(GONE);
-		const res = await owner.fetch(path(GONE), { method: "DELETE" });
-		expect(res.status).toBe(200);
-		const left = await runInDurableObject(stub, (_object, state) => {
-			state.storage.sql.exec(
-				`CREATE VIRTUAL TABLE IF NOT EXISTS temp.words USING fts5vocab(main, search, 'row')`,
-			);
-			return [...state.storage.sql.exec(`SELECT term FROM temp.words`)].length;
-		});
-		expect(left).toBe(0);
+		// Deleting a mailbox needs fresh proof: a sign-in of a moment ago.
+		const fresh = new Browser();
+		expect((await fresh.signIn("owner@example.com")).status).toBe(200);
+		expect((await fresh.fetch(path(GONE), { method: "DELETE" })).status).toBe(204);
+		const left = await runInDurableObject(stub, (_object, state) => terms(state.storage.sql));
+		expect(left).toEqual([]);
 	});
 });
 

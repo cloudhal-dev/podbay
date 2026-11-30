@@ -454,10 +454,10 @@ export class MailboxDO extends DurableObject<Env> {
 	/**
 	 * The alarm: mail whose time has come leaves, and the alarm is set to the next time. It
 	 * catches its own errors (`./alarm`), and like every write it tells the open app, unless all
-	 * it wrote was the search index (`live.UNSEEN`).
+	 * it wrote was what no read of mail shows (`live.unseenRun`).
 	 */
 	async alarm() {
-		return alarm.wake({ ctx: this.ctx, env: this.env, answerWithinMs: this.answerWithinMs });
+		await alarm.wake({ ctx: this.ctx, env: this.env, answerWithinMs: this.answerWithinMs });
 	}
 
 	// ── Rules for incoming mail (ADR-0008, ./rules, ./auto-reply) ──

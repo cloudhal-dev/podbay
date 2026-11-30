@@ -34,7 +34,7 @@
 import { errorFields, log } from "@podbay/platform/log";
 import { leftTimes, stepLeft } from "./deed-steps";
 import { type Leaver, leave } from "./leaving";
-import { UNSEEN } from "./live";
+import { unseenRun } from "./live";
 import { moveFiles, movingTimes } from "./moving";
 import { ring, ringingTimes } from "./ringing";
 import { indexingTimes, indexSome } from "./search-index";
@@ -125,13 +125,11 @@ const changes = (sql: SqlStorage): number =>
 
 /**
  * A run of the alarm. Each kind is guarded, so one cannot stop another, and nothing thrown
- * leaves this function: whatever happened, the next alarm is set. It answers `UNSEEN` when
- * nothing but the search index changed, so the open app is not told (`./live`).
+ * leaves this function: whatever happened, the next alarm is set. When rows changed and none
+ * is one a read of mail shows (ringing, indexing), the run is marked, and the open app is not
+ * told (`./live`).
  */
-export async function wake(
-	object: Leaver,
-	clock: () => number = Date.now,
-): Promise<typeof UNSEEN | undefined> {
+export async function wake(object: Leaver, clock: () => number = Date.now): Promise<void> {
 	const mailbox = object.ctx.id.toString();
 	const { sql } = object.ctx.storage;
 	const holds = new Map<string, number>();
@@ -150,7 +148,8 @@ export async function wake(
 		}
 		if (UNSEEN_KINDS.has(kind.name)) unseen += changes(sql) - before;
 	}
-	const seen = changes(sql) - started - unseen;
+	const changed = changes(sql) - started;
+	if (changed > 0 && changed === unseen) unseenRun(object.ctx);
 	try {
 		await set(object.ctx.storage, clock(), holds);
 	} catch (error) {
@@ -163,7 +162,6 @@ export async function wake(
 			log.error("alarm.not_set", { mailbox, ...errorFields(again) });
 		}
 	}
-	return seen === 0 ? UNSEEN : undefined;
 }
 
 /**

@@ -104,6 +104,8 @@ describe("what a person types never becomes the module's syntax (decision 7)", (
 
 describe("the queries, run against the full-text module (Node's SQLite)", () => {
 	const db = new DatabaseSync(":memory:");
+	// The migration's trigger is on the messages' table: a table of that name is enough here.
+	db.exec("CREATE TABLE emails (id TEXT PRIMARY KEY)");
 	db.exec(mailboxMigrations.find((one) => one.name === "24_search")?.sql ?? "");
 	const index = (n: number, row: Parameters<typeof searchTextOf>[0]) => {
 		const text = searchTextOf(row);
