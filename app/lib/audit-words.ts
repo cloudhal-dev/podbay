@@ -39,6 +39,8 @@ export const KIND_LABEL: Record<AuditKind, string> = {
 	"mailbox.phishing_cleared": m("Phishing mark taken off"),
 	"mailbox.bulk": m("Many conversations changed"),
 	"mailbox.bulk_undone": m("Change to many conversations taken back"),
+	"mailbox.address_added": m("Address given to a mailbox"),
+	"mailbox.address_removed": m("Address taken from a mailbox"),
 };
 
 const MADE_MEMBER = {
@@ -178,5 +180,21 @@ export function auditSentence(row: AuditRow): string {
 				{ by, mailbox },
 			);
 		}
+		case "mailbox.address_added": {
+			const address = detail.address ?? t("an address");
+			return detail.wasAnothers
+				? t("{by} gave {mailbox} the address {address}, which was another mailbox's", {
+						by,
+						mailbox,
+						address,
+					})
+				: t("{by} gave {mailbox} the address {address}", { by, mailbox, address });
+		}
+		case "mailbox.address_removed":
+			return t("{by} took the address {address} from {mailbox}", {
+				by,
+				mailbox,
+				address: detail.address ?? t("an address"),
+			});
 	}
 }

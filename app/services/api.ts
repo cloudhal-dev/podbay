@@ -4,6 +4,8 @@
 // Modified by the Podbay contributors.
 
 import type {
+	AddressesAnswer,
+	AliasGiven,
 	AutoReply,
 	AutoReplyAnswer,
 	BlockedSender,
@@ -196,6 +198,8 @@ export interface DraftToSave {
 	thread_id?: string;
 	/** The names the person gave recipients: an address in lower case to its name (ADR-0024). */
 	recipient_names?: Record<string, string>;
+	/** The address it is written from, one of the mailbox's; its own when left out (ADR-0036). */
+	from?: string;
 }
 
 /** A file of a draft, as the Worker shows it once it is declared or copied. */
@@ -274,6 +278,19 @@ const api = {
 	/** A mailbox's own figures (ADR-0019), for its members: counts by day, no word of mail. */
 	getFigures: (mailboxId: string) =>
 		get<MailboxFigures>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/figures`),
+	/** A mailbox's addresses and what the instance has seen of each (ADR-0036). For managers. */
+	listAddresses: (mailboxId: string) =>
+		get<AddressesAnswer>(`/api/v1/registry/mailboxes/${encodeURIComponent(mailboxId)}/addresses`),
+	/** Gives the mailbox an alias. Needs fresh proof. */
+	giveAddress: (mailboxId: string, address: string) =>
+		post<AliasGiven>(`/api/v1/registry/mailboxes/${encodeURIComponent(mailboxId)}/addresses`, {
+			address,
+		}),
+	/** Takes an alias from the mailbox. Needs fresh proof. */
+	takeAddress: (mailboxId: string, address: string) =>
+		del<void>(
+			`/api/v1/registry/mailboxes/${encodeURIComponent(mailboxId)}/addresses/${encodeURIComponent(address)}`,
+		),
 
 	// Mailboxes
 	listMailboxes: () => get<Mailbox[]>("/api/v1/mailboxes"),

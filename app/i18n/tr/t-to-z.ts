@@ -204,8 +204,6 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"This instance has no owner yet. {link}.": "Bu kurulumun henüz sahibi yok. {link}.",
 	"This instance is configured to keep its data in another place than it was set up in. Mail is off until the person who deployed it puts the setting back.":
 		"Bu kurulum, verilerini kurulduğu yerden başka bir yerde tutacak şekilde yapılandırılmış. Kurulumu yapan kişi ayarı geri alana kadar posta kapalı.",
-	"This instance makes mailboxes only for the addresses it was set up with.":
-		"Bu kurulum yalnızca kurulurken belirlenen adresler için posta kutusu oluşturur.",
 	"This instance's data place is not set to a place Podbay offers.":
 		"Bu kurulumun veri yeri, Podbay'in sunduğu yerlerden birine ayarlanmamış.",
 	"This invitation is not valid any more.": "Bu davet artık geçerli değil.",
@@ -632,4 +630,32 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"{person} removed their recovery address": "{person} kurtarma adresini kaldırdı",
 	"That address is the one this instance sends its own notices from. Choose another address.":
 		"Bu adres, bu kurulumun kendi bildirimlerini gönderdiği adrestir. Başka bir adres seçin.",
+	"The sending service refused a message from it on {date}: {reason}":
+		"Gönderim hizmeti {date} tarihinde bu adresten bir iletiyi reddetti: {reason}",
+	"The address could not be added.": "Adres eklenemedi.",
+	"{address} was another mailbox's address before. Mail sent to it now reaches this mailbox.":
+		"{address} daha önce başka bir posta kutusunun adresiydi. Bu adrese gönderilen posta artık bu posta kutusuna ulaşır.",
+	"Take {address} from this mailbox?": "{address} bu posta kutusundan alınsın mı?",
+	"Take the address": "Adresi al",
+	"The address could not be taken away.": "Adres alınamadı.",
+	"The addresses of this mailbox could not be read.": "Bu posta kutusunun adresleri okunamadı.",
+	"This mailbox has as many addresses as it may.":
+		"Bu posta kutusunun olabileceği kadar adresi var.",
+	"{by} gave {mailbox} the address {address}, which was another mailbox's":
+		"{by}, {mailbox} posta kutusuna daha önce başka bir posta kutusunun olan {address} adresini verdi",
+	"{by} gave {mailbox} the address {address}":
+		"{by}, {mailbox} posta kutusuna {address} adresini verdi",
+	"{by} took the address {address} from {mailbox}":
+		"{by}, {address} adresini {mailbox} posta kutusundan aldı",
+	"{by} took the address {address} from this mailbox":
+		"{by}, {address} adresini bu posta kutusundan aldı",
+	"{by} gave this mailbox the address {address}, which was another mailbox's":
+		"{by}, bu posta kutusuna daha önce başka bir posta kutusunun olan {address} adresini verdi",
+	"{by} gave this mailbox the address {address}":
+		"{by}, bu posta kutusuna {address} adresini verdi",
+	"This instance takes only the addresses it was set up with.":
+		"Bu kurulum yalnızca kurulurken belirlenen adresleri kabul eder.",
+	"That address already belongs to a mailbox.": "Bu adres zaten bir posta kutusuna ait.",
+	"That address is not one of this mailbox's.":
+		"Bu adres bu posta kutusunun adreslerinden biri değil.",
 };

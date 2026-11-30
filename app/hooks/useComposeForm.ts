@@ -6,10 +6,12 @@
 import { useKumoToastManager } from "@cloudflare/kumo";
 import {
 	Folders,
+	isAddressOf,
 	MAX_RECIPIENTS,
 	NO_TEXT_STYLE,
 	namesFor,
 	type RecipientNames,
+	startingFrom,
 	storedNames,
 	type TextStyleNames,
 } from "@podbay/mail/shared";
@@ -21,6 +23,7 @@ import { useKnownAddresses } from "~/hooks/useKnownAddresses";
 import { type SendRoute, useSending } from "~/hooks/useSending";
 import { type ComposeOptions, useUIStore } from "~/hooks/useUIStore";
 import { quoteLanguage, t } from "~/i18n";
+import { buildReplyAllFields } from "~/lib/answer-fields";
 import { mailboxOfPath, sameMailbox } from "~/lib/mailbox-path";
 import { sameWords, signatureBlock, startingSignature, withSignature } from "~/lib/signatures";
 import { inTextStyle } from "~/lib/text-style-block";
@@ -37,22 +40,6 @@ import { useDeleteEmail, useInvalidateEmailData, useSaveDraft } from "~/queries/
 import { useMailbox } from "~/queries/mailboxes";
 import api, { ApiError, refusalWords } from "~/services/api";
 import type { Email } from "~/types";
-
-function appendUniqueAddress(
-	addresses: string[],
-	seen: Set<string>,
-	address: string,
-	exclude?: string,
-) {
-	const trimmed = address.trim();
-	if (!trimmed) return;
-
-	const normalized = trimmed.toLowerCase();
-	if (normalized === exclude || seen.has(normalized)) return;
-
-	seen.add(normalized);
-	addresses.push(trimmed);
-}
 
 /** How long after the last change what is written is saved by itself. */
 const AUTOSAVE_AFTER_MS = 2500;
@@ -91,36 +78,6 @@ function buildForwardBody(
 	return `<p><br></p>${sigBlock ? `${sigBlock}<br>` : ""}<div style="border: 1px solid #ddd; padding: 1em; background-color: #f9f9f9; margin: 1em 0;"><strong>${escapeHtml(t("Forwarded message:"))}</strong><br><strong>${escapeHtml(t("From:"))}</strong> ${safeSender}<br><strong>${escapeHtml(t("Date:"))}</strong> ${formatComposeDate(original.date, quoteLanguage())}<br><strong>${escapeHtml(t("Subject:"))}</strong> ${safeSubject}<br><br>${safeBody}</div>`;
 }
 
-function buildReplyAllFields(
-	original: NonNullable<ReturnType<typeof useUIStore.getState>["composeOptions"]["originalEmail"]>,
-	selfAddress?: string,
-) {
-	const toRecipients: string[] = [];
-	const toSeen = new Set<string>();
-	appendUniqueAddress(toRecipients, toSeen, original.sender, selfAddress);
-
-	for (const recipient of splitEmailList(original.recipient)) {
-		appendUniqueAddress(toRecipients, toSeen, recipient, selfAddress);
-	}
-
-	const ccRecipients: string[] = [];
-	const ccSeen = new Set<string>();
-	for (const recipient of splitEmailList(original.cc)) {
-		const normalized = recipient.toLowerCase();
-		if (normalized === selfAddress || toSeen.has(normalized) || ccSeen.has(normalized)) {
-			continue;
-		}
-		ccSeen.add(normalized);
-		ccRecipients.push(recipient);
-	}
-
-	return {
-		to: toRecipients.join(", "),
-		cc: ccRecipients.join(", "),
-		showCcBcc: ccRecipients.length > 0,
-	};
-}
-
 /** The signature's block a new message and an answer start with, "" for none (ADR-0022). */
 interface StartingBlocks {
 	readonly new: string;
@@ -144,7 +101,7 @@ function startingKind(
  */
 export function buildInitialComposeFields(
 	composeOptions: ReturnType<typeof useUIStore.getState>["composeOptions"],
-	mailboxEmail: string | undefined,
+	mailboxEmail: string | readonly string[] | undefined,
 	blocks: StartingBlocks,
 	style: TextStyleNames = NO_TEXT_STYLE,
 ): ComposeFormFields {
@@ -155,7 +112,7 @@ export function buildInitialComposeFields(
 
 function unstyledFields(
 	composeOptions: ReturnType<typeof useUIStore.getState>["composeOptions"],
-	mailboxEmail: string | undefined,
+	mailboxEmail: string | readonly string[] | undefined,
 	blocks: StartingBlocks,
 ): ComposeFormFields {
 	const { draftEmail: draft, originalEmail: original, mode } = composeOptions;
@@ -193,7 +150,9 @@ function unstyledFields(
 	}
 
 	if (mode === "reply-all") {
-		const recipients = buildReplyAllFields(original, mailboxEmail?.toLowerCase());
+		// None of the mailbox's addresses, its aliases included, is answered (ADR-0036).
+		const own = mailboxEmail === undefined ? [] : [mailboxEmail].flat();
+		const recipients = buildReplyAllFields(original, own);
 		return {
 			...EMPTY_FIELDS,
 			...recipients,
@@ -241,6 +200,8 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	const [showCcBcc, setShowCcBcc] = useState(false);
 	const [subject, setSubject] = useState("");
 	const [body, setBody] = useState("");
+	/** The address the message is written from: one of the mailbox's (ADR-0036, decision 8). */
+	const [from, setFrom] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [isSavingDraft, setIsSavingDraft] = useState(false);
 	const [isSending, setIsSending] = useState(false);
@@ -283,6 +244,16 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	const [kept, setKept] = useState(0);
 
 	const settings = currentMailbox?.settings;
+	/** Every address of the mailbox, its own first (ADR-0036); one list while it is the same. */
+	const addressKey = (
+		currentMailbox?.addresses ?? (currentMailbox ? [currentMailbox.email] : [])
+	).join("\n");
+	const ownAddresses = useMemo(() => addressKey.split("\n").filter(Boolean), [addressKey]);
+	/**
+	 * The address the message is written from: the one asked for while it is one of the
+	 * mailbox's, its own otherwise. Read again when the mailbox's addresses arrive or change.
+	 */
+	const chosenFrom = startingFrom(ownAddresses, { draft: from });
 	/**
 	 * A message that began before the mailbox's settings were read: which signature it starts
 	 * with is not known yet, and it is put in when they arrive, unless something was written.
@@ -360,7 +331,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 
 		// The person's text style as it is now: a change of it applies to messages begun after it.
 		const { textFont: font, textSize: size, textColour: colour } = useDisplay.getState();
-		const initialFields = buildInitialComposeFields(composeOptions, currentMailbox?.email, blocks, {
+		const initialFields = buildInitialComposeFields(composeOptions, ownAddresses, blocks, {
 			font,
 			size,
 			colour,
@@ -391,6 +362,9 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		setShowCcBcc(initialFields.showCcBcc);
 		setSubject(initialFields.subject);
 		setBody(initialFields.body);
+		// A draft keeps the address it was saved with; anything else starts from the own address.
+		// The address an answered message came to is not known to the app yet (ADR-0036, decision 5).
+		setFrom(editing?.sender ?? "");
 
 		// A draft opened from a list comes without its files: they are asked for.
 		if (mailboxId && editing && editing.attachments === undefined) {
@@ -406,7 +380,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		if (composeOptions.mode === "forward" && original && !editing) {
 			void draftFiles.carry(original.id, original.attachments ?? []);
 		}
-	}, [composeOptions, currentMailbox?.email, blocks, mailboxId, kept]);
+	}, [composeOptions, ownAddresses, blocks, mailboxId, kept]);
 
 	// A message belongs to the mailbox it is written in. The session lives above the mailbox's
 	// pages, so a message is kept while the person is on a page outside any mailbox (the list of
@@ -434,6 +408,8 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			setIsSavingDraft(true);
 			setError(null);
 		}
+		// Before the mailbox's addresses are read, a draft keeps the address it was saved with.
+		const fromToSave = ownAddresses.length > 0 ? chosenFrom : from;
 		try {
 			const draft = {
 				to,
@@ -444,6 +420,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 				in_reply_to: writing.originalEmail?.id || writing.draftEmail?.in_reply_to || undefined,
 				thread_id: writing.originalEmail?.thread_id || writing.draftEmail?.thread_id || undefined,
 				recipient_names: namesFor(names, [to, cc, bcc]),
+				...(fromToSave ? { from: fromToSave } : {}),
 			};
 			const save = (id: string | undefined) =>
 				saveDraftMutation.mutateAsync({ mailboxId: box, draft, id });
@@ -678,11 +655,10 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			setError(t("A message can go to {count} recipients at most.", { count: MAX_RECIPIENTS }));
 			return;
 		}
+		// The address chosen, while it is still one of the mailbox's; the Worker checks it again.
+		const address = isAddressOf(ownAddresses, chosenFrom) ? chosenFrom : currentMailbox.email;
 		const fromName = currentMailbox.settings?.fromName || currentMailbox.name;
-		const from =
-			fromName && fromName !== currentMailbox.email
-				? { email: currentMailbox.email, name: fromName }
-				: currentMailbox.email;
+		const sender = fromName && fromName !== address ? { email: address, name: fromName } : address;
 		if (draftFiles.uploading) {
 			setError(t("Wait until the files are attached."));
 			return;
@@ -696,7 +672,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			to: toEmailListValue(toRecipients),
 			cc: toEmailListValue(ccRecipients),
 			bcc: toEmailListValue(bccRecipients),
-			from,
+			from: sender,
 			subject,
 			html: body,
 			text: htmlToPlainText(body),
@@ -757,6 +733,13 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		setSubject,
 		body,
 		setBody,
+		/** The address the message is written from, and the mailbox's addresses to choose among. */
+		from: chosenFrom,
+		chooseFrom: (address: string) => {
+			setFrom(address);
+			touch();
+		},
+		addresses: ownAddresses,
 		error,
 		setError,
 		isSavingDraft,

@@ -17,6 +17,11 @@ export interface MailboxSettings {
 export interface Mailbox {
 	id: string;
 	email: string;
+	/**
+	 * Every address of the mailbox, its own first, then its aliases (ADR-0036): a message is
+	 * written from one of them. Missing from an answer of an older Worker.
+	 */
+	addresses?: string[];
 	name: string;
 	settings?: MailboxSettings;
 	/** Raised by every save of the settings; a save names the one it was made on (#32). */
@@ -40,7 +45,12 @@ export interface Member {
 /** One change to the members of a mailbox, as its owners read it afterwards. */
 export interface MemberChange {
 	at: string;
-	change: "set" | "removed";
+	/** A membership, or an address given to the mailbox or taken from it (ADR-0036). */
+	change: "set" | "removed" | "address_added" | "address_removed";
+	/** For an address: the address given or taken. */
+	address?: string;
+	/** For an address given: it was another mailbox's before. */
+	wasAnothers?: boolean;
 	by: string | null;
 	person: string | null;
 	role: MailboxRole | null;
