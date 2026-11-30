@@ -225,15 +225,27 @@ function Choose({ token, onAskAgain }: { token: string; onAskAgain: () => void }
 /** Where "Forgot your password?" leads, and where a link mailed to a recovery address lands. */
 export default function ResetRoute() {
 	const [token, setToken] = useState(readToken);
-	// Taken out of the address as soon as it is read: no history entry keeps it.
+	// Taken out of the address as soon as it is read: no history entry keeps it. A link opened
+	// again in this tab changes only the fragment, so the page loads nothing: it is read here, and
+	// the page starts over for it (each link its own `Choose`, by its token).
 	useEffect(() => {
-		if (window.location.hash !== "") {
+		const take = () => {
+			const next = readToken();
+			if (next === "") return;
+			setToken(next);
 			window.history.replaceState(null, "", window.location.pathname);
-		}
+		};
+		take();
+		window.addEventListener("hashchange", take);
+		return () => window.removeEventListener("hashchange", take);
 	}, []);
 	return (
 		<div className={PAGE}>
-			{token === "" ? <Ask /> : <Choose token={token} onAskAgain={() => setToken("")} />}
+			{token === "" ? (
+				<Ask />
+			) : (
+				<Choose key={token} token={token} onAskAgain={() => setToken("")} />
+			)}
 		</div>
 	);
 }
