@@ -41,6 +41,7 @@
 		"@modelcontextprotocol/server": "catalog:",
 		"@phosphor-icons/react": "catalog:",
 		"@podbay/auth": "workspace:*",
+		"@podbay/client": "workspace:*",
 		"@podbay/contract": "workspace:*",
 		"@podbay/i18n": "workspace:*",
 		"@podbay/mail": "workspace:*",

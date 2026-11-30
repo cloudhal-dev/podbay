@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { sayRefusals } from "@podbay/client/refusals";
 import type { COMMON_REFUSALS } from "@podbay/contract/refusals";
 import { TEMPLATE_LIMITS } from "@podbay/mail/shared";
 import type { SHELL_CODES } from "shared/refusals";
@@ -98,3 +99,6 @@ export function wordsForCode(code: unknown): string | null {
 			: undefined;
 	return words === undefined ? null : t(words, VALUES);
 }
+
+// The shell's words, handed to the app's requests once, when the shell loads.
+sayRefusals({ forCode: wordsForCode, fallback: () => t(SOMETHING_FAILED) });

@@ -30,5 +30,5 @@ export { default as MailboxRoute } from "./routes/mailbox";
 export { default as SearchResultsRoute } from "./routes/search-results";
 export { default as SettingsRoute } from "./routes/settings";
 // Mail's API, and the requests every screen of the app makes through it.
-export { ApiError, api, refusalWords } from "./services/api";
+export { api } from "./services/api";
 export type { MailboxRole, Member, MemberChange } from "./types";

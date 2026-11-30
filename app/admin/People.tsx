@@ -2,7 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Badge, Banner, Button, Table } from "@cloudflare/kumo";
-import { refusalWords } from "@podbay/mail/app";
+import { refusalWords } from "@podbay/client/requests";
 import CopyButton from "@podbay/ui/copy-button";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";

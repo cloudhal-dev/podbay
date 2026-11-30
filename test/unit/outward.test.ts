@@ -94,6 +94,8 @@ describe("the check refuses a new outward request", () => {
 		]) {
 			expect(problems("await fetch(url);", file), file).toHaveLength(1);
 		}
+		// A package only the app runs is the browser's, which the imports check keeps from the Worker.
+		expect(problems("await fetch(url);", "packages/client/requests.ts")).toEqual([]);
 		// The file that may read the model binding may not read the send binding, and so on.
 		expect(problems("await env.EMAIL.send(m);", "modules/mail/worker/lib/tools.ts")).toHaveLength(
 			1,

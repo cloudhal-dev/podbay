@@ -2,12 +2,13 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Banner, Button, Loader, Radio, useKumoToastManager } from "@cloudflare/kumo";
+import { refusalWords } from "@podbay/client/requests";
 import {
 	STORAGE_LIMITS,
 	type StorageLimit,
 	type StoragePlan,
 } from "@podbay/contract/storage-limit";
-import { queryKeys, refusalWords, useStorageLimit } from "@podbay/mail/app";
+import { queryKeys, useStorageLimit } from "@podbay/mail/app";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";

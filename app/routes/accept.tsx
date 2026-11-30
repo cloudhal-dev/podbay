@@ -2,8 +2,8 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Button, Input } from "@cloudflare/kumo";
+import { refusalWords } from "@podbay/client/requests";
 import { rich } from "@podbay/i18n/rich";
-import { refusalWords } from "@podbay/mail/app";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";

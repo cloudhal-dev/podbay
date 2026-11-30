@@ -23,7 +23,9 @@
  * What a dependency does inside itself is not read here: a dependency's own requests are named
  * when the code that calls it is (`createRemoteJWKSet`), and by review.
  */
+
 import { existsSync } from "node:fs";
+import { UI_ONLY_PACKAGES } from "./imports.ts";
 import { parseJsonc } from "./ledger.ts";
 import { type Check, read, repoFiles } from "./lib.ts";
 
@@ -113,8 +115,14 @@ const OUTWARD_KINDS: Record<string, (value: unknown) => string[]> = {
 	ai: (value) => [String((value as { binding?: unknown } | null)?.binding)],
 };
 
-const WORKER_REACHABLE =
+/**
+ * The packages only the app runs (`UI_ONLY_PACKAGES` of the imports check, which refuses them to
+ * the Worker): the browser's requests to the app's own origin are not the Worker's.
+ */
+const APP_ONLY = new RegExp(`^packages/(${UI_ONLY_PACKAGES.join("|")})/`);
+const WORKER_CODE =
 	/^(workers|apps\/[^/]+\/shared|packages|modules\/[^/]+\/(worker|shared))\/.*\.(ts|tsx|mts|js|mjs)$/;
+const WORKER_REACHABLE = { test: (file: string) => WORKER_CODE.test(file) && !APP_ONLY.test(file) };
 
 /**
  * The source with comments taken out and every string's contents blanked, newlines kept. The

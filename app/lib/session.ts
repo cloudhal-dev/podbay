@@ -1,8 +1,9 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { ApiError } from "@podbay/client/requests";
 import type { StorageLimit, StorageLimitSetting } from "@podbay/contract/storage-limit";
-import { ApiError, closeLive, forgetAllSearches } from "@podbay/mail/app";
+import { closeLive, forgetAllSearches } from "@podbay/mail/app";
 /**
  * Sign-in, sign-out, setup and the signed-in person. Plain requests to the Worker: the session
  * lives in a cookie that scripts cannot read, so there is nothing to keep in the browser.

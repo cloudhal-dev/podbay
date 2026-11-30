@@ -21,6 +21,7 @@ const WORLD: World = {
 			"packages/i18n": {},
 			"packages/auth": { dependencies: { hono: "catalog:" } },
 			"packages/ui": { dependencies: { react: "catalog:" } },
+			"packages/client": {},
 			"modules/mail": {
 				exports,
 				dependencies: { zod: "catalog:", "@cloudflare/kumo": "catalog:" },
@@ -229,6 +230,9 @@ describe("what a package or a module may import, from its own path and manifest"
 		expect(imports("workers/routes/a.ts", "../../packages/ui/Confirm")).not.toEqual([]);
 		expect(imports("modules/mail/worker/a.ts", "@podbay/ui/icon-button")).not.toEqual([]);
 		expect(imports("modules/mail/shared/a.ts", "@podbay/ui/confirm")).not.toEqual([]);
+		// The app's requests are the app's too.
+		expect(imports("workers/routes/a.ts", "@podbay/client/requests")).not.toEqual([]);
+		expect(imports("app/lib/a.ts", "@podbay/client/requests")).toEqual([]);
 		// The app takes them; and a file of the package is UI code, which takes no Worker code.
 		expect(imports("app/lib/a.ts", "@podbay/ui/confirm")).toEqual([]);
 		expect(imports("packages/ui/Confirm.tsx", "@podbay/auth/store")).not.toEqual([]);

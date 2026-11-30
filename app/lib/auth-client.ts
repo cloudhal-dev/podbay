@@ -7,8 +7,8 @@
  * cannot read, and `useMe` asks the Worker who is signed in.
  */
 import { passkeyClient } from "@better-auth/passkey/client";
+import { ApiError } from "@podbay/client/requests";
 import { NOT_FRESH_CODE } from "@podbay/contract/fresh-proof";
-import { ApiError } from "@podbay/mail/app";
 import { createAuthClient } from "better-auth/client";
 import { twoFactorClient } from "better-auth/client/plugins";
 

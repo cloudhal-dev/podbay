@@ -2,8 +2,9 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Badge, Banner, Button, Empty, Input, Select } from "@cloudflare/kumo";
+import { refusalWords } from "@podbay/client/requests";
 import type { MailboxRole, Member } from "@podbay/mail/app";
-import { api, queryKeys, refusalWords } from "@podbay/mail/app";
+import { api, queryKeys } from "@podbay/mail/app";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";

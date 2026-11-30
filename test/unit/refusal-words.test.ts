@@ -14,15 +14,14 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage, t } from "../../app/i18n/index.ts";
 import { tr as shellTr } from "../../app/i18n/tr.ts";
-import { REFUSAL_WORDS, wordsForCode as shellWords } from "../../app/lib/refusal-words.ts";
+import { REFUSAL_WORDS } from "../../app/lib/refusal-words.ts";
 import { REFUSAL_CODES } from "../../apps/podbay/shared/refusals.ts";
-import { hostMail, type MailHost } from "../../modules/mail/app/host.ts";
 import { tr as mailTr } from "../../modules/mail/app/i18n/tr.ts";
-import { MAIL_REFUSAL_WORDS, wordsForCode } from "../../modules/mail/app/lib/refusal-words.ts";
-import { ApiError, refusalWords, Said } from "../../modules/mail/app/services/api.ts";
-
-// Mail says a code that is not its own in the shell's words, which the shell hands it.
-hostMail({ wordsForCode: shellWords } as unknown as MailHost);
+import { MAIL_REFUSAL_WORDS } from "../../modules/mail/app/lib/refusal-words.ts";
+// Each part hands the app's requests its words when it loads: the shell's above, mail's here.
+import "../../modules/mail/app/services/api.ts";
+import { wordsForCode } from "../../packages/client/refusals.ts";
+import { ApiError, refusalWords, Said } from "../../packages/client/requests.ts";
 
 afterEach(() => setLanguage("en"));
 

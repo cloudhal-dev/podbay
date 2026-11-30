@@ -6,7 +6,7 @@
  * - the UI (`app/`, a module's `app/` and a package only the app runs) never imports Worker
  *   code, nor a package only the Worker runs (`WORKER_ONLY_PACKAGES`: `@podbay/auth`), by name or
  *   by path, and the Worker never imports the UI, nor a package only the app runs
- *   (`UI_ONLY_PACKAGES`: `@podbay/ui`);
+ *   (`UI_ONLY_PACKAGES`: `@podbay/ui`, `@podbay/client`);
  * - nothing shipped imports from `scripts/` or `test/`;
  * - the app's code takes its words from `~/i18n`, which hands the app's catalogs to the runtime,
  *   and never from the runtime by its own name, which would read words before they are handed in.
@@ -91,10 +91,10 @@ const WORKER_ONLY_PATH = new RegExp(`(^|/)packages/(${WORKER_ONLY_PACKAGES.join(
 
 /**
  * The packages that are the app's alone, which Worker-reachable code never imports, by name or
- * by path (rule D5): the design components (`@podbay/ui`) run in a browser. A file of one is UI
- * code, held as `app/` is.
+ * by path (rule D5): the design components (`@podbay/ui`) and the app's requests
+ * (`@podbay/client`) run in a browser. A file of one is UI code, held as `app/` is.
  */
-export const UI_ONLY_PACKAGES: readonly string[] = ["ui"];
+export const UI_ONLY_PACKAGES: readonly string[] = ["ui", "client"];
 const UI_ONLY_NAME = new RegExp(`^@podbay/(${UI_ONLY_PACKAGES.join("|")})(/|$)`);
 const UI_ONLY_PATH = new RegExp(`(^|/)packages/(${UI_ONLY_PACKAGES.join("|")})(/|$)`);
 

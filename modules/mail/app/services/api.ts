@@ -3,6 +3,8 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified by the Podbay contributors.
 
+import { sayRefusals } from "@podbay/client/refusals";
+import { ApiError, request } from "@podbay/client/requests";
 import type {
 	AddressesAnswer,
 	AliasGiven,
@@ -46,76 +48,10 @@ import type {
 	RegistryMailbox,
 } from "../types/index";
 
-const REQUEST_TIMEOUT_MS = 30_000;
+// Mail's words for its own refusals, handed to the app's requests once, when mail loads.
+sayRefusals({ forCode: wordsForCode, fallback: () => t(SOMETHING_FAILED) });
 
-/**
- * A refusal from the Worker. Its message is the app's own words for the answer's code, in the
- * person's language, never the English `error` of the answer (#39): `body` keeps both.
- */
-export class ApiError extends Error {
-	status: number;
-	body: Record<string, unknown>;
-
-	constructor(status: number, body: Record<string, unknown>) {
-		super(wordsForCode(body.code) ?? t(SOMETHING_FAILED));
-		this.name = "ApiError";
-		this.status = status;
-		this.body = body;
-	}
-}
-
-/**
- * What to tell a person about a failure: the app's words for the Worker's code when it gave one
- * the app knows, and otherwise `fallback`, the words of the place it happened. Never the
- * Worker's English, and never what a script error said.
- */
-/**
- * Words the app made itself, already in the person's language (`t()`), carried by an error
- * thrown on the app's own way: `refusalWords` shows them as they are. The Worker's English never
- * travels in one: a refusal from the Worker is an `ApiError`.
- */
-export class Said extends Error {}
-
-export function refusalWords(error: unknown, fallback: string = t(SOMETHING_FAILED)): string {
-	if (error instanceof Said) return error.message;
-	return (error instanceof ApiError ? wordsForCode(error.body.code) : null) ?? fallback;
-}
-
-async function request<T>(url: string, options: RequestInit = {}): Promise<T> {
-	const controller = new AbortController();
-	const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-	// Combine caller signal (e.g. TanStack Query abort) with our timeout signal
-	const signal = options.signal
-		? AbortSignal.any([options.signal, controller.signal])
-		: controller.signal;
-
-	try {
-		const res = await fetch(url, {
-			...options,
-			signal,
-			headers: {
-				"Content-Type": "application/json",
-				...(options.headers as Record<string, string>),
-			},
-		});
-
-		if (!res.ok) {
-			const body = await res.json().catch(() => ({}));
-			throw new ApiError(res.status, body as Record<string, unknown>);
-		}
-
-		if (res.status === 204) return undefined as T;
-
-		const contentType = res.headers.get("content-type") ?? "";
-		if (contentType.includes("application/json")) {
-			return res.json() as Promise<T>;
-		}
-		return res.blob() as unknown as T;
-	} finally {
-		clearTimeout(timeout);
-	}
-}
+export { ApiError, refusalWords, Said } from "@podbay/client/requests";
 
 /** Where an export is downloaded from: a POST, as a form from the app's own page (ADR-0032). */
 export function exportDownloadPath(mailboxId: string, exportId: string): string {

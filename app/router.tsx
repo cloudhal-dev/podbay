@@ -7,9 +7,9 @@
  */
 import { Button, Empty, LinkProvider, Toasty, TooltipProvider } from "@cloudflare/kumo";
 import { WarningIcon } from "@phosphor-icons/react";
+import { ApiError } from "@podbay/client/requests";
 import { COMMON_REFUSALS } from "@podbay/contract/refusals";
 import {
-	ApiError,
 	ComposeSession,
 	EmailListRoute,
 	hostMail,
@@ -38,7 +38,7 @@ import { FreshProofProvider, useFreshProof } from "~/components/FreshProof";
 import { useChoicesSync, useDisplay } from "~/hooks/useDisplay";
 import { currentLanguage, t } from "~/i18n";
 import { changeText } from "~/lib/member-change-words";
-import { wordsForCode } from "~/lib/refusal-words";
+import "~/lib/refusal-words";
 import { isHeld, readStorageLimit, sessionKeys, useMe } from "~/lib/session";
 import AcceptRoute from "~/routes/accept";
 import HomeRoute from "~/routes/home";
@@ -60,7 +60,6 @@ hostMail({
 	readStorageLimit,
 	useFreshProof,
 	changeText,
-	wordsForCode,
 });
 
 const queryClient = new QueryClient({

@@ -6,7 +6,7 @@
  * imports the shell). The shell hands these parts in once, before it draws anything
  * (`hostMail`, in `app/router.tsx`), as it hands the guard mail's parts on the Worker's side.
  * Every part is the shell's own and stays there: the person's choices and their store, who is
- * signed in, fresh proof, the words of a change of members and of a refusal that is not mail's.
+ * signed in, fresh proof and the words of a change of members.
  * Mail's code reads them through the functions below, never through the shell's files.
  */
 import type { PersonChoices } from "@podbay/contract/choices";
@@ -49,8 +49,6 @@ export interface MailHost {
 	readonly useFreshProof: () => <T>(action: () => Promise<T>) => Promise<T>;
 	/** The words of a change of a mailbox's members, as the shell's record says it. */
 	readonly changeText: (change: MemberChange) => string;
-	/** The shell's words for a refusal code that is not mail's, or `null`. */
-	readonly wordsForCode: (code: string) => string | null;
 }
 
 let given: MailHost | null = null;
@@ -87,11 +85,6 @@ export function useFreshProof(): <T>(action: () => Promise<T>) => Promise<T> {
 
 export function changeText(change: MemberChange): string {
 	return host().changeText(change);
-}
-
-/** The shell's words for a code that is not mail's: see `./lib/refusal-words.ts`. */
-export function wordsForShellCode(code: string): string | null {
-	return given === null ? null : given.wordsForCode(code);
 }
 
 /** The store of the person's choices: `useDisplay(select)` in a screen, `getState()` elsewhere. */

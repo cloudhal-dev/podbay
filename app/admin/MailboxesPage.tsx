@@ -15,7 +15,8 @@ import {
 	useKumoToastManager,
 } from "@cloudflare/kumo";
 import { PlusIcon, TrayIcon } from "@phosphor-icons/react";
-import { api, queryKeys, refusalWords, useCreateMailbox } from "@podbay/mail/app";
+import { refusalWords } from "@podbay/client/requests";
+import { api, queryKeys, useCreateMailbox } from "@podbay/mail/app";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";

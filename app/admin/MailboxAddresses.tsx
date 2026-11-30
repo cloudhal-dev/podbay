@@ -2,7 +2,8 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Badge, Banner, Button, Input, Loader, useKumoToastManager } from "@cloudflare/kumo";
-import { api, queryKeys, reasonWords, refusalWords } from "@podbay/mail/app";
+import { refusalWords } from "@podbay/client/requests";
+import { api, queryKeys, reasonWords } from "@podbay/mail/app";
 import type { AddressView } from "@podbay/mail/shared";
 import { useConfirm } from "@podbay/ui/confirm";
 import { useQuery, useQueryClient } from "@tanstack/react-query";

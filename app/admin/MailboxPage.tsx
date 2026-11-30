@@ -2,15 +2,9 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Banner, Button, LayerDialog, Loader, Tabs, useKumoToastManager } from "@cloudflare/kumo";
+import { refusalWords } from "@podbay/client/requests";
 import { rich } from "@podbay/i18n/rich";
-import {
-	api,
-	MailboxFigures,
-	queryKeys,
-	refusalWords,
-	useDeleteMailbox,
-	useFolders,
-} from "@podbay/mail/app";
+import { api, MailboxFigures, queryKeys, useDeleteMailbox, useFolders } from "@podbay/mail/app";
 import { Folders } from "@podbay/mail/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";

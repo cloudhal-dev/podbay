@@ -1,0 +1,12 @@
+{
+	"name": "@podbay/client",
+	"version": "0.0.0",
+	"private": true,
+	"description": "How every part of the app asks the Worker and says what went wrong: a refusal (ApiError), the app's own words for a failure (Said), the words a person is shown for either from the words each part hands in, and one request with a time limit. No product logic and no words of its own (ADR-0018, decision 2). The app runs it; the Worker never imports it",
+	"license": "Apache-2.0",
+	"type": "module",
+	"exports": {
+		"./refusals": "./refusals.ts",
+		"./requests": "./requests.ts"
+	}
+}
