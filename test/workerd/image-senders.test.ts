@@ -20,7 +20,7 @@ import {
 	type ImageSendersAnswer,
 } from "../../modules/mail/shared/image-senders.ts";
 import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
-import { json, mime, request, testEnv } from "./helpers.ts";
+import { json, mime, objectAt, request } from "./helpers.ts";
 import {
 	as,
 	audited,
@@ -113,7 +113,7 @@ describe("the answer for a message (decisions 3, 5 and 6)", () => {
 		expect(await answered(row.id, DESK, "reader")).toBe("sender");
 		// The mailbox's own reads, which the tools of the assistant and MCP use, say nothing of
 		// the list (decision 12): only the routes a person reads a message by carry the field.
-		const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(DESK)) as unknown as {
+		const stub = (await objectAt(DESK)) as unknown as {
 			getEmail(id: string): Promise<unknown>;
 			getThreadEmails(threadId: string): Promise<unknown[]>;
 		};

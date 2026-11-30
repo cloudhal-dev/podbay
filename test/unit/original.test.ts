@@ -19,12 +19,13 @@ import {
 import {
 	AUTH_RESULTS_MAX,
 	authenticationOf,
-	newRawKey,
 	originalAnswer,
 	platformStatement,
-	RAW_KEY,
 	splitOriginal,
 } from "../../modules/mail/worker/lib/original.ts";
+import { newRawKey, RAW_KEY } from "../../modules/mail/worker/lib/storage-keys.ts";
+
+const MAILBOX_ID = "mbx_0b7c2e4a-1d3f-4c5b-8a9e-0f1e2d3c4b5a";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -126,12 +127,13 @@ describe("the name of the file", () => {
 });
 
 describe("the key of an original", () => {
-	it("is `raw/` and 32 hexadecimal characters from random bytes", () => {
-		const made = new Set(Array.from({ length: 200 }, () => newRawKey()));
+	it("is the mailbox's id, `/raw/` and 32 hexadecimal characters from random bytes (ADR-0029)", () => {
+		const made = new Set(Array.from({ length: 200 }, () => newRawKey(MAILBOX_ID)));
 		expect(made.size).toBe(200);
 		for (const key of made) {
 			expect(key).toMatch(RAW_KEY);
-			expect(key).toHaveLength(36);
+			expect(key.startsWith(`${MAILBOX_ID}/raw/`)).toBe(true);
+			expect(key).toHaveLength(MAILBOX_ID.length + 37);
 		}
 		expect("raw/../attachments/x").not.toMatch(RAW_KEY);
 		expect("raw/0123456789ABCDEF0123456789ABCDEF").not.toMatch(RAW_KEY);

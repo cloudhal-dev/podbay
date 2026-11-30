@@ -257,7 +257,7 @@ describe("the one alarm, shared with outgoing mail", () => {
 			send_at: new Date(later).toISOString(),
 		});
 		expect(sent.status).toBe(202);
-		const at = await runInDurableObject(objectOf(box.address), (_object, state) => {
+		const at = await runInDurableObject(await objectOf(box.address), (_object, state) => {
 			const now = Date.now();
 			return {
 				deed: nextTime(state.storage.sql, now),

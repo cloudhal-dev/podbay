@@ -17,7 +17,7 @@
 import { Folders } from "../../shared/folders";
 import type { Unparsed } from "../../shared/original";
 import type { MessageFacts, Outcome } from "../../shared/rules";
-import { fileKey } from "./drafts";
+import { fileKeys, KEY_COLUMNS } from "./drafts";
 import type { AttachmentData, EmailData } from "./shapes";
 
 interface Storage {
@@ -188,8 +188,8 @@ export function fileArrival(
 				const since = new Date(now).toISOString();
 				for (const file of filed.attachments) {
 					sql.exec(
-						`INSERT INTO attachments (id, email_id, filename, mimetype, size, content_id, disposition, uploading_since)
-						 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`,
+						`INSERT INTO attachments (id, email_id, filename, mimetype, size, content_id, disposition, uploading_since, storage_key)
+						 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
 						file.id,
 						arrival.id,
 						file.filename,
@@ -198,6 +198,7 @@ export function fileArrival(
 						file.content_id ?? null,
 						file.disposition ?? null,
 						since,
+						file.storage_key ?? null,
 					);
 				}
 			}
@@ -307,8 +308,8 @@ export function messageKeys(storage: Storage, id: string): string[] | null {
 	const row = [...sql.exec(`SELECT raw_key FROM emails WHERE id = ?1`, id)][0];
 	if (row === undefined) return null;
 	const keys = [
-		...sql.exec(`SELECT id, email_id, filename FROM attachments WHERE email_id = ?1`, id),
-	].map((file) => fileKey(file as unknown as Parameters<typeof fileKey>[0]));
+		...sql.exec(`SELECT ${KEY_COLUMNS} FROM attachments WHERE email_id = ?1`, id),
+	].flatMap((file) => fileKeys(file as unknown as Parameters<typeof fileKeys>[0]));
 	if (typeof row.raw_key === "string" && row.raw_key !== "") keys.push(row.raw_key);
 	return keys;
 }
@@ -326,14 +327,15 @@ export function rawKeysOf(sql: SqlStorage, ids: readonly string[]): string[] {
 }
 
 /**
- * The keys of everything the mailbox has in the bucket: every file, every original, and the
- * original of every arrival that is not a message yet.
+ * The keys of everything the mailbox has in the bucket: every file (under its key, and under the
+ * one a move stopped half way was writing, ADR-0029), every original, and the original of every
+ * arrival that is not a message yet.
  */
 export function allKeys(storage: Storage): string[] {
 	const { sql } = storage;
 	return [
-		...[...sql.exec(`SELECT id, email_id, filename FROM attachments`)].map((file) =>
-			fileKey(file as unknown as Parameters<typeof fileKey>[0]),
+		...[...sql.exec(`SELECT ${KEY_COLUMNS} FROM attachments`)].flatMap((file) =>
+			fileKeys(file as unknown as Parameters<typeof fileKeys>[0]),
 		),
 		...[...sql.exec(`SELECT raw_key FROM emails WHERE raw_key IS NOT NULL AND raw_key != ''`)].map(
 			(row) => String(row.raw_key),

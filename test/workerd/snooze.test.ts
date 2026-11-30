@@ -390,7 +390,7 @@ describe("the alarm wakes snoozed mail", () => {
 		);
 		/** Where the snoozed message was when the send binding was called. */
 		const seen: string[] = [];
-		await runInDurableObject(objectOf(DESK), (instance, state) => {
+		await runInDurableObject(await objectOf(DESK), (instance, state) => {
 			const object = instance as unknown as { env: object; answerWithinMs: number };
 			const binding = {
 				send: async () => {

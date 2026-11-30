@@ -55,6 +55,7 @@ describe("the health answer", () => {
 			version,
 			setUp: false,
 			schema: { d1: null, mailbox: MAILBOX_SCHEMA },
+			place: "unset",
 		});
 	});
 
@@ -64,7 +65,7 @@ describe("the health answer", () => {
 		expect(res.status).toBe(200);
 		expect(res.headers.get("cache-control")).toBe("no-store");
 		const body = (await res.json()) as Record<string, unknown>;
-		expect(Object.keys(body).sort()).toEqual(["ok", "schema", "setUp", "version"]);
+		expect(Object.keys(body).sort()).toEqual(["ok", "place", "schema", "setUp", "version"]);
 		expect(body.ok).toBe(true);
 		expect(typeof body.version).toBe("string");
 		expect(typeof body.setUp).toBe("boolean");
@@ -72,6 +73,8 @@ describe("the health answer", () => {
 		expect(Object.keys(schema).sort()).toEqual(["d1", "mailbox"]);
 		expect(typeof schema.d1).toBe("string");
 		expect(typeof schema.mailbox).toBe("string");
+		// Where the instance keeps its data (ADR-0029, decision 9): before the first owner, unset.
+		expect(body.place).toBe("unset");
 	});
 
 	it("names the version of the manifest the Worker was built from", async () => {
@@ -97,7 +100,7 @@ describe("the health answer", () => {
 		expect((await setupOwner()).status).toBe(201);
 		const res = await health();
 		afterOwner = await res.clone().text();
-		expect(((await res.json()) as { setUp: boolean }).setUp).toBe(true);
+		expect(await res.json()).toMatchObject({ setUp: true, place: "none" });
 		// The setup status says the same, from the same query.
 		expect(await (await request("/api/setup/status")).json()).toEqual({ needsSetup: false });
 	});

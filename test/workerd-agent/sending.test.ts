@@ -215,7 +215,7 @@ describe("the environment the tools run with", () => {
 		const alarm = await alarmOf(MAILBOX);
 		const guarded = withoutSend(env as unknown as Env);
 		const handles = [
-			getMailboxStub(guarded, MAILBOX),
+			await getMailboxStub(guarded, MAILBOX),
 			guarded.MAILBOX.get(guarded.MAILBOX.idFromName(MAILBOX)),
 			guarded.MAILBOX.getByName(MAILBOX),
 		] as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>[];
@@ -265,7 +265,7 @@ describe("the environment the tools run with", () => {
 		expect(fake.calls).toHaveLength(0);
 
 		// The test can fail: the mailbox's own handle has the methods, and they do what they say.
-		const real = getMailboxStub(env as unknown as Env, MAILBOX) as unknown as {
+		const real = (await getMailboxStub(env as unknown as Env, MAILBOX)) as unknown as {
 			reschedule(id: string, at: number, by: string): Promise<unknown>;
 		};
 		const by = (await submissionOf(MAILBOX, waiting))?.requested_by ?? "";

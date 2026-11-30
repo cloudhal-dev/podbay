@@ -27,6 +27,8 @@ export default defineConfig({
 					// This suite runs with the assistant and MCP switched on, to test the gates in front of them.
 					AGENT_ENABLED: "true",
 					MCP_ENABLED: "true",
+					// The place is stated too: a test that needs another one says so in its own environment.
+					DATA_PLACE: "none",
 				},
 			},
 		})),

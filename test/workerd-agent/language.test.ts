@@ -27,8 +27,16 @@ import {
 	languageLine,
 	withFixedRules,
 } from "../../modules/mail/worker/agent/prompt.ts";
+import { agentRoute } from "../../modules/mail/worker/lib/mailbox-rpc.ts";
 import { asks, FakeAi, says, streams } from "../helpers/fake-ai.ts";
-import { createMailbox, migrate, setupOwner, signIn } from "../workerd/helpers.ts";
+import {
+	createMailbox,
+	mailboxName,
+	migrate,
+	objectAt,
+	setupOwner,
+	signIn,
+} from "../workerd/helpers.ts";
 
 const TEAM = "team@example.com";
 const PLAIN = "plain@example.com";
@@ -38,7 +46,6 @@ const OWN = "You answer for the Team. Sign every answer as the Team.";
 
 interface TestEnv {
 	EMAIL_AGENT: DurableObjectNamespace<EmailAgent>;
-	MAILBOX: DurableObjectNamespace;
 }
 const testEnv = env as unknown as TestEnv;
 
@@ -49,7 +56,11 @@ type Reachable = Omit<EmailAgent, "env"> & {
 };
 
 async function inAgent<T>(mailbox: string, run: (agent: Reachable) => Promise<T>): Promise<T> {
-	const stub = await getAgentByName(testEnv.EMAIL_AGENT, mailbox);
+	// The assistant's object is named as its mailbox's is: by the mailbox's id (ADR-0029).
+	const stub = await getAgentByName(
+		testEnv.EMAIL_AGENT,
+		agentRoute(env as never, await mailboxName(mailbox)).name,
+	);
 	return runInDurableObject(stub, (agent) => run(agent as unknown as Reachable));
 }
 
@@ -84,21 +95,18 @@ async function chatTurn(mailbox: string, body: unknown, history: UIMessage[] = [
 
 /** A message in the mailbox, put there directly: these tests are about the assistant. */
 async function seed(mailbox: string, id: string, subject: string, body: string) {
-	await runInDurableObject(
-		testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(mailbox)),
-		(_object, state) => {
-			state.storage.sql.exec(
-				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body, thread_id)
+	await runInDurableObject(await objectAt(mailbox), (_object, state) => {
+		state.storage.sql.exec(
+			`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body, thread_id)
 					VALUES (?1, 'inbox', ?2, ?3, ?4, ?5, ?6, ?1)`,
-				id,
-				subject,
-				STRANGER,
-				mailbox,
-				new Date().toISOString(),
-				body,
-			);
-		},
-	);
+			id,
+			subject,
+			STRANGER,
+			mailbox,
+			new Date().toISOString(),
+			body,
+		);
+	});
 }
 
 beforeAll(async () => {

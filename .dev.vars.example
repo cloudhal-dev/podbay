@@ -9,3 +9,7 @@ SETUP_TOKEN=
 # Optional: Cloudflare Access in front of the app. Set both or neither.
 # POLICY_AUD=
 # TEAM_DOMAIN=
+
+# Not a secret, and not set here: DATA_PLACE, where the instance's data rests (ADR-0029), is in
+# wrangler.jsonc ("none" for local development). It is recorded when the first owner is made;
+# a value set here that differs stops the local instance's mail until it is taken out again.

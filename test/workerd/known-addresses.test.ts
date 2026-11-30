@@ -39,6 +39,7 @@ import {
 	json,
 	migrate,
 	mime,
+	objectAt,
 	request,
 	seedMembership,
 	seedUser,
@@ -68,11 +69,11 @@ interface Row {
 const browsers: Record<string, Browser> = {};
 const as = (who: string) => browsers[who] as Browser;
 
-function inMailbox<T>(
+async function inMailbox<T>(
 	run: (sql: SqlStorage, storage: DurableObjectStorage) => T,
 	mailbox = DESK,
 ): Promise<T> {
-	const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(mailbox));
+	const stub = await objectAt(mailbox);
 	return runInDurableObject(stub, (_object, state) => run(state.storage.sql, state.storage));
 }
 
@@ -315,7 +316,7 @@ describe("when a mailbox learns (ADR-0016)", () => {
 				waiting.id,
 			),
 		);
-		const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(DESK));
+		const stub = await objectAt(DESK);
 		await runInDurableObject(stub, (instance) =>
 			(instance as unknown as { alarm(): Promise<void> }).alarm(),
 		);

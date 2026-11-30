@@ -128,7 +128,7 @@ async function preRead(
 	env: Env,
 	event: NewEmailEvent,
 ): Promise<{ blocked: WorkerLine } | { emailBody: string; threadContext: string }> {
-	const stub = getMailboxStub(env, event.mailboxId);
+	const stub = await getMailboxStub(env, event.mailboxId);
 	let emailBody = "";
 	let threadContext = "";
 	try {
@@ -206,7 +206,7 @@ export async function runAutoDraft(
 		const inlineText = draftSaved ? "" : result.text.trim();
 		const sanitizedText = inlineText ? await verifyDraft(env.AI, inlineText) : "";
 		if (sanitizedText) {
-			await getMailboxStub(env, event.mailboxId).createEmail(
+			await (await getMailboxStub(env, event.mailboxId)).createEmail(
 				Folders.DRAFT,
 				{
 					id: crypto.randomUUID(),

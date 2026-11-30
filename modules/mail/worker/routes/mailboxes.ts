@@ -17,7 +17,8 @@ import { mailboxAddressFor } from "../../shared/inbound";
 import { SETTINGS_STALE } from "../../shared/mailbox-settings";
 import { signaturesOf, withSignatures } from "../../shared/signatures";
 import { parseSignatures } from "../../shared/signatures-schema";
-import { deleteObjects } from "../lib/messages";
+import { mailboxStub } from "../lib/mailbox-rpc";
+import { deleteObjects, deleteUnder } from "../lib/messages";
 import { settingsSaved } from "./live";
 
 const CreateBody = z.object({
@@ -133,8 +134,14 @@ mailboxes.post("/api/v1/mailboxes", async (c) => {
 			? c.json({ error: "Mailbox already exists", code: "MAILBOX_EXISTS" }, 409)
 			: c.json({ error: "No such user", code: "NO_SUCH_PERSON" }, 400);
 	}
-	// Create the mailbox object now, so its folders exist before the first message arrives.
-	await c.env.MAILBOX.get(c.env.MAILBOX.idFromName(address)).getFolders();
+	// Make the mailbox object now, named by the mailbox's id in the instance's place, and tell it
+	// which mailbox it is: the address it sends as is read from that, never from its name
+	// (ADR-0029, decisions 3 and 5). Its folders exist before the first message arrives.
+	if (
+		(await mailboxStub(c.env, result.mailbox).identify(result.mailbox.id, address)) === "conflict"
+	) {
+		throw new Error("A new mailbox's object already says it is another mailbox");
+	}
 	return c.json(view(result.mailbox), 201);
 });
 
@@ -188,8 +195,8 @@ mailboxes.put("/api/v1/mailboxes/:mailboxId", async (c) => {
 /**
  * Deleting a mailbox deletes its mail (rule S13). Objects go before rows (ADR-0015, decision
  * 22): the keys of every file, every original and every arrival are read, the objects are
- * deleted a thousand at a time, and only then is the mailbox object emptied; then the index
- * row and its memberships go. A failure on the way leaves rows that can be deleted again.
+ * deleted a thousand at a time, and only then is the mailbox object emptied; then whatever is
+ * still listed under the mailbox's prefix goes, and then the index row and its memberships. A failure on the way leaves rows that can be deleted again.
  */
 mailboxes.delete("/api/v1/mailboxes/:mailboxId", async (c) => {
 	const mailbox = c.var.mailbox;
@@ -203,6 +210,10 @@ mailboxes.delete("/api/v1/mailboxes/:mailboxId", async (c) => {
 		c.env.BUCKET,
 		late.filter((key) => !gone.has(key)),
 	);
+	// Every key made since ADR-0029 begins with the mailbox's id, so one listing shows whether
+	// anything of it is left; what is found is deleted and counted (decision 13). Old keys without
+	// the prefix were named by the rows above.
+	await deleteUnder(c.env.BUCKET, mailbox.id);
 	await deleteMailbox(c.env.DB, mailbox.id, c.var.user.id, mailbox.address);
 	return c.body(null, 204);
 });

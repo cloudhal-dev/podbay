@@ -96,6 +96,8 @@ export function messageOf(call: FakeAiCall, role: "system" | "user"): string | n
 // ── The assistant's world ──────────────────────────────────────────
 
 export const MAILBOX = "team@example.com";
+/** The id of that mailbox in the index (ADR-0029): its object is named by it. */
+export const FAKE_MAILBOX_ID = "mbx_00000000-0000-4000-8000-000000000001";
 export const STRANGER = "stranger@sender.test";
 
 export interface StoredEmail {
@@ -269,6 +271,18 @@ export function world() {
 	// A test double of the Worker environment: only the bindings the tools read exist.
 	const env = {
 		MAILBOX: { idFromName: (name: string) => name, get: () => mailbox },
+		// The index, as far as the tools ask it: the row of a mailbox by its address (ADR-0029).
+		// The mailbox is one made since, so it is reached by its id.
+		DB: {
+			prepare: () => ({
+				bind: (address: string) => ({
+					first: async () =>
+						address === MAILBOX
+							? { id: FAKE_MAILBOX_ID, address, object_name: FAKE_MAILBOX_ID }
+							: null,
+				}),
+			}),
+		},
 		EMAIL: send,
 		AI: ai,
 	} as unknown as Env;

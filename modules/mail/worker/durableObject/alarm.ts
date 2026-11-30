@@ -14,8 +14,9 @@
  * `./snooze`): it is local and safe to repeat, so nothing outgoing mail does can hold it up.
  * Outgoing mail leaves after it (ADR-0016), so mail leaves at its time whatever else waits. A deed
  * on many conversations whose page was left (ADR-0014; issue #35) is third: its time is when the
- * page last stepped it and a little more, and a run takes one step of it (`./deed-steps`). `set`
- * and `wake` know none of them.
+ * page last stepped it and a little more, and a run takes one step of it (`./deed-steps`). Old
+ * files are moved under the mailbox's id last (ADR-0029; `./moving`). `set` and `wake` know none
+ * of them.
  *
  * **A kind that was held back holds back only itself.** A run of a kind may answer a time
  * before which it need not be woken again (the cap for the whole instance, an error); the alarm
@@ -31,6 +32,7 @@
 import { errorFields, log } from "@podbay/platform/log";
 import { leftTimes, stepLeft } from "./deed-steps";
 import { type Leaver, leave } from "./leaving";
+import { moveFiles, movingTimes } from "./moving";
 import { wake as wakeSnoozed, wakingTimes } from "./snooze";
 import { leavingTimes } from "./submissions";
 
@@ -46,11 +48,17 @@ interface Timed {
 	run(object: Leaver, clock: () => number): Promise<number | undefined>;
 }
 
-/** Everything the mailbox waits for, in the order a run takes it: snoozed mail, outgoing, deeds. */
+/**
+ * Everything the mailbox waits for, in the order a run takes it: snoozed mail, outgoing, deeds,
+ * and old files still to move.
+ */
 const TIMED: readonly Timed[] = [
 	{ name: "waking", times: wakingTimes, run: wakeSnoozed },
 	{ name: "leaving", times: leavingTimes, run: leave },
 	{ name: "deeds", times: leftTimes, run: stepLeft },
+	// Old files moved under the mailbox's id, fifty at a time (ADR-0029, decision 12): last, so
+	// nothing a person waits for is held up by it.
+	{ name: "moving", times: movingTimes, run: moveFiles },
 ];
 
 /** The kinds, in the order a run takes them. */

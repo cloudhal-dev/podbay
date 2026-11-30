@@ -587,7 +587,7 @@ describe("what a log line carries", () => {
 					line,
 				).toContain(field);
 			}
-			expect(line).toContain(objectOf(address).id.toString());
+			expect(line).toContain((await objectOf(address)).id.toString());
 		}
 	});
 });

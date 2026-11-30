@@ -2,7 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { mailboxAddressFor } from "@podbay/mail/shared";
-import type { MailboxDO } from "@podbay/mail/worker";
+import { type MailboxDO, mailboxStub } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
 /**
  * The guard in front of every API route (rules S1, S2 and S11).
@@ -23,8 +23,13 @@ import { errorFields, log } from "@podbay/platform/log";
  * 8. A route with a `limit` (the public ones but Better Auth's) is counted per client address
  *    before it does any work, and refused with one answer once its group's limit is reached
  *    (workers/auth/public-limits.ts).
+ * 9. A route that reaches a mailbox's storage or makes a mailbox is refused, with one answer,
+ *    while the configured place disagrees with the one the instance was set up in (ADR-0029,
+ *    decision 2). The mailbox's object is then reached from its row in the index by mail's one
+ *    function (`mailboxStub`), never from the request.
  */
 import { createMiddleware } from "hono/factory";
+import { PLACE_MISMATCH, placeState } from "../lib/place";
 import { secret } from "../lib/secrets";
 import type { Env } from "../types";
 import {
@@ -39,7 +44,7 @@ import { isFresh, NOT_FRESH } from "./fresh";
 import { AuthNotConfigured, authFor } from "./instance";
 import { MIN_SECRET_LENGTH } from "./options";
 import { count, LIMITED } from "./public-limits";
-import { entryFor, rightFor } from "./route-table";
+import { entryFor, reachesMail, rightFor } from "./route-table";
 import {
 	instanceRoleOf,
 	type MailboxAccess,
@@ -132,28 +137,35 @@ export async function sessionActor(
 
 /**
  * The decision for a request about one mailbox that does not go through the API guard (the agent
- * connection). `unauthorized` means there is no session.
+ * connection). `unauthorized` means there is no session. When it is `allow`, `mailbox` is the
+ * caller's mailbox from the index, which its objects are reached from (ADR-0029).
  */
 export async function mailboxDecision(
 	env: Env,
 	request: Request,
 	rawAddress: string,
 	right: Action,
-): Promise<Decision | "unauthorized"> {
+): Promise<
+	| { readonly decision: "allow"; readonly mailbox: MailboxAccess }
+	| { readonly decision: Exclude<Decision, "allow"> | "unauthorized" }
+> {
 	let actor: { user: SessionUser; instanceRole: InstanceRole } | null;
 	try {
 		actor = await sessionActor(env, request);
 	} catch (error) {
 		log.error("auth.session_failed", errorFields(error));
-		return "unauthorized";
+		return { decision: "unauthorized" };
 	}
-	if (actor === null) return "unauthorized";
+	if (actor === null) return { decision: "unauthorized" };
 	const address = mailboxAddressFor(rawAddress);
 	const access = address === null ? null : await mailboxAccess(env.DB, actor.user.id, address);
-	return authorize(
+	const decision = authorize(
 		{ userId: actor.user.id, instanceRole: actor.instanceRole, mailboxRole: access?.role ?? null },
 		right,
 	);
+	return decision === "allow" && access !== null
+		? { decision, mailbox: access }
+		: { decision: decision === "allow" ? "not_found" : decision };
 }
 
 /**
@@ -246,9 +258,15 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 	c.set("fresh", fresh);
 
 	let actor: Actor = { userId: user.id, instanceRole, mailboxRole: null };
+	if (pattern !== undefined && reachesMail(method, pattern)) {
+		// Another place than the one the instance was set up in would reach other, empty objects.
+		if ((await placeState(c.env, { record: true })).kind === "mismatch") {
+			return c.json(PLACE_MISMATCH, 503);
+		}
+	}
 	if (pattern?.includes(":mailboxId")) {
 		// The address from the URL is only ever a lookup key in the index. The Durable Object is
-		// named after the address stored there, never after the request.
+		// named from the row stored there (ADR-0029), never from the request.
 		const rawMailbox = pathParam(pattern, new URL(c.req.url).pathname, "mailboxId");
 		const address = rawMailbox === undefined ? null : mailboxAddressFor(rawMailbox);
 		const found = address === null ? null : await mailboxFor(c.env.DB, user.id, address);
@@ -259,7 +277,17 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 		// Without a membership there is no storage to reach, whatever the route.
 		if (found.role !== null) {
 			c.set("mailbox", { ...found.row, role: found.role });
-			c.set("mailboxStub", c.env.MAILBOX.get(c.env.MAILBOX.idFromName(found.row.address)));
+			const stub = mailboxStub(c.env, found.row);
+			c.set("mailboxStub", stub);
+			// An object made before ADR-0029 knows its address from its name, and learns its id here,
+			// once, so its old files can be moved under its id (decision 12). Nothing waits for it.
+			if (found.row.objectName === null) {
+				c.executionCtx.waitUntil(
+					stub
+						.identify(found.row.id, found.row.address)
+						.catch((error: unknown) => log.error("mailbox.identify_failed", errorFields(error))),
+				);
+			}
 		}
 	}
 

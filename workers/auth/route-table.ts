@@ -211,3 +211,13 @@ export function entryFor(method: string, routePath: string): RouteEntry | undefi
 export function rightFor(method: string, routePath: string): RouteRight | undefined {
 	return entryFor(method, routePath)?.right;
 }
+
+/**
+ * Whether a route reaches a mailbox's storage or makes a mailbox: every route about one mailbox,
+ * and the creation of one. While the configured place disagrees with the recorded one, the
+ * guard refuses all of them (ADR-0029, decision 2); the list of mailboxes and the registry
+ * read the index only and are served.
+ */
+export function reachesMail(method: string, routePath: string): boolean {
+	return routePath.startsWith(M) || (method === "POST" && routePath === "/api/v1/mailboxes");
+}

@@ -108,7 +108,7 @@ describe("the environment the tools run with", () => {
 		const before = { rules: await rulesOf(), mail: await mailOf() };
 		const guarded = withoutSend(env as unknown as Env);
 		const handles = [
-			getMailboxStub(guarded, MAILBOX),
+			await getMailboxStub(guarded, MAILBOX),
 			guarded.MAILBOX.get(guarded.MAILBOX.idFromName(MAILBOX)),
 			guarded.MAILBOX.getByName(MAILBOX),
 		] as unknown as Handle[];
@@ -186,7 +186,7 @@ describe("the environment the tools run with", () => {
 	});
 
 	it("control: the mailbox's own handle has those methods, and filing an arrival is answered", async () => {
-		const real = getMailboxStub(env as unknown as Env, MAILBOX) as unknown as Handle;
+		const real = (await getMailboxStub(env as unknown as Env, MAILBOX)) as unknown as Handle;
 		expect(await real.getRules?.()).toEqual({ rules: [], blocked: [] });
 		expect(await real.addImageSender?.("asker@elsewhere.test", "the-owner")).toMatchObject({
 			made: true,

@@ -6,15 +6,14 @@
  */
 import { runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { expect } from "vitest";
-import { testEnv } from "./helpers.ts";
+import { objectAt } from "./helpers.ts";
 
 export const SECOND = 1000;
 export const MINUTE = 60 * SECOND;
 export const HOUR = 60 * MINUTE;
 
-/** The handle on a mailbox's object. */
-export const objectOf = (address: string) =>
-	testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(address));
+/** The handle on a mailbox's object, from its row in the index (ADR-0029). */
+export const objectOf = (address: string) => objectAt(address);
 
 /** What the binding of the test answers to one call. */
 export type Answer =
@@ -76,7 +75,7 @@ export class FakeSender {
  */
 export async function fakeSender(address: string, answerWithinMs = 200): Promise<FakeSender> {
 	const fake = new FakeSender();
-	await runInDurableObject(objectOf(address), (instance) => {
+	await runInDurableObject(await objectOf(address), (instance) => {
 		const object = instance as unknown as { env: object; answerWithinMs: number };
 		object.env = Object.create(object.env, { EMAIL: { value: fake, enumerable: true } });
 		object.answerWithinMs = answerWithinMs;
@@ -85,11 +84,13 @@ export async function fakeSender(address: string, answerWithinMs = 200): Promise
 }
 
 /** Runs something on a mailbox's own database. */
-export function inMailbox<T>(
+export async function inMailbox<T>(
 	address: string,
 	run: (sql: SqlStorage, state: DurableObjectState) => T | Promise<T>,
 ): Promise<T> {
-	return runInDurableObject(objectOf(address), (_instance, state) => run(state.storage.sql, state));
+	return runInDurableObject(await objectOf(address), (_instance, state) =>
+		run(state.storage.sql, state),
+	);
 }
 
 /** The rows a query finds in a mailbox's database. */
@@ -124,7 +125,7 @@ export async function age(address: string, ms: number, where = "1 = 1"): Promise
  * ran. An alarm whose time has come runs by itself in the test runtime as it does anywhere:
  * a test that needs to see a run sets a time that has not come and runs it by hand.
  */
-export const wake = (address: string) => runDurableObjectAlarm(objectOf(address));
+export const wake = async (address: string) => runDurableObjectAlarm(await objectOf(address));
 
 /** Makes the alarm run now, whether one was set or not. */
 export async function wakeNow(address: string): Promise<void> {

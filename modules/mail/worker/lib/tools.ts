@@ -136,7 +136,7 @@ export async function toolListEmails(
 	mailboxId: string,
 	params: { folder: string; limit: number; page: number },
 ) {
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 	return toolLines(
 		await stub.getEmails({
 			folder: params.folder,
@@ -149,7 +149,7 @@ export async function toolListEmails(
 // ── get_email ──────────────────────────────────────────────────────
 
 export async function toolGetEmail(env: Env, mailboxId: string, emailId: string) {
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 	const email = await getFullEmail(stub, emailId);
 	if (!email) return { error: "Email not found" };
 	return toolMessage(email);
@@ -158,7 +158,7 @@ export async function toolGetEmail(env: Env, mailboxId: string, emailId: string)
 // ── get_thread ─────────────────────────────────────────────────────
 
 export async function toolGetThread(env: Env, mailboxId: string, threadId: string) {
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 	const thread = await getFullThread(stub, threadId);
 	return { ...thread, messages: thread.messages.map(toolMessage) };
 }
@@ -170,7 +170,7 @@ export async function toolSearchEmails(
 	mailboxId: string,
 	params: { query: string; folder?: string },
 ) {
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 	return toolLines(
 		await (stub as unknown as MailboxSearchStub).searchEmails({
 			query: params.query,
@@ -206,7 +206,7 @@ export async function toolDraftReply(
 	| { status: "draft_saved"; draftId: string; message: string; draft: Record<string, string> }
 	| { error: string }
 > {
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 
 	// Verify/sanitize if requested
 	let processedBody = params.body.trim();
@@ -294,7 +294,7 @@ export async function toolDraftEmail(
 	  }
 	| { error: string }
 > {
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 
 	let processedBody = params.body.trim();
 	if (params.runVerifyDraft) {
@@ -367,7 +367,7 @@ export async function toolUpdateDraft(
 	| { status: string; draftId: string; newDraftId: string; oldDraftId: string; message: string }
 	| { error: string }
 > {
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 
 	const oldDraft = (await stub.getEmail(params.draftId)) as EmailFull | null;
 	if (!oldDraft) {
@@ -429,7 +429,7 @@ export async function toolMarkEmailRead(
 	emailId: string,
 	read: boolean,
 ) {
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 	const updated = await stub.updateEmail(emailId, { read });
 	if (updated === "scheduled") return { error: WAITING };
 	return { status: "updated", emailId, read };
@@ -443,7 +443,7 @@ export async function toolMoveEmail(
 	emailId: string,
 	folderId: string,
 ) {
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 	const moved = await stub.moveEmail(emailId, folderId);
 	// Scheduled is neither a source nor a target of a move (ADR-0016, decision 2).
 	if (moved === "scheduled") return { error: WAITING };
@@ -456,7 +456,7 @@ export async function toolMoveEmail(
 // ── discard_draft ──────────────────────────────────────────────────
 
 export async function toolDiscardDraft(env: Env, mailboxId: string, draftId: string) {
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 	const email = (await stub.getEmail(draftId)) as { folder_id?: string } | null;
 	if (!email) {
 		return { error: "Draft not found" };
@@ -475,7 +475,7 @@ export async function toolDiscardDraft(env: Env, mailboxId: string, draftId: str
 // ── labels (ADR-0007) ──────────────────────────────────────────────
 
 export async function toolListLabels(env: Env, mailboxId: string) {
-	return getMailboxStub(env, mailboxId).getLabels();
+	return (await getMailboxStub(env, mailboxId)).getLabels();
 }
 
 /** Gives labels to, and takes labels from, the conversation a message belongs to. */
@@ -488,7 +488,7 @@ export async function toolLabelEmail(
 	if (![...change.add, ...change.remove].every(isLabelId)) {
 		return { error: "No such label. Call list_labels to see the labels of this mailbox." };
 	}
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 	const done = await stub.labelConversation(emailId, change.add, change.remove);
 	if (done === "scheduled") return { error: WAITING };
 	if (done === "limit") return { error: "This message has as many labels as it can hold." };
@@ -513,7 +513,7 @@ export async function toolSnoozeConversation(
 	if (snoozeRefusal(until, Date.now()) !== null) {
 		return { error: "The time to come back at must be a time still to come, in ISO 8601." };
 	}
-	const done = await getMailboxStub(env, mailboxId).snooze(emailId, Date.parse(until));
+	const done = await (await getMailboxStub(env, mailboxId)).snooze(emailId, Date.parse(until));
 	if (done === "scheduled") return { error: WAITING };
 	if (done === "not_found") return { error: "Email not found" };
 	if (done === "not_in_inbox") return { error: "Nothing of this conversation is in the Inbox." };
@@ -522,7 +522,7 @@ export async function toolSnoozeConversation(
 
 /** Brings what of a conversation is in Snoozed back now. */
 export async function toolUnsnoozeConversation(env: Env, mailboxId: string, emailId: string) {
-	const done = await getMailboxStub(env, mailboxId).unsnooze(emailId);
+	const done = await (await getMailboxStub(env, mailboxId)).unsnooze(emailId);
 	if (done === "scheduled") return { error: WAITING };
 	if (done === "not_found") return { error: "Email not found" };
 	if (done === "not_snoozed") return { error: "Nothing of this conversation is snoozed." };
@@ -536,7 +536,7 @@ export async function toolMuteConversation(
 	emailId: string,
 	muted: boolean,
 ) {
-	const stub = getMailboxStub(env, mailboxId);
+	const stub = await getMailboxStub(env, mailboxId);
 	const done = muted ? await stub.mute(emailId) : await stub.unmute(emailId);
 	if (done === "scheduled") return { error: WAITING };
 	if (done === "not_found") return { error: "Email not found" };

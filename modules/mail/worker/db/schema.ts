@@ -74,4 +74,11 @@ export const attachments = sqliteTable("attachments", {
 	 * it was declared (ADR-0011): such a file is not part of the message.
 	 */
 	uploading_since: text("uploading_since"),
+	/**
+	 * The key of the file's bytes, written whole with the row (ADR-0029, decision 10); empty for
+	 * a file stored before, whose key is built from the row as it was then. Never in an answer.
+	 */
+	storage_key: text("storage_key"),
+	/** While the mailbox's alarm moves an old file: the key its bytes are written under. */
+	storage_key_next: text("storage_key_next"),
 });

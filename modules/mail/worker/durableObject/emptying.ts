@@ -17,7 +17,7 @@
 import type { BulkFilter, BulkUnit } from "../../shared/bulk";
 import { Folders } from "../../shared/folders";
 import { chunks, marks, rows, scopeOf } from "./deeds";
-import { fileKey } from "./drafts";
+import { fileKeys, KEY_COLUMNS } from "./drafts";
 import { rawKeysOf } from "./originals";
 
 /** The only places that can be emptied. Anything else is refused before this is reached. */
@@ -57,6 +57,12 @@ export interface EmptiedBatch {
 	deleted: number;
 	/** Whether the scope still holds mail that was there when deleting was asked for. */
 	more: boolean;
+	/**
+	 * The keys of the files whose rows went, as they were when they went. An old file being moved
+	 * meanwhile (ADR-0029, `./moving`) may have been written under a key the batch did not name:
+	 * the caller deletes these too, so nothing is left that no row names.
+	 */
+	keys: string[];
 }
 
 /** The lines of the named messages that are in the place: for each conversation, its anchors. */
@@ -186,12 +192,12 @@ export function batchToEmpty(
 	const { ids, lines } = next(sql, place, before, scope, EMPTY_BATCH);
 	const counted = lines === undefined ? {} : { lines };
 	if (ids.length === 0) return { ids: [], keys: [], ...counted };
-	const keys = rows<Parameters<typeof fileKey>[0]>(
+	const keys = rows<Parameters<typeof fileKeys>[0]>(
 		sql.exec(
-			`SELECT email_id, id, filename FROM attachments WHERE email_id IN (${marks(ids.length)})`,
+			`SELECT ${KEY_COLUMNS} FROM attachments WHERE email_id IN (${marks(ids.length)})`,
 			...ids,
 		),
-	).map(fileKey);
+	).flatMap(fileKeys);
 	return { ids, keys: [...keys, ...rawKeysOf(sql, ids)], ...counted };
 }
 
@@ -208,13 +214,17 @@ export function emptyBatch(
 	ids: readonly string[],
 	scope: EmptyScope = {},
 ): EmptiedBatch {
-	if (!EMPTIABLE.includes(place)) return { deleted: 0, more: false };
+	if (!EMPTIABLE.includes(place)) return { deleted: 0, more: false, keys: [] };
 	const { sql } = storage;
 	const batch = ids.slice(0, EMPTY_BATCH);
 	return storage.transactionSync(() => {
 		let deleted = 0;
+		let keys: string[] = [];
 		if (batch.length > 0) {
 			const these = marks(batch.length);
+			keys = rows<Parameters<typeof fileKeys>[0]>(
+				sql.exec(`SELECT ${KEY_COLUMNS} FROM attachments WHERE email_id IN (${these})`, ...batch),
+			).flatMap(fileKeys);
 			sql.exec(`DELETE FROM email_labels WHERE email_id IN (${these})`, ...batch);
 			// What a deed recorded about a message goes with the message (ADR-0014, decision 18).
 			sql.exec(`DELETE FROM deed_changes WHERE email_id IN (${these})`, ...batch);
@@ -226,6 +236,6 @@ export function emptyBatch(
 			);
 			sql.exec(`DELETE FROM emails WHERE id IN (${these})`, ...batch);
 		}
-		return { deleted, more: next(sql, place, before, scope, 1).ids.length > 0 };
+		return { deleted, more: next(sql, place, before, scope, 1).ids.length > 0, keys };
 	});
 }

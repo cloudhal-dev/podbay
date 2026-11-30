@@ -19,6 +19,7 @@ import { app as api } from "../../workers/index.ts";
 import {
 	createMailbox,
 	inbound,
+	mailboxName,
 	migrate,
 	mime,
 	ORIGIN,
@@ -444,15 +445,17 @@ describe("deleting a mailbox", () => {
 		].join("\r\n");
 		expect(await deliver(DOOMED, raw)).toEqual([]);
 
-		const before = await env.BUCKET.list({ prefix: "attachments/" });
-		const mine = before.objects.filter((o) => o.key.endsWith("/note.txt"));
-		expect(mine.length).toBe(1);
+		// Everything of the mailbox is under its id (ADR-0029): its original and its file.
+		const prefix = `${(await mailboxName(DOOMED)).id}/`;
+		const before = await env.BUCKET.list({ prefix });
+		expect(before.objects.filter((o) => o.key.includes("/file/"))).toHaveLength(1);
+		expect(before.objects.filter((o) => o.key.includes("/raw/"))).toHaveLength(1);
 
 		const path = `/api/v1/mailboxes/${encodeURIComponent(DOOMED)}`;
 		expect((await request(path, { method: "DELETE", cookie: cookies.owner })).status).toBe(204);
 
-		const after = await env.BUCKET.list({ prefix: "attachments/" });
-		expect(after.objects.filter((o) => o.key.endsWith("/note.txt"))).toEqual([]);
+		// A listing of its prefix finds nothing (decision 13).
+		expect((await env.BUCKET.list({ prefix })).objects).toEqual([]);
 		expect((await request(path, { cookie: cookies.owner })).status).toBe(404);
 		const row = await testEnv.DB.prepare(
 			`select count(*) as "n" from "mailboxes" where "address" = ?1`,

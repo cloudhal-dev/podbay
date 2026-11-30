@@ -283,7 +283,7 @@ describe("a message leaves at most once", () => {
 		const fake = await fakeSender(address);
 		await send(address);
 		await age(address, MINUTE);
-		await runInDurableObject(objectOf(address), async (instance) => {
+		await runInDurableObject(await objectOf(address), async (instance) => {
 			const object = instance as unknown as { alarm(): Promise<void> };
 			await Promise.all([object.alarm(), object.alarm(), object.alarm()]);
 		});

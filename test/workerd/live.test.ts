@@ -404,7 +404,7 @@ describe("a connection is good for five minutes", () => {
 		const { address } = await ownMailbox("ahead");
 		const ahead = Date.now() + 60 * 60_000;
 		// As the Worker hands it over, past the guard.
-		const res = await mailboxStub(address).fetch(liveRequest("person-ahead", ahead));
+		const res = await (await mailboxStub(address)).fetch(liveRequest("person-ahead", ahead));
 		expect(res.status).toBe(101);
 		const kept = await inObject(address, (state) =>
 			state
@@ -427,7 +427,7 @@ describe("after the object slept", () => {
 		await settled(() => mine.states.length === 2 && theirs.states.length === 2);
 
 		// The object leaves memory with its connections open, as it does when idle.
-		await evictDurableObject(mailboxStub(address));
+		await evictDurableObject(await mailboxStub(address));
 		expect(mine.closed).toBeNull();
 		expect(theirs.closed).toBeNull();
 
@@ -459,13 +459,13 @@ describe("after the object slept", () => {
 		expect(mine.states).toHaveLength(2);
 
 		// A change after the sleep is told once to both, and its counter went on from before.
-		await evictDurableObject(mailboxStub(address));
+		await evictDurableObject(await mailboxStub(address));
 		await change(base, "After sleep");
 		await settled(() => mine.states.length === 3 && theirs.states.length === 3);
 		expect(Number(mine.last.labels)).toBe(Number(mine.states[1]?.labels) + 1);
 
 		// Removing the reader after another sleep closes the reader's connection, not the owner's.
-		await evictDurableObject(mailboxStub(address));
+		await evictDurableObject(await mailboxStub(address));
 		const removed = await as("owner").fetch(`${base}/members/${ids.reader}`, { method: "DELETE" });
 		expect(removed.status).toBe(204);
 		await settled(() => theirs.closed !== null, "the reader's connection closing");
@@ -479,7 +479,7 @@ describe("after the object slept", () => {
 		const { address, base } = await ownMailbox("slept-old");
 		const old = await open(as("owner"), address);
 		await ageConnections(address, GOOD_FOR_MINUTES);
-		await evictDurableObject(mailboxStub(address));
+		await evictDurableObject(await mailboxStub(address));
 		await change(base, "After a long sleep");
 		await settled(() => old.closed !== null, "the old connection closing");
 		expect(old.closed).toEqual({ code: LIVE_CLOSE_CODE, reason: LIVE_CLOSED.expired });
@@ -528,7 +528,7 @@ describe("the limits", () => {
 		const held: WebSocket[] = [];
 		for (let n = 0; n < LIVE_LIMITS.perMailbox; n++) {
 			const person = `person-${Math.floor(n / LIVE_LIMITS.perPerson)}`;
-			const res = await mailboxStub(address).fetch(liveRequest(person, now));
+			const res = await (await mailboxStub(address)).fetch(liveRequest(person, now));
 			expect(res.status, `connection ${n + 1}`).toBe(101);
 			if (res.webSocket === null) throw new Error("no connection");
 			res.webSocket.accept();
@@ -563,7 +563,7 @@ describe("the limits", () => {
 	});
 
 	it("the object refuses a request that is not the Worker's handshake", async () => {
-		const stub = mailboxStub(MAILBOX);
+		const stub = await mailboxStub(MAILBOX);
 		const ask = (request: Request) => stub.fetch(request);
 		expect((await ask(new Request("https://mailbox.invalid/live"))).status).toBe(426);
 		const nobody = new Request("https://mailbox.invalid/live", {

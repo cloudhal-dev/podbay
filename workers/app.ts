@@ -3,7 +3,7 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified by the Podbay contributors.
 
-import { features, handleMcp, MCP_ROUTE, receiveEmail } from "@podbay/mail/worker";
+import { agentRoute, features, handleMcp, MCP_ROUTE, receiveEmail } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
 import { routeAgentRequest } from "agents";
 import { Hono } from "hono";
@@ -12,6 +12,7 @@ import { API_CACHE_CONTROL, API_HEADERS } from "../shared/security-headers";
 import { callerForToken, touchKey } from "./auth/keys";
 import { mailboxDecision, sameOrigin } from "./auth/middleware";
 import { app as apiApp } from "./index";
+import { PLACE_MISMATCH, placeState } from "./lib/place";
 import { secret } from "./lib/secrets";
 import type { Env } from "./types";
 
@@ -100,6 +101,10 @@ app.all(MCP_ROUTE, async (c) => {
 			"WWW-Authenticate": 'Bearer realm="podbay"',
 		});
 	}
+	// Every tool reaches a mailbox: with another place than the instance's, none is reached.
+	if ((await placeState(c.env, { record: true })).kind === "mismatch") {
+		return c.json(PLACE_MISMATCH, 503);
+	}
 	c.executionCtx.waitUntil(touchKey(c.env.DB, caller.keyId));
 	return handleMcp(c.req.raw, c.env, c.executionCtx as ExecutionContext, caller);
 });
@@ -122,26 +127,38 @@ app.all("/agents/*", async (c) => {
 	if ((upgrade || named || !safe) && !sameOrigin(c.req.raw)) {
 		return c.json({ error: "Cross-origin request refused", code: "CROSS_ORIGIN" }, 403);
 	}
-	const name = new URL(c.req.url).pathname.split("/")[3] ?? "";
-	const decision = await mailboxDecision(
+	const url = new URL(c.req.url);
+	const parts = url.pathname.split("/");
+	const asked = await mailboxDecision(
 		c.env,
 		c.req.raw,
-		decodeURIComponent(name),
+		decodeURIComponent(parts[3] ?? ""),
 		"mailbox.write",
 	);
-	if (decision === "unauthorized") {
+	if (asked.decision === "unauthorized") {
 		return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401);
 	}
-	if (decision !== "allow") {
+	if (asked.decision !== "allow") {
+		const forbidden = asked.decision === "forbidden";
 		return c.json(
-			{
-				error: decision === "forbidden" ? "Forbidden" : "Not found",
-				code: decision === "forbidden" ? "FORBIDDEN" : "NOT_FOUND",
-			},
-			decision === "forbidden" ? 403 : 404,
+			{ error: forbidden ? "Forbidden" : "Not found", code: forbidden ? "FORBIDDEN" : "NOT_FOUND" },
+			forbidden ? 403 : 404,
 		);
 	}
-	const response = await routeAgentRequest(c.req.raw, c.env);
+	if ((await placeState(c.env, { record: true })).kind === "mismatch") {
+		return c.json(PLACE_MISMATCH, 503);
+	}
+	// The path names the mailbox by its address; the assistant's object is named as the mailbox's
+	// is, from its row, in the instance's place (ADR-0029, decision 4). The SDK is handed that name
+	// and that jurisdiction, and the rest of the request as it came.
+	const route = agentRoute(c.env, asked.mailbox);
+	parts[3] = encodeURIComponent(route.name);
+	url.pathname = parts.join("/");
+	const response = await routeAgentRequest(
+		new Request(url, c.req.raw),
+		c.env,
+		route.jurisdiction === undefined ? {} : { jurisdiction: route.jurisdiction },
+	);
 	if (response) return response;
 	return c.text("Agent not found", 404);
 });
@@ -153,6 +170,11 @@ export default {
 	fetch: app.fetch,
 	async email(event: ForwardableEmailMessage, env: Env, ctx: ExecutionContext) {
 		try {
+			// With another place than the instance's, the message would be filed in an object that
+			// is not the mailbox's: it is not taken, before anything of it is written (ADR-0029).
+			if ((await placeState(env, { record: true })).kind === "mismatch") {
+				throw new Error("The configured data place is not the instance's");
+			}
 			await receiveEmail(event, env, ctx);
 		} catch (e) {
 			log.error("inbound.failed", errorFields(e));

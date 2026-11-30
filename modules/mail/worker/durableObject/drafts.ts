@@ -13,6 +13,7 @@
 
 import { Folders } from "../../shared/folders";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENTS_BYTES } from "../../shared/sending-limits";
+import { legacyFileKey } from "../lib/storage-keys";
 
 interface Storage {
 	sql: SqlStorage;
@@ -56,11 +57,38 @@ export interface FileRow {
 	content_id: string | null;
 	disposition: string | null;
 	uploading_since: string | null;
+	/**
+	 * The key of its bytes, made by `lib/storage-keys.ts` and written with the row (ADR-0029,
+	 * decision 10). Empty for a file stored before, until the mailbox's alarm moves it.
+	 */
+	storage_key?: string | null;
+	/** While the alarm moves an old file: the key its bytes are being written under (decision 12). */
+	storage_key_next?: string | null;
 }
 
-/** The storage key of a file, from its row and from nothing else. */
-export const fileKey = (file: Pick<FileRow, "id" | "email_id" | "filename">): string =>
-	`attachments/${file.email_id}/${file.id}/${file.filename}`;
+/** What a key is read from: a file's row. */
+type Keyed = Pick<FileRow, "id" | "email_id" | "filename" | "storage_key">;
+
+/**
+ * The storage key of a file, read from its row and from nothing else: `storage_key`, or for a
+ * row stored before ADR-0029, the shape its key had then.
+ */
+export const fileKey = (file: Keyed): string =>
+	typeof file.storage_key === "string" && file.storage_key !== ""
+		? file.storage_key
+		: legacyFileKey(file);
+
+/**
+ * Every key a file's bytes may be under, for deleting them: its key, and the one a move that was
+ * stopped half way was writing (decision 12). So a move cut short leaves nothing behind.
+ */
+export const fileKeys = (file: Keyed & Pick<FileRow, "storage_key_next">): string[] => {
+	const next = file.storage_key_next;
+	return typeof next === "string" && next !== "" ? [fileKey(file), next] : [fileKey(file)];
+};
+
+/** The columns a key is read from, for a query that selects only those. */
+export const KEY_COLUMNS = "id, email_id, filename, storage_key, storage_key_next";
 
 const isDraft = (sql: SqlStorage, id: string): boolean =>
 	[...sql.exec(`SELECT 1 FROM emails WHERE id = ?1 AND folder_id = ?2`, id, Folders.DRAFT)].length >
@@ -88,7 +116,7 @@ const filesOf = (sql: SqlStorage, draftId: string): FileRow[] =>
 /** Removes the rows of the files that match, and gives the keys their bytes would be under. */
 function drop(sql: SqlStorage, files: readonly FileRow[]): string[] {
 	for (const file of files) sql.exec(`DELETE FROM attachments WHERE id = ?1`, file.id);
-	return files.map(fileKey);
+	return files.flatMap(fileKeys);
 }
 
 /** Whether a message has any file, stored or still on its way. */
@@ -161,7 +189,11 @@ export type Declared =
 export function declareFile(
 	storage: Storage,
 	draftId: string,
-	file: Pick<FileRow, "id" | "filename" | "mimetype" | "size"> & { stored?: boolean },
+	file: Pick<FileRow, "id" | "filename" | "mimetype" | "size"> & {
+		stored?: boolean;
+		/** Made by the route with `newFileKey` (ADR-0029): the row is written with its key. */
+		storage_key: string;
+	},
 	now: number,
 ): Declared {
 	const { sql } = storage;
@@ -183,16 +215,19 @@ export function declareFile(
 			content_id: null,
 			disposition: "attachment",
 			uploading_since: new Date(now).toISOString(),
+			storage_key: file.storage_key,
+			storage_key_next: null,
 		};
 		sql.exec(
-			`INSERT INTO attachments (id, email_id, filename, mimetype, size, content_id, disposition, uploading_since)
-			 VALUES (?1, ?2, ?3, ?4, ?5, NULL, 'attachment', ?6)`,
+			`INSERT INTO attachments (id, email_id, filename, mimetype, size, content_id, disposition, uploading_since, storage_key)
+			 VALUES (?1, ?2, ?3, ?4, ?5, NULL, 'attachment', ?6, ?7)`,
 			row.id,
 			row.email_id,
 			row.filename,
 			row.mimetype,
 			row.size,
 			row.uploading_since,
+			row.storage_key,
 		);
 		return { file: row, swept };
 	});
@@ -220,11 +255,11 @@ export function markStored(storage: Storage, draftId: string, fileId: string): b
 	return changed.rowsWritten > 0;
 }
 
-/** Removes one file of a draft. Gives the key its bytes are under, or `null` when it is not one. */
-export function removeFile(storage: Storage, draftId: string, fileId: string): string | null {
+/** Removes one file of a draft. Gives the keys its bytes are under, or `null` when it is not one. */
+export function removeFile(storage: Storage, draftId: string, fileId: string): string[] | null {
 	return storage.transactionSync(() => {
 		const file = draftFile(storage, draftId, fileId);
-		return file === null ? null : (drop(storage.sql, [file])[0] ?? null);
+		return file === null ? null : drop(storage.sql, [file]);
 	});
 }
 
