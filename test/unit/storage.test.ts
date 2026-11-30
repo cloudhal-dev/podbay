@@ -6,7 +6,7 @@
  * the one test for the full error, as pure code. The Workers runtime holds the same steps on
  * the mailbox itself (`test/workerd/full-mailbox.test.ts`).
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	answersFull,
 	FULL_REASON,
@@ -126,6 +126,20 @@ describe("the instance's limit (ADR-0027, decisions 4 and 5)", () => {
 describe("what the mailbox object remembers of a full error (ADR-0040, decision 4)", () => {
 	const fullError = () => Promise.reject(new Error("database or disk is full: SQLITE_FULL"));
 	const state = () => ({}) as DurableObjectState;
+	/**
+	 * The object reads the time with `Date.now()`; here that clock stands still at `NOW`, so a full
+	 * error is remembered at exactly that moment and the minute is a value, never a wait
+	 * (podbay-testing, rule 8). Before, the test read the clock again after the object had, and a
+	 * millisecond between the two moved the edge (a flake on Node 26 in CI).
+	 */
+	const NOW = Date.UTC(2026, 11, 1, 12, 0, 0);
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		vi.setSystemTime(NOW);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
 
 	it("is remembered when a method that writes meets it, and never when a read does", async () => {
 		const reader = state();
@@ -163,11 +177,21 @@ describe("what the mailbox object remembers of a full error (ADR-0040, decision 
 		expect(remembersFull(ctx, Date.now())).toBe(false);
 	});
 
-	it("is forgotten after a minute", async () => {
+	it("is forgotten after a minute: remembered at 59.999 seconds, forgotten at 60", async () => {
+		expect(REMEMBERED_FOR_MS).toBe(60_000);
 		const ctx = state();
 		await expect(guarded(ctx, "moveEmail", fullError, () => false)).rejects.toThrow();
-		expect(remembersFull(ctx, Date.now() + REMEMBERED_FOR_MS - 1)).toBe(true);
-		expect(remembersFull(ctx, Date.now() + REMEMBERED_FOR_MS + 1)).toBe(false);
+		expect(remembersFull(ctx, NOW)).toBe(true);
+		expect(remembersFull(ctx, NOW + 59_999)).toBe(true);
+		expect(remembersFull(ctx, NOW + 60_000)).toBe(false);
+		// Once forgotten it stays forgotten, also asked at an earlier moment.
+		expect(remembersFull(ctx, NOW + 1)).toBe(false);
+	});
+
+	it("is not remembered for a moment before it was met", async () => {
+		const ctx = state();
+		await expect(guarded(ctx, "moveEmail", fullError, () => false)).rejects.toThrow();
+		expect(remembersFull(ctx, NOW - 1)).toBe(false);
 	});
 
 	it("is not what the refusal of a write at 98 percent is: that one is answered as full and not remembered", () => {
