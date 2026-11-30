@@ -1479,7 +1479,9 @@
 				"modules/mail/worker/durableObject/leaving.ts",
 				"app/lib/sending-words.ts",
 				"test/unit/sending.test.ts",
-				"workers/auth/reset.ts"
+				"workers/auth/reset.ts",
+				"modules/mail/worker/lib/addresses.ts",
+				"app/admin/MailboxAddresses.tsx"
 			],
 			"note": "The table's own words for the three: \"Sending rate or concurrent send limit reached\", \"Email Service temporarily unavailable\", \"Domain onboarding has not finished. Retry the send later\". The page says to retry of the third only; reading the first two as \"not now\" is ADR-0016's. `E_DAILY_LIMIT_EXCEEDED` (\"Daily sending quota reached\") is final. `E_DELIVERY_FAILED` does not say whether another recipient was reached. `E_RECIPIENT_PLAN_RESTRICTED` (\"Recipient not allowed by plan\") is what a Workers Free account is told for an address that is not one of its verified destination addresses; it is final. `E_RECIPIENT_SUPPRESSED` (\"At least one recipient is suppressed and **Drop suppressed recipients** is off, or the sender address is suppressed\") is final for the send it refuses, but the suppression behind it need not last: one for a soft bounce ends after 24 hours by default (runtime.email_sending.suppression.soft), and the sender itself can be the one suppressed."
 		},
@@ -2336,7 +2338,9 @@
 			"evidence": "In Email Routing, a routing rule pairs an email pattern with a destination — either a verified email address or a Worker.",
 			"code": [
 				"docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md",
-				"modules/mail/shared/inbound.ts"
+				"modules/mail/shared/inbound.ts",
+				"modules/mail/worker/routes/addresses.ts",
+				"app/admin/MailboxAddresses.tsx"
 			]
 		},
 		{
@@ -2350,7 +2354,9 @@
 			"code": [
 				"docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md",
 				"modules/mail/shared/inbound.ts",
-				"modules/mail/worker/arrival.ts"
+				"modules/mail/worker/arrival.ts",
+				"modules/mail/worker/routes/addresses.ts",
+				"app/admin/MailboxAddresses.tsx"
 			]
 		},
 		{
@@ -2361,7 +2367,11 @@
 			"pageUpdated": "2026-11-24",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Catch-all rules are only available for the apex domain.",
-			"code": ["docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"],
+			"code": [
+				"docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md",
+				"modules/mail/shared/addresses.ts",
+				"app/admin/MailboxAddresses.tsx"
+			],
 			"note": "The configuration schema of the installed Wrangler 4.168.0 (`addresses`) says more: \"The zone catch-all also receives mail for every subdomain in the zone that has no literal rule.\" The two disagree; ADR-0036 builds for the page, the narrower one."
 		},
 		{
@@ -2372,7 +2382,11 @@
 			"pageUpdated": "2026-11-17",
 			"verifiedAt": "2026-11-30",
 			"evidence": "When the `MX` records point to Cloudflare, mail to an address with no matching rule is rejected with \"Address does not exist\", and the sender does not retry.",
-			"code": ["docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"]
+			"code": [
+				"docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md",
+				"modules/mail/worker/routes/addresses.ts",
+				"modules/mail/worker/lib/addresses.ts"
+			]
 		},
 		{
 			"id": "tooling.email_routing.wrangler_addresses",
@@ -2393,7 +2407,7 @@
 			"pageUpdated": "2026-11-24",
 			"verifiedAt": "2026-11-30",
 			"evidence": "The `+detail` part does not affect rule matching, but it is preserved in `message.to`",
-			"code": ["modules/mail/shared/inbound.ts"],
+			"code": ["modules/mail/shared/inbound.ts", "modules/mail/shared/addresses.ts"],
 			"note": "Whether a catch-all receives `+tag` addresses with subaddressing off is not stated."
 		},
 		{
@@ -2404,7 +2418,10 @@
 			"pageUpdated": "2026-11-24",
 			"verifiedAt": "2026-11-30",
 			"evidence": "| **Routing rules per domain** | 200 | Each rule maps an email pattern to a destination |",
-			"code": ["docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"]
+			"code": [
+				"docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md",
+				"modules/mail/shared/addresses.ts"
+			]
 		},
 		{
 			"id": "limit.email.domains_per_zone",
@@ -2426,7 +2443,8 @@
 			"evidence": "The sender address must belong to an onboarded Email Service domain.",
 			"code": [
 				"modules/mail/worker/lib/email-helpers.ts",
-				"docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md"
+				"docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md",
+				"modules/mail/worker/durableObject/leaving.ts"
 			]
 		},
 		{
