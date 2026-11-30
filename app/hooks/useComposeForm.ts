@@ -7,9 +7,11 @@ import { useKumoToastManager } from "@cloudflare/kumo";
 import {
 	Folders,
 	MAX_RECIPIENTS,
+	NO_TEXT_STYLE,
 	namesFor,
 	type RecipientNames,
 	storedNames,
+	type TextStyleNames,
 } from "@podbay/mail/shared";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -19,7 +21,9 @@ import { useKnownAddresses } from "~/hooks/useKnownAddresses";
 import { type SendRoute, useSending } from "~/hooks/useSending";
 import { type ComposeOptions, useUIStore } from "~/hooks/useUIStore";
 import { quoteLanguage, t } from "~/i18n";
+import { mailboxOfPath, sameMailbox } from "~/lib/mailbox-path";
 import { sameWords, signatureBlock, startingSignature, withSignature } from "~/lib/signatures";
+import { inTextStyle } from "~/lib/text-style-block";
 import {
 	buildQuotedReplyBlock,
 	escapeHtml,
@@ -32,6 +36,7 @@ import {
 import { useDeleteEmail, useInvalidateEmailData, useSaveDraft } from "~/queries/emails";
 import { useMailbox } from "~/queries/mailboxes";
 import api, { ApiError, refusalWords } from "~/services/api";
+import type { Email } from "~/types";
 
 function appendUniqueAddress(
 	addresses: string[],
@@ -131,7 +136,24 @@ function startingKind(
 	return original && answers ? "answer" : "new";
 }
 
+/**
+ * The fields a message begins with. A new message, an answer, an answer to all and a forward
+ * begin inside the block of the person's text style, with all of it inside: the line to write
+ * on, the signature and the quoted text (ADR-0043, decision 7). A draft keeps the style it has
+ * (decision 9), whatever the choice says since.
+ */
 export function buildInitialComposeFields(
+	composeOptions: ReturnType<typeof useUIStore.getState>["composeOptions"],
+	mailboxEmail: string | undefined,
+	blocks: StartingBlocks,
+	style: TextStyleNames = NO_TEXT_STYLE,
+): ComposeFormFields {
+	const fields = unstyledFields(composeOptions, mailboxEmail, blocks);
+	if (composeOptions.draftEmail) return fields;
+	return { ...fields, body: inTextStyle(fields.body, style) };
+}
+
+function unstyledFields(
 	composeOptions: ReturnType<typeof useUIStore.getState>["composeOptions"],
 	mailboxEmail: string | undefined,
 	blocks: StartingBlocks,
@@ -243,6 +265,9 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	const isDraftEdit = !!composeOptions.draftEmail;
 	/** The mailbox the message being written belongs to: it is saved there, wherever the page went. */
 	const writtenIn = useRef(mailboxId);
+	/** The mailbox whose pages are on screen now, read by a note's button pressed later. */
+	const shownMailbox = useRef(mailboxId);
+	shownMailbox.current = mailboxId;
 	/** The same, for drawing: the message is shown only on its own mailbox's pages. */
 	const [ownMailbox, setOwnMailbox] = useState(mailboxId);
 	/**
@@ -333,7 +358,13 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		writtenIn.current = mailboxId;
 		setOwnMailbox(mailboxId);
 
-		const initialFields = buildInitialComposeFields(composeOptions, currentMailbox?.email, blocks);
+		// The person's text style as it is now: a change of it applies to messages begun after it.
+		const { textFont: font, textSize: size, textColour: colour } = useDisplay.getState();
+		const initialFields = buildInitialComposeFields(composeOptions, currentMailbox?.email, blocks, {
+			font,
+			size,
+			colour,
+		});
 		signatureToCome.current =
 			settings === undefined && !composeOptions.draftEmail ? startingKind(composeOptions) : null;
 		startedWith.current = initialFields.body;
@@ -390,7 +421,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	 * Saves what is written as a draft. `quiet` is the save the window makes by itself while the
 	 * person writes: it says nothing, and a failure is simply tried again after the next change.
 	 */
-	const saveDraft = async (quiet: boolean): Promise<boolean> => {
+	const saveDraft = async (quiet: boolean, aside = false): Promise<boolean> => {
 		// The message being written: its mailbox and what it answers, even while the next waits.
 		const box = writtenIn.current;
 		const writing = lastInitializedOptionsRef.current ?? composeOptions;
@@ -430,7 +461,8 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			// Only what was there when the save began is saved.
 			if (version.current === saving) setTouched(false);
 			setSavedAt(Date.now());
-			if (!quiet) toastManager.add({ title: t("Draft saved") });
+			if (aside) offerOpen(box, saved.id, writing);
+			else if (!quiet) toastManager.add({ title: t("Draft saved") });
 			return true;
 		} catch (err: unknown) {
 			if (quiet) return false;
@@ -442,8 +474,8 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			if (!quiet) setIsSavingDraft(false);
 		}
 	};
-	const saveOnce = (quiet: boolean): Promise<boolean> => {
-		const save = saveDraft(quiet).finally(() => {
+	const saveOnce = (quiet: boolean, aside = false): Promise<boolean> => {
+		const save = saveDraft(quiet, aside).finally(() => {
 			if (pendingSave.current === save) pendingSave.current = null;
 		});
 		pendingSave.current = save;
@@ -451,8 +483,62 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	};
 	const handleSaveDraft = () => saveOnce(false);
 	/**
+	 * The note of a message put aside for another (ADR-0038, decision 3): it says "Draft saved",
+	 * as closing does, and offers Open, which brings the draft back by the rule every message
+	 * begins by: the one then being written is saved first. Only on a page of the draft's own
+	 * mailbox: after a move to another, Open opens nothing there.
+	 */
+	const offerOpen = (box: string, id: string, writing: ComposeOptions) => {
+		const toast: string = toastManager.add({
+			title: t("Draft saved"),
+			actions: [
+				{
+					children: t("Open"),
+					variant: "ghost",
+					onClick: () => {
+						toastManager.close(toast);
+						void openAside(box, id, writing);
+					},
+				},
+			],
+		});
+	};
+	/**
+	 * Whether the page on screen shows the mailbox `box`. Asked of the page's address when Open is
+	 * pressed, and compared as addresses: the same mailbox may be named `inbox%40example.com` by one
+	 * part and `inbox@example.com` by another, and in another case. Open must not depend on which
+	 * form each part holds, nor do nothing without a word when they differ.
+	 */
+	const showsMailbox = (box: string) =>
+		sameMailbox(mailboxOfPath(router.state.location.pathname) ?? shownMailbox.current, box);
+	const openAside = async (box: string, id: string, writing: ComposeOptions) => {
+		if (!showsMailbox(box)) {
+			// Another mailbox's page: nothing of this one opens here (ADR-0038, B4), and it is said.
+			toastManager.add({ title: t("This draft is in another mailbox. Open it from there.") });
+			return;
+		}
+		let draft: Email;
+		try {
+			draft = await api.getEmail(box, id);
+		} catch (err: unknown) {
+			toastManager.add({
+				title: refusalWords(err, t("The draft could not be opened.")),
+				variant: "error",
+			});
+			return;
+		}
+		if (!showsMailbox(box)) return;
+		if (draft.folder_id !== Folders.DRAFT) {
+			toastManager.add({ title: t("This draft is no longer in Drafts."), variant: "error" });
+			return;
+		}
+		// What it answers stays what it answered; the draft brings its own words and files.
+		useUIStore.getState().startCompose({ ...writing, draftEmail: draft });
+	};
+	/**
 	 * Saves what is written before the next message begins: after a save on its way, and only
-	 * when something was written since the last one. Says "Draft saved", as closing does.
+	 * when something was written since the last one. Says "Draft saved", as closing does, and
+	 * offers Open (ADR-0038).
 	 */
 	const keepWritten = async (): Promise<boolean> => {
 		await pendingSave.current;
@@ -460,7 +546,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			setTouched(false);
 			return true;
 		}
-		return saveOnce(false);
+		return saveOnce(false, true);
 	};
 	ensureDraft.current = async () => {
 		await pendingSave.current;

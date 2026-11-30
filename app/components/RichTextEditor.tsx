@@ -4,18 +4,11 @@
 // Modified by the Podbay contributors.
 
 import { Input, LayerDialog } from "@cloudflare/kumo";
-import { Color } from "@tiptap/extension-color";
-import Highlight from "@tiptap/extension-highlight";
-import TiptapImage from "@tiptap/extension-image";
-import LinkExtension from "@tiptap/extension-link";
-import TextAlign from "@tiptap/extension-text-align";
-import { FontSize, TextStyle } from "@tiptap/extension-text-style";
-import Underline from "@tiptap/extension-underline";
 import { type Editor, EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
 import { type FormEvent, type RefObject, useEffect, useState } from "react";
 import { t } from "~/i18n";
-import { SignatureNode } from "./editor/signature-node";
+import { messageExtensions } from "./editor/extensions";
+import { pressBelowText, takePressToText } from "./editor/press";
 import Toolbar from "./editor/Toolbar";
 
 interface RichTextEditorProps {
@@ -34,18 +27,7 @@ export default function RichTextEditor({
 	editorRef,
 }: RichTextEditorProps) {
 	const editor = useEditor({
-		extensions: [
-			StarterKit,
-			Underline,
-			TextAlign.configure({ types: ["heading", "paragraph"] }),
-			LinkExtension.configure({ openOnClick: false }),
-			TiptapImage,
-			TextStyle,
-			FontSize,
-			Color,
-			Highlight.configure({ multicolor: true }),
-			SignatureNode,
-		],
+		extensions: messageExtensions(),
 		content: value,
 		editorProps: {
 			attributes: {
@@ -104,8 +86,20 @@ export default function RichTextEditor({
 				onLink={() => setLinkAddress(editor.getAttributes("link").href ?? "")}
 			/>
 
-			{/* Editor content */}
-			<div className="flex-1 overflow-y-auto">
+			{/* Editor content. The text is shorter than its panel: a press anywhere in the panel
+			    below it puts the cursor at the end of the text, as a press on the text itself would
+			    near its end. The keyboard reaches the text by Tab, so nothing is lost without it. */}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: only takes a press on the empty panel to the text, which the keyboard reaches by Tab */}
+			<div
+				className="flex-1 overflow-y-auto"
+				onMouseDown={(event) => {
+					if (pressBelowText(event.target)) {
+						// Not the browser's own focus, which would land on the panel; the text's, now.
+						event.preventDefault();
+						takePressToText(editor);
+					}
+				}}
+			>
 				<EditorContent editor={editor} />
 			</div>
 

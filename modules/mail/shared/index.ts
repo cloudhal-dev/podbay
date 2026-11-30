@@ -88,3 +88,4 @@ export {
 export * from "./sending-limits.ts";
 export * from "./signatures.ts";
 export * from "./snooze.ts";
+export * from "./text-style.ts";

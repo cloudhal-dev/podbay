@@ -30,6 +30,7 @@ import { hasUnread, useOpenConversation } from "~/hooks/useOpenConversation";
 import { useShortcuts } from "~/hooks/useShortcuts";
 import { useUIStore } from "~/hooks/useUIStore";
 import { dateLanguage, t } from "~/i18n";
+import { swipeDeed } from "~/lib/line-swipe";
 import { placeName } from "~/lib/places";
 import { timeWords } from "~/lib/sending-words";
 import { TOUCH_BOX, TOUCH_SMALL_BUTTON } from "~/lib/touch";
@@ -42,6 +43,7 @@ import { LabelChips } from "./LabelChip";
 import MessageListToolbar from "./MessageListToolbar";
 import SelectEverything from "./SelectEverything";
 import SnoozeMenu, { SnoozeDialog } from "./SnoozeMenu";
+import SwipeLine from "./SwipeLine";
 import { ROOM_FOR_WRITING } from "./WriteButton";
 
 interface MessageListProps {
@@ -153,6 +155,7 @@ export default function MessageList({
 	const density = useDisplay((state) => state.density);
 	const showSnippets = useDisplay((state) => state.snippets);
 	const showActions = useDisplay((state) => state.hoverActions);
+	const lineSwipe = useDisplay((state) => state.lineSwipe);
 	/**
 	 * The line whose Snooze menu is open. Its quick actions stay shown while the pointer goes to
 	 * the menu: hidden, the button the menu hangs from would take the menu with it.
@@ -369,199 +372,221 @@ export default function MessageList({
 									? "bg-kumo-base"
 									: "bg-kumo-recessed/60";
 						return (
-							// biome-ignore lint/a11y/noStaticElementInteractions: the menu of the line; the keyboard reaches it through the menu key on the line's button
-							<div
+							<SwipeLine
 								key={email.id}
-								draggable
-								onDragStart={(event) => {
-									// A line of a selection takes the selection with it.
-									const taken = isSelected && chosen.length > 1 ? chosen : [email];
-									useUIStore.setState({ dragged: taken });
-									event.dataTransfer.setData(DRAG_TYPE, String(taken.length));
-									event.dataTransfer.effectAllowed = "move";
+								choice={lineSwipe}
+								ticked={chosen.length}
+								deed={swipeDeed(lineSwipe, folder, email.folder_id || folder)}
+								// The line's own buttons, with their request, note and Undo (ADR-0039).
+								onDeed={(deed) => {
+									if (deed === "archive") actions.archive([email]);
+									else void actions.remove([email]);
 								}}
-								onDragEnd={() => useUIStore.setState({ dragged: [] })}
-								// Whether Shift is held for the box this click or key ticks: Kumo's box takes no click
-								// handler of its own, so the line reads it on the way down.
-								onClickCapture={(event) => {
-									withShift.current = event.shiftKey;
-								}}
-								onKeyDownCapture={(event) => {
-									withShift.current = event.shiftKey;
-								}}
-								onContextMenu={(event) => {
-									event.preventDefault();
-									setMenu({ email, at: { x: event.clientX, y: event.clientY } });
-								}}
-								// On a phone the box's room for a finger begins at the line's edge (#52).
-								className={`group flex items-center gap-2 border-b border-l-2 border-b-kumo-line px-2.5 text-sm max-md:pl-0 hover:relative hover:z-[1] hover:shadow-[0_1px_3px_rgb(0_0_0/0.18)] ${LINE[density]} ${
-									index === cursor ? "border-l-kumo-brand" : "border-l-transparent"
-								} ${tone}`}
 							>
-								<Checkbox
-									aria-label={t('Select the conversation "{subject}"', {
-										subject: email.subject || t("(no subject)"),
-									})}
-									className={`mx-1 shrink-0 max-md:mx-3.5 ${TOUCH_BOX}`}
-									checked={isSelected}
-									onCheckedChange={() => toggle(email.id)}
-								/>
-								<Button
-									variant="ghost"
-									shape="square"
-									size="sm"
-									aria-label={email.starred ? t("Unstar") : t("Star")}
-									aria-pressed={email.starred}
-									className={`shrink-0 max-md:mx-2.25 ${TOUCH_SMALL_BUTTON} ${
-										email.starred ? "text-kumo-warning" : "text-kumo-subtle hover:text-kumo-warning"
-									}`}
-									icon={<StarIcon size={16} weight={email.starred ? "fill" : "regular"} />}
-									onClick={() => actions.star(email)}
-								/>
-
-								{/* The conversation itself: one button, so the row has one name and one action */}
-								<button
-									type="button"
-									id={`conversation-${email.id}`}
-									data-line=""
-									onClick={() => open(email)}
-									onFocus={() => setCursor(index)}
-									className="min-w-0 flex-1 cursor-pointer self-stretch border-0 bg-transparent p-0 py-1 text-left text-sm @2xl:flex @2xl:items-center @2xl:gap-3 @2xl:py-0"
-								>
-									<span
-										className={`flex min-w-0 items-center gap-1.5 @2xl:w-48 @2xl:shrink-0 ${
-											unread ? "font-semibold text-kumo-default" : "text-kumo-strong"
-										}`}
+								{(look) => (
+									// biome-ignore lint/a11y/noStaticElementInteractions: the menu of the line; the keyboard reaches it through the menu key on the line's button
+									<div
+										draggable
+										style={look.style}
+										onDragStart={(event) => {
+											// A line of a selection takes the selection with it.
+											const taken = isSelected && chosen.length > 1 ? chosen : [email];
+											useUIStore.setState({ dragged: taken });
+											event.dataTransfer.setData(DRAG_TYPE, String(taken.length));
+											event.dataTransfer.effectAllowed = "move";
+										}}
+										onDragEnd={() => useUIStore.setState({ dragged: [] })}
+										// Whether Shift is held for the box this click or key ticks: Kumo's box takes no click
+										// handler of its own, so the line reads it on the way down.
+										onClickCapture={(event) => {
+											withShift.current = event.shiftKey;
+										}}
+										onKeyDownCapture={(event) => {
+											withShift.current = event.shiftKey;
+										}}
+										onContextMenu={(event) => {
+											event.preventDefault();
+											setMenu({ email, at: { x: event.clientX, y: event.clientY } });
+										}}
+										// On a phone the box's room for a finger begins at the line's edge (#52).
+										className={`group flex items-center gap-2 border-b border-l-2 border-b-kumo-line px-2.5 text-sm max-md:pl-0 hover:relative hover:z-[1] hover:shadow-[0_1px_3px_rgb(0_0_0/0.18)] ${LINE[density]} ${
+											index === cursor ? "border-l-kumo-brand" : "border-l-transparent"
+										} ${tone} ${look.className}`}
 									>
-										<span className="truncate">{mark(whoOf(email, folder))}</span>
-										{(email.thread_count ?? 1) > 1 && (
-											<span className="shrink-0 text-xs font-normal text-kumo-subtle">
-												{email.thread_count}
+										<Checkbox
+											aria-label={t('Select the conversation "{subject}"', {
+												subject: email.subject || t("(no subject)"),
+											})}
+											className={`mx-1 shrink-0 max-md:mx-3.5 ${TOUCH_BOX}`}
+											checked={isSelected}
+											onCheckedChange={() => toggle(email.id)}
+										/>
+										<Button
+											variant="ghost"
+											shape="square"
+											size="sm"
+											aria-label={email.starred ? t("Unstar") : t("Star")}
+											aria-pressed={email.starred}
+											className={`shrink-0 max-md:mx-2.25 ${TOUCH_SMALL_BUTTON} ${
+												email.starred
+													? "text-kumo-warning"
+													: "text-kumo-subtle hover:text-kumo-warning"
+											}`}
+											icon={<StarIcon size={16} weight={email.starred ? "fill" : "regular"} />}
+											onClick={() => actions.star(email)}
+										/>
+
+										{/* The conversation itself: one button, so the row has one name and one action */}
+										<button
+											type="button"
+											id={`conversation-${email.id}`}
+											data-line=""
+											onClick={() => open(email)}
+											onFocus={() => setCursor(index)}
+											className="min-w-0 flex-1 cursor-pointer self-stretch border-0 bg-transparent p-0 py-1 text-left text-sm @2xl:flex @2xl:items-center @2xl:gap-3 @2xl:py-0"
+										>
+											<span
+												className={`flex min-w-0 items-center gap-1.5 @2xl:w-48 @2xl:shrink-0 ${
+													unread ? "font-semibold text-kumo-default" : "text-kumo-strong"
+												}`}
+											>
+												<span className="truncate">{mark(whoOf(email, folder))}</span>
+												{(email.thread_count ?? 1) > 1 && (
+													<span className="shrink-0 text-xs font-normal text-kumo-subtle">
+														{email.thread_count}
+													</span>
+												)}
+												{/* A muted conversation says so, so mute hides nothing without a trace (ADR-0010). */}
+												{email.muted && (
+													<span
+														role="img"
+														aria-label={t("Muted")}
+														title={t("Muted")}
+														className="shrink-0 text-kumo-subtle"
+													>
+														<BellSlashIcon size={13} aria-hidden="true" />
+													</span>
+												)}
+												{email.has_draft && (
+													<span className="shrink-0 text-xs font-medium text-kumo-danger">
+														{t("Draft")}
+													</span>
+												)}
+												{/* A message that came back unsent, with the reason inside (ADR-0016). */}
+												{email.submission?.state === "failed" && (
+													<span className="shrink-0 text-xs font-medium text-kumo-danger">
+														{t("Not sent")}
+													</span>
+												)}
 											</span>
-										)}
-										{/* A muted conversation says so, so mute hides nothing without a trace (ADR-0010). */}
-										{email.muted && (
+											<span className="block truncate @2xl:flex-1">
+												{showFolder && place && (
+													<Badge variant="outline" className="mr-2 align-middle">
+														{placeName(place)}
+													</Badge>
+												)}
+												<span className="mr-1.5 inline-flex gap-1 align-middle empty:hidden">
+													<LabelChips ids={email.labels} labels={actions.labels} max={3} />
+												</span>
+												<span
+													className={
+														unread ? "font-semibold text-kumo-default" : "text-kumo-default"
+													}
+												>
+													{mark(email.subject || t("(no subject)"))}
+												</span>
+												{showSnippets && snippet && (
+													<span className="text-kumo-subtle"> — {mark(snippet)}</span>
+												)}
+											</span>
+										</button>
+
+										{/* A conversation that carries files, as a person scans for "the mail with the invoice" (#114). */}
+										{email.has_files && (
 											<span
 												role="img"
-												aria-label={t("Muted")}
-												title={t("Muted")}
+												aria-label={t("Has an attachment")}
+												title={t("Has an attachment")}
 												className="shrink-0 text-kumo-subtle"
 											>
-												<BellSlashIcon size={13} aria-hidden="true" />
+												<PaperclipIcon size={14} aria-hidden="true" />
 											</span>
 										)}
-										{email.has_draft && (
-											<span className="shrink-0 text-xs font-medium text-kumo-danger">
-												{t("Draft")}
-											</span>
+										{email.needs_reply && !email.has_draft && (
+											<Tooltip content={t("Needs a reply")} asChild>
+												<span className="shrink-0 text-kumo-warning">
+													<ArrowBendUpLeftIcon size={14} weight="bold" />
+												</span>
+											</Tooltip>
 										)}
-										{/* A message that came back unsent, with the reason inside (ADR-0016). */}
-										{email.submission?.state === "failed" && (
-											<span className="shrink-0 text-xs font-medium text-kumo-danger">
-												{t("Not sent")}
-											</span>
-										)}
-									</span>
-									<span className="block truncate @2xl:flex-1">
-										{showFolder && place && (
-											<Badge variant="outline" className="mr-2 align-middle">
-												{placeName(place)}
-											</Badge>
-										)}
-										<span className="mr-1.5 inline-flex gap-1 align-middle empty:hidden">
-											<LabelChips ids={email.labels} labels={actions.labels} max={3} />
+										<span
+											className={`w-16 shrink-0 text-right text-xs ${
+												menuOn === email.id
+													? "hidden"
+													: showActions
+														? "group-hover:hidden group-focus-within:hidden"
+														: ""
+											} ${unread ? "font-semibold text-kumo-default" : "text-kumo-subtle"}`}
+											// In Snoozed a line says when it comes back, soonest first (ADR-0010).
+											title={
+												email.snoozed_until
+													? t("Comes back {time}", { time: timeWords(email.snoozed_until) })
+													: undefined
+											}
+										>
+											{formatListDate(email.snoozed_until ?? email.date, dateLanguage())}
 										</span>
 										<span
-											className={unread ? "font-semibold text-kumo-default" : "text-kumo-default"}
+											className={`shrink-0 items-center ${
+												menuOn === email.id
+													? "flex"
+													: `hidden ${showActions ? "group-hover:flex group-focus-within:flex" : ""}`
+											}`}
 										>
-											{mark(email.subject || t("(no subject)"))}
+											{folder !== Folders.ARCHIVE && !actions.fromSent && (
+												<IconButton
+													label={t("Archive")}
+													icon={<ArchiveIcon size={16} />}
+													onClick={() => actions.archive([email])}
+												/>
+											)}
+											<IconButton
+												label={actions.inTrash ? t("Delete forever") : t("Delete")}
+												icon={<TrashIcon size={16} />}
+												onClick={() => void actions.remove([email])}
+											/>
+											{(email.folder_id || folder) === Folders.INBOX && (
+												<SnoozeMenu
+													onSnooze={(until) => actions.snooze([email], until)}
+													onOpenChange={(open) =>
+														setMenuOn((was) => (open ? email.id : was === email.id ? null : was))
+													}
+												/>
+											)}
+											{(email.folder_id || folder) === Folders.SNOOZED && (
+												<IconButton
+													label={t("Unsnooze")}
+													icon={<TrayIcon size={16} />}
+													onClick={() => actions.unsnooze([email])}
+												/>
+											)}
+											{!actions.inDrafts && (
+												<IconButton
+													label={unread ? t("Mark as read") : t("Mark as unread")}
+													icon={
+														unread ? (
+															<EnvelopeOpenIcon size={16} />
+														) : (
+															<EnvelopeSimpleIcon size={16} />
+														)
+													}
+													onClick={() => actions.setRead([email], unread)}
+												/>
+											)}
 										</span>
-										{showSnippets && snippet && (
-											<span className="text-kumo-subtle"> — {mark(snippet)}</span>
-										)}
-									</span>
-								</button>
-
-								{/* A conversation that carries files, as a person scans for "the mail with the invoice" (#114). */}
-								{email.has_files && (
-									<span
-										role="img"
-										aria-label={t("Has an attachment")}
-										title={t("Has an attachment")}
-										className="shrink-0 text-kumo-subtle"
-									>
-										<PaperclipIcon size={14} aria-hidden="true" />
-									</span>
+									</div>
 								)}
-								{email.needs_reply && !email.has_draft && (
-									<Tooltip content={t("Needs a reply")} asChild>
-										<span className="shrink-0 text-kumo-warning">
-											<ArrowBendUpLeftIcon size={14} weight="bold" />
-										</span>
-									</Tooltip>
-								)}
-								<span
-									className={`w-16 shrink-0 text-right text-xs ${
-										menuOn === email.id
-											? "hidden"
-											: showActions
-												? "group-hover:hidden group-focus-within:hidden"
-												: ""
-									} ${unread ? "font-semibold text-kumo-default" : "text-kumo-subtle"}`}
-									// In Snoozed a line says when it comes back, soonest first (ADR-0010).
-									title={
-										email.snoozed_until
-											? t("Comes back {time}", { time: timeWords(email.snoozed_until) })
-											: undefined
-									}
-								>
-									{formatListDate(email.snoozed_until ?? email.date, dateLanguage())}
-								</span>
-								<span
-									className={`shrink-0 items-center ${
-										menuOn === email.id
-											? "flex"
-											: `hidden ${showActions ? "group-hover:flex group-focus-within:flex" : ""}`
-									}`}
-								>
-									{folder !== Folders.ARCHIVE && !actions.fromSent && (
-										<IconButton
-											label={t("Archive")}
-											icon={<ArchiveIcon size={16} />}
-											onClick={() => actions.archive([email])}
-										/>
-									)}
-									<IconButton
-										label={actions.inTrash ? t("Delete forever") : t("Delete")}
-										icon={<TrashIcon size={16} />}
-										onClick={() => void actions.remove([email])}
-									/>
-									{(email.folder_id || folder) === Folders.INBOX && (
-										<SnoozeMenu
-											onSnooze={(until) => actions.snooze([email], until)}
-											onOpenChange={(open) =>
-												setMenuOn((was) => (open ? email.id : was === email.id ? null : was))
-											}
-										/>
-									)}
-									{(email.folder_id || folder) === Folders.SNOOZED && (
-										<IconButton
-											label={t("Unsnooze")}
-											icon={<TrayIcon size={16} />}
-											onClick={() => actions.unsnooze([email])}
-										/>
-									)}
-									{!actions.inDrafts && (
-										<IconButton
-											label={unread ? t("Mark as read") : t("Mark as unread")}
-											icon={
-												unread ? <EnvelopeOpenIcon size={16} /> : <EnvelopeSimpleIcon size={16} />
-											}
-											onClick={() => actions.setRead([email], unread)}
-										/>
-									)}
-								</span>
-							</div>
+							</SwipeLine>
 						);
 					})
 				)}

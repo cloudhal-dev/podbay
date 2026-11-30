@@ -206,6 +206,18 @@ describe("writing is strict", () => {
 			[{ language: "xx" }, 400],
 			[{ shortcuts: "yes" }, 400],
 			[{ order: "oldest" }, 400],
+			// A swipe never deletes for good (ADR-0039): no value says so.
+			[{ lineSwipe: "delete-forever" }, 400],
+			[{ lineSwipe: "archive", pageSize: 7 }, 400],
+			// A text style is a name of a fixed list, never a CSS value (ADR-0043, decision 4).
+			[{ textFont: "Arial, Helvetica, sans-serif" }, 400],
+			[{ textFont: "url(https://fonts.example.test/x.woff2)" }, 400],
+			[{ textFont: " default" }, 400],
+			[{ textSize: "18px" }, 400],
+			[{ textColour: "#c62828" }, 400],
+			[{ textColour: "red; background-image: url(x)" }, 400],
+			[{ textColour: "var(--kumo-brand)" }, 400],
+			[{ textFont: "serif", textColour: "@import" }, 400],
 			[{ appearance: { mode: "dark" } }, 400],
 			// Not a change at all.
 			[[{ pageSize: 10 }], 400],
@@ -271,6 +283,20 @@ describe("a change is merged", () => {
 		expect((await mine("admin")).choices.language).toBe("en");
 	});
 
+	it("takes the text style back to the default in one change of three nulls (ADR-0043)", async () => {
+		ids.styled = await seedUser("styled@example.com", "member");
+		browsers.styled = new Browser();
+		expect((await as("styled").signIn("styled@example.com")).status).toBe(200);
+		const style = { textFont: "fixed", textSize: "small", textColour: "teal" };
+		expect(await json<Answer>(await put("styled", { ...style, pageSize: 10 }))).toEqual({
+			choices: { v: 1, pageSize: 10, ...style },
+			rev: 1,
+		});
+		const back = await put("styled", { textFont: null, textSize: null, textColour: null });
+		expect(await json<Answer>(back)).toEqual({ choices: { v: 1, pageSize: 10 }, rev: 2 });
+		expect(JSON.parse((await row("styled"))?.choices ?? "null")).toEqual({ v: 1, pageSize: 10 });
+	});
+
 	it("keeps both of two changes made at once to different choices", async () => {
 		const start = await mine("member");
 		const [one, two, three] = await Promise.all([
@@ -298,7 +324,7 @@ describe("what is kept", () => {
 		browsers.every = new Browser();
 		expect((await as("every").signIn("every@example.com")).status).toBe(200);
 		const change =
-			'{"pageSize":50,"order":"unread","defaultReply":"reply-all","afterFiling":"newer","shortcuts":false,"appearance":"dark","language":"tr","conversationView":false,"snippets":false,"hoverActions":false,"sendAndArchive":true,"undoSeconds":30}';
+			'{"pageSize":50,"order":"unread","defaultReply":"reply-all","afterFiling":"newer","shortcuts":false,"appearance":"dark","language":"tr","conversationView":false,"snippets":false,"hoverActions":false,"sendAndArchive":true,"undoSeconds":30,"lineSwipe":"delete","textFont":"serif","textSize":"large","textColour":"blue"}';
 		expect((await put("every", change)).status).toBe(200);
 		expect((await row("every"))?.choices).toBe(`{"v":1,${change.slice(1)}`);
 	});

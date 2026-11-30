@@ -22,33 +22,35 @@ import {
 	TextItalicIcon,
 	TextOutdentIcon,
 	TextStrikethroughIcon,
+	TextTIcon,
 	TextTSlashIcon,
 	TextUnderlineIcon,
 } from "@phosphor-icons/react";
+import { TEXT_COLOURS, TEXT_FONTS, TEXT_SIZES } from "@podbay/mail/shared";
 import { type Editor, useEditorState } from "@tiptap/react";
 import type { ReactNode } from "react";
 import { m, t } from "~/i18n";
+import { COLOUR_WORDS, FONT_WORDS, SIZE_WORDS } from "~/lib/text-style-words";
 
 /**
  * What a message is written with. Mail is read in many programs, so every choice here is
  * written into the message as plain markup with literal values: a size in pixels, a colour as
- * a hex number. Nothing of the app's own theme goes out with a message.
+ * a hex number, a font as a list of fonts that ends in a generic family. Nothing of the app's own
+ * theme goes out with a message. The fonts, the sizes and the colours are the table a new
+ * message's text style is chosen from (ADR-0043), so the bar and the settings cannot drift.
  */
 const SIZES: readonly (readonly [string, string | null])[] = [
-	[m("Small"), "13px"],
+	[SIZE_WORDS.small, TEXT_SIZES.small],
 	[m("Normal"), null],
-	[m("Large"), "18px"],
-	[m("Huge"), "26px"],
+	[SIZE_WORDS.large, TEXT_SIZES.large],
+	[SIZE_WORDS.huge, TEXT_SIZES.huge],
 ];
-const TEXT_COLOURS: readonly (readonly [string, string])[] = [
-	[m("Grey"), "#616161"],
-	[m("Red"), "#c62828"],
-	[m("Orange"), "#ef6c00"],
-	[m("Green"), "#2e7d32"],
-	[m("Teal"), "#00838f"],
-	[m("Blue"), "#1565c0"],
-	[m("Purple"), "#6a1b9a"],
-];
+const FONTS = (Object.keys(FONT_WORDS) as (keyof typeof FONT_WORDS)[]).map(
+	(name) => [FONT_WORDS[name], TEXT_FONTS[name]] as const,
+);
+const COLOURS = (Object.keys(COLOUR_WORDS) as (keyof typeof COLOUR_WORDS)[]).map(
+	(name) => [COLOUR_WORDS[name], TEXT_COLOURS[name]] as const,
+);
 const HIGHLIGHTS: readonly (readonly [string, string])[] = [
 	[m("Yellow"), "#fff59d"],
 	[m("Orange"), "#ffcc80"],
@@ -199,6 +201,16 @@ export default function Toolbar({ editor, onLink }: { editor: Editor; onLink: ()
 					</DropdownMenu.Item>
 				))}
 			</ToolMenu>
+			<ToolMenu name={t("Font")} icon={<TextTIcon size={16} />} text={text}>
+				<DropdownMenu.Item onClick={() => pick().unsetFontFamily().run()}>
+					{t("Usual font")}
+				</DropdownMenu.Item>
+				{FONTS.map(([name, font]) => (
+					<DropdownMenu.Item key={font} onClick={() => pick().setFontFamily(font).run()}>
+						<span style={{ fontFamily: font }}>{t(name)}</span>
+					</DropdownMenu.Item>
+				))}
+			</ToolMenu>
 			<Tool
 				name={t("Bold")}
 				icon={<TextBIcon size={16} />}
@@ -221,7 +233,7 @@ export default function Toolbar({ editor, onLink }: { editor: Editor; onLink: ()
 				<DropdownMenu.Item onClick={() => pick().unsetColor().run()}>
 					{t("Usual colour")}
 				</DropdownMenu.Item>
-				{TEXT_COLOURS.map(([name, colour]) => (
+				{COLOURS.map(([name, colour]) => (
 					<DropdownMenu.Item key={colour} onClick={() => pick().setColor(colour).run()}>
 						<Swatch colour={colour} />
 						{t(name)}
