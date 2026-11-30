@@ -7,7 +7,8 @@
  * - `FakeAi`: the Workers AI binding, with scripted answers and a call log.
  * - `FakeMailbox`, `FakeSendEmail` and `world()`: an in-memory mailbox, a send binding that only
  *   records, and a Worker environment made of them.
- * - `asks()` and `says()`: one scripted step of the AI SDK's mock chat model.
+ * - `asks()` and `says()`: one scripted step of the AI SDK's mock chat model; `streams()`, one
+ *   streamed step, for the chat.
  *
  * `FakeAi`:
  *
@@ -27,6 +28,7 @@
  * accident on a call it did not expect.
  */
 
+import { simulateReadableStream } from "ai";
 import { Folders } from "../../modules/mail/shared/folders.ts";
 import type { Env } from "../../workers/types.ts";
 
@@ -300,5 +302,27 @@ export function says(text: string) {
 		finishReason: { unified: "stop" as const, raw: undefined },
 		usage: USAGE,
 		warnings: [],
+	};
+}
+
+/**
+ * One streamed model step that answers with text and stops: what the chat (`streamText`) asks
+ * of the mock model. Make one for each call: a stream is read once.
+ */
+export function streams(text: string) {
+	return {
+		stream: simulateReadableStream({
+			chunks: [
+				{ type: "stream-start" as const, warnings: [] },
+				{ type: "text-start" as const, id: "text-1" },
+				{ type: "text-delta" as const, id: "text-1", delta: text },
+				{ type: "text-end" as const, id: "text-1" },
+				{
+					type: "finish" as const,
+					finishReason: { unified: "stop" as const, raw: undefined },
+					usage: USAGE,
+				},
+			],
+		}),
 	};
 }

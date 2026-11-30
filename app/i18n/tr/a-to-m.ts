@@ -301,6 +301,7 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Draft discarded": "Taslak silindi",
 	"Draft reply": "Yanıt taslağı",
 	"Draft saved": "Taslak kaydedildi",
+	"Drafted a reply to {sender}.": "{sender} için bir yanıt taslağı hazırlandı.",
 	"Drafting email": "E-posta taslağı hazırlanıyor",
 	"Drafting reply": "Yanıt taslağı hazırlanıyor",
 	"Each invitation is a link that works once, until the date beside it.":

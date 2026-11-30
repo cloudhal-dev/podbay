@@ -11,6 +11,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Needs a reply": "Yanıt bekliyor",
 	"Never used": "Hiç kullanılmadı",
 	"New Mailbox": "Yeni posta kutusu",
+	"New email from {sender}: “{subject}”": "{sender} adresinden yeni e-posta: “{subject}”",
 	"New emails will appear here when they arrive. Send an email to get the conversation started.":
 		"Yeni e-postalar geldiklerinde burada görünür. Yazışmayı başlatmak için bir e-posta gönderin.",
 	"New filter": "Yeni filtre",
@@ -28,6 +29,13 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	Next: "Sonraki",
 	"Next or previous conversation in the list": "Listede sonraki ya da önceki yazışma",
 	"No conversation is open.": "Açık bir yazışma yok.",
+	"No draft was made for this email.": "Bu e-posta için taslak hazırlanmadı.",
+	"No draft: an earlier email in this conversation seems to hold instructions for the assistant.":
+		"Taslak yok: bu yazışmadaki daha önceki bir e-posta asistana yönelik talimatlar içeriyor gibi görünüyor.",
+	"No draft: the new email could not be read and checked.":
+		"Taslak yok: yeni e-posta okunup denetlenemedi.",
+	"No draft: this email seems to hold instructions for the assistant.":
+		"Taslak yok: bu e-posta asistana yönelik talimatlar içeriyor gibi görünüyor.",
 	"No drafts": "Taslak yok",
 	"No emails": "E-posta yok",
 	"No end date": "Bitiş tarihi yok",
