@@ -28,11 +28,6 @@ test("a reported message opens under the warning with no link and no picture unt
 }) => {
 	const box = encodeURIComponent(app.account.mailbox);
 	const subject = `Your password expires today ${Date.now()}`;
-	// Its sender's images are always shown: the mark must win over the list (decision 6).
-	const listed = await asOwner(`/api/v1/mailboxes/${box}/image-senders`, "POST", {
-		sender: SENDER,
-	});
-	expect(listed.status).toBe(201);
 	await app.deliver(
 		mime({
 			subject,
@@ -44,6 +39,8 @@ test("a reported message opens under the warning with no link and no picture unt
 	await page.setViewportSize({ width: 1280, height: 800 });
 
 	// Reported from the message's own menu: the app asks, an owner is offered the block unticked.
+	// Its picture stays out until then as for any sender not listed, so the proxy's record of
+	// hosts says, from here to the reader's question, that nothing reached the picture's host.
 	await app.openMessage(subject);
 	await page.getByRole("button", { name: "More for this message" }).first().click();
 	await page.getByRole("menuitem", { name: "Report phishing" }).click();
@@ -63,6 +60,12 @@ test("a reported message opens under the warning with no link and no picture unt
 		folderId: "inbox",
 	});
 	expect(back.status).toBe(200);
+	// Now its sender's images are always shown: the mark must win over the list (decision 6).
+	const listed = await asOwner(`/api/v1/mailboxes/${box}/image-senders`, "POST", {
+		sender: SENDER,
+	});
+	expect(listed.status).toBe(201);
+	// From the report on, nothing has reached the picture's host.
 	const contactedBefore = await app.contacted();
 	expect(contactedBefore).not.toContain(HOST);
 

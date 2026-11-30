@@ -30,6 +30,7 @@ import { useShortcuts } from "~/hooks/useShortcuts";
 import { type ListPaging, useSteps } from "~/hooks/useSteps";
 import { useUIStore } from "~/hooks/useUIStore";
 import { plural, t } from "~/i18n";
+import { heldUntilAnswered } from "~/lib/held-images";
 import { unsubscribeFor } from "~/lib/unsubscribe";
 import { htmlToPlainText, splitEmailList, toEmailListValue } from "~/lib/utils";
 import { useDeleteEmail, useEmail, useThreadReplies } from "~/queries/emails";
@@ -75,10 +76,27 @@ export default function EmailPanel({
 	inPane = false,
 }: EmailPanelProps) {
 	const { mailboxId, folder } = useParams({ strict: false });
-	const { data: email } = useEmail(mailboxId, emailId) as { data?: Email };
-	const { data: threadRepliesRaw } = useThreadReplies(mailboxId, email?.thread_id) as {
-		data?: Email[];
-	};
+	const asked = useEmail(mailboxId, emailId);
+	const askedThread = useThreadReplies(mailboxId, (asked.data as Email | undefined)?.thread_id);
+	/**
+	 * Whether the mailbox has answered for this conversation since it was opened (ADR-0034): a copy
+	 * the app kept from before may predate a report, so the pictures of a sender wait for a fresh
+	 * answer. Once it came, later refreshes of the open conversation change nothing here.
+	 */
+	const fresh = !asked.isStale && (askedThread.data === undefined || !askedThread.isStale);
+	const [answeredFor, setAnsweredFor] = useState<string | null>(null);
+	useEffect(() => {
+		if (fresh && asked.data !== undefined) setAnsweredFor(emailId);
+	}, [fresh, asked.data, emailId]);
+	const answered = fresh || answeredFor === emailId;
+	const email = useMemo(
+		() => (asked.data === undefined ? undefined : heldUntilAnswered(asked.data as Email, answered)),
+		[asked.data, answered],
+	);
+	const threadRepliesRaw = useMemo(
+		() => (askedThread.data as Email[] | undefined)?.map((one) => heldUntilAnswered(one, answered)),
+		[askedThread.data, answered],
+	);
 	const deleteEmailMut = useDeleteEmail();
 	const sending = useSending(mailboxId);
 	const { data: currentMailbox } = useMailbox(mailboxId) as {

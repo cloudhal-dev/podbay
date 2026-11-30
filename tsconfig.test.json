@@ -3,6 +3,7 @@
 		"test/**/*",
 		"app/i18n/**/*.ts",
 		"app/lib/mail-html.ts",
+		"app/lib/held-images.ts",
 		"app/lib/inline-images.ts",
 		"app/lib/search-parser.ts",
 		"app/lib/search-suggestions.ts",

@@ -10,6 +10,9 @@
  */
 import { expect, mime, test } from "./fixtures.ts";
 
+/** A text as a pattern that matches it and nothing else: every character a pattern reads is escaped. */
+const literally = (text: string): string => text.replace(/[\\^$.*+?()[\]{}|/-]/g, "\\$&");
+
 /** A message whose From is `from`, written as the sender's program wrote it. */
 const from = (sender: string, subject: string, to: string) =>
 	mime({ subject, to, text: `${subject}.` }).replace(
@@ -33,7 +36,7 @@ test("the list shows the name, with the whole address in the line's name and too
 	await expect(line).toBeVisible();
 	await expect(line).toContainText("Ilse Brandt");
 	// The address is not shown on the line, but the line's name and tooltip always carry it.
-	await expect(line).toHaveAccessibleName(new RegExp(address.replace(/[.]/g, "\\.")));
+	await expect(line).toHaveAccessibleName(new RegExp(literally(address)));
 	await expect(line.locator(`[title="${address}"]`)).toContainText("Ilse Brandt");
 	expect(await app.contacted()).toEqual([]);
 });
@@ -60,7 +63,8 @@ test("the open message shows the name and the whole address, on a phone as well"
 		await expect(shown, `${size.width}`).toHaveText(address);
 		await expect(shown, `${size.width}`).toBeInViewport({ ratio: 1 });
 		await page.getByRole("button", { name: "Show details" }).first().click();
-		await expect(page.getByText(`Ilse Brandt <${address}>`)).toBeVisible();
+		// The name's direction is isolated (U+2068 … U+2069), so it cannot reorder the address.
+		await expect(page.getByText(`⁨Ilse Brandt⁩ <${address}>`)).toBeVisible();
 	}
 	expect(await app.contacted()).toEqual([]);
 });
