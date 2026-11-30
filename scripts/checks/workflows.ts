@@ -13,6 +13,8 @@
  *   here would read, and no image (`docker://`, `container:`, `services:`);
  * - every job on a runner of `RUNNERS`: never `self-hosted`, a list, a group or an expression;
  * - no secret: the word `secrets` in no expression, and no `secrets:` key;
+ * - the run's own token (`github.token`, or the `github` context taken whole or by a bracket,
+ *   which holds it) in no expression, except in a job `TOKEN_READERS` names for its workflow;
  * - nothing of an expression inside a `run:` script: a value an event carries reaches a step
  *   through `env`, never by being written into the command;
  * - every checkout with `persist-credentials: false`.
@@ -50,6 +52,22 @@ export const WRITES: Readonly<Record<string, Readonly<Record<string, readonly st
 		release: ["contents"],
 	},
 };
+/**
+ * The jobs that may name the run's own token in an expression, by workflow (#91). The token is
+ * the job's, with only the permissions the job holds; naming it hands it to a step, which a job
+ * should do only when it calls GitHub's API itself. An action reaches the token without being
+ * handed it (GitHub's own note), so this holds what the workflow passes on, not what an action
+ * can do. Another entry is a reviewed change to this check, with its reason.
+ */
+export const TOKEN_READERS: Readonly<Record<string, readonly string[]>> = {
+	// Reads the repository's settings with the run's read-only token (scripts/repo-settings.ts).
+	".github/workflows/checks.yml": ["settings"],
+	// Makes the draft release with `gh` (#21); one of the jobs WRITES names.
+	".github/workflows/release.yml": ["release"],
+};
+/** `github.token`, `github['token']`, or the `github` context whole (`toJSON(github)`). */
+const TOKEN = /\bgithub\b\s*(?:\.\s*token\b|\[|(?![\s.\w]))/;
+
 /**
  * What a job `WRITES` names may not run: the repository's code and its dependencies. Such a job
  * takes the files another job built and hands them on; it checks out nothing, sets up no
@@ -147,6 +165,7 @@ function lineOf(raw: string): Known | string {
 /** Every `${{ … }}` of a text. */
 const expressions = (text: string) => text.match(/\$\{\{[\s\S]*?\}\}/g) ?? [];
 const namesSecret = (text: string) => expressions(text).some((one) => /\bsecrets\b/.test(one));
+const namesToken = (text: string) => expressions(text).some((one) => TOKEN.test(one));
 
 interface Step {
 	dash: number;
@@ -171,11 +190,20 @@ export function workflowProblems(file: string, text: string): string[] {
 		lines: string[];
 		/** Whether it is a step of a job `WRITES` names. */
 		writer: boolean;
+		/** The job it belongs to, if any. */
+		job: string | undefined;
 	} | null = null;
 	let step: Step | null = null;
 	let topPermissions = false;
 	/** For a workflow of `WRITES`: what starts it, what of a push, and the tag patterns. */
 	const writes = WRITES[file];
+	const tokenJobs = TOKEN_READERS[file] ?? [];
+	/** Refuses the run's token in `text` unless the job is one `TOKEN_READERS` names here. */
+	const token = (number: number, text: string, job: string | undefined) => {
+		if (namesToken(text) && (job === undefined || !tokenJobs.includes(job))) {
+			at(number, "the run's own token (github.token) outside a job TOKEN_READERS names");
+		}
+	};
 	const triggers: string[] = [];
 	const pushes: string[] = [];
 	const tags: string[] = [];
@@ -193,6 +221,7 @@ export function workflowProblems(file: string, text: string): string[] {
 			at(block.from, "an expression inside a run: script; pass the value through env");
 		}
 		if (namesSecret(script)) at(block.from, "a secret: no workflow uses one");
+		token(block.from, script, block.job);
 		if (block.key === "run" && block.writer && WRITER_COMMANDS.test(script)) {
 			at(block.from, "a job that writes runs no package manager, Node or script of the repository");
 		}
@@ -227,6 +256,7 @@ export function workflowProblems(file: string, text: string): string[] {
 		if (line.kind === "item") {
 			// The keys that hold an item: those that stand at or before its dash.
 			const holders = path.filter((one) => one.column <= line.dash).map((one) => one.key);
+			token(number, value.written, holders[0] === "jobs" ? holders[1] : undefined);
 			if (holders.join(" ") === "on push tags") tags.push(value.text);
 			return;
 		}
@@ -238,6 +268,7 @@ export function workflowProblems(file: string, text: string): string[] {
 		/** A line of a job `WRITES` names for this workflow. */
 		const writer = jobName !== undefined && writes?.[jobName] !== undefined;
 		const { key } = line;
+		token(number, value.written, jobName);
 		if (line.dash !== null && parent === "steps") {
 			endStep();
 			step = { dash: line.dash, from: number, checkout: false, kept: false };
@@ -299,7 +330,8 @@ export function workflowProblems(file: string, text: string): string[] {
 		if (key === "run" && !value.block && writer && WRITER_COMMANDS.test(value.text)) {
 			at(number, "a job that writes runs no package manager, Node or script of the repository");
 		}
-		if (value.block) block = { column: line.column, key, from: number, lines: [], writer };
+		if (value.block)
+			block = { column: line.column, key, from: number, lines: [], writer, job: jobName };
 		path.push({ column: line.column, key });
 	});
 	endBlock();

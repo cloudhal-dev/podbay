@@ -12,6 +12,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { workflowProblems } from "../../scripts/checks/workflows.ts";
 import {
+	BROWSER_OWN,
 	engineOf,
 	NOT_IN_SECOND_ENGINE,
 	SECOND_ENGINE_SPECS,
@@ -81,6 +82,57 @@ describe("the specs of the second engine", () => {
 				/test\.skip\(\s*(?:\(\{ browserName \}\) => )?browserName !== "chromium",\s*"[^"]*DevTools Protocol[^"]*",?\s*\)/,
 			);
 		}
+	});
+});
+
+describe("the hosts a browser calls for itself", () => {
+	/** Every name with a dot in it a text holds, in lower case: hosts, addresses and more. */
+	const namesIn = (text: string) =>
+		[...text.matchAll(/(?<![\w.-])((?:[a-z0-9-]+\.)+[a-z][a-z0-9-]*)(?![\w-])/gi)].map((m) =>
+			(m[1] ?? "").toLowerCase(),
+		);
+	const ignored = Object.values(BROWSER_OWN).filter((one): one is RegExp => one !== null);
+	const files = readdirSync(new URL("../e2e/", import.meta.url)).filter(
+		(name) => name.endsWith(".ts") && name !== "engines.ts",
+	);
+
+	it("are each engine's own: Google's for Chromium, Mozilla's for Firefox, none known for WebKit", () => {
+		expect(BROWSER_OWN.chromium?.test("update.googleapis.com")).toBe(true);
+		expect(BROWSER_OWN.chromium?.test("firefox.settings.services.mozilla.com")).toBe(false);
+		expect(BROWSER_OWN.firefox?.test("firefox.settings.services.mozilla.com")).toBe(true);
+		expect(BROWSER_OWN.firefox?.test("www.gstatic.com")).toBe(false);
+		expect(BROWSER_OWN.webkit).toBeNull();
+		for (const one of ignored) {
+			expect(one.test("canary.test")).toBe(false);
+			expect(one.test("evilgoogle.com")).toBe(false);
+		}
+	});
+
+	it("are named by no test file, so leaving them out hides nothing a test asks of a message", () => {
+		const named = files.flatMap((name) =>
+			namesIn(read(`test/e2e/${name}`)).map((host) => `${name}: ${host}`),
+		);
+		// The reader finds the hosts the tests do name.
+		expect(named).toContain("hostile-mail.spec.ts: canary.test");
+		expect(named.some((one) => one.endsWith("images.test"))).toBe(true);
+		const found = named.filter((one) => ignored.some((own) => own.test(one.split(": ")[1] ?? "")));
+		expect(found).toEqual([]);
+		// And it would see one if a test named it.
+		expect(namesIn('<img src="https://www.google.com/x.png">')).toContain("www.google.com");
+	});
+
+	it("are left out only of what reached the proxy, for the run's own engine", () => {
+		const fixtures = read("test/e2e/fixtures.ts");
+		expect(fixtures).toContain("const own = BROWSER_OWN[browserName];");
+		const contacted = fixtures.slice(fixtures.indexOf("async contacted()"));
+		const body = contacted.slice(0, contacted.indexOf("\n\t\t\t},\n"));
+		expect(body.match(/own\.test/g)).toHaveLength(1);
+		expect(body).toMatch(
+			/viaProxy = \([\s\S]*\)\.filter\(\s*\(host\) => own === null \|\| !own\.test\(host\)/,
+		);
+		expect(body).toMatch(
+			/return \[\.\.\.new Set\(\[\.\.\.viaProxy, \.\.\.answered\]\)\]\.sort\(\);/,
+		);
 	});
 });
 

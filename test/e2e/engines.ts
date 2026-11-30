@@ -46,6 +46,20 @@ export const NOT_IN_SECOND_ENGINE: Readonly<Record<string, string>> = {
 		"it measures Chrome's own layout and timing of the frame (how often it reports, CSS such as if() that only Chromium parses, computed style as Chrome writes it); a second engine's numbers would be another test",
 };
 
+/**
+ * Hosts a browser talks to for itself, whatever page is open (form autofill, updates, safe
+ * browsing, settings). They are not something a message did, so "hosts contacted" leaves them
+ * out, for that engine only and only among what reached the proxy: a page's own request (one the
+ * fixture's route saw) is always counted. Chrome's are Google's, Firefox's Mozilla's; no host of
+ * WebKit's own build is known, so none is left out for it. No test file names a host of these
+ * (`test/unit/e2e-engines.test.ts` reads every spec for one).
+ */
+export const BROWSER_OWN: Readonly<Record<"chromium" | "firefox" | "webkit", RegExp | null>> = {
+	chromium: /(?:^|\.)(?:googleapis\.com|google\.com|gstatic\.com|gvt1\.com|gvt2\.com)$/,
+	firefox: /(?:^|\.)(?:mozilla\.com|mozilla\.net|mozilla\.org|firefox\.com|mozaws\.net)$/,
+	webkit: null,
+};
+
 /** The engine of this run, from `PODBAY_E2E_ENGINE`; anything else is refused. */
 export function engineOf(value: string | undefined): Engine {
 	if (value === undefined || value === "" || value === "chrome") return "chrome";

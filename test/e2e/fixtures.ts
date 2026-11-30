@@ -13,6 +13,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test as base, expect, type Frame, type Locator, type Page } from "@playwright/test";
+import { BROWSER_OWN } from "./engines.ts";
 import type { Account } from "./global-setup.ts";
 import { PROXY } from "./proxy-address.ts";
 import { clientAddress, freshShared, isStale, LONGEST_RENEWAL_MS, nextAppCode } from "./session.ts";
@@ -55,15 +56,6 @@ export async function choose(select: Locator, option: string): Promise<void> {
 	await expect(select).toHaveText(option);
 }
 const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
-
-/**
- * Hosts the browser talks to for itself, whatever page is open (form autofill, updates, safe
- * browsing). They are not something a message did. No test message names a host like these.
- * Chrome's are Google's; Firefox's are Mozilla's (settings, add-ons, captive portal checks), for
- * the second engine (#42). WebKit's build calls no host of its own that is known.
- */
-const BROWSER_OWN =
-	/(?:^|\.)(?:googleapis\.com|google\.com|gstatic\.com|gvt1\.com|gvt2\.com|mozilla\.com|mozilla\.net|mozilla\.org|firefox\.com|mozaws\.net)$/;
 
 /** A 1x1 PNG: what every request to another origin is answered with, so nothing really leaves. */
 const PIXEL = Buffer.from(
@@ -191,7 +183,7 @@ export const test = base.extend<{ app: App }>({
 		const address = clientAddress(testInfo.testId, testInfo.retry, testInfo.repeatEachIndex);
 		await use({ ...extraHTTPHeaders, "cf-connecting-ip": address });
 	},
-	app: async ({ page, context }, use) => {
+	app: async ({ page, context, browserName }, use) => {
 		const account = runAccount();
 		const watch: Watch = { external: [], referers: [], dialogs: [], popups: [], errors: [] };
 
@@ -278,11 +270,15 @@ export const test = base.extend<{ app: App }>({
 				return live;
 			},
 			async contacted() {
-				const viaProxy = (await (await fetch(`${PROXY}/__contacts`)).json()) as string[];
+				// The browser's own calls (BROWSER_OWN, this engine's only) are left out of what reached
+				// the proxy: they are not a page's requests, so the fixture's route never sees them. A
+				// request the route answered is a page's, and is always counted.
+				const own = BROWSER_OWN[browserName];
+				const viaProxy = ((await (await fetch(`${PROXY}/__contacts`)).json()) as string[]).filter(
+					(host) => own === null || !own.test(host),
+				);
 				const answered = watch.external.map((entry) => new URL(entry.split(" ")[1] ?? "").hostname);
-				return [...new Set([...viaProxy, ...answered])]
-					.filter((host) => !BROWSER_OWN.test(host))
-					.sort();
+				return [...new Set([...viaProxy, ...answered])].sort();
 			},
 			seen: () => watchOf(page),
 			async frameViolations(frame) {

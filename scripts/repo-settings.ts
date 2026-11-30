@@ -352,15 +352,39 @@ function ghApi(): Api {
 	};
 }
 
+/**
+ * Whether this run compares, by the repository it runs in (`REPOSITORY`, unset on a maintainer's
+ * machine) and whether that is a fork (`IS_FORK`, from the event). A fork's run compares nothing
+ * and passes: its settings are its owner's. Any other run of another name fails: the repository
+ * was renamed or moved, and a check that stopped comparing must not look like one that agreed.
+ */
+export function repositoryGate(
+	recorded: string,
+	running: string | undefined,
+	isFork: string | undefined,
+): { compare: true } | { compare: false; code: 0 | 1; message: string } {
+	if (running === undefined || running === "" || running === recorded) return { compare: true };
+	if (isFork === "true") {
+		return {
+			compare: false,
+			code: 0,
+			message: `repo-settings: a fork (${running}); the record is of ${recorded}; nothing compared`,
+		};
+	}
+	return {
+		compare: false,
+		code: 1,
+		message: `repo-settings: the record is of ${recorded}, this run of ${running}, which is not a fork: renamed or moved? Change "repository" in .github/repository.json with the move`,
+	};
+}
+
 async function main(): Promise<number> {
 	const reader: Reader = process.argv.includes("--token") ? "token" : "maintainer";
 	const { record, rulesets } = readRecord(new URL("../", import.meta.url));
-	const running = process.env.REPOSITORY;
-	if (running !== undefined && running !== "" && running !== record.repository) {
-		process.stdout.write(
-			`repo-settings: the record is of ${record.repository}, this run of ${running}; nothing compared\n`,
-		);
-		return 0;
+	const gate = repositoryGate(record.repository, process.env.REPOSITORY, process.env.IS_FORK);
+	if (!gate.compare) {
+		(gate.code === 0 ? process.stdout : process.stderr).write(`${gate.message}\n`);
+		return gate.code;
 	}
 	let api: Api;
 	if (reader === "token") {

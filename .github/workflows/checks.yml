@@ -147,8 +147,13 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The engine's build that the pinned Playwright (the catalog's @playwright/test) ships, from
-      # Playwright's own download, with the system libraries it needs. Nothing else is fetched.
+      # Two things are fetched here, and neither is held to a digest by this repository. The
+      # engine's build that the pinned Playwright (the catalog's @playwright/test) names, as an
+      # archive over HTTPS from Playwright's download mirrors (cdn.playwright.dev, then
+      # playwright.download.prss.microsoft.com), checked against no digest in the pinned
+      # playwright-core (read 2026-11-30); and, by --with-deps, the system libraries it needs, as
+      # packages from the runner's apt sources, which apt checks against their signed indexes.
+      # Open in docs/status.md (B10).
       - run: pnpm exec playwright install --with-deps "$PODBAY_E2E_ENGINE"
       - run: pnpm e2e
       # As in the Chrome job: the traces of failed tests, the throwaway instance's own data only.
@@ -182,8 +187,12 @@ jobs:
         with:
           node-version: 24
       # The repository's own script, run by Node alone: nothing is installed. The token is the
-      # run's own, read-only; it reaches the script through the environment.
+      # run's own, read-only; it reaches the script through the environment, and this is one of
+      # the two jobs `pnpm static workflows` lets name it (TOKEN_READERS). Run in another
+      # repository than the record's, it fails unless that is a fork (IS_FORK, from a push's
+      # event; a scheduled run's event does not say, so a fork that turns its schedule on fails).
       - run: node scripts/repo-settings.ts --token
         env:
           READ_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
+          IS_FORK: ${{ github.event.repository.fork }}

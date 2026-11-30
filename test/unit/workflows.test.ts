@@ -9,7 +9,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { WRITES, workflowProblems } from "../../scripts/checks/workflows.ts";
+import { TOKEN_READERS, WRITES, workflowProblems } from "../../scripts/checks/workflows.ts";
 
 const FILE = ".github/workflows/x.yml";
 const PIN = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
@@ -358,5 +358,61 @@ describe("the permissions that write", () => {
 			`${build}${job("release", "    permissions:\n      contents: write\n")}`,
 		);
 		expect(workflowProblems(RELEASE, text)).toEqual([]);
+	});
+});
+
+// #91: the run's own token is handed to a step only by the jobs TOKEN_READERS names.
+describe("the run's own token", () => {
+	const CHECKS = ".github/workflows/checks.yml";
+	/** What GitHub reads as an expression, written here as plain text. */
+	const expression = (inner: string) => `$\{{ ${inner} }}`;
+	const head = "name: X\non:\n  push:\npermissions:\n  contents: read\n";
+	/** A workflow of one job, `name`, whose one step hands on `value` through its environment. */
+	const handing = (name: string, value: string) =>
+		`${head}jobs:\n  ${name}:\n    runs-on: ubuntu-latest\n    steps:\n      - run: node scripts/repo-settings.ts --token\n        env:\n          T: ${value}\n`;
+	const token = expression("github.token");
+	const refused = (text: string) =>
+		workflowProblems(CHECKS, text).some((one) => one.includes("the run's own token"));
+
+	it("is named for two jobs, by workflow", () => {
+		expect(TOKEN_READERS).toEqual({
+			".github/workflows/checks.yml": ["settings"],
+			".github/workflows/release.yml": ["release"],
+		});
+	});
+
+	it("may be handed on by a job TOKEN_READERS names", () => {
+		expect(workflowProblems(CHECKS, handing("settings", token))).toEqual([]);
+	});
+
+	it.each([
+		["the token", token],
+		["the token in brackets", expression("github['token']")],
+		["the token with spaces", expression("github . token")],
+		["the whole context, which holds it", expression("toJSON(github)")],
+	])("is refused in another job: %s", (_what, value) => {
+		expect(refused(handing("check", value))).toBe(true);
+	});
+
+	it("is refused for the same job name in another workflow", () => {
+		const found = workflowProblems(FILE, handing("settings", token));
+		expect(found.some((one) => one.includes("the run's own token"))).toBe(true);
+	});
+
+	it("is refused inside a script, and at the top of a file", () => {
+		const script = `${head}jobs:\n  check:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          curl -H "authorization: Bearer ${token}" x\n`;
+		expect(refused(script)).toBe(true);
+		const top = `${head}env:\n  T: ${token}\njobs:\n  settings:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo\n`;
+		expect(refused(top)).toBe(true);
+	});
+
+	it("leaves the rest of the context alone", () => {
+		for (const field of [
+			"github.repository",
+			"github.event.repository.fork",
+			"github.event_name",
+		]) {
+			expect(workflowProblems(CHECKS, handing("check", expression(field))), field).toEqual([]);
+		}
 	});
 });

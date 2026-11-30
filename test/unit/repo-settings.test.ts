@@ -17,6 +17,7 @@ import {
 	compareRulesets,
 	compareSettings,
 	readRecord,
+	repositoryGate,
 	type SettingsRecord,
 } from "../../scripts/repo-settings.ts";
 
@@ -279,5 +280,35 @@ describe("the weekly job", () => {
 		expect(job).toContain(`READ_TOKEN: $\{{ github.token }}`);
 		expect(job).not.toMatch(/secrets/);
 		expect(workflowProblems(".github/workflows/checks.yml", workflow)).toEqual([]);
+	});
+
+	it("tells the script whether the run is a fork's", () => {
+		expect(job).toContain(`IS_FORK: $\{{ github.event.repository.fork }}`);
+		expect(job).toContain(`REPOSITORY: $\{{ github.repository }}`);
+	});
+});
+
+describe("a run in another repository", () => {
+	const recorded = record.repository;
+
+	it("compares when it is the recorded repository, or when none is named (a maintainer)", () => {
+		expect(repositoryGate(recorded, recorded, "false")).toEqual({ compare: true });
+		expect(repositoryGate(recorded, undefined, undefined)).toEqual({ compare: true });
+		expect(repositoryGate(recorded, "", undefined)).toEqual({ compare: true });
+	});
+
+	it("passes without comparing in a fork: its settings are its owner's", () => {
+		expect(repositoryGate(recorded, "someone/podbay", "true")).toMatchObject({
+			compare: false,
+			code: 0,
+		});
+	});
+
+	it("fails when it is not a fork: the repository was renamed or moved", () => {
+		for (const fork of ["false", "", undefined]) {
+			const gate = repositoryGate(recorded, "cloudhal-dev/renamed", fork);
+			expect(gate, String(fork)).toMatchObject({ compare: false, code: 1 });
+			expect(gate.compare ? "" : gate.message).toContain("not a fork");
+		}
 	});
 });

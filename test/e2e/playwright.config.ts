@@ -23,7 +23,7 @@ const project: NonNullable<PlaywrightTestConfig["projects"]>[number] =
 					browserName: "chromium",
 					channel: process.env.PODBAY_E2E_CHANNEL ?? "chrome",
 					// The browser's own calls home are kept to a minimum; what remains is filtered by
-					// host in the fixture (BROWSER_OWN). These switches are Chrome's alone.
+					// host in the fixture (BROWSER_OWN in engines.ts). These switches are Chrome's alone.
 					launchOptions: {
 						args: ["--disable-features=AutofillServerCommunication,OptimizationHints"],
 					},
