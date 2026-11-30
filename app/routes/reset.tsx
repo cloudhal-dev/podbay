@@ -224,27 +224,38 @@ function Choose({ token, onAskAgain }: { token: string; onAskAgain: () => void }
 
 /** Where "Forgot your password?" leads, and where a link mailed to a recovery address lands. */
 export default function ResetRoute() {
-	const [token, setToken] = useState(readToken);
+	// The link's token, and how many times a link was opened in this tab: opening the same link
+	// again must check it again, so each opening is a form of its own (`key`).
+	const [link, setLink] = useState(() => ({ token: readToken(), opened: 0 }));
 	// Taken out of the address as soon as it is read: no history entry keeps it. A link opened
-	// again in this tab changes only the fragment, so the page loads nothing: it is read here, and
-	// the page starts over for it (each link its own `Choose`, by its token).
+	// again in this tab changes only the fragment, so the page loads nothing: it is read here.
 	useEffect(() => {
-		const take = () => {
-			const next = readToken();
-			if (next === "") return;
-			setToken(next);
+		const take = (again: boolean) => {
+			const token = readToken();
+			if (token === "") return;
+			if (again) setLink((before) => ({ token, opened: before.opened + 1 }));
 			window.history.replaceState(null, "", window.location.pathname);
 		};
-		take();
-		window.addEventListener("hashchange", take);
-		return () => window.removeEventListener("hashchange", take);
+		take(false);
+		const opened = () => take(true);
+		// A fragment navigation fires both; the second finds the fragment already taken out.
+		window.addEventListener("hashchange", opened);
+		window.addEventListener("popstate", opened);
+		return () => {
+			window.removeEventListener("hashchange", opened);
+			window.removeEventListener("popstate", opened);
+		};
 	}, []);
 	return (
 		<div className={PAGE}>
-			{token === "" ? (
+			{link.token === "" ? (
 				<Ask />
 			) : (
-				<Choose key={token} token={token} onAskAgain={() => setToken("")} />
+				<Choose
+					key={link.opened}
+					token={link.token}
+					onAskAgain={() => setLink((before) => ({ token: "", opened: before.opened + 1 }))}
+				/>
 			)}
 		</div>
 	);
