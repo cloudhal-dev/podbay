@@ -9,7 +9,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { workflowProblems } from "../../scripts/checks/workflows.ts";
+import { WRITES, workflowProblems } from "../../scripts/checks/workflows.ts";
 
 const FILE = ".github/workflows/x.yml";
 const PIN = "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1";
@@ -217,5 +217,89 @@ describe("the workflow lint", () => {
 
 	it("reads only workflow files", () => {
 		expect(workflowProblems(".github/dependabot.yml", "on: pull_request_target\n")).toEqual([]);
+	});
+});
+
+// Issue #21: the release is the one workflow whose jobs write, each the least it needs, and it
+// runs on a pushed tag `v…` and on nothing else.
+describe("the permissions that write", () => {
+	const RELEASE = ".github/workflows/release.yml";
+	const TRIGGER = 'on:\n  push:\n    tags:\n      - "v*"\n';
+	const job = (name: string, permissions: string) =>
+		`  ${name}:\n    runs-on: ubuntu-latest\n${permissions}    steps:\n      - run: echo ${name}\n`;
+	const release = (on = TRIGGER, top = "permissions:\n  contents: read\n", jobs?: string) =>
+		`name: Release\n${on}${top}jobs:\n${
+			jobs ??
+			job("build", "") +
+				job("attest", "    permissions:\n      id-token: write\n      attestations: write\n") +
+				job("release", "    permissions:\n      contents: write\n")
+		}`;
+
+	it("are named, by workflow and job, and nothing else", () => {
+		expect(WRITES).toEqual({
+			[RELEASE]: { attest: ["id-token", "attestations"], release: ["contents"] },
+		});
+	});
+
+	it.each([
+		["the release as it is meant", release()],
+		[
+			"a comment after write",
+			release(
+				undefined,
+				undefined,
+				job("release", "    permissions:\n      contents: write # the draft\n"),
+			),
+		],
+		["two tag patterns", release('on:\n  push:\n    tags:\n      - "v*"\n      - "v*.*.*"\n')],
+		[
+			"a job that reads, beside one that writes",
+			release(
+				undefined,
+				undefined,
+				job("release", "    permissions:\n      contents: write\n      actions: read\n"),
+			),
+		],
+	])("passes %s", (_what, text) => {
+		expect(workflowProblems(RELEASE, text), text).toEqual([]);
+	});
+
+	it.each([
+		["a write in the top block", release(undefined, "permissions:\n  contents: write\n")],
+		[
+			"write-all for the job",
+			release(undefined, undefined, job("release", "    permissions: write-all\n")),
+		],
+		[
+			"a job not named",
+			release(undefined, undefined, job("build", "    permissions:\n      contents: write\n")),
+		],
+		[
+			"a permission not given to that job",
+			release(undefined, undefined, job("attest", "    permissions:\n      contents: write\n")),
+		],
+		[
+			"the signing token in the job that publishes",
+			release(undefined, undefined, job("release", "    permissions:\n      id-token: write\n")),
+		],
+		[
+			"a value other than write",
+			release(undefined, undefined, job("release", "    permissions:\n      contents: admin\n")),
+		],
+		["a pull request as well", release(`${TRIGGER}  pull_request:\n`)],
+		["a manual start as well", release(`${TRIGGER}  workflow_dispatch:\n`)],
+		["a schedule as well", release(`${TRIGGER}  schedule:\n    - cron: "0 4 * * 1"\n`)],
+		["a branch as well", release('on:\n  push:\n    branches: [main]\n    tags:\n      - "v*"\n')],
+		["a branch instead", release("on:\n  push:\n    branches:\n      - main\n")],
+		["every push", release("on: push\n")],
+		["every tag", release('on:\n  push:\n    tags:\n      - "*"\n')],
+		["tags in brackets", release("on:\n  push:\n    tags: [v1]\n")],
+		["no tag", release("on:\n  push:\n    tags:\n")],
+	])("refuses %s", (_what, text) => {
+		expect(workflowProblems(RELEASE, text).length, text).toBeGreaterThan(0);
+	});
+
+	it("refuses the same jobs in a workflow of another name", () => {
+		expect(workflowProblems(".github/workflows/other.yml", release())).toHaveLength(3);
 	});
 });

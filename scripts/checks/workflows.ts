@@ -4,7 +4,8 @@
  * - no `pull_request_target` and no `workflow_run`: both run a pull request's work with the
  *   repository's own token and secrets;
  * - a `permissions` block at the top of the file, and no permission anywhere that is not
- *   `read` or `none` (`read-all` or `{}` for a whole block);
+ *   `read` or `none` (`read-all` or `{}` for a whole block), except a permission `WRITES` gives
+ *   one job of one workflow by name; such a workflow runs on a pushed tag `v…` and nothing else;
  * - every action pinned by a full commit id with its release tag as a comment
  *   (`owner/repo@<40 hex> # v1.2.3`); no action of a path of this repository, which no rule
  *   here would read, and no image (`docker://`, `container:`, `services:`);
@@ -31,6 +32,22 @@ import { type Check, read, repoFiles } from "./lib.ts";
 const WORKFLOW = /^\.github\/workflows\/[^/]+\.ya?ml$/;
 /** The runners jobs may use; GitHub hosts them. Another one is a reviewed change to this check. */
 export const RUNNERS = new Set(["ubuntu-latest"]);
+/**
+ * The only permissions that write: by workflow, by job, each `write` and nothing else (S16). A
+ * workflow named here runs on a pushed tag and on nothing else (`on: push: tags:`, one pattern to
+ * a line, each starting with `v`): never on a pull request, a branch, a schedule or by hand, so
+ * no pull request's code runs with these. Its top-level block still only reads. Another entry is
+ * a reviewed change to this check, with its reason.
+ */
+export const WRITES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+	// Issue #21, the release. `attest` mints its own OIDC token for a keyless signature and
+	// stores the attestation; `release` creates the draft release. The job that installs and
+	// builds is not here: a dependency's script never runs with a token that signs or publishes.
+	".github/workflows/release.yml": {
+		attest: ["id-token", "attestations"],
+		release: ["contents"],
+	},
+};
 const PINNED = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40} # v\d+(\.\d+){0,2}$/;
 const KEY = /^([A-Za-z0-9_-]+):(?=\s|$)/;
 const DOUBLE = /^"(?:[^"\\]|\\.)*"/;
@@ -141,6 +158,11 @@ export function workflowProblems(file: string, text: string): string[] {
 	let block: { column: number; key: string; from: number; lines: string[] } | null = null;
 	let step: Step | null = null;
 	let topPermissions = false;
+	/** For a workflow of `WRITES`: what starts it, what of a push, and the tag patterns. */
+	const writes = WRITES[file];
+	const triggers: string[] = [];
+	const pushes: string[] = [];
+	const tags: string[] = [];
 
 	const endStep = () => {
 		if (step?.checkout && !step.kept) {
@@ -183,7 +205,12 @@ export function workflowProblems(file: string, text: string): string[] {
 		if (TOKEN_TRIGGERS.test(value.text)) {
 			at(number, "pull_request_target and workflow_run run a pull request's work with the token");
 		}
-		if (line.kind === "item") return;
+		if (line.kind === "item") {
+			// The keys that hold an item: those that stand at or before its dash.
+			const holders = path.filter((one) => one.column <= line.dash).map((one) => one.key);
+			if (holders.join(" ") === "on push tags") tags.push(value.text);
+			return;
+		}
 
 		while (path.length > 0 && (path.at(-1)?.column ?? -1) >= line.column) path.pop();
 		const parent = path.at(-1)?.key;
@@ -197,13 +224,28 @@ export function workflowProblems(file: string, text: string): string[] {
 		if (TOKEN_TRIGGERS.test(key)) {
 			at(number, "pull_request_target and workflow_run run a pull request's work with the token");
 		}
+		if (path.length === 0 && key === "on" && writes !== undefined && value.text !== "") {
+			at(number, `"on: ${value.text}": a workflow that writes names its tags (WRITES)`);
+		}
+		if (path.length === 1 && path[0]?.key === "on") triggers.push(key);
+		if (path.length === 2 && path[0]?.key === "on" && path[1]?.key === "push") {
+			pushes.push(key);
+			if (key === "tags" && value.text !== "") {
+				at(number, "the tags of a workflow that writes are given one to a line");
+			}
+		}
 		if (key === "permissions") {
 			if (line.column === 0) topPermissions = true;
 			if (!["", "read-all", "{}"].includes(value.text)) {
 				at(number, `"permissions: ${value.text}": every job reads only (S16)`);
 			}
 		} else if (parent === "permissions" && !["read", "none"].includes(value.text)) {
-			at(number, `"${key}: ${value.text}" is a permission that is not read (S16)`);
+			// A job's own block is `jobs`, the job, `permissions`; the top one is never given one.
+			const job = path.length === 3 && path[0]?.key === "jobs" ? path[1]?.key : undefined;
+			const given = job === undefined ? undefined : writes?.[job];
+			if (value.text !== "write" || given === undefined || !given.includes(key)) {
+				at(number, `"${key}: ${value.text}" is a permission that is not read (S16)`);
+			}
 		}
 		if (key === "secrets") at(number, "a secret: no workflow uses one");
 		if (inJob && (key === "container" || key === "services")) {
@@ -235,6 +277,18 @@ export function workflowProblems(file: string, text: string): string[] {
 	endBlock();
 	endStep();
 	if (!topPermissions) problems.push(`${file}: no "permissions" block at the top of the file`);
+	if (writes !== undefined) {
+		const onlyTags =
+			triggers.join(" ") === "push" &&
+			pushes.join(" ") === "tags" &&
+			tags.length > 0 &&
+			tags.every((pattern) => pattern.startsWith("v"));
+		if (!onlyTags) {
+			problems.push(
+				`${file}: a workflow that writes (WRITES) runs on a pushed tag v… and nothing else`,
+			);
+		}
+	}
 	return problems;
 }
 

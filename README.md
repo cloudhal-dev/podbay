@@ -2,7 +2,7 @@
 
 Self-hosted mail that runs entirely in your own Cloudflare account. Email Routing brings mail in, the `send_email` binding sends it out, each mailbox is a Durable Object, and messages and files stay in your account's own storage.
 
-> **Status: early development. Nothing here is ready for real mail.** The project has no release yet, and no full security audit has run. Version 0.1 is gated on one ([security records](docs/security/README.md)).
+> **Status: early development. Nothing here is ready for real mail.** The project has no release yet (the workflow for one is written: [Verifying a release](#verifying-a-release)), and no full security audit has run. Version 0.1 is gated on one ([security records](docs/security/README.md)).
 
 ## What it looks like
 
@@ -46,6 +46,25 @@ pnpm e2e            # the built app in a real browser, on its own throwaway inst
 ```
 
 None of them needs an account or a secret. Which tier proves what is in the [`podbay-testing`](.claude/skills/podbay-testing/SKILL.md) skill.
+
+## Verifying a release
+
+There is no release yet. The workflow that will make one, [`.github/workflows/release.yml`](.github/workflows/release.yml), is written and has not run. Each release it makes is one build from one tag `v<version>`, with four files: the built Worker and app as one archive (`podbay-<version>.tar.gz`), its manifest for installers (`podbay-<version>.manifest.json`, proposed in [ADR-0045](docs/adr/0045-the-release-manifest.md)), `SHA256SUMS`, and the signed attestation of the first two (`podbay-<version>.sigstore.json`). The attestation is a build provenance statement signed with a short-lived certificate issued to that workflow run; no key is kept anywhere.
+
+Check each file with the GitHub CLI, naming the repository, the workflow that must have signed it and the tag it must come from:
+
+```bash
+version=0.1.0   # the release you downloaded
+for file in "podbay-$version.manifest.json" "podbay-$version.tar.gz"; do
+  gh attestation verify "$file" \
+    --repo cloudhal-dev/podbay \
+    --signer-workflow cloudhal-dev/podbay/.github/workflows/release.yml \
+    --source-ref "refs/tags/v$version" \
+    --deny-self-hosted-runners
+done
+```
+
+Add `--bundle "podbay-$version.sigstore.json"` to verify against the bundle published with the release instead of fetching it from GitHub. An installer also checks that the archive's SHA-256 digest is the manifest's `build.sha256`, and that the manifest's `tag` and `commit` are the ones it asked for. Leaving out `--signer-workflow` or `--source-ref` accepts any build of this repository, not this release.
 
 ## Documents
 
