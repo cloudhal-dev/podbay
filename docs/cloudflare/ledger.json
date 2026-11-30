@@ -2466,6 +2466,190 @@
 				"docs/adr/0037-delivery-bounce-and-complaint-events.md"
 			],
 			"note": "The same page: \"The setting is off by default.\" With it on: \"Removes suppressed recipients and processes the remaining recipients.\""
+		},
+		{
+			"id": "runtime.durable_objects.sqlite_full",
+			"kind": "runtime",
+			"relies": "At its storage limit a mailbox's database refuses every write that is not a delete, a move to Trash and the counter of the open app among them, with the error `database or disk is full: SQLITE_FULL`.",
+			"source": "https://developers.cloudflare.com/durable-objects/platform/limits/",
+			"pageUpdated": "2026-11-13",
+			"verifiedAt": "2026-11-30",
+			"evidence": "write operations (such as `INSERT`, `UPDATE`, or calls to the `put()` and `sql.exec()` storage APIs) will fail with the following error:",
+			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"note": "The error the page then shows is `database or disk is full: SQLITE_FULL`. The same answer gives the limit as \"10 GB on Workers Paid, or 1 GB on the Free plan\", while the page's table gives \"Storage per Durable Object\" as 10 GB with a footnote that Free accounts have 5 GB in all; Podbay builds for the smaller (ADR-0027, decision 4)."
+		},
+		{
+			"id": "runtime.durable_objects.sqlite_full.deletes",
+			"kind": "runtime",
+			"relies": "At the limit reads and deletes go on, so a path that writes nothing but `DELETE` can still delete a message for good (ADR-0040, decision 2).",
+			"source": "https://developers.cloudflare.com/durable-objects/platform/limits/",
+			"pageUpdated": "2026-11-13",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Read operations (such as `SELECT` queries, `get()`, and `list()` calls) will continue to work, and `DELETE` operations will also succeed so that you can remove data to free up space.",
+			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"note": "The page does not say whether the size the object reads (`databaseSize`) goes down after a delete; ADR-0040, decision 6, tries it first."
+		},
+		{
+			"id": "runtime.durable_objects.sqlite_full.match",
+			"kind": "runtime",
+			"relies": "The full error is told apart by its message including `SQLITE_FULL`, as the page's own sample does.",
+			"source": "https://developers.cloudflare.com/durable-objects/platform/limits/",
+			"pageUpdated": "2026-11-13",
+			"verifiedAt": "2026-11-30",
+			"evidence": "if (e.message.includes(\"SQLITE_FULL\")) {",
+			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"note": "The sample catches the error inside the object. Whether the text reaches a Worker that called the object over RPC is not said: needs verification (ADR-0040, decision 10)."
+		},
+		{
+			"id": "runtime.durable_objects.sqlite_full.transaction",
+			"kind": "runtime",
+			"relies": "A full error inside a transaction can roll the whole transaction back and break the object, so a path that deletes for good writes nothing else in the same turn (ADR-0040, decisions 2 and 3).",
+			"source": "https://raw.githubusercontent.com/cloudflare/workerd/8035f89db59cc678e73b83fb547b8294e4cc204d/src/workerd/util/sqlite.c%2B%2B",
+			"pageUpdated": null,
+			"verifiedAt": "2026-11-30",
+			"evidence": "// The transaction was auto-rolledback, re-enabling the auto commit mode, so we should fail",
+			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"note": "The comment is in `SqliteDatabase::handleCriticalError`, for `SQLITE_FULL`, `SQLITE_IOERR`, `SQLITE_NOMEM` and `SQLITE_INTERRUPT`. In the same commit `src/workerd/io/actor-sqlite.c++` answers such an error in `ActorSqlite::onCriticalError` by breaking the output gate (`broken.outputGateBroken`). No documentation page says this; SQLite's own page says that after SQLITE_FULL a transaction may or may not be rolled back. What the caller then sees is not known."
+		},
+		{
+			"id": "runtime.durable_objects.sql.databaseSize",
+			"kind": "runtime",
+			"relies": "The mailbox object reads its own size as `ctx.storage.sql.databaseSize`, in bytes (ADR-0027, decision 6).",
+			"source": "https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/",
+			"pageUpdated": "2026-09-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "The current SQLite database size in bytes.",
+			"code": [
+				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
+				"docs/adr/0027-a-mailbox-that-fills-up.md"
+			],
+			"note": "The page does not say whether the size goes down after a `DELETE`, nor whether reading it costs anything."
+		},
+		{
+			"id": "runtime.durable_objects.sql.pragmas",
+			"kind": "runtime",
+			"relies": "No pragma that counts free pages may be run (`freelist_count` and `page_count` are not on the list), so `databaseSize` is the only reading of a mailbox's size.",
+			"source": "https://raw.githubusercontent.com/cloudflare/workerd/8035f89db59cc678e73b83fb547b8294e4cc204d/src/workerd/util/sqlite.c%2B%2B",
+			"pageUpdated": null,
+			"verifiedAt": "2026-11-30",
+			"evidence": "// We allowlist these SQLite pragmas (for read only, never with arguments).",
+			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"note": "The list in `ALLOWED_PRAGMAS` at this commit: data_version, page_size, case_sensitive_like, foreign_keys, defer_foreign_keys, ignore_check_constraints, legacy_alter_table, recursive_triggers, reverse_unordered_selects, foreign_key_check, foreign_key_list, index_info, index_list, index_xinfo, quick_check, optimize; table_list, table_info and table_xinfo are allowed separately."
+		},
+		{
+			"id": "limit.durable_objects.gigabyte",
+			"kind": "limit",
+			"relies": "A gigabyte of the storage limit is 1,000,000,000 bytes: 1 GB is 1,000,000,000 bytes and 10 GB 10,000,000,000 (ADR-0027, decision 5).",
+			"source": "https://developers.cloudflare.com/durable-objects/platform/limits/",
+			"pageUpdated": "2026-11-13",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Durable Objects both bills and measures storage based on a gigabyte (1 GB = 1,000,000,000 bytes) and not a gibibyte (GiB).",
+			"code": [
+				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
+				"docs/adr/0027-a-mailbox-that-fills-up.md"
+			],
+			"note": "The sentence is a footnote of the account's storage on the page's table; the page uses the same unit for the limit of each object."
+		},
+		{
+			"id": "plan.durable_objects.rows_written_free",
+			"kind": "plan",
+			"relies": "On the Workers Free plan Durable Objects write at most 100,000 rows a day; Podbay reads it as the whole account's and says so where the Free plan is chosen (ADR-0040, decision 9).",
+			"source": "https://developers.cloudflare.com/durable-objects/platform/pricing/",
+			"pageUpdated": "2026-11-13",
+			"verifiedAt": "2026-11-30",
+			"evidence": "| Rows written <sup>1,2,3,4</sup> | 100,000 / day | First 50 million / month included + $1.00 / million rows |",
+			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"note": "The page does not say whether the 100,000 are the account's or each object's; the account's is the narrower reading. The Workers pricing page (updated 2026-11-18) gives the same figure for D1, a separate row."
+		},
+		{
+			"id": "plan.durable_objects.free_limit_exceeded",
+			"kind": "plan",
+			"relies": "When the Free plan's rows written for the day are used, every further write fails until 00:00 UTC, deletes included; Podbay never answers that failure with a permanent refusal of mail (ADR-0040, decision 8).",
+			"source": "https://developers.cloudflare.com/durable-objects/platform/pricing/",
+			"pageUpdated": "2026-11-13",
+			"verifiedAt": "2026-11-30",
+			"evidence": "If you exceed any one of the free tier limits, further operations of that type will fail with an error.",
+			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"note": "The same page: \"Daily free limits reset at 00:00 UTC.\" It does not give the error's text: needs verification."
+		},
+		{
+			"id": "plan.durable_objects.deletes_written",
+			"kind": "plan",
+			"relies": "Deleting counts towards the rows written, so emptying a large Trash uses the Free plan's daily allowance (ADR-0040, decision 9).",
+			"source": "https://developers.cloudflare.com/durable-objects/platform/pricing/",
+			"pageUpdated": "2026-11-13",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Deletes are counted as rows written.",
+			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"note": "The same footnotes: \"Each setAlarm() is billed as a single row written.\""
+		},
+		{
+			"id": "plan.durable_objects.rows_written_indexes",
+			"kind": "plan",
+			"relies": "A row stored or deleted counts once more for each index on a column it writes, so one message is several rows written (ADR-0040, findings).",
+			"source": "https://developers.cloudflare.com/d1/platform/pricing/",
+			"pageUpdated": "2026-10-30",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Indexes will add an additional written row when writes include the indexed column, as there are two rows written: one to the table itself, and one to the index.",
+			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"note": "This is D1's page. The Durable Objects pricing page (updated 2026-11-13) says its rows read and written \"included limits and rates match D1 pricing\", not in so many words that rows are counted the same way. The build measures them with `rowsWritten` (ADR-0040, decision 9)."
+		},
+		{
+			"id": "plan.email_sending.destinations_uncounted",
+			"kind": "plan",
+			"relies": "A mail to a verified destination address is not counted in the account's monthly or daily sending quota, so on Workers Free a recovery address the operator verified can be mailed (ADR-0042, proposed).",
+			"source": "https://developers.cloudflare.com/email-service/configuration/destination-addresses/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Sends to verified destination addresses do not count toward your monthly quota or daily sending limits.",
+			"code": ["docs/adr/0042-a-recovery-address-outside-podbay.md"],
+			"note": "The same page: a destination address is added in the dashboard, and \"Cloudflare sends a verification email to that address\"; until then it is not verified. Only whoever holds the Cloudflare account can add one."
+		},
+		{
+			"id": "limit.email.daily_quota",
+			"kind": "limit",
+			"relies": "An account has a daily sending quota that starts low, and a send past it is refused with `E_DAILY_LIMIT_EXCEEDED`; a reset or a proving mail can be refused this way, and the person who asked for a reset is told nothing (ADR-0042, proposed).",
+			"source": "https://developers.cloudflare.com/email-service/platform/limits/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": "2026-11-30",
+			"evidence": "New accounts start with a conservative daily quota and scale up over time based on your sending behavior, deliverability rates, and account standing.",
+			"code": ["docs/adr/0042-a-recovery-address-outside-podbay.md"],
+			"note": "The page gives no number for the quota. Its table: the Workers binding answers `E_DAILY_LIMIT_EXCEEDED` when it is reached."
+		},
+		{
+			"id": "runtime.email_sending.suppression",
+			"kind": "runtime",
+			"relies": "The service suppresses a recipient after a bounce or a complaint and then refuses mail to it, so a recovery address that bounced is marked unreachable when its mail is refused (ADR-0042, proposed).",
+			"source": "https://developers.cloudflare.com/email-service/concepts/suppressions/",
+			"pageUpdated": "2026-09-25",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Suppression lists prevent Email Service from sending to recipients who should not receive mail. Cloudflare adds entries after eligible bounces and spam complaints.",
+			"code": ["docs/adr/0042-a-recovery-address-outside-podbay.md"],
+			"note": "The page's table: a hard bounce is suppressed for 7 days, or without end when the mailbox or domain does not exist; a soft bounce for 24 hours; a complaint without end. The Workers API page (2026-11-24): `E_RECIPIENT_SUPPRESSED`, \"At least one recipient is suppressed and **Drop suppressed recipients** is off\". With dropping on, the service removes the recipient without refusing; what a send to one suppressed recipient alone then answers is not said."
+		},
+		{
+			"id": "runtime.send_email.inline_parts",
+			"kind": "runtime",
+			"relies": "A picture in a message's text is an attachment with `disposition: \"inline\"` and a `contentId`, which the HTML names as `cid:` (ADR-0044, proposed).",
+			"source": "https://developers.cloudflare.com/email-service/examples/email-sending/email-attachments/",
+			"pageUpdated": "2026-10-30",
+			"verifiedAt": "2026-11-30",
+			"evidence": "Embed images directly in email content using Content-ID references:",
+			"code": [
+				"docs/adr/0044-a-picture-in-the-text-of-a-message.md",
+				"modules/mail/worker/email-sender.ts"
+			],
+			"note": "The example writes `<img src=\"cid:company-logo\">` with a part `disposition: \"inline\", contentId: \"company-logo\"`; the Workers API page (2026-11-24) has `contentId?: string; // For inline attachments`. Read on 2026-11-30, neither page says how the service arranges the parts (one `multipart/related` part or not), how it writes the `Content-ID` field, or whether it checks that a `cid:` names a part: that needs verification on Cloudflare's network before ADR-0044 is built."
+		},
+		{
+			"id": "runtime.html_rewriter",
+			"kind": "runtime",
+			"relies": "`HTMLRewriter` parses HTML in the Worker; the send routes would read every `<img>` source of a message's HTML with it (ADR-0044, proposed).",
+			"source": "https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/",
+			"pageUpdated": "2026-04-23",
+			"verifiedAt": "2026-11-30",
+			"evidence": "The `HTMLRewriter` class allows developers to build comprehensive and expressive HTML parsers inside of a Cloudflare Workers application.",
+			"code": ["docs/adr/0044-a-picture-in-the-text-of-a-message.md"]
 		}
 	]
 }
