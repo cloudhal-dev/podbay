@@ -390,4 +390,5 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"No mail has arrived for it yet. Mail reaches it only once the platform sends it to Podbay, by a catch-all of its domain or a rule for this address.":
 		"Bu adrese henüz posta gelmedi. Posta bu adrese ancak platform onu Podbay'e gönderdiğinde ulaşır: alan adının tüm adreslerini yakalayan bir kuralla ya da bu adres için bir kuralla.",
 	"Own address": "Kendi adresi",
+	"Sent to": "Gönderildiği adres",
 };

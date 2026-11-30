@@ -109,6 +109,9 @@ export async function receiveEmail(
 		raw_size: size,
 		envelope_from: String(event.from ?? "").slice(0, MAX_ENVELOPE_FROM),
 		auth_results: platformStatement(event.headers),
+		// The address it came to, as routing read it: the mailbox's own or an alias, lower case
+		// and without its tag (ADR-0036, decision 5). Never a header.
+		delivered_to: decision.address,
 	});
 
 	// d. The bytes, exactly as they came: nothing added, removed or decoded, and no metadata.

@@ -114,6 +114,19 @@ function withNames(field: string | null | undefined, email: Email): string {
 }
 
 /**
+ * The address a message that arrived came to, when it is not the mailbox's own address: one of
+ * its aliases (ADR-0036, decision 5). The Worker keeps it from the envelope, never from a header.
+ */
+export function sentTo(
+	email: Pick<Email, "delivered_to">,
+	mailboxEmail: string | undefined,
+): string | null {
+	const delivered = email.delivered_to?.toLowerCase();
+	if (!delivered || delivered === mailboxEmail?.toLowerCase()) return null;
+	return delivered;
+}
+
+/**
  * The top of one message: who wrote it and to whom, when, a star, Reply, and a menu of what can
  * be done to this message alone. "To" opens the full details, as a mail client shows them.
  */
@@ -263,6 +276,8 @@ export default function MessageHeader({
 						<Detail name={t("To")} value={withNames(email.recipient, email)} />
 						<Detail name={t("Cc")} value={withNames(email.cc, email)} />
 						<Detail name={t("Bcc")} value={withNames(email.bcc, email)} />
+						{/* The address it came to, when that is an alias and not the mailbox's own (ADR-0036). */}
+						<Detail name={t("Sent to")} value={sentTo(email, mailboxEmail)} />
 						<Detail name={t("Date")} value={new Date(email.date).toLocaleString(dateLanguage())} />
 						<Detail name={t("Subject")} value={email.subject || t("(no subject)")} />
 					</dl>

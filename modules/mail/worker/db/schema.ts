@@ -57,6 +57,13 @@ export const emails = sqliteTable("emails", {
 	 * that arrives never has one, and nothing reads it to decide where a message goes.
 	 */
 	recipient_names: text("recipient_names"),
+	/**
+	 * The address a message that arrived came to (ADR-0036, decision 5): the envelope recipient as
+	 * routing read it, lower case and without its tag, the mailbox's own address or an alias.
+	 * Written when it is filed, from the arrival's row and never from a header; empty for mail
+	 * the mailbox wrote and for mail from before.
+	 */
+	delivered_to: text("delivered_to"),
 });
 
 export const attachments = sqliteTable("attachments", {

@@ -13,13 +13,17 @@
  * - a waiting message whose alias is taken before it leaves is refused at leaving with
  *   `sender`, the binding is never called, and it comes back to Drafts;
  * - a draft keeps the address it was saved from, and only an address of the mailbox;
- * - the automatic reply is owed when only an alias is in To, and never answers an alias;
+ * - the automatic reply is owed when only an alias is in To, never answers an alias, and leaves
+ *   from the address the envelope came to while it is still the mailbox's;
  * - mute's "sent directly" is any address of the mailbox in To.
  */
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { AddressesAnswer } from "../../modules/mail/shared/addresses.ts";
+import worker from "../../workers/app.ts";
 import { REPLY, save } from "./auto-reply-helpers.ts";
-import { json, mime } from "./helpers.ts";
+import { inbound, json, mime } from "./helpers.ts";
+import { consume, holdQueue } from "./queue-helpers.ts";
 import {
 	as,
 	DESK,
@@ -154,9 +158,16 @@ describe("a draft (decision 8)", () => {
 });
 
 describe("the automatic reply treats every address as the mailbox (decision 10)", () => {
-	const arrives = async (subject: string, to: string, from = "ada@sender.test") => {
+	/** `to` is the To field; `envelope` the address the platform delivers to. */
+	const arrives = async (
+		subject: string,
+		to: string,
+		from = "ada@sender.test",
+		envelope = to.includes("@lists.test") ? DESK : to,
+	) => {
 		const result = await deliver(mime({ From: `Someone <${from}>`, To: to, Subject: subject }), {
 			from,
+			to: envelope,
 		});
 		expect(result).toEqual({ rejections: [], threw: null });
 		await letLeave(DESK);
@@ -167,14 +178,63 @@ describe("the automatic reply treats every address as the mailbox (decision 10)"
 		expect((await save(REPLY)).status).toBe(200);
 	});
 
-	it("is owed when only the alias is in To, and leaves from an address of the mailbox", async () => {
+	it("is owed when only the alias is in To, and leaves from the alias it came to", async () => {
 		const before = fake.calls.length;
 		await arrives("Only the alias", ALIAS, "bea@sender.test");
 		const handed = fake.calls.slice(before);
 		expect(handed.map((call) => call.to)).toEqual(["bea@sender.test"]);
-		// From the own address until the address a message came to is kept (decision 5, which
-		// waits for a migration of the mailbox's database); never from an address of another.
-		expect([DESK, ALIAS]).toContain(addressOf(handed[0]?.from ?? ""));
+		expect(addressOf(handed[0]?.from ?? "")).toBe(ALIAS);
+	});
+
+	it("leaves from the own address for mail that came to it", async () => {
+		const before = fake.calls.length;
+		await arrives("To the own address", DESK, "dan@sender.test");
+		const handed = fake.calls.slice(before);
+		expect(handed.map((call) => call.to)).toEqual(["dan@sender.test"]);
+		expect(addressOf(handed[0]?.from ?? "")).toBe(DESK);
+	});
+
+	it("leaves from the address of the envelope, never one a header names", async () => {
+		const before = fake.calls.length;
+		// The header names the alias; the platform delivered to the own address.
+		await arrives("Header says alias", ALIAS, "eve@sender.test", "Desk+x@example.com");
+		const handed = fake.calls.slice(before);
+		expect(handed.map((call) => call.to)).toEqual(["eve@sender.test"]);
+		expect(addressOf(handed[0]?.from ?? "")).toBe(DESK);
+	});
+
+	it("leaves from the own address when the alias it came to was taken before it was filed", async () => {
+		// The `email` handler keeps the alias in the arrival's row; the alias is taken before the
+		// queue's consumer files it, so it is no address of the mailbox any more.
+		const queue = await holdQueue(DESK);
+		const { message } = inbound(
+			ALIAS,
+			mime({
+				From: "Fay <fay@sender.test>",
+				To: `${DESK}, ${ALIAS}`,
+				Subject: "Alias gone meanwhile",
+			}),
+			{ from: "fay@sender.test" },
+		);
+		const ctx = createExecutionContext();
+		await worker.email(message, env as unknown as Parameters<typeof worker.email>[1], ctx);
+		await waitOnExecutionContext(ctx);
+		expect((await take(DESK, ALIAS)).status).toBe(204);
+		const before = fake.calls.length;
+		for (const body of queue.take()) await consume([body]);
+		await letLeave(DESK);
+		const handed = fake.calls.slice(before);
+		expect(handed.map((call) => call.to)).toEqual(["fay@sender.test"]);
+		expect(addressOf(handed[0]?.from ?? "")).toBe(DESK);
+		// The message keeps the address it came to.
+		expect(
+			(
+				await rows<{ delivered_to: string }>(
+					`SELECT delivered_to FROM emails WHERE subject = 'Alias gone meanwhile'`,
+				)
+			)[0]?.delivered_to,
+		).toBe(ALIAS);
+		expect((await give(DESK, ALIAS)).status).toBe(201);
 	});
 
 	it("is not owed when no address of the mailbox is in To or Cc", async () => {

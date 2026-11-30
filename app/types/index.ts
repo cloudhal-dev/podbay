@@ -119,6 +119,11 @@ export interface Email {
 	 * address in lower case to its name (ADR-0024). Mail that arrives has none.
 	 */
 	recipient_names?: string | null;
+	/**
+	 * The address a message that arrived came to: the mailbox's own or one of its aliases
+	 * (ADR-0036, decision 5). Empty for mail the mailbox wrote and for mail from before.
+	 */
+	delivered_to?: string | null;
 	date: string;
 	read: boolean;
 	starred: boolean;

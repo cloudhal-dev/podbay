@@ -57,6 +57,15 @@ test("an alias is given in the administration area, receives mail, and is writte
 	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/inbox`);
 	await expect(page.getByText(subject)).toBeVisible({ timeout: 30_000 });
 
+	// The message says which address it came to, and an answer starts from it (decisions 5, 8).
+	await page.getByText(subject).click();
+	await page.getByRole("button", { name: "Show details" }).first().click();
+	const details = page.locator("dl").filter({ hasText: "Sent to" });
+	await expect(details).toContainText(alias);
+	await page.getByRole("button", { name: "Reply", exact: true }).first().click();
+	await expect(page.getByRole("combobox", { name: "From" })).toHaveText(alias);
+	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/inbox`);
+
 	// The writing window offers the mailbox's addresses, and only those.
 	await page.getByRole("button", { name: "Compose" }).first().click();
 	const compose = page.getByRole("region", { name: "Compose" });

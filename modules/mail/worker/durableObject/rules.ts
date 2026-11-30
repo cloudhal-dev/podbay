@@ -193,6 +193,12 @@ function envelopeOf(sql: SqlStorage, id: string): string {
 	return typeof row?.envelope_from === "string" ? row.envelope_from : "";
 }
 
+/** The address an arrival that is not filed yet came to (ADR-0036, decision 5), or `null`. */
+function deliveredOf(sql: SqlStorage, id: string): string | null {
+	const row = [...sql.exec(`SELECT delivered_to FROM arrivals WHERE id = ?1`, id)][0];
+	return typeof row?.delivered_to === "string" ? row.delivered_to : null;
+}
+
 /**
  * How an arrival was filed: as `originals.fileArrival` says, and `filed_away` for a message
  * that was stored but not in the Inbox, because the rules filed it elsewhere or its sender is
@@ -267,6 +273,8 @@ export async function file(
 	const { storage } = ctx;
 	const mailbox = ctx.id.toString();
 	const envelopeFrom = envelopeOf(storage.sql, id);
+	// Read before the arrival's row goes with the filing.
+	const deliveredTo = deliveredOf(storage.sql, id);
 	// A message that could not be read has its envelope sender and nothing else.
 	const facts =
 		filed.kind === "parsed" && filed.facts !== undefined
@@ -298,9 +306,12 @@ export async function file(
 		const address = own;
 		if (address === null) return result;
 		const blocked = blockedOf(storage.sql).map((one) => one.sender);
+		// The reply leaves from the address the message came to while it is still one of the
+		// mailbox's, and from the own address otherwise (ADR-0036, decision 10).
+		const from = deliveredTo !== null && addresses.includes(deliveredTo) ? deliveredTo : address;
 		const answer = autoReply.consider(
 			storage,
-			{ address, addresses, envelopeFrom, facts, outcome, blocked },
+			{ address, addresses, from, envelopeFrom, facts, outcome, blocked },
 			now,
 		);
 		if (answer === "queued") {

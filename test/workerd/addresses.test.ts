@@ -65,6 +65,16 @@ const addressRows = async (own: string) =>
 			.all<{ address: string; own: number }>()
 	).results;
 
+/** The address a filed message came to, as its row keeps it. */
+const deliveredTo = async (subject: string, mailbox = DESK) =>
+	(
+		await rows<{ delivered_to: string | null }>(
+			`SELECT delivered_to FROM emails WHERE subject = ?1`,
+			mailbox,
+			subject,
+		)
+	)[0]?.delivered_to;
+
 const message = (subject: string, to = DESK) =>
 	mime({ From: "Ada <ada@sender.test>", To: to, Subject: subject });
 
@@ -241,8 +251,16 @@ describe("mail for an alias (decision 4, B1)", () => {
 			to: "Help+Urgent@Example.COM",
 		});
 		expect(result).toEqual({ rejections: [], threw: null });
-		expect((await stored("To the alias"))?.folder_id).toBe("inbox");
+		const filed = await stored("To the alias");
+		expect(filed?.folder_id).toBe("inbox");
 		expect(await stored("To the alias", OTHER)).toBeUndefined();
+		// It says which address it came to, from the envelope, as routing read it (decision 5),
+		// and the answer a member reads says it too.
+		expect(await deliveredTo("To the alias")).toBe("help@example.com");
+		const shown = await json<{ delivered_to: string | null }>(
+			await as("reader").fetch(`${M}/emails/${filed?.id}`),
+		);
+		expect(shown.delivered_to).toBe("help@example.com");
 		// What the instance has seen of the alias: mail arrived today.
 		const alias = (await listed(DESK)).addresses.find((one) => one.address === "help@example.com");
 		expect(alias?.arrivedOn).toBe(new Date().toISOString().slice(0, 10));
@@ -255,6 +273,16 @@ describe("mail for an alias (decision 4, B1)", () => {
 		expect(result).toEqual({ rejections: [], threw: null });
 		expect((await stored("Header names the alias", OTHER))?.folder_id).toBe("inbox");
 		expect(await stored("Header names the alias")).toBeUndefined();
+		// The address it came to is the envelope's, never the header's.
+		expect(await deliveredTo("Header names the alias", OTHER)).toBe(OTHER);
+	});
+
+	it("says it came to the own address when it did", async () => {
+		const result = await deliver(message("To the own address", "help@example.com"), {
+			to: "DESK+x@example.com",
+		});
+		expect(result).toEqual({ rejections: [], threw: null });
+		expect(await deliveredTo("To the own address")).toBe(DESK);
 	});
 
 	it("names no mailbox in a path: an alias there is not found, for a member too", async () => {
@@ -291,6 +319,8 @@ describe("taking an alias (decision 6)", () => {
 		expect((await rows(`SELECT id FROM emails`)).length).toBe(before);
 		expect((await rows(`SELECT id FROM arrivals`)).length).toBe(0);
 		expect((await stored("To the alias"))?.folder_id).toBe("inbox");
+		// What arrived through it keeps the address it came to.
+		expect(await deliveredTo("To the alias")).toBe("help@example.com");
 	});
 
 	it("may give it to another mailbox at once, and the record says it was another's", async () => {

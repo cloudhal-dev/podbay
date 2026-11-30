@@ -60,6 +60,12 @@ export interface Arrival {
 	claimed_at: string | null;
 	/** The platform's statement, read by the `email` handler from what it was handed (ADR-0015). */
 	auth_results: string | null;
+	/**
+	 * The address the message came to (ADR-0036, decision 5): the envelope recipient as routing
+	 * read it, written by the `email` handler and filed with the message. `null` for an arrival
+	 * begun before it was kept.
+	 */
+	delivered_to: string | null;
 }
 
 /** What step f writes: a message that was read, or one that says why it was not. */
@@ -104,12 +110,13 @@ export function beginArrival(
 	storage: Storage,
 	arrival: Pick<Arrival, "id" | "raw_key" | "raw_size" | "envelope_from"> & {
 		auth_results?: string | null;
+		delivered_to?: string | null;
 	},
 	now: number,
 ): void {
 	storage.sql.exec(
-		`INSERT INTO arrivals (id, raw_key, raw_size, envelope_from, started_at, attempts, ring_at, auth_results)
-		 VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?7)`,
+		`INSERT INTO arrivals (id, raw_key, raw_size, envelope_from, started_at, attempts, ring_at, auth_results, delivered_to)
+		 VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?7, ?8)`,
 		arrival.id,
 		arrival.raw_key,
 		arrival.raw_size,
@@ -117,6 +124,7 @@ export function beginArrival(
 		iso(now),
 		iso(now + ARRIVAL_STALE_MS),
 		arrival.auth_results ?? null,
+		arrival.delivered_to ?? null,
 	);
 }
 
@@ -192,8 +200,8 @@ export function fileArrival(
 			sql.exec(
 				`INSERT INTO emails (id, folder_id, subject, sender, recipient, cc, bcc, date, read, starred,
 					body, in_reply_to, email_references, thread_id, message_id, raw_headers,
-					raw_key, raw_size, unparsed, auth_results, muted, sender_name)
-				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?19, ?20, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?21, ?22)`,
+					raw_key, raw_size, unparsed, auth_results, muted, sender_name, delivered_to)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?19, ?20, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?21, ?22, ?23)`,
 				arrival.id,
 				place,
 				email?.subject ?? "",
@@ -220,6 +228,8 @@ export function fileArrival(
 				outcome?.muted === true ? 1 : 0,
 				// The sender's name, as the consumer cleaned it; one that could not be read has none.
 				email?.sender_name ?? null,
+				// The address it came to, from the arrival's own row: never from a header.
+				arrival.delivered_to ?? null,
 			);
 			// Its words, in the same transaction, wherever it is filed (ADR-0031, decisions 3 and 5).
 			indexWritten(sql, arrival.id);

@@ -520,12 +520,14 @@ describe("the columns and the table", () => {
 		await inMailbox((sql, storage) => {
 			// The database as the release before left it, with a message in it.
 			sql.exec(`DROP TABLE arrivals`);
-			for (const column of ["raw_key", "raw_size", "unparsed", "auth_results"]) {
+			for (const column of ["raw_key", "raw_size", "unparsed", "auth_results", "delivered_to"]) {
 				sql.exec(`ALTER TABLE emails DROP COLUMN ${column}`);
 			}
 			sql.exec(`DELETE FROM d1_migrations WHERE name = '14_originals'`);
-			// The arrivals' later columns (ADR-0030) come again with the table.
+			// The arrivals' later columns (ADR-0030; ADR-0036, the address a message came to) come
+			// again with the table.
 			sql.exec(`DELETE FROM d1_migrations WHERE name = '25_arrivals_ring'`);
+			sql.exec(`DELETE FROM d1_migrations WHERE name = '29_delivered_to'`);
 			sql.exec(
 				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body)
 				 VALUES ('kept-as-it-was', 'inbox', 'From the release before', 'ada@sender.test', ?1, ?2, 'x')`,

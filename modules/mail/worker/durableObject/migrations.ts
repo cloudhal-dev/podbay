@@ -515,6 +515,18 @@ export const mailboxMigrations: Migration[] = [
 			ALTER TABLE emails ADD COLUMN phishing_reported_by TEXT;
 		`,
 	},
+	{
+		// ADR-0036, decision 5: a message says which address it came to. `delivered_to` is the
+		// envelope recipient as routing read it (lower case, without its tag): the mailbox's own
+		// address or one of its aliases. The `email` handler writes it in the arrival's row, and
+		// the consumer files it with the message; only mail that arrives has one. Mail from before
+		// has none, and nothing is rewritten.
+		name: "29_delivered_to",
+		sql: `
+			ALTER TABLE arrivals ADD COLUMN delivered_to TEXT;
+			ALTER TABLE emails ADD COLUMN delivered_to TEXT;
+		`,
+	},
 ];
 
 /**

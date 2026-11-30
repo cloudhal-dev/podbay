@@ -362,9 +362,11 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		setShowCcBcc(initialFields.showCcBcc);
 		setSubject(initialFields.subject);
 		setBody(initialFields.body);
-		// A draft keeps the address it was saved with; anything else starts from the own address.
-		// The address an answered message came to is not known to the app yet (ADR-0036, decision 5).
-		setFrom(editing?.sender ?? "");
+		// A draft keeps the address it was saved with; an answer starts from the address the
+		// answered message came to; while either is one of the mailbox's (`startingFrom`), and the
+		// own address otherwise (ADR-0036, decision 8).
+		const answers = composeOptions.mode === "reply" || composeOptions.mode === "reply-all";
+		setFrom(editing?.sender ?? (answers ? composeOptions.originalEmail?.delivered_to : "") ?? "");
 
 		// A draft opened from a list comes without its files: they are asked for.
 		if (mailboxId && editing && editing.attachments === undefined) {

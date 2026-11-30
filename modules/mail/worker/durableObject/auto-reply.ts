@@ -12,7 +12,8 @@ import { mailboxAddressFor } from "../../shared/inbound";
  *
  * **Whether a reply is owed** is decided by one pure function, `replyOwed` in
  * `shared/rules.ts`, from what is read here: never to a message that says a program sent it,
- * never unless the mailbox's address is in To or Cc, never to mail filed in Spam or Trash or
+ * never unless an address of the mailbox, its own or an alias, is in To or Cc (ADR-0036), and it
+ * leaves from the address the message came to; never to mail filed in Spam or Trash or
  * from a blocked sender, never to a list or a bounce, to the envelope sender only, and once
  * for a sender in seven days. With `knownSendersOnly`, never to an envelope sender the mailbox
  * has not written to (ADR-0023): `known_addresses` is asked, here, with the address the reply
@@ -228,13 +229,18 @@ function dueBy(sql: SqlStorage, now: number): number {
 
 /** A message that arrived, as far as the reply is decided by it. */
 export interface Arrived {
-	/** The mailbox's own address, from its identity: the address the reply leaves from. */
+	/** The mailbox's own address, from its identity. */
 	address: string;
 	/**
 	 * Every address of the mailbox, its own first, then its aliases from the index (ADR-0036,
 	 * decision 10): the reply is owed when any is in To or Cc and never answers any of them.
 	 */
 	addresses?: readonly string[];
+	/**
+	 * The address the reply leaves from: the one the message came to, when it is one of the
+	 * mailbox's (ADR-0036, decision 10). The own address when it is not given.
+	 */
+	from?: string;
 	/** The envelope sender, from the arrival's own row. */
 	envelopeFrom: string;
 	facts: MessageFacts;
@@ -278,7 +284,12 @@ export function consider(
 	});
 	if ("no" in owed) return owed.no;
 
-	const address = arrived.address.toLowerCase();
+	// It leaves from the address the message came to, and only when that is an address of the
+	// mailbox; from its own address otherwise. The sender check asks again when it leaves.
+	const ours = (arrived.addresses ?? [arrived.address]).map((one) => one.toLowerCase());
+	const wanted = arrived.from?.toLowerCase();
+	const address =
+		wanted !== undefined && ours.includes(wanted) ? wanted : arrived.address.toLowerCase();
 	const id = crypto.randomUUID();
 	const date = iso(now);
 	const subject = held.reply.subject ?? AUTO_REPLY.defaultSubject;
