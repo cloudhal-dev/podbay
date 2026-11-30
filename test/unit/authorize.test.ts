@@ -138,10 +138,14 @@ describe("route table", () => {
 			"POST /api/v1/invitations instance.manage fresh",
 			"DELETE /api/v1/invitations/:invitationId instance.manage",
 			"GET /api/v1/audit instance.manage",
+			// ADR-0019: the instance's figures, for whoever manages it.
+			"GET /api/v1/instance/figures instance.manage",
 			"GET /api/v1/mailboxes/:mailboxId mailbox.read",
 			"PUT /api/v1/mailboxes/:mailboxId mailbox.manage sensitive",
 			"DELETE /api/v1/mailboxes/:mailboxId mailbox.manage fresh",
 			"GET /api/v1/mailboxes/:mailboxId/live mailbox.read upgrade",
+			// ADR-0019: a mailbox's own figures, for its members.
+			"GET /api/v1/mailboxes/:mailboxId/figures mailbox.read",
 			"GET /api/v1/mailboxes/:mailboxId/members mailbox.members.read",
 			"GET /api/v1/mailboxes/:mailboxId/members/history mailbox.members.manage",
 			"POST /api/v1/mailboxes/:mailboxId/members mailbox.members.manage fresh",

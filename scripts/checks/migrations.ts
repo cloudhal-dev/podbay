@@ -70,6 +70,7 @@ export const APPLIED: Readonly<Record<string, string>> = {
 	"mailbox/23_identity_and_keys": "8705a2407fd49b63",
 	"mailbox/24_search": "ee09a3decc09c1b3",
 	"mailbox/25_arrivals_ring": "38590980926c600d",
+	"mailbox/26_submissions_sent_at": "117d701f484b7bd4",
 };
 
 export interface Migration {

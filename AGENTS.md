@@ -32,7 +32,7 @@ node scripts/auth-ddl.ts --check   # the auth migrations still produce Better Au
 node scripts/budgets.ts            # after a build: the app's first load, the whole app and the Worker against their budgets
 pnpm format           # Biome formatting and safe fixes
 pnpm static [name]    # one static check: pins, copies, licences, names, secrets, account, imports, sender,
-                      #   inbound, storage, outward, inputs, html, controls, dialogs, messages, hosts, workflows, headers, generated, compat, ledger, vendored, docs, guidance,
+                      #   inbound, storage, outward, inputs, html, charts, controls, dialogs, messages, hosts, workflows, headers, generated, compat, ledger, vendored, docs, guidance,
                       #   ratchets, schemas, migrations, auth-ddl
 node scripts/checks/headers.ts --write   # after changing shared/security-headers.ts
 node scripts/pins.ts --resolve [names]   # newest stable version that is at least 3 days old (network, read-only)

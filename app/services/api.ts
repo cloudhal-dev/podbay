@@ -18,6 +18,7 @@ import type {
 	ImageSender,
 	ImageSendersAnswer,
 	KnownAddressesAnswer,
+	MailboxFigures,
 	OriginalAnswer,
 	Rule,
 	RulesAnswer,
@@ -270,6 +271,9 @@ const api = {
 		),
 	/** Every mailbox on the instance. For owners and administrators. */
 	listRegistry: () => get<RegistryMailbox[]>("/api/v1/registry/mailboxes"),
+	/** A mailbox's own figures (ADR-0019), for its members: counts by day, no word of mail. */
+	getFigures: (mailboxId: string) =>
+		get<MailboxFigures>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/figures`),
 
 	// Mailboxes
 	listMailboxes: () => get<Mailbox[]>("/api/v1/mailboxes"),

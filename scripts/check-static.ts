@@ -7,6 +7,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { check as account } from "./checks/account.ts";
+import { check as charts } from "./checks/charts.ts";
 import { check as compat } from "./checks/compat.ts";
 import { check as controls } from "./checks/controls.ts";
 import { check as copies } from "./checks/copies.ts";
@@ -72,6 +73,7 @@ const ALL: Check[] = [
 	outward,
 	inputs,
 	html,
+	charts,
 	controls,
 	dialogs,
 	messages,

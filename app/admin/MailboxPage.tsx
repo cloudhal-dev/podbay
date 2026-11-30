@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
+import MailboxFigures from "~/components/figures/MailboxFigures";
 import { plural, t } from "~/i18n";
 import { rich } from "~/i18n/rich";
 import { useFolders } from "~/queries/folders";
@@ -19,12 +20,12 @@ import PageHead from "./PageHead";
 import { useAdminTitle } from "./useAdminTitle";
 
 /**
- * One mailbox of the instance (#127): what it is, who its members are with the record of their
- * changes, and deleting it. Deleting is its owners' (the Worker's `mailbox.manage`): a manager
+ * One mailbox of the instance (#127): what it is, its figures when the viewer is a member of it
+ * (ADR-0019), who its members are with the record of their changes, and deleting it. Deleting is its owners' (the Worker's `mailbox.manage`): a manager
  * who is not an owner of it is told so, and does not see the button.
  */
 /** The parts of a mailbox's page, each a tab. */
-export const MAILBOX_TABS = ["details", "members", "history"] as const;
+export const MAILBOX_TABS = ["details", "figures", "members", "history"] as const;
 export type MailboxTab = (typeof MAILBOX_TABS)[number];
 
 export default function MailboxPage() {
@@ -59,6 +60,7 @@ export default function MailboxPage() {
 							}
 							tabs={[
 								{ value: "details", label: t("Details") },
+								{ value: "figures", label: t("Figures") },
 								{ value: "members", label: t("Members") },
 								{ value: "history", label: t("History") },
 							]}
@@ -75,6 +77,19 @@ export default function MailboxPage() {
 					variant="error"
 					text={t("This mailbox does not exist, or you may not see its members.")}
 				/>
+			) : tab === "figures" ? (
+				// A mailbox's figures are its members' (ADR-0019, decision 2): managing the instance
+				// is not reading a mailbox, so nothing is asked for one the viewer is not a member of.
+				mailbox.role === null ? (
+					<Banner
+						variant="default"
+						text={t(
+							"A mailbox's figures are shown to its members. You are not a member of this one.",
+						)}
+					/>
+				) : (
+					<MailboxFigures mailboxId={mailboxId} />
+				)
 			) : tab === "members" ? (
 				<MailboxMembers mailboxId={mailboxId} part="members" />
 			) : tab === "history" ? (

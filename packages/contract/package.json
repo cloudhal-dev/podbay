@@ -2,11 +2,12 @@
 	"name": "@podbay/contract",
 	"version": "0.0.0",
 	"private": true,
-	"description": "What every module's API has in common: the code of an answer that asks for fresh proof and the codes of the refusals every route may answer with, the roles and rights that belong to no module, the form of a person's choices with the two that belong to no module (ADR-0018, decision 2), and the places an instance's data may rest in (ADR-0029)",
+	"description": "What every module's API has in common: the code of an answer that asks for fresh proof and the codes of the refusals every route may answer with, the roles and rights that belong to no module, the form of a person's choices with the two that belong to no module (ADR-0018, decision 2), the places an instance's data may rest in (ADR-0029), and the days figures are counted by (ADR-0019)",
 	"license": "Apache-2.0",
 	"type": "module",
 	"exports": {
 		"./choices": "./choices.ts",
+		"./days": "./days.ts",
 		"./fresh-proof": "./fresh-proof.ts",
 		"./place": "./place.ts",
 		"./refusals": "./refusals.ts",

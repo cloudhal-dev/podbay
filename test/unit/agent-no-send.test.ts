@@ -22,6 +22,7 @@ import {
 	createAgentTools,
 	DRAFT_SAVED_MESSAGE,
 	DRAFT_TOOL_NAMES,
+	FIGURE_METHODS,
 	IDENTITY_METHODS,
 	isSavedDraft,
 	RULE_METHODS,
@@ -393,6 +394,30 @@ describe("the environment the assistant's tools run with", () => {
 		]) {
 			const source = readFileSync(file, "utf8");
 			for (const method of RULE_METHODS) expect(source, `${file}: ${method}`).not.toContain(method);
+		}
+	});
+
+	it("has a handle that cannot read a mailbox's figures, and no tool names them (ADR-0019, decision 5)", async () => {
+		const { env, send } = world();
+		const stub = (await getMailboxStub(withoutSend(env), MAILBOX)) as unknown as Record<
+			string,
+			(...args: unknown[]) => Promise<unknown>
+		>;
+		expect([...FIGURE_METHODS]).toEqual(["figures"]);
+		await expect(stub.figures?.()).rejects.toBeInstanceOf(AgentSendRefused);
+		expect(send.calls).toEqual([]);
+		for (const file of [
+			"modules/mail/worker/agent/tools.ts",
+			"modules/mail/worker/mcp/server.ts",
+			"modules/mail/worker/lib/tools.ts",
+			"modules/mail/shared/mcp-tools.ts",
+		]) {
+			// The closed list itself is the one place the name is written.
+			const source = readFileSync(file, "utf8").replace(
+				'export const FIGURE_METHODS: readonly string[] = ["figures"];',
+				"",
+			);
+			expect(source, file).not.toMatch(/\.figures\b|["']figures["']/);
 		}
 	});
 

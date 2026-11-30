@@ -61,6 +61,7 @@
 		"better-auth": "catalog:",
 		"dompurify": "catalog:",
 		"drizzle-orm": "catalog:",
+		"echarts": "catalog:",
 		"hono": "catalog:",
 		"jose": "catalog:",
 		"postal-mime": "catalog:",

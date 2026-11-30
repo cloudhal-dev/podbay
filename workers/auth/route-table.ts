@@ -92,6 +92,9 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	// The instance's audit log (#11): read only, a projection of each row with no secret and no
 	// word of mail (workers/auth/audit.ts).
 	{ method: "GET", path: "/api/v1/audit", right: "instance.manage" },
+	// The instance's figures (ADR-0019, decision 1): counts from the accounts database, and the
+	// audit log's entries about the instance by kind and day. No mail, and nothing by mailbox.
+	{ method: "GET", path: "/api/v1/instance/figures", right: "instance.manage" },
 
 	// One mailbox
 	{ method: "GET", path: M, right: "mailbox.read" },
@@ -101,6 +104,9 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	// The mailbox tells the open app that something changed (ADR-0013). Being told is a way of
 	// reading, so whoever may read may listen; what is told is four counters and no mail.
 	{ method: "GET", path: `${M}/live`, right: "mailbox.read", upgrade: true },
+	// The mailbox's own figures (ADR-0019, decision 2): counts by day of what it holds, and no
+	// word of any message. A member can count what they read, so every member may see them.
+	{ method: "GET", path: `${M}/figures`, right: "mailbox.read" },
 	// Members: a mailbox owner, and whoever manages the instance (workers/auth/authorize.ts).
 	{ method: "GET", path: `${M}/members`, right: "mailbox.members.read" },
 	{ method: "GET", path: `${M}/members/history`, right: "mailbox.members.manage" },

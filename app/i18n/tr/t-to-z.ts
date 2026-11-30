@@ -586,4 +586,16 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"{count} conversations muted": "{count} yazışma sessize alındı",
 	"{count} conversations snoozed until {time}": "{count} yazışma şu zamana kadar ertelendi: {time}",
 	"{count} conversations unmuted": "{count} yazışmanın sesi açıldı",
+	"The figures of the instance could not be read.": "Kurulumun rakamları okunamadı.",
+	"The figures of this mailbox could not be read.": "Bu posta kutusunun rakamları okunamadı.",
+	"The figures of {count} mailbox could not be read and are not in the sum.":
+		"{count} posta kutusunun rakamları okunamadı ve toplama katılmadı.",
+	"The figures of {count} mailboxes could not be read and are not in the sum.":
+		"{count} posta kutusunun rakamları okunamadı ve toplama katılmadı.",
+	"Waiting to be sent": "Gönderilmeyi bekleyen",
+	"You are a member of more than {count} mailbox. Each one's figures are on its own page.":
+		"{count} posta kutusundan fazlasının üyesisiniz. Her birinin rakamları kendi sayfasında.",
+	"You are a member of more than {count} mailboxes. Each one's figures are on its own page.":
+		"{count} posta kutusundan fazlasının üyesisiniz. Her birinin rakamları kendi sayfasında.",
+	"You are not a member of any mailbox.": "Hiçbir posta kutusunun üyesi değilsiniz.",
 };
