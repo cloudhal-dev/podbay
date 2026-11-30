@@ -77,8 +77,13 @@ export function chartChunkProblems(
 export const BUDGETS = {
 	/** Set 2026-11-30 at 619,744 bytes measured (the entry script and its style). */
 	firstLoad: 640 * KIB,
-	/** Set 2026-11-30 at 760,588 bytes measured. */
-	app: 780 * KIB,
+	/**
+	 * Set 2026-11-30 at 760,588 bytes measured. Raised 2026-11-30 at 993,636 bytes measured, with
+	 * the same five per cent of room: ADR-0019 accepted echarts for the figures' charts, whose
+	 * chunk (220,455 bytes) is loaded lazily by the screens that show a chart and is not part of
+	 * the first load, which did not move.
+	 */
+	app: 1020 * KIB,
 	/** Set 2026-11-30 at 1,581,255 bytes measured. */
 	worker: 1630 * KIB,
 } as const;
