@@ -638,4 +638,6 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Mail of your mailboxes": "Posta kutularınızın postası",
 	"Messages received and sent each day of the last 30 days":
 		"Son 30 günün her gününde gelen ve gönderilen iletiler",
+	"An owner or an administrator then sets up an authenticator app again before anything else: until it is on, nothing else is open to them.":
+		"Bir sahip ya da yönetici bundan sonra her şeyden önce yeniden bir kimlik doğrulama uygulaması kurar: uygulama açılana kadar ona başka hiçbir şey açık değildir.",
 };

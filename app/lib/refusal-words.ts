@@ -31,6 +31,9 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 	LIMITED: m("Too many tries. Wait a few minutes and try again."),
 	TOO_LARGE: m("That is more than can be saved at once."),
 	SESSION_NOT_FRESH: m("Confirm it is you to continue."),
+	SECOND_STEP_REQUIRED: m(
+		"Set up an authenticator app first. Until then, only that is open to you.",
+	),
 	// The shell's routes: setup, accounts, invitations, members, recovery, choices.
 	SETUP_OFF: m("This is off: the setup token is not set on this instance."),
 	SETUP_TOKEN_WRONG: m("That setup token is not right."),

@@ -19,6 +19,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { API_CACHE_CONTROL, API_HEADERS } from "../shared/security-headers";
 import { callerForToken, touchKey } from "./auth/keys";
 import { mailboxDecision, sameOrigin } from "./auth/middleware";
+import { SECOND_STEP_REQUIRED } from "./auth/second-step";
 import { app as apiApp } from "./index";
 import { PLACE_MISMATCH, placeState } from "./lib/place";
 import { secret } from "./lib/secrets";
@@ -147,6 +148,8 @@ app.all("/agents/*", async (c) => {
 	if (asked.decision === "unauthorized") {
 		return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401);
 	}
+	// An owner or administrator without the authenticator app (ADR-0041, decision 8).
+	if (asked.decision === "held") return c.json(SECOND_STEP_REQUIRED, 403);
 	if (asked.decision !== "allow") {
 		const forbidden = asked.decision === "forbidden";
 		return c.json(

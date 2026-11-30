@@ -13,7 +13,7 @@
  *   at once when it is open, and the next time it is opened when it was not, once (#34).
  */
 import type { Page } from "@playwright/test";
-import { BASE, expect, SENT_WITHIN, test } from "./fixtures.ts";
+import { BASE, expect, ownerCookie, SENT_WITHIN, test } from "./fixtures.ts";
 import type { Account } from "./global-setup.ts";
 
 const row = (page: Page, subject: string) =>
@@ -65,7 +65,8 @@ const signedIn = async (email: string, password: string) =>
 async function aSender(account: Account, stamp: number) {
 	const mailbox = `/api/v1/mailboxes/${encodeURIComponent(account.mailbox)}`;
 	const person = { email: `sender-${stamp}@example.com`, password: `a passphrase ${stamp} long` };
-	const owner = await signedIn(account.email, account.password);
+	// The owner has the authenticator app (ADR-0041): the run's shared session is theirs.
+	const owner = await ownerCookie();
 	const invited = (await (
 		await call("/api/v1/invitations", owner, { email: person.email, role: "member" })
 	).json()) as { link: string };

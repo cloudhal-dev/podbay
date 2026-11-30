@@ -4,6 +4,7 @@
 import { betterAuth } from "better-auth";
 import { secret } from "../lib/secrets";
 import { authOptions, MIN_SECRET_LENGTH } from "./options";
+import { endGrace, secondStepOf } from "./second-step";
 
 export type Auth = ReturnType<typeof betterAuth>;
 
@@ -29,7 +30,19 @@ export function authFor(env: AuthEnv, request: Request): Auth {
 	const origin = new URL(request.url).origin;
 	let auth = instances.get(origin);
 	if (auth === undefined) {
-		auth = betterAuth(authOptions({ database: env.DB, baseURL: origin, secret: authSecret }));
+		const db = env.DB;
+		auth = betterAuth(
+			authOptions({
+				database: db,
+				baseURL: origin,
+				secret: authSecret,
+				// ADR-0041: who must have the authenticator app, read from the index on each request.
+				secondStep: {
+					stateOf: (userId) => secondStepOf(db, userId),
+					codeTaken: (userId) => endGrace(db, userId),
+				},
+			}),
+		);
 		instances.set(origin, auth);
 	}
 	return auth;

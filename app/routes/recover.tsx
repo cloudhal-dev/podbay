@@ -99,6 +99,12 @@ export default function RecoverRoute() {
 							{ email: <strong className="text-kumo-default">{recovery.email}</strong> },
 						)}
 					</p>
+					{/* ADR-0041, decision 11: said before the link is used. */}
+					<p className="text-sm text-kumo-subtle mt-2">
+						{t(
+							"An owner or an administrator then sets up an authenticator app again before anything else: until it is on, nothing else is open to them.",
+						)}
+					</p>
 				</div>
 				<div>
 					<Input

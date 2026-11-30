@@ -8,7 +8,8 @@ import { EnvelopeIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link as RouterLink, useNavigate } from "@tanstack/react-router";
 import { Fragment, useEffect, useRef } from "react";
-import { t } from "~/i18n";
+import { dateLanguage, t } from "~/i18n";
+import { rich } from "~/i18n/rich";
 import { addressBreaks } from "~/lib/address-breaks";
 import { signOut, useMe } from "~/lib/session";
 import { queryKeys } from "~/queries/keys";
@@ -130,6 +131,28 @@ export default function HomeRoute() {
 					)}
 					{domains.length > 0 && (
 						<p className="text-sm text-kumo-subtle mt-1">{domains.join(", ")}</p>
+					)}
+					{/* An owner or administrator in their grace (ADR-0041, decision 14): the Worker gives
+					    the date; after it, only setting up the app is open to them. */}
+					{me?.security.graceUntil && (
+						<p
+							role="status"
+							className="mt-3 rounded-md bg-kumo-tint px-3 py-2 text-sm text-kumo-strong"
+						>
+							{rich(
+								"Owners and administrators must have an authenticator app. Set one up before {date}; after that day you can do nothing else until you have. {link}",
+								{
+									date: new Date(me.security.graceUntil).toLocaleDateString(dateLanguage(), {
+										dateStyle: "long",
+									}),
+									link: (
+										<RouterLink to="/account/security" className="underline">
+											{t("Set it up now")}
+										</RouterLink>
+									),
+								},
+							)}
+						</p>
 					)}
 				</div>
 

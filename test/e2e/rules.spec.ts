@@ -19,7 +19,7 @@
  * the other tests share would change what they see.
  */
 import type { Page } from "@playwright/test";
-import { asOwner, BASE, choose, expect, test } from "./fixtures.ts";
+import { asOwner, BASE, choose, expect, ownerSignsIn, test } from "./fixtures.ts";
 
 const MAILBOX = "rules@example.com";
 const box = encodeURIComponent(MAILBOX);
@@ -234,10 +234,7 @@ test("the automatic reply is turned on in the settings, answers a person once, a
 	app,
 }) => {
 	// Saving it needs a person who signed in a moment ago, so this test signs in itself.
-	await page.goto("/sign-in");
-	await page.getByLabel("Email").fill(app.account.email);
-	await page.getByLabel("Password").fill(app.account.password);
-	await page.getByRole("button", { name: "Sign in" }).click();
+	await ownerSignsIn(page);
 	await expect(page.getByRole("heading", { name: "Mailboxes", exact: true })).toBeVisible();
 
 	const subject = unique("Away");
@@ -300,10 +297,7 @@ test("a reply saved elsewhere with HTML is saved from the settings as the words 
 	page,
 	app,
 }) => {
-	await page.goto("/sign-in");
-	await page.getByLabel("Email").fill(app.account.email);
-	await page.getByLabel("Password").fill(app.account.password);
-	await page.getByRole("button", { name: "Sign in" }).click();
+	await ownerSignsIn(page);
 	await expect(page.getByRole("heading", { name: "Mailboxes", exact: true })).toBeVisible();
 
 	// Saved through the API with markup the screen does not show: a link and a remote image.
@@ -360,10 +354,7 @@ test("the automatic reply can answer only people the mailbox has written to, and
 	app,
 }) => {
 	// Saving it needs a person who signed in a moment ago, so this test signs in itself.
-	await page.goto("/sign-in");
-	await page.getByLabel("Email").fill(app.account.email);
-	await page.getByLabel("Password").fill(app.account.password);
-	await page.getByRole("button", { name: "Sign in" }).click();
+	await ownerSignsIn(page);
 	await expect(page.getByRole("heading", { name: "Mailboxes", exact: true })).toBeVisible();
 
 	// The reply as it is now, put back whatever happens: the other tests start from it. The two

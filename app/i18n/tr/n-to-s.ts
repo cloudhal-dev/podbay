@@ -355,4 +355,13 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	Received: "Gelen",
 	"Received and sent, by day (UTC)": "Günlere göre gelen ve gönderilen (UTC)",
 	Sent: "Gönderilen",
+	"Owners and administrators must have an authenticator app, so that a password alone never opens an account that manages others. Set it up to go on; until then nothing else is open to you.":
+		"Sahiplerin ve yöneticilerin bir kimlik doğrulama uygulaması olmalıdır; böylece başkalarını yöneten bir hesabı tek başına bir parola hiçbir zaman açamaz. Devam etmek için kurun; o zamana kadar size başka hiçbir şey açık değildir.",
+	"Owners and administrators keep the authenticator app on.":
+		"Sahipler ve yöneticiler kimlik doğrulama uygulamasını açık tutar.",
+	"Owners and administrators must have an authenticator app. Set one up before {date}; after that day you can do nothing else until you have. {link}":
+		"Sahiplerin ve yöneticilerin bir kimlik doğrulama uygulaması olmalıdır. {date} tarihinden önce kurun; o günden sonra kurana kadar başka hiçbir şey yapamazsınız. {link}",
+	"Set it up now": "Şimdi kurun",
+	"Set up an authenticator app first. Until then, only that is open to you.":
+		"Önce bir kimlik doğrulama uygulaması kurun. O zamana kadar size yalnızca bu açıktır.",
 };

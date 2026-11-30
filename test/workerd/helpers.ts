@@ -99,12 +99,60 @@ export async function seedMembership(
 		.run();
 }
 
-/** Sign in over HTTP and return the Cookie header for later requests. */
-export async function signIn(email: string, password = PASSWORD): Promise<string> {
-	const res = await request("/api/auth/sign-in/email", {
+/**
+ * Owners and administrators must have the authenticator app (ADR-0041); without it the Worker
+ * holds them to setting it up. A test about something else signs such a person in as one who
+ * has the app and passed its step, without spending its codes (three a half-minute, each once):
+ * the account's flag is off for the password step, so no code is asked, and on afterwards, so the
+ * guard finds the app on. Only for an account whose app was never really set up (no `twoFactor`
+ * row); one with the app signs in through its code (`enableApp`, `nextCode`), and a test about
+ * the rule signs in as the account is (`signInAsIs`).
+ */
+async function standInFor(email: string): Promise<string | null> {
+	const row = await testEnv.DB.prepare(
+		`select u."id" from "user" u join "instance_roles" r on r."user_id" = u."id"
+		 where u."email" = ?1 and r."role" in ('owner', 'admin')
+		 and not exists (select 1 from "twoFactor" t where t."userId" = u."id")`,
+	)
+		.bind(email.toLowerCase())
+		.first<{ id: string }>();
+	return row?.id ?? null;
+}
+
+async function setAppFlag(userId: string, on: boolean): Promise<void> {
+	await testEnv.DB.prepare(`update "user" set "twoFactorEnabled" = ?1 where "id" = ?2`)
+		.bind(on ? 1 : 0, userId)
+		.run();
+}
+
+/** A password sign-in, by an owner or administrator as one who passed the app (`standInFor`). */
+async function passwordStep(send: () => Promise<Response>, email: string): Promise<Response> {
+	const standIn = await standInFor(email);
+	if (standIn === null) return send();
+	await setAppFlag(standIn, false);
+	try {
+		return await send();
+	} finally {
+		await setAppFlag(standIn, true);
+	}
+}
+
+/** A password sign-in of the account as it is: an owner without the app is held. */
+export function signInAsIs(email: string, password = PASSWORD): Promise<Response> {
+	return request("/api/auth/sign-in/email", {
 		method: "POST",
 		body: JSON.stringify({ email, password }),
 	});
+}
+
+/** A password sign-in over HTTP, as `signIn` makes it, with its whole answer. */
+export function signInAnswer(email: string, password = PASSWORD): Promise<Response> {
+	return passwordStep(() => signInAsIs(email, password), email);
+}
+
+/** Sign in over HTTP and return the Cookie header for later requests. */
+export async function signIn(email: string, password = PASSWORD): Promise<string> {
+	const res = await signInAnswer(email, password);
 	expect(res.status, `sign-in of ${email}`).toBe(200);
 	const cookies = res.headers.getSetCookie().map((c) => c.split(";")[0]);
 	expect(cookies.length).toBeGreaterThan(0);
@@ -156,8 +204,16 @@ export class Browser {
 		return this.fetch(path, { method: "POST", body: JSON.stringify(body) });
 	}
 
-	/** Password sign-in. Returns the response: with a second step it holds no session yet. */
+	/**
+	 * Password sign-in. Returns the response: with a second step it holds no session yet. An owner
+	 * or administrator whose app was never set up signs in as one who passed it (`standInFor`).
+	 */
 	signIn(email: string, password = PASSWORD): Promise<Response> {
+		return passwordStep(() => this.signInAsIs(email, password), email);
+	}
+
+	/** Password sign-in of the account as it is: an owner without the app is held (ADR-0041). */
+	signInAsIs(email: string, password = PASSWORD): Promise<Response> {
 		return this.post("/api/auth/sign-in/email", { email, password });
 	}
 

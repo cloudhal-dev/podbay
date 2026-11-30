@@ -16,8 +16,28 @@ import { ApiError } from "~/services/api";
 export interface Me {
 	user: { id: string; name: string; email: string };
 	role: "owner" | "admin" | "member";
-	security: { authenticatorApp: boolean; passkeys: number };
+	security: {
+		authenticatorApp: boolean;
+		passkeys: number;
+		/** The person must have the authenticator app: an owner or an administrator (ADR-0041). */
+		required: boolean;
+		/** The end of a grace that is running, or null. */
+		graceUntil: string | null;
+	};
 	mailboxes: { address: string; name: string; role: "owner" | "sender" | "reader" }[];
+}
+
+/**
+ * Whether the Worker holds this person until they set up the authenticator app (ADR-0041): it
+ * must be theirs, it is off, and no grace runs. The Worker decides and answers each request
+ * that is not open to them with `SECOND_STEP_REQUIRED`; this only leads the person there.
+ */
+export function isHeld(me: Me | null | undefined): boolean {
+	return (
+		me?.security.required === true &&
+		!me.security.authenticatorApp &&
+		me.security.graceUntil === null
+	);
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {

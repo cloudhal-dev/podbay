@@ -13,6 +13,7 @@ import { version } from "../../package.json";
 import { AuthNotConfigured, authFor } from "../auth/instance";
 import type { ApiContext } from "../auth/middleware";
 import { MIN_PASSWORD_LENGTH } from "../auth/options";
+import { secondStepAnswer } from "../auth/second-step";
 import { claimFirstOwner, mailboxesOf, ownerExists } from "../auth/store";
 import { placeAnswer, placeState } from "../lib/place";
 import { sameSecret, secret } from "../lib/secrets";
@@ -157,15 +158,27 @@ account.get("/api/v1/me", async (c) => {
 	const mailboxes = await mailboxesOf(c.env.DB, c.var.user.id);
 	const security = await c.env.DB.prepare(
 		`select (select coalesce("twoFactorEnabled", 0) from "user" where "id" = ?1) as "app",
-		        (select count(*) from "passkey" where "userId" = ?1) as "passkeys"`,
+		        (select count(*) from "passkey" where "userId" = ?1) as "passkeys",
+		        (select "until" from "second_step_grace" where "user_id" = ?1) as "graceUntil"`,
 	)
 		.bind(c.var.user.id)
-		.first<{ app: number; passkeys: number }>();
+		.first<{ app: number; passkeys: number; graceUntil: string | null }>();
+	const appOn = security?.app === 1;
 	return c.json({
 		user: c.var.user,
 		role: c.var.instanceRole,
-		// How this person signs in, for their own security page. Nothing secret.
-		security: { authenticatorApp: security?.app === 1, passkeys: security?.passkeys ?? 0 },
+		// How this person signs in, for their own security page. Nothing secret. Whether they must
+		// have the authenticator app, and until when they are spared, is the Worker's answer
+		// (ADR-0041, decision 14): the app never decides who is held.
+		security: {
+			authenticatorApp: appOn,
+			passkeys: security?.passkeys ?? 0,
+			...secondStepAnswer({
+				role: c.var.instanceRole,
+				appOn,
+				graceUntil: security?.graceUntil ?? null,
+			}),
+		},
 		mailboxes: mailboxes.map((m) => ({ address: m.address, name: m.displayName, role: m.role })),
 	});
 });
