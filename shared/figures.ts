@@ -59,6 +59,10 @@ export const NOT_COUNTED_KINDS = [
 	// mailbox, so by the same rule they are never counted.
 	"mailbox.phishing_reported",
 	"mailbox.phishing_cleared",
+	// ADR-0036: an address given to a mailbox or taken from it. It was added after ADR-0019, which
+	// decided the twelve that are counted, so it is not.
+	"mailbox.address_added",
+	"mailbox.address_removed",
 ] as const satisfies readonly AuditKind[];
 
 export function isCountedKind(value: unknown): value is CountedKind {
