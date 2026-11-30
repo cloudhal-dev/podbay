@@ -68,6 +68,7 @@ describe("the release manifest", () => {
 			r2_buckets: { binding: string }[];
 			ai: { binding: string };
 			durable_objects: { bindings: { name: string; class_name: string }[] };
+			queues: { producers: { binding: string }[] };
 		};
 		const expected = [
 			...config.send_email.map((one) => ({ name: one.name, type: "send_email" })),
@@ -79,6 +80,7 @@ describe("the release manifest", () => {
 				type: "durable_object",
 				className: one.class_name,
 			})),
+			...config.queues.producers.map((one) => ({ name: one.binding, type: "queue" })),
 		];
 		const { bindings } = buildManifest(repositoryInputs());
 		expect([...bindings].sort((a, b) => a.name.localeCompare(b.name))).toEqual(
@@ -137,8 +139,11 @@ describe("the release manifest", () => {
 		);
 	});
 
-	it("lists queues, none today, and a queue binding when there is one", () => {
-		expect(buildManifest(repositoryInputs()).queues).toEqual({ producers: [], consumers: [] });
+	it("lists queues, the inbound one today (ADR-0030), and a queue binding for each", () => {
+		expect(buildManifest(repositoryInputs()).queues).toEqual({
+			producers: ["INBOUND"],
+			consumers: ["podbay-inbound"],
+		});
 		const withQueue = {
 			...wrangler(),
 			queues: {

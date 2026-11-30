@@ -33,7 +33,10 @@ import {
 	CLAIM_LEASE_MS,
 } from "../../modules/mail/worker/durableObject/originals.ts";
 import { RETRY_SECONDS_PER_ATTEMPT } from "../../modules/mail/worker/filing.ts";
-import { arrivalPointer } from "../../modules/mail/worker/lib/inbound-pointer.ts";
+import {
+	type ArrivalPointer,
+	arrivalPointer,
+} from "../../modules/mail/worker/lib/inbound-pointer.ts";
 import worker from "../../workers/app.ts";
 import { aMailboxThatAnswers, answered, on } from "./auto-reply-helpers.ts";
 import { Browser, createMailbox, inbound, json, mailboxName, mime, objectAt } from "./helpers.ts";
@@ -190,7 +193,8 @@ describe("B1: the handler stores, the consumer files", () => {
 		// The first attempt reached the parser and stopped before the message was filed.
 		const first = await consume([pointer], stoppedAt("fileArrival"));
 		expect(first.explicitAcks).toEqual([]);
-		expect(first.retryMessages).toEqual([
+		expect(first.retryMessages).toEqual([{ msgId: expect.any(String) }]);
+		expect(first.delays).toEqual([
 			{ msgId: expect.any(String), delaySeconds: RETRY_SECONDS_PER_ATTEMPT },
 		]);
 		expect((await rows(`SELECT attempts FROM arrivals`))[0]?.attempts).toBe(1);
@@ -270,9 +274,10 @@ describe("B8: the queue's messages", () => {
 	it("files nothing when a pointer names one mailbox's arrival as another's", async () => {
 		const OTHER_DESK = "other-desk@example.com";
 		expect((await createMailbox(as("owner").cookie, OTHER_DESK)).status).toBe(201);
-		await holdQueue(DESK);
+		const queue = await holdQueue(DESK);
+		queue.take();
 		await handlerOnly(DESK, letter("Belongs to the desk"));
-		const [waiting] = await waitingPointers(DESK);
+		const [waiting] = queue.take() as ArrivalPointer[];
 		const other = (await mailboxName(OTHER_DESK)).id;
 		const result = await consume([{ ...waiting, mailbox: other }]);
 		expect(result.explicitAcks).toHaveLength(1);
@@ -310,6 +315,8 @@ describe("B8: the queue's messages", () => {
 describe("B4: what waits, for the people of the mailbox", () => {
 	it("answers how many wait and since when, and nothing else, to whoever reads the mailbox", async () => {
 		await holdQueue(DESK);
+		// Nothing else waits: what an earlier test left is filed first.
+		for (const pointer of await waitingPointers(DESK)) await consume([pointer]);
 		await handlerOnly(DESK, letter("Waits a while"));
 		const fresh = await json<Record<string, unknown>>(await as("reader").fetch(`${M}/arrivals`));
 		// Fifteen minutes are given before an arrival counts as waiting.
@@ -380,7 +387,12 @@ describe("B4 (S13): a mailbox deleted with an arrival waiting", () => {
 });
 
 describe("the local runtime and the real local queue", () => {
-	it("is recorded: what happens when the mailbox sends to the queue the configuration binds", async (context) => {
+	// Seen on 2026-11-30 with @cloudflare/vitest-plugin 1.9.2 and workerd 1.20261123.1: the local
+	// runtime gives what the mailbox object sends to INBOUND to this Worker's `queue()` handler by
+	// itself, at once (the whole test took 121 ms). The design does not rest on it (ADR-0030,
+	// decision 12): every other test hands the pointers to the consumer itself. This test fails
+	// when the local runtime stops doing so, and then the browser tests' mail waits for its ring.
+	it("is run by the local runtime: what the mailbox sends to the configured queue is filed by itself", async () => {
 		const LOCAL = "local-queue@example.com";
 		expect((await createMailbox(as("owner").cookie, LOCAL)).status).toBe(201);
 		// No queue of the tests here: the mailbox object sends to the binding of wrangler.jsonc.
@@ -393,14 +405,7 @@ describe("the local runtime and the real local queue", () => {
 			await new Promise((resolve) => setTimeout(resolve, 100));
 			filed = await count("emails", "1 = 1", LOCAL);
 		}
-		const waiting = await count("arrivals", "1 = 1", LOCAL);
-		// Either the local runtime ran the Worker's consumer by itself, and the message is filed once,
-		// or it did not, and the arrival waits for its ring. Never both, never neither.
-		expect(filed + waiting).toBe(1);
-		await context.annotate?.(
-			filed === 1
-				? "the local runtime ran the consumer by itself within 3 s"
-				: "the local runtime did not run the consumer within 3 s; the arrival waits",
-		);
+		expect(filed).toBe(1);
+		expect(await count("arrivals", "1 = 1", LOCAL)).toBe(0);
 	});
 });

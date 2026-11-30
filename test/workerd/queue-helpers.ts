@@ -89,7 +89,11 @@ export async function consume(
 	bodies: readonly unknown[],
 	given: TestEnv = env as unknown as TestEnv,
 	attempts = 1,
-): Promise<Awaited<ReturnType<typeof getQueueResult>>> {
+): Promise<
+	Awaited<ReturnType<typeof getQueueResult>> & {
+		delays: { msgId: string; delaySeconds?: number }[];
+	}
+> {
 	const batch = createMessageBatch(
 		QUEUE,
 		bodies.map((body) => {
@@ -97,9 +101,21 @@ export async function consume(
 			return { id: `message-${nextMessage}`, timestamp: new Date(), attempts, body };
 		}),
 	);
+	// The pool's result says which messages were retried, not after how long: the delay asked
+	// for is kept here, beside it.
+	const delays: { msgId: string; delaySeconds?: number }[] = [];
+	for (const message of batch.messages) {
+		const retry = message.retry.bind(message);
+		Object.defineProperty(message, "retry", {
+			value: (options?: QueueRetryOptions) => {
+				delays.push({ msgId: message.id, delaySeconds: options?.delaySeconds });
+				retry(options);
+			},
+		});
+	}
 	const ctx = createExecutionContext();
 	await worker.queue(batch, given, ctx);
-	return getQueueResult(batch, ctx);
+	return { ...(await getQueueResult(batch, ctx)), delays };
 }
 
 /** The pointer the mailbox sends for each arrival that waits in it, oldest first. */
