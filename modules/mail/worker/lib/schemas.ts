@@ -12,6 +12,7 @@
  * Zod schemas: used across route handlers to eliminate duplication.
  */
 import { z } from "zod";
+import { RECIPIENT_NAME_LIMITS } from "../../shared/recipient-names";
 import { UNDO_SECONDS } from "../../shared/sending";
 import { MAX_MESSAGE_BYTES, MAX_RECIPIENTS, messageBytes } from "../../shared/sending-limits";
 
@@ -56,6 +57,15 @@ export interface AttachmentInfo {
 
 const RecipientFieldSchema = z.union([z.string().email(), z.array(z.string().email()).min(1)]);
 
+/**
+ * The names of a message's recipients as a request gives them (ADR-0024): keys and names are
+ * held to a length here, so a very long one is refused before a character of it is read.
+ */
+export const RecipientNamesSchema = z.record(
+	z.string().max(RECIPIENT_NAME_LIMITS.key),
+	z.string().max(RECIPIENT_NAME_LIMITS.given),
+);
+
 export const ErrorResponseSchema = z.object({
 	error: z.string(),
 });
@@ -91,7 +101,7 @@ export const SendEmailRequestSchema = z
 		 * in lower case, to its name. It never decides where the message goes; `sendRequest`
 		 * holds it to the recipients and each name to the rules of `recipientName`.
 		 */
-		recipient_names: z.record(z.string(), z.string()).optional(),
+		recipient_names: RecipientNamesSchema.optional(),
 	})
 	.refine((data) => data.html || data.text, {
 		message: "Either 'html' or 'text' must be provided",

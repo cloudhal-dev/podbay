@@ -19,7 +19,7 @@ import {
 	typedForCompletion,
 	typedLength,
 } from "../../shared/known-addresses";
-import { storedNames } from "../../shared/recipient-names";
+import { nameOf, storedNames } from "../../shared/recipient-names";
 import { replySender } from "../../shared/rules";
 
 /** The recipients of a stored sent message, as its row has them, and who sent it. */
@@ -118,7 +118,7 @@ export function learn(sql: SqlStorage, message: SentTo, now: number): Learned {
 		try {
 			// The name this message gave the address, the newest given (ADR-0024, decision 8). An
 			// address sent without one keeps the name it had.
-			const name = names[address] ?? null;
+			const name = nameOf(names, address) ?? null;
 			sql.exec(
 				`INSERT INTO known_addresses (id, address, name, name_key, use_count, last_used_at, created_at)
 				 VALUES (?1, ?2, ?4, ?5, 1, ?3, ?3)

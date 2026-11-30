@@ -3,9 +3,10 @@
  * (ADR-0024; boundaries B6, B1 and B4), with the send binding of the tests.
  *
  * - B6: a name that holds an address, a line break and a header, an address, a mark that changes
- *   how text reads, or a comma, is refused by each send route and by a draft's save, and nothing
- *   is stored or leaves; a map that names someone who is not a recipient, or more than 50, is
- *   refused whole;
+ *   how text reads, a comma, what only looks like an address (`＠`), a name of wide spaces, a
+ *   tag character, an encoded word or a colon, is refused by each send route and by a draft's
+ *   save, and nothing is stored or leaves; a name or a key too long to read is refused by the
+ *   schema; a map that names someone who is not a recipient, or more than 50, is refused whole;
  * - with valid names the binding is handed exactly the addresses of To, Cc and Bcc, each name
  *   beside its own address and every other address as the plain string; names do not change the
  *   count of 50;
@@ -51,6 +52,13 @@ const HOSTILE = [
 	"Jane​Doe",
 	"Doe, Jane",
 	"Doe; Jane",
+	// What only looks like an address, and a name of nothing that is shown.
+	"ceo＠example.com",
+	"　",
+	"　　",
+	"Jane\u{e0041}Doe",
+	"=?utf-8?q?ceo=40example.com?=",
+	"Jane: Doe",
 ];
 
 const browsers: Record<string, Browser> = {};
@@ -223,6 +231,29 @@ describe("B6: a name that is not taken is refused, and nothing is stored or leav
 			`SELECT body, recipient_names FROM emails WHERE id = '${id}'`,
 		);
 		expect(row).toEqual([{ body: "<p>x</p>", recipient_names: null }]);
+	});
+
+	it("as is a name or an address too long to read, by the schema, before it is read", async () => {
+		const before = await held();
+		for (const names of [
+			{ [JANE]: "J".repeat(1001) },
+			{ [JANE]: "J".repeat(200_000) },
+			{ [`${"j".repeat(255)}@example.test`]: "Jane" },
+		]) {
+			for (const route of ROUTES) {
+				const res = await as("owner").post(routeOf(route), message({ recipient_names: names }));
+				expect(res.status, route).toBe(400);
+				expect((await json<{ code: string }>(res)).code).toBe("INVALID");
+			}
+			const draft = await as("owner").post(`${M}/drafts`, {
+				to: JANE,
+				body: "<p>x</p>",
+				recipient_names: names,
+			});
+			expect(draft.status).toBe(400);
+			expect((await json<{ code: string }>(draft)).code).toBe("INVALID");
+		}
+		expect(await held()).toEqual(before);
 	});
 
 	it("as is a map that names someone who is not a recipient, or more than 50", async () => {

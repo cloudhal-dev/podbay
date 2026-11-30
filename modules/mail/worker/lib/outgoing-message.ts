@@ -10,7 +10,7 @@
  * Pure functions: no binding and no storage.
  */
 import { plainTextOf } from "../../shared/html-text";
-import { storedNames } from "../../shared/recipient-names";
+import { nameOf, storedNames } from "../../shared/recipient-names";
 import { AUTO_REPLY } from "../../shared/rules";
 import { MAX_ATTACHMENTS, MAX_MESSAGE_BYTES, MAX_RECIPIENTS } from "../../shared/sending-limits";
 import type { Addressee, SendEmailParams } from "../email-sender";
@@ -141,7 +141,7 @@ export function fromStored(
 	const html = message.body ?? "";
 	const names = storedNames(message.recipient_names, [message.recipient, message.cc, message.bcc]);
 	const named = (address: string): Addressee => {
-		const name = names[address.toLowerCase()];
+		const name = nameOf(names, address);
 		return name === undefined ? address : { email: address, name };
 	};
 	const cc = addresses(message.cc).map(named);

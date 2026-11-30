@@ -24,6 +24,7 @@ import { Folders } from "../../modules/mail/shared/folders.ts";
 import {
 	changesHowTextReads,
 	checkedNames,
+	nameOf,
 	namesFor,
 	RECIPIENT_NAME_LIMITS,
 	recipientName,
@@ -73,6 +74,68 @@ describe("which names are taken", () => {
 
 	it("refuses one that holds or looks like an address, breaks a line, or reads otherwise", () => {
 		for (const name of HOSTILE) expect(recipientName(name), JSON.stringify(name)).toBeNull();
+	});
+
+	it("refuses what only looks like a refused character, in its NFKC form", () => {
+		for (const name of [
+			"ceo＠example.com",
+			"ceo﹫example.com",
+			"Jane ＜other＞",
+			"Jane ﹤other﹥",
+			"‹Jane›",
+			"Jane＂Doe",
+			"Jane＼Doe",
+			"Doe，Jane",
+			"Doe；Jane",
+			"Jane：Doe",
+		]) {
+			expect(recipientName(name), name).toBeNull();
+		}
+	});
+
+	it("refuses a character that is not shown: format characters and default ignorables", () => {
+		for (const code of [
+			0x00ad, 0x034f, 0x061c, 0x115f, 0x1160, 0x17b4, 0x180e, 0x200b, 0x2060, 0x2064, 0x3164,
+			0xfe00, 0xfe0f, 0xfeff, 0xffa0, 0xfff9, 0xfffa, 0xfffb, 0x1d173, 0xe0001, 0xe0041, 0xe0100,
+		]) {
+			const name = `Jane${String.fromCodePoint(code)}Doe`;
+			expect(recipientName(name), `U+${code.toString(16)}`).toBeNull();
+			expect(recipientName(String.fromCodePoint(code)), `U+${code.toString(16)} alone`).toBeNull();
+		}
+	});
+
+	it("refuses every space but U+0020, a name of nothing else among them", () => {
+		for (const space of [" ", " ", " ", " ", " ", " ", "　"]) {
+			expect(recipientName(`Jane${space}Doe`), JSON.stringify(space)).toBeNull();
+			expect(recipientName(space.repeat(3)), JSON.stringify(space)).toBeNull();
+		}
+		expect(recipientName("Jane Doe")).toBe("Jane Doe");
+	});
+
+	it("refuses an encoded word and a colon, which wait with the comma for the ledger", () => {
+		for (const name of ["=?utf-8?q?a=40b.test?=", "Jane =? Doe", "Jane ＝？ Doe", "Jane: Doe"]) {
+			expect(recipientName(name), name).toBeNull();
+		}
+		expect(recipientName("Jane = Doe?")).toBe("Jane = Doe?");
+	});
+
+	it("takes names of every script, with the marks that belong to them", () => {
+		for (const name of [
+			"Zoë Ünal",
+			"李小龙",
+			"김민지",
+			"محمد علي",
+			"Ελένη",
+			"Nguyễn Văn An",
+			"😀 Team",
+		]) {
+			expect(recipientName(name), name).toBe(name);
+		}
+	});
+
+	it("reads no more of a name than a name can be, before refusing it", () => {
+		expect(recipientName(`${" ".repeat(RECIPIENT_NAME_LIMITS.given - 4)}Jane`)).toBe("Jane");
+		expect(recipientName(`${" ".repeat(RECIPIENT_NAME_LIMITS.given)}Jane`)).toBeNull();
 	});
 
 	it("refuses every character the original's view marks, so the two sets cannot drift", () => {
@@ -125,6 +188,19 @@ describe("a map of names", () => {
 		}
 	});
 
+	it("names nobody by a key that every object has", () => {
+		for (const key of ["__proto__", "constructor", "toString", "hasOwnProperty"]) {
+			expect(nameOf({}, key), key).toBeUndefined();
+			expect(nameOf(storedNames("{}", [key]), key), key).toBeUndefined();
+		}
+		// A map that names such a key as an address of its own is read as its own key.
+		const own = storedNames(JSON.stringify({ constructor: "Built" }), ["constructor"]);
+		expect(nameOf(own, "constructor")).toBe("Built");
+		expect(Object.getPrototypeOf(storedNames('{"__proto__": "x"}', ["__proto__"]))).toBe(
+			Object.prototype,
+		);
+	});
+
 	it("as a row keeps it, gives only the names of recipients that are taken", () => {
 		const stored = JSON.stringify({
 			"jane@example.test": "Jane",
@@ -163,6 +239,16 @@ describe("what the service is given for a message with names", () => {
 		]);
 		expect(message.cc).toEqual(["copy@example.test"]);
 		expect(message.bcc).toEqual([{ email: "hidden@example.test", name: "Hidden One" }]);
+	});
+
+	it("gives no name to a recipient written as a key every object has", () => {
+		const message = fromStored({
+			...stored(null),
+			recipient: "constructor, __proto__, toString",
+			cc: null,
+			bcc: null,
+		});
+		expect(message.to).toEqual(["constructor", "__proto__", "toString"]);
 	});
 
 	it("never gives an address object without a name, or with an empty one", () => {

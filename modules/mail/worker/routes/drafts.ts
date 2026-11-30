@@ -27,6 +27,7 @@ import {
 import { type Declared, type FileRow, fileKey } from "../durableObject/drafts";
 import { storageFilename } from "../lib/filenames";
 import { NAME_REFUSED, NAMES_NOT_RECIPIENTS } from "../lib/outgoing";
+import { RecipientNamesSchema } from "../lib/schemas";
 
 const M = "/api/v1/mailboxes/:mailboxId";
 type C = Context<ApiContext>;
@@ -40,7 +41,7 @@ const DraftBody = z.object({
 	in_reply_to: z.string().optional(),
 	thread_id: z.string().optional(),
 	/** The names a person gave its recipients (ADR-0024, decision 4), as the send routes take them. */
-	recipient_names: z.record(z.string(), z.string()).optional(),
+	recipient_names: RecipientNamesSchema.optional(),
 });
 type Draft = z.infer<typeof DraftBody>;
 const DeclareBody = z.object({
@@ -84,7 +85,10 @@ export const drafts = new Hono<ApiContext>();
  * answer that refuses it whole: nothing of a draft with a wrong name is stored.
  */
 async function draftBody(c: C): Promise<Draft | Response> {
-	const body = DraftBody.parse(await c.req.json());
+	const parsed = DraftBody.safeParse(await c.req.json().catch(() => null));
+	// A body that is not one, a name too long to read among them, is refused before it is read.
+	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
+	const body = parsed.data;
 	const names = checkedNames(body.recipient_names, [body.to, body.cc, body.bcc]);
 	if ("refused" in names) {
 		return c.json(names.refused === "name" ? NAME_REFUSED : NAMES_NOT_RECIPIENTS, 400);

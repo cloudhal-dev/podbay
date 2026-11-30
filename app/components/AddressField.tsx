@@ -3,7 +3,7 @@
 
 import { Button } from "@cloudflare/kumo";
 import { XIcon } from "@phosphor-icons/react";
-import { RECIPIENT_NAME_LIMITS, recipientName } from "@podbay/mail/shared";
+import { nameOf, RECIPIENT_NAME_LIMITS, recipientName } from "@podbay/mail/shared";
 import {
 	type KeyboardEvent,
 	type MouseEvent,
@@ -24,6 +24,7 @@ import {
 	type Suggestion,
 	splitTyped,
 	type TypedChip,
+	typedByPerson,
 	typeNamed,
 } from "~/lib/address-suggestions";
 
@@ -82,6 +83,23 @@ export default function AddressField({
 	shown.current = { offered, at };
 	const open = offered.length > 0;
 	const { done, typing } = splitTyped(value);
+	/** The value this field last made itself. Any other value was given to it. */
+	const made = useRef<string | null>(null);
+	/**
+	 * What of the field was given and not typed (an answer's recipient, the address a new
+	 * message starts with): a piece that holds it is never read for a name, so nothing a stranger
+	 * wrote becomes one (ADR-0024, decision 7). Asked again whenever a value is given.
+	 */
+	const given = useRef("");
+	if (value !== made.current) {
+		made.current = value;
+		given.current = typing.trim();
+	}
+	/** Hands the parent a value this field made. */
+	function emit(next: string) {
+		made.current = next;
+		onChange(next);
+	}
 
 	function stopAsking() {
 		if (asking.current === null) return;
@@ -125,27 +143,29 @@ export default function AddressField({
 	}
 
 	/** The names typed with addresses that are done: kept, or said to be left out. */
-	function named(chips: readonly TypedChip[]) {
+	function named(chips: readonly TypedChip[], givenEnded: boolean) {
+		// What was given is a chip now: what follows in the field is the person's own.
+		if (givenEnded) given.current = "";
 		for (const chip of chips) {
-			if (chip.name !== null && names[chip.address.toLowerCase()] !== chip.name) {
+			if (chip.name !== null && nameOf(names, chip.address) !== chip.name) {
 				onName(chip.address, chip.name);
 			}
 		}
 		setNote(
 			chips.some((chip) => chip.leftOut)
 				? t(
-						'The name was left out. A name has at most {characters} characters, with no invisible marks and none of @ < > " \\',
+						'The name was left out. A name has at most {characters} characters, with no invisible marks or unusual spaces, and none of @ < > ‹ › " \\ : or =?',
 						{ characters: RECIPIENT_NAME_LIMITS.name },
 					)
 				: "",
 		);
 	}
 
-	/** Ends what is in hand as a chip, with the name typed beside its address. */
+	/** Ends what is in hand as a chip, with a name the person typed beside its address. */
 	function end(piece: string) {
-		const chip = chipOf(piece);
-		onChange(joinTyped([...done, chip.address], ""));
-		named([chip]);
+		const chip = chipOf(piece, given.current);
+		emit(joinTyped([...done, chip.address], ""));
+		named([chip], !typedByPerson(piece.trim(), given.current));
 	}
 
 	// An address the field was given (a reply's recipient), or one left when the field is, is done.
@@ -155,25 +175,25 @@ export default function AddressField({
 	}, [focused, typing, done, onChange]);
 
 	function type(text: string) {
-		const next = typeNamed(done, text);
-		onChange(next.value);
-		if (next.chips.length > 0) named(next.chips);
+		const next = typeNamed(done, text, given.current);
+		emit(next.value);
+		if (next.chips.length > 0) named(next.chips, next.givenEnded);
 		offer(next.value);
 	}
 
 	function take(one: Pick<Suggestion, "address" | "name">) {
 		stopAsking();
-		onChange(joinTyped([...done, one.address], ""));
+		emit(joinTyped([...done, one.address], ""));
 		// A suggestion's name is the one the mailbox learned when a person gave it.
 		const name = one.name === null ? null : recipientName(one.name);
-		if (name !== null && names[one.address.toLowerCase()] !== name) onName(one.address, name);
+		if (name !== null && nameOf(names, one.address) !== name) onName(one.address, name);
 		setOffered([]);
 	}
 
 	/** Takes a chip off, and its name with it. */
 	function remove(address: string, rest: string[]) {
-		onChange(joinTyped(rest, typing));
-		if (names[address.toLowerCase()] !== undefined) onName(address, null);
+		emit(joinTyped(rest, typing));
+		if (nameOf(names, address) !== undefined) onName(address, null);
 	}
 
 	/** The mailbox forgets an address it remembered; the suggestion goes, the typing stays. */
@@ -236,10 +256,10 @@ export default function AddressField({
 				>
 					{/* A name stands beside the whole address, never in its place (ADR-0024). */}
 					<span className="truncate">
-						{names[address.toLowerCase()] !== undefined && (
-							<span className="mr-1 font-medium">{names[address.toLowerCase()]}</span>
+						{nameOf(names, address) !== undefined && (
+							<span className="mr-1 font-medium">{nameOf(names, address)}</span>
 						)}
-						<span className={names[address.toLowerCase()] !== undefined ? "text-kumo-subtle" : ""}>
+						<span className={nameOf(names, address) !== undefined ? "text-kumo-subtle" : ""}>
 							{address}
 						</span>
 					</span>

@@ -56,7 +56,7 @@ const NO_DRAFT = { error: "No such draft.", code: "NOT_FOUND" } as const;
 /** What a route answers a recipient's name it does not take (ADR-0024, decision 5). */
 export const NAME_REFUSED = {
 	error:
-		"A recipient's name is 1 to 120 characters and holds no line break, no mark that changes how text reads, and none of @ < > \" \\ , ;",
+		"A recipient's name is 1 to 120 characters and holds no line break, no mark that changes how text reads or is not shown, no space but U+0020, no =?, and none of @ < > ‹ › \" \\ , ; : even in NFKC form",
 	code: RECIPIENT_NAME_CODE,
 } as const;
 

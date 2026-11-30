@@ -147,8 +147,20 @@ export interface TypedChip {
 	leftOut: boolean;
 }
 
-export function chipOf(piece: string): TypedChip {
+/**
+ * Whether a piece was typed by the person rather than given to the field: an answer's
+ * recipients, an address a new message starts with. A piece that holds what the field was given
+ * is never read for a name (decision 7): a stranger's `Planted <x@evil.test>` stays the text it
+ * was, as it was before names, and names nobody.
+ */
+export function typedByPerson(piece: string, given: string): boolean {
+	const held = given.trim();
+	return held === "" || !piece.includes(held);
+}
+
+export function chipOf(piece: string, given = ""): TypedChip {
 	const typed = piece.trim();
+	if (!typedByPerson(typed, given)) return { address: typed, name: null, leftOut: false };
 	const named = /^([^<>]*)<([^<>]*)>$/.exec(typed);
 	if (named === null) return { address: typed, name: null, leftOut: false };
 	const address = (named[2] ?? "").trim();
@@ -160,20 +172,20 @@ export function chipOf(piece: string): TypedChip {
 
 /**
  * What typing or pasting into the field means, with the names typed beside the addresses: as
- * `typeInto`, and each address that is done is given as `chipOf` reads it.
+ * `typeInto`, and each address that is done is given as `chipOf` reads it. `given` is what the
+ * field was given and not typed; `givenEnded` says a piece that holds it is done now.
  */
 export function typeNamed(
 	done: readonly string[],
 	text: string,
-): { value: string; chips: TypedChip[] } {
+	given = "",
+): { value: string; chips: TypedChip[]; givenEnded: boolean } {
 	const pieces = text.split(/[,;\n]/);
 	const typing = pieces.pop() ?? "";
-	const chips = pieces
-		.map((piece) => piece.trim())
-		.filter((piece) => piece !== "")
-		.map(chipOf);
+	const ended = pieces.map((piece) => piece.trim()).filter((piece) => piece !== "");
+	const chips = ended.map((piece) => chipOf(piece, given));
 	const value = joinTyped([...done, ...chips.map((chip) => chip.address)], typing.trimStart());
-	return { value, chips };
+	return { value, chips, givenEnded: ended.some((piece) => !typedByPerson(piece, given)) };
 }
 
 /** Whether something has the shape of an address. The Worker decides whether mail can go there. */

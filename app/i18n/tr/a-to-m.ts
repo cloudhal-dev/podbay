@@ -67,8 +67,8 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"A recipient": "Bir alıcı",
 	"A recipient contains {value}": "Alıcılardan biri şunu içeriyor: {value}",
 	"A recipient is {value}": "Alıcılardan biri: {value}",
-	"A recipient's name has at most {characters} characters, with no line breaks, no invisible marks and none of @ < > \" \\ , ;":
-		'Bir alıcının adı en çok {characters} karakter olabilir; satır sonu, görünmez işaret ve @ < > " \\ , ; karakterlerinden hiçbirini içeremez.',
+	"A recipient's name has at most {characters} characters, with no line breaks, no invisible marks or unusual spaces, and none of @ < > ‹ › \" \\ , ; : or =?":
+		'Bir alıcının adı en çok {characters} karakter olabilir; satır sonu, görünmez işaret, alışılmadık boşluk ve @ < > ‹ › " \\ , ; : ya da =? içeremez.',
 	"A recovery link for {email}": "{email} için kurtarma bağlantısı",
 	"A recovery link works once and for a limited time. Ask the person who gave it to you for a new one.":
 		"Kurtarma bağlantısı bir kez ve sınırlı bir süre çalışır. Bağlantıyı size veren kişiden yenisini isteyin.",

@@ -97,7 +97,7 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 	),
 	STALE: m("The settings were changed in the meantime. Try again."),
 	RECIPIENT_NAME: m(
-		"A recipient's name has at most {characters} characters, with no line breaks, no invisible marks and none of @ < > \" \\ , ;",
+		"A recipient's name has at most {characters} characters, with no line breaks, no invisible marks or unusual spaces, and none of @ < > ‹ › \" \\ , ; : or =?",
 	),
 };
 

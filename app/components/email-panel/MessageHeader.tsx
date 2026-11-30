@@ -22,7 +22,7 @@ import {
 	WarningOctagonIcon,
 } from "@phosphor-icons/react";
 import { formatDetailDate } from "@podbay/i18n/dates";
-import { storedNames } from "@podbay/mail/shared";
+import { nameOf, storedNames } from "@podbay/mail/shared";
 import { useState } from "react";
 import IconButton from "~/components/IconButton";
 import { useDisplay } from "~/hooks/useDisplay";
@@ -99,7 +99,7 @@ function withNames(field: string | null | undefined, email: Email): string {
 	const names = storedNames(email.recipient_names, [email.recipient, email.cc, email.bcc]);
 	return splitEmailList(field)
 		.map((address) => {
-			const name = names[address.toLowerCase()];
+			const name = nameOf(names, address);
 			return name === undefined ? address : `${name} <${address}>`;
 		})
 		.join(", ");

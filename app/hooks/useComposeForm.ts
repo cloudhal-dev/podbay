@@ -131,7 +131,7 @@ function startingKind(
 	return original && answers ? "answer" : "new";
 }
 
-function buildInitialComposeFields(
+export function buildInitialComposeFields(
 	composeOptions: ReturnType<typeof useUIStore.getState>["composeOptions"],
 	mailboxEmail: string | undefined,
 	blocks: StartingBlocks,
