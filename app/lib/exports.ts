@@ -26,8 +26,8 @@ export function postExportDownload(mailboxId: string, exportId: string): void {
 	field.type = "hidden";
 	field.name = "download";
 	field.value = "1";
-	form.append(field);
-	document.body.append(form);
+	form.appendChild(field);
+	document.body.appendChild(form);
 	form.submit();
 	// Taken away once the browser has taken the post in hand.
 	setTimeout(() => form.remove(), 0);

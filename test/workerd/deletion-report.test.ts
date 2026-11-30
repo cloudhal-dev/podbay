@@ -158,34 +158,11 @@ describe("deleting a mailbox", () => {
 		const box = await filled("unfinished");
 		const owner = await freshly("owner");
 		let deletes = 0;
-		const failingOnce = {
-			...(env as unknown as Record<string, unknown>),
-			BUCKET: new Proxy(bucket, {
-				get(target, name) {
-					if (name === "delete") {
-						return (keys: string | string[]) => {
-							deletes += 1;
-							if (deletes === 1) return Promise.reject(new Error("the bucket failed"));
-							return target.delete(keys);
-						};
-					}
-					const value = Reflect.get(target, name);
-					return typeof value === "function" ? value.bind(target) : value;
-				},
-			}),
-		};
-		const headers = new Headers({
-			origin: ORIGIN,
-			cookie: owner.cookie,
-			"cf-connecting-ip": owner.address,
+		const res = await deleteWith(owner, box.base, (keys, real) => {
+			deletes += 1;
+			if (deletes === 1) return Promise.reject(new Error("the bucket failed"));
+			return real(keys);
 		});
-		const ctx = createExecutionContext();
-		const res = await worker.fetch(
-			new Request(`${ORIGIN}${box.base}`, { method: "DELETE", headers }),
-			failingOnce as never,
-			ctx,
-		);
-		await waitOnExecutionContext(ctx);
 		expect(res.status).toBe(500);
 		const answer = await json<{ code: string; report: Report }>(res);
 		expect(answer.code).toBe("DELETE_UNFINISHED");
@@ -202,4 +179,64 @@ describe("deleting a mailbox", () => {
 		expect(await listed(`${box.id}/`)).toEqual([]);
 		expect(await indexRows(box.id)).toEqual({ mailbox: 0, memberships: 0, grants: 0, marks: 0 });
 	});
+
+	it("is not reported done while the listing under the mailbox's id still finds something", async () => {
+		const box = await filled("listed");
+		const owner = await freshly("owner");
+		// A bucket whose delete answers that it worked and leaves one object of the mailbox.
+		const kept = box.keys[0] as string;
+		const res = await deleteWith(owner, box.base, (keys, real) =>
+			real((Array.isArray(keys) ? keys : [keys]).filter((key) => key !== kept)),
+		);
+		expect(res.status).toBe(500);
+		const answer = await json<{ code: string; report: Report }>(res);
+		expect(answer.code).toBe("DELETE_UNFINISHED");
+		expect(answer.report.checked).toEqual({ rowsLeft: 0, objectsListed: 1 });
+		expect(answer.report.index).toBeNull();
+		expect(await indexRows(box.id)).toMatchObject({ mailbox: 1, memberships: 4 });
+		// Deleted again with a bucket that deletes, what is left goes and the mailbox is gone.
+		const again = await owner.fetch(box.base, { method: "DELETE" });
+		expect(again.status).toBe(200);
+		const report = await json<Report>(again);
+		expect(report.objects.unnamed).toBe(1);
+		expect(report.checked).toEqual({ rowsLeft: 0, objectsListed: 0 });
+		expect(await listed(`${box.id}/`)).toEqual([]);
+		expect(await indexRows(box.id)).toEqual({ mailbox: 0, memberships: 0, grants: 0, marks: 0 });
+	});
 });
+
+/** Deletes a mailbox through the Worker with a bucket whose `delete` the test decides. */
+async function deleteWith(
+	browser: { cookie: string; address: string },
+	base: string,
+	remove: (
+		keys: string | string[],
+		real: (keys: string | string[]) => Promise<void>,
+	) => Promise<void>,
+): Promise<Response> {
+	const own = {
+		...(env as unknown as Record<string, unknown>),
+		BUCKET: new Proxy(bucket, {
+			get(target, name) {
+				if (name === "delete") {
+					return (keys: string | string[]) => remove(keys, (some) => target.delete(some));
+				}
+				const value = Reflect.get(target, name);
+				return typeof value === "function" ? value.bind(target) : value;
+			},
+		}),
+	};
+	const headers = new Headers({
+		origin: ORIGIN,
+		cookie: browser.cookie,
+		"cf-connecting-ip": browser.address,
+	});
+	const ctx = createExecutionContext();
+	const res = await worker.fetch(
+		new Request(`${ORIGIN}${base}`, { method: "DELETE", headers }),
+		own as never,
+		ctx,
+	);
+	await waitOnExecutionContext(ctx);
+	return res;
+}

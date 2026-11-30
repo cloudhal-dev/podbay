@@ -87,7 +87,10 @@ exportRoutes.delete(`${M}/exports/:exportId`, async (c) => {
 	if (!EXPORT_ID.test(id)) return c.json(NOT_FOUND, 404);
 	const deleted = await c.var.mailboxStub.deleteExport(id, c.var.user.id);
 	if (deleted === "not_found") return c.json(NOT_FOUND, 404);
-	await audited(c, { action: "mailbox.export_deleted", detail: deleted });
+	await audited(c, {
+		action: "mailbox.export_deleted",
+		detail: { messages: deleted.messages, size: deleted.size },
+	});
 	return c.body(null, 204);
 });
 

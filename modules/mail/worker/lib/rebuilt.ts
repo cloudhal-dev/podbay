@@ -77,6 +77,11 @@ const PRINTABLE = /^[\x20-\x7e]*$/;
 export function headerText(value: string): string {
 	const text = clean(value);
 	if (PRINTABLE.test(text) && text.length <= 900 && !text.includes("=?")) return text;
+	return encodedWords(text);
+}
+
+/** Text as encoded words (RFC 2047), at most 45 bytes of it each, folded. */
+function encodedWords(text: string): string {
 	const words: string[] = [];
 	let chunk = "";
 	for (const character of text) {
@@ -103,9 +108,12 @@ function mailbox(address: string, name: string | undefined): string | null {
 	if (!SAFE_ADDRESS.test(plain) || !PRINTABLE.test(plain)) return null;
 	if (name === undefined || clean(name) === "") return plain;
 	const shown = clean(name);
-	const display = PRINTABLE.test(shown)
-		? `"${shown.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`
-		: headerText(shown);
+	// A plain name is quoted; one with a quote, a backslash or text outside ASCII is encoded
+	// words, which every reader takes and no character of it can end.
+	const display =
+		PRINTABLE.test(shown) && !/["\\]/.test(shown) && !shown.includes("=?")
+			? `"${shown}"`
+			: encodedWords(shown);
 	return `${display} <${plain}>`;
 }
 

@@ -228,14 +228,25 @@ describe("a name inside the archive", () => {
 		expect(entryName("../x", null, "ab")).toBe("other/00000000-ab0000000000.eml");
 	});
 
-	it("differs when two messages would share one, and stays of the same form", () => {
+	it("is told apart by a count when two messages would share one, and stays of the same form", () => {
+		// As the export names an entry (`nameFor` in export-steps.ts): the count goes up until the
+		// name is no other entry's. A count can spell the end of the first name, so it is asked.
 		const names = new Set<string>();
-		for (let taken = 0; taken < 50; taken++) {
-			const name = entryName("inbox", "2026-11-30T10:00:00.000Z", "same-id-every-time", taken);
+		for (let n = 0; n < 50; n++) {
+			let taken = 0;
+			let name = entryName("inbox", "2026-11-30T10:00:00.000Z", "same-id-every-time", taken);
+			while (names.has(name)) {
+				taken += 1;
+				name = entryName("inbox", "2026-11-30T10:00:00.000Z", "same-id-every-time", taken);
+			}
 			expect(name).toMatch(ENTRY_NAME);
 			names.add(name);
 		}
 		expect(names.size).toBe(50);
+		// The count 29 is "t", the last letter of the first name: the same name, which is why it is asked.
+		expect(entryName("inbox", null, "same-id-every-time", 29)).toBe(
+			entryName("inbox", null, "same-id-every-time", 0),
+		);
 	});
 
 	it("is refused by the writer when it is not plain ASCII", () => {
@@ -277,7 +288,10 @@ describe("a message without an original", () => {
 		recipient: "ada@elsewhere.test, bob@elsewhere.test",
 		cc: "carol@elsewhere.test",
 		bcc: "hidden@elsewhere.test",
-		recipient_names: JSON.stringify({ "ada@elsewhere.test": 'Ada "the" Lovelace' }),
+		recipient_names: JSON.stringify({
+			"ada@elsewhere.test": "Ada Lovelace",
+			"bob@elsewhere.test": "Bülent Öz",
+		}),
 		date: "2026-11-30T10:00:00.000Z",
 		message_id: "abc@example.com",
 		in_reply_to: "before@elsewhere.test",
@@ -306,7 +320,7 @@ describe("a message without an original", () => {
 			"ada@elsewhere.test",
 			"bob@elsewhere.test",
 		]);
-		expect(parsed.to?.[0]?.name).toBe('Ada "the" Lovelace');
+		expect(parsed.to?.map((one) => one.name)).toEqual(["Ada Lovelace", "Bülent Öz"]);
 		expect(parsed.cc?.map((one) => one.address)).toEqual(["carol@elsewhere.test"]);
 		expect(parsed.bcc?.map((one) => one.address)).toEqual(["hidden@elsewhere.test"]);
 		expect(parsed.messageId).toBe("<abc@example.com>");

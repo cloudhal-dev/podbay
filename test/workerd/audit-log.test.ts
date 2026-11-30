@@ -258,7 +258,7 @@ beforeAll(async () => {
 	expect(
 		(await as("owner").fetch(`/api/v1/mailboxes/${encodeURIComponent(GONE)}`, { method: "DELETE" }))
 			.status,
-	).toBe(204);
+	).toBe(200);
 
 	// Everything the database holds that is a secret: every session, every password, every digest.
 	const column = async (sql: string) =>

@@ -158,6 +158,11 @@ describe("route table", () => {
 			"GET /api/v1/mailboxes/:mailboxId mailbox.read",
 			"PUT /api/v1/mailboxes/:mailboxId mailbox.manage sensitive",
 			"DELETE /api/v1/mailboxes/:mailboxId mailbox.manage fresh",
+			// The export of a mailbox (ADR-0032): an owner's, asked for and taken with fresh proof.
+			"POST /api/v1/mailboxes/:mailboxId/exports mailbox.manage fresh",
+			"GET /api/v1/mailboxes/:mailboxId/exports mailbox.manage",
+			"DELETE /api/v1/mailboxes/:mailboxId/exports/:exportId mailbox.manage",
+			"POST /api/v1/mailboxes/:mailboxId/exports/:exportId/download mailbox.manage fresh",
 			"GET /api/v1/mailboxes/:mailboxId/live mailbox.read upgrade",
 			// ADR-0019: a mailbox's own figures, for its members.
 			"GET /api/v1/mailboxes/:mailboxId/figures mailbox.read",
