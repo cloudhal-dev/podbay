@@ -13,7 +13,7 @@
  * Who may reach which template, and the limits the Worker holds, are proven in the Workers
  * runtime in test/workerd/templates.test.ts.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import createDOMPurify from "dompurify";
 import { JSDOM } from "jsdom";
@@ -189,12 +189,13 @@ describe("the table", () => {
 	it("is named in code by the store alone", () => {
 		const named: string[] = [];
 		const walk = (dir: string) => {
-			for (const name of readdirSync(dir)) {
-				if (name === "node_modules") continue;
-				const path = join(dir, name);
-				if (statSync(path).isDirectory()) walk(path);
+			for (const entry of readdirSync(dir, { withFileTypes: true })) {
+				if (entry.name === "node_modules") continue;
+				const path = join(dir, entry.name);
+				if (entry.isDirectory()) walk(path);
 				else if (
-					/\.(ts|tsx)$/.test(name) &&
+					entry.isFile() &&
+					/\.(ts|tsx)$/.test(entry.name) &&
 					readFileSync(path, "utf8").includes("user_templates")
 				) {
 					named.push(path);
