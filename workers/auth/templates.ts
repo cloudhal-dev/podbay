@@ -29,7 +29,7 @@ export async function templatesOf(db: D1Database, userId: string): Promise<Templ
 	const { results } = await db
 		.prepare(
 			`select "id", "name", "updated_at" from "user_templates" where "user_id" = ?1
-			 order by lower("name"), "name", "id"`,
+			 order by "name_key", "name", "id"`,
 		)
 		.bind(userId)
 		.all<TemplateEntry>();
@@ -42,19 +42,10 @@ export function templateOf(db: D1Database, userId: string, id: string): Promise<
 }
 
 /**
- * Whether the person has another template with this name, compared without regard to case in
- * every alphabet. The unique index holds it for the letters `lower()` folds even when two
- * requests come at once.
+ * Whether a write was refused by the unique index on the person and the name's key (`nameKey`):
+ * the person has another template with this name, without regard to case in every alphabet.
+ * The index decides, so two requests at once cannot both keep one name.
  */
-async function nameTaken(db: D1Database, userId: string, name: string, except?: string) {
-	const { results } = await db
-		.prepare(`select "id", "name" from "user_templates" where "user_id" = ?1`)
-		.bind(userId)
-		.all<{ id: string; name: string }>();
-	const key = nameKey(name);
-	return results.some((row) => row.id !== except && nameKey(row.name) === key);
-}
-
 const isUnique = (error: unknown) => error instanceof Error && /UNIQUE/i.test(error.message);
 
 /** A new template's id: 32 hex characters from the platform's random source. */
@@ -73,16 +64,24 @@ export async function addTemplate(
 	template: NewTemplate,
 	now: string,
 ): Promise<Template | Refused> {
-	if (await nameTaken(db, userId, template.name)) return "name-taken";
 	const id = newTemplateId();
 	try {
 		const written = await db
 			.prepare(
-				`insert into "user_templates" ("id", "user_id", "name", "html", "created_at", "updated_at")
-				 select ?1, ?2, ?3, ?4, ?5, ?5
-				 where (select count(*) from "user_templates" where "user_id" = ?2) < ?6`,
+				`insert into "user_templates"
+				   ("id", "user_id", "name", "name_key", "html", "created_at", "updated_at")
+				 select ?1, ?2, ?3, ?4, ?5, ?6, ?6
+				 where (select count(*) from "user_templates" where "user_id" = ?2) < ?7`,
 			)
-			.bind(id, userId, template.name, template.html, now, TEMPLATE_LIMITS.count)
+			.bind(
+				id,
+				userId,
+				template.name,
+				nameKey(template.name),
+				template.html,
+				now,
+				TEMPLATE_LIMITS.count,
+			)
 			.run();
 		if ((written.meta.changes ?? 0) === 0) return "too-many";
 	} catch (error) {
@@ -92,7 +91,11 @@ export async function addTemplate(
 	return { id, name: template.name, html: template.html, created_at: now, updated_at: now };
 }
 
-/** Renames a template or replaces its body; `null` when the person has no template `id`. */
+/**
+ * Renames a template or replaces its body; `null` when the person has no template `id`. Someone
+ * else's id matches no row, so it is not there whatever the name: the index is asked only about
+ * the person's own template.
+ */
 export async function changeTemplate(
 	db: D1Database,
 	userId: string,
@@ -100,18 +103,22 @@ export async function changeTemplate(
 	change: TemplateChange,
 	now: string,
 ): Promise<Template | null | Refused> {
-	if (change.name !== undefined && (await nameTaken(db, userId, change.name, id))) {
-		// Said only of a template that is the person's: someone else's id is not there.
-		return (await templateOf(db, userId, id)) === null ? null : "name-taken";
-	}
 	try {
 		const [written, stored] = await db.batch<Template>([
 			db
 				.prepare(
-					`update "user_templates" set "name" = coalesce(?3, "name"), "html" = coalesce(?4, "html"),
-					 "updated_at" = ?5 where "id" = ?1 and "user_id" = ?2`,
+					`update "user_templates" set "name" = coalesce(?3, "name"),
+					 "name_key" = coalesce(?4, "name_key"), "html" = coalesce(?5, "html"),
+					 "updated_at" = ?6 where "id" = ?1 and "user_id" = ?2`,
 				)
-				.bind(id, userId, change.name ?? null, change.html ?? null, now),
+				.bind(
+					id,
+					userId,
+					change.name ?? null,
+					change.name === undefined ? null : nameKey(change.name),
+					change.html ?? null,
+					now,
+				),
 			one(db, userId, id),
 		]);
 		if ((written?.meta.changes ?? 0) === 0) return null;

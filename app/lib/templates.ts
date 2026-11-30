@@ -31,12 +31,21 @@ function browserTools(): SignatureTools {
 const EMBEDDED = /^\s*(data|cid):/i;
 
 /**
- * Takes out every picture whose address, or one of its sources, is `data:` or `cid:`, and a
- * paragraph that held nothing else.
+ * Every element that can carry a picture or other media by its address, as DOMPurify lets
+ * `data:` through on them by default, and the attributes that name such an address. The
+ * editor's schema drops most of them, but this does not rely on it.
+ */
+const MEDIA = "img, source, image, video, audio, track";
+const MEDIA_ADDRESSES = ["src", "srcset", "href", "xlink:href", "poster"] as const;
+
+/**
+ * Takes out every picture or other media whose address, or one of its sources, is `data:` or
+ * `cid:`, and a paragraph that held nothing else.
  */
 function withoutEmbedded(root: HTMLElement): void {
-	for (const picture of [...root.querySelectorAll("img, source")]) {
-		const sources = [picture.getAttribute("src") ?? "", picture.getAttribute("srcset") ?? ""];
+	for (const picture of [...root.querySelectorAll(MEDIA)]) {
+		if (!picture.isConnected) continue;
+		const sources = MEDIA_ADDRESSES.map((name) => picture.getAttribute(name) ?? "");
 		if (!sources.some((source) => EMBEDDED.test(source) || /[\s,](data|cid):/i.test(source))) {
 			continue;
 		}

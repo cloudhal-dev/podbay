@@ -73,6 +73,26 @@ describe("a template put into a message", () => {
 		expect(put).toContain('src="https://pictures.example.test/a.png"');
 	});
 
+	it("takes out media of every kind DOMPurify lets data: through on, without the editor's help", () => {
+		const put = templateToInsert(
+			[
+				"<p>kept</p>",
+				'<svg width="10" height="10"><image href="data:image/png;base64,AA==" width="10" height="10"></image></svg>',
+				'<svg><image xlink:href="cid:part2@example.test"></image></svg>',
+				'<video src="data:video/mp4;base64,AA==" poster="data:image/png;base64,AA=="></video>',
+				'<video src="https://media.example.test/a.mp4" poster="data:image/png;base64,AA=="></video>',
+				'<audio src="data:audio/wav;base64,AA=="></audio>',
+				'<video><source src="cid:clip@example.test"><track src="data:text/vtt;base64,AA=="></video>',
+			].join(""),
+			tools,
+		);
+		const root = tools.parse(put).body;
+		expect(root.querySelectorAll("image, audio, track")).toHaveLength(0);
+		expect(put.toLowerCase()).not.toContain("data:");
+		expect(put.toLowerCase()).not.toContain("cid:");
+		expect(root.querySelector("p")?.textContent).toBe("kept");
+	});
+
 	it("takes out a picture whose list of sources names data:", () => {
 		const put = templateToInsert(
 			'<p>x</p><img srcset="https://pictures.example.test/a.png 1x, data:image/png;base64,AA== 2x">',
@@ -97,6 +117,14 @@ describe("what is saved as a template", () => {
 		expect(templateFrom(body, FORWARD, tools)).toBe(
 			'<p>Thanks for the order.</p><p><img src="https://pictures.example.test/logo.png"></p>',
 		);
+	});
+
+	it("leaves out an svg picture and a video whose address is data:", () => {
+		const body =
+			'<p>Words</p><svg><image href="data:image/png;base64,AA=="></image></svg><video src="data:video/mp4;base64,AA==" poster="data:image/png;base64,AA=="></video>';
+		const saved = templateFrom(body, FORWARD, tools);
+		expect(saved.toLowerCase()).not.toContain("data:");
+		expect(saved).toContain("<p>Words</p>");
 	});
 
 	it("leaves out a forwarded message", () => {

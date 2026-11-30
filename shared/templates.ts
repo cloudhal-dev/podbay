@@ -45,8 +45,8 @@ export const charactersOf = (text: string): number => [...text].length;
 
 /**
  * The form two names are compared in: a name is unique for its person without regard to case
- * (decision 6), whatever the letters, so the comparison is made on this and not by the
- * database's `lower()`, which folds only the letters of English.
+ * (decision 6), whatever the letters. The Worker stores it beside the name (`name_key`) and the
+ * unique index on it decides; the database's `lower()` folds only the letters of English.
  */
 export const nameKey = (name: string): string => name.normalize("NFC").toLowerCase();
 

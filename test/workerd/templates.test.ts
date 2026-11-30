@@ -7,8 +7,9 @@
  * - another person's template id is answered on GET, PUT and DELETE exactly as an id that does
  *   not exist, and changes nothing;
  * - a request from another origin, without a session or with a program key is refused;
- * - the limits: the 51st template, a name used twice (whatever its case), an empty or over-long
- *   name, an over-long body and a request over 32 KiB are refused and change nothing;
+ * - the limits: the 51st template, a name used twice (whatever its case, in every alphabet, also
+ *   when both are asked for at once), an empty or over-long name, an over-long body and a request
+ *   over 32 KiB are refused and change nothing;
  * - the rows go with the account.
  */
 import { applyD1Migrations } from "cloudflare:test";
@@ -351,6 +352,24 @@ describe("the limits", () => {
 		expect((await send("admin", "PUT", `${PATH}/${iced.id}`, { name: "ICED" })).status).toBe(200);
 		// Names are unique for one person, not for the instance.
 		expect((await add("member", { name: "iced", html: "<p>mine</p>" })).status).toBe(201);
+	});
+
+	it("keeps one of two names asked for at once that differ only in the case of a letter outside English", async () => {
+		const before = await countOf("owner");
+		const both = await Promise.all(
+			["Ärger", "ärger"].map((name) => add("owner", { name, html: `<p>${name}</p>` })),
+		);
+		expect(both.map((res) => res.status).sort()).toEqual([201, 409]);
+		const refused = both.find((res) => res.status === 409) as Response;
+		expect(await json<{ code: string }>(refused)).toMatchObject({ code: "TEMPLATE_EXISTS" });
+		expect(await countOf("owner")).toBe((before ?? 0) + 1);
+		// The key stored beside the name is the Worker's form of it, and the index is on it.
+		const stored = await testEnv.DB.prepare(
+			`select "name_key" from "user_templates" where "user_id" = ?1 and "name" in ('Ärger', 'ärger')`,
+		)
+			.bind(ids.owner)
+			.all<{ name_key: string }>();
+		expect(stored.results).toEqual([{ name_key: "ärger" }]);
 	});
 
 	it("keeps at most 50 templates for a person, also when the 51st are asked for at once", async () => {
