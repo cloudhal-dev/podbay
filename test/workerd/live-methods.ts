@@ -112,6 +112,7 @@ export const READ_CALLS: Record<string, unknown[]> = {
 	countThreadedEmails: ["inbox"],
 	countToEmpty: ["trash", new Date().toISOString(), { subject: "Seed" }],
 	draftFile: ["seed-draft", "seed-file"],
+	figures: [],
 	findThreadBySubject: ["Seed"],
 	findThreadOfReferences: [["<seed@sender.test>"], "Seed"],
 	getAttachment: ["seed-file"],
