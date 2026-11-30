@@ -156,14 +156,19 @@ account.post("/api/setup/owner", async (c) => {
 });
 
 account.get("/api/v1/me", async (c) => {
-	const mailboxes = await mailboxesOf(c.env.DB, c.var.user.id);
-	const security = await c.env.DB.prepare(
-		`select (select coalesce("twoFactorEnabled", 0) from "user" where "id" = ?1) as "app",
-		        (select count(*) from "passkey" where "userId" = ?1) as "passkeys",
-		        (select "until" from "second_step_grace" where "user_id" = ?1) as "graceUntil"`,
-	)
-		.bind(c.var.user.id)
-		.first<{ app: number; passkeys: number; graceUntil: string | null }>();
+	// Asked together: the app waits for this answer before it asks for the person's choices.
+	const [mailboxes, security, sender, stored] = await Promise.all([
+		mailboxesOf(c.env.DB, c.var.user.id),
+		c.env.DB.prepare(
+			`select (select coalesce("twoFactorEnabled", 0) from "user" where "id" = ?1) as "app",
+			        (select count(*) from "passkey" where "userId" = ?1) as "passkeys",
+			        (select "until" from "second_step_grace" where "user_id" = ?1) as "graceUntil"`,
+		)
+			.bind(c.var.user.id)
+			.first<{ app: number; passkeys: number; graceUntil: string | null }>(),
+		noticeSender(c.env),
+		recoveryOf(c.env.DB, c.var.user.id),
+	]);
 	const appOn = security?.app === 1;
 	const facts = {
 		role: c.var.instanceRole,
@@ -174,13 +179,7 @@ account.get("/api/v1/me", async (c) => {
 	// who they are and how they sign in, and nothing of their mailboxes or recovery address.
 	const held = secondStepState(facts) === "held";
 	const recovery =
-		(await noticeSender(c.env)) === null
-			? null
-			: ((await recoveryOf(c.env.DB, c.var.user.id)) ?? {
-					address: null,
-					proven: false,
-					unreachable: false,
-				});
+		sender === null ? null : (stored ?? { address: null, proven: false, unreachable: false });
 	return c.json({
 		user: c.var.user,
 		role: c.var.instanceRole,

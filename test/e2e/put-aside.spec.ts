@@ -111,7 +111,13 @@ test("Open brings the message back in its own mailbox, named with an @ in the pa
 	expect(chosen.status()).toBe(200);
 	const address = app.account.mailbox;
 	expect(address).toContain("@");
+	// The style chosen above reaches this browser with the account's choices, which the page asks
+	// for once it knows who is signed in; a message begun before that starts in the device's style.
+	const choicesRead = page.waitForResponse(
+		(response) => response.url().endsWith("/api/v1/me/choices") && response.status() === 200,
+	);
 	await page.goto(`/mailbox/${encodeURIComponent(address)}/emails/inbox`);
+	await choicesRead;
 	expect(page.url()).toContain("%40");
 	await page.getByRole("button", { name: "Compose" }).first().click();
 
