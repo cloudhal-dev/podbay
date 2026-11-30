@@ -11,7 +11,7 @@
  */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import EmailAttachmentList from "~/components/EmailAttachmentList";
 import type { Attachment } from "~/types";
 
@@ -39,6 +39,13 @@ const FILES: Attachment[] = [
 
 /** What the route answers for each file: the bytes, and a type the app must not take. */
 const BYTES: Record<string, Uint8Array> = { a1: PNG, a5: PNG, a6: SVG };
+
+// The viewer and the check of a picture's bytes load when a picture is first shown, apart from
+// the app's first load (rule D13). Loaded here before any test, so how long the first load of a
+// module takes never decides what a test sees.
+beforeAll(async () => {
+	await Promise.all([import("~/components/PictureViewer"), import("~/lib/pictures")]);
+});
 
 let host: HTMLElement;
 let root: Root;
@@ -114,6 +121,22 @@ const settle = () =>
 		for (let i = 0; i < 10; i++) await new Promise((resolve) => setTimeout(resolve, 0));
 	});
 
+/**
+ * Lets the app go on until `check` holds: what a press must bring (a fetch, the picture, the
+ * dialog's words) is waited for, up to a bound, and the last failure is the test's.
+ */
+const until = async (check: () => void) => {
+	for (let tries = 0; ; tries++) {
+		await settle();
+		try {
+			check();
+			return;
+		} catch (failure) {
+			if (tries >= 100) throw failure;
+		}
+	}
+};
+
 const showButtons = () =>
 	[...host.querySelectorAll("button")]
 		.map((button) => button.getAttribute("aria-label") ?? "")
@@ -154,6 +177,9 @@ describe("the files of a message", () => {
 	it("show a picture with the app's own type, step to the next fetching only it, and revoke as they go", async () => {
 		await render("inbox");
 		await press("Show first.png");
+		await until(() =>
+			expect(dialog()?.querySelector("img")?.getAttribute("src")).toMatch(/^blob:/),
+		);
 		expect(fetched.map((url) => url.split("/").pop())).toEqual(["a1"]);
 		expect(made.every((blob) => blob.type === "image/png")).toBe(true);
 		const shown = dialog()?.querySelector("img");
@@ -163,6 +189,9 @@ describe("the files of a message", () => {
 		expect(dialog()?.textContent).toContain("1 of 3");
 
 		await press("Next");
+		await until(() =>
+			expect(dialog()?.querySelector("img")?.getAttribute("alt")).toBe("second.png"),
+		);
 		expect(fetched.map((url) => url.split("/").pop())).toEqual(["a1", "a5"]);
 		expect(revoked, "the address of the picture stepped away from").toContain(first);
 		expect(dialog()?.querySelector("img")?.getAttribute("alt")).toBe("second.png");
@@ -184,6 +213,7 @@ describe("the files of a message", () => {
 	it("draw nothing of bytes that are not the declared kind, and say so on the chip", async () => {
 		await render("inbox");
 		await press("Show logo.png");
+		await until(() => expect(dialog()?.textContent).toContain("This picture cannot be shown."));
 		expect(dialog()?.querySelector("img")).toBeNull();
 		expect(dialog()?.textContent).toContain("This picture cannot be shown.");
 		expect(made).toEqual([]);
@@ -197,7 +227,13 @@ describe("the files of a message", () => {
 	it("revoke every address it made when the message closes", async () => {
 		await render("inbox");
 		await press("Show first.png");
+		await until(() =>
+			expect(dialog()?.querySelector("img")?.getAttribute("src")).toMatch(/^blob:/),
+		);
 		await press("Next");
+		await until(() =>
+			expect(dialog()?.querySelector("img")?.getAttribute("alt")).toBe("second.png"),
+		);
 		expect(live.size).toBeGreaterThan(0);
 		await act(async () => root.unmount());
 		expect([...live]).toEqual([]);
@@ -207,6 +243,9 @@ describe("the files of a message", () => {
 	it("start with nothing when another message opens in the same place", async () => {
 		await render("inbox", "m1");
 		await press("Show first.png");
+		await until(() =>
+			expect(dialog()?.querySelector("img")?.getAttribute("src")).toMatch(/^blob:/),
+		);
 		await press("Close");
 		expect(host.querySelectorAll("a img").length).toBe(1);
 		await render("inbox", "m2");
