@@ -122,3 +122,40 @@ jobs:
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # Issue #42: the content policies and the sandboxed mail frame are what engines differ on, so
+  # the browser tests about them (SECOND_ENGINE_SPECS in test/e2e/engines.ts) run again in
+  # Firefox and in WebKit, one job each. Not a required check: which checks are required is the
+  # ruleset's, and the ruleset is the project lead's (docs/repository.md).
+  engines:
+    name: pnpm e2e (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    env:
+      PODBAY_E2E_ENGINE: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The engine's build that the pinned Playwright (the catalog's @playwright/test) ships, from
+      # Playwright's own download, with the system libraries it needs. Nothing else is fetched.
+      - run: pnpm exec playwright install --with-deps "$PODBAY_E2E_ENGINE"
+      - run: pnpm e2e
+      # As in the Chrome job: the traces of failed tests, the throwaway instance's own data only.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-traces-${{ matrix.engine }}-${{ github.run_attempt }}
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore

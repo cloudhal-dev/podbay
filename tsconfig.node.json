@@ -6,7 +6,8 @@
 		"scripts/**/*",
 		"shared/**/*",
 		"test/workerd-agent/vitest.config.ts",
-		"test/e2e/playwright.config.ts"
+		"test/e2e/playwright.config.ts",
+		"test/e2e/engines.ts"
 	],
 	"compilerOptions": {
 		"composite": true,

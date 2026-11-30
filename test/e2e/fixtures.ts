@@ -59,8 +59,11 @@ const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.met
 /**
  * Hosts the browser talks to for itself, whatever page is open (form autofill, updates, safe
  * browsing). They are not something a message did. No test message names a host like these.
+ * Chrome's are Google's; Firefox's are Mozilla's (settings, add-ons, captive portal checks), for
+ * the second engine (#42). WebKit's build calls no host of its own that is known.
  */
-const BROWSER_OWN = /(?:^|\.)(?:googleapis\.com|google\.com|gstatic\.com|gvt1\.com|gvt2\.com)$/;
+const BROWSER_OWN =
+	/(?:^|\.)(?:googleapis\.com|google\.com|gstatic\.com|gvt1\.com|gvt2\.com|mozilla\.com|mozilla\.net|mozilla\.org|firefox\.com|mozaws\.net)$/;
 
 /** A 1x1 PNG: what every request to another origin is answered with, so nothing really leaves. */
 const PIXEL = Buffer.from(

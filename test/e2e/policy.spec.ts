@@ -67,7 +67,10 @@ test("no page of the app breaks its own content policy", async ({ page, app }) =
 	expect((await app.seen()).violations, "the editor").toEqual([]);
 
 	expect(await app.contacted(), "hosts the browser tried to reach").toEqual([]);
-	expect(app.watch.errors.filter((e) => /Content Security Policy|Refused to/i.test(e))).toEqual([]);
+	// Chrome writes "Content Security Policy" and "Refused to"; Firefox "Content-Security-Policy".
+	expect(
+		app.watch.errors.filter((e) => /Content[- ]Security[- ]Policy|Refused to/i.test(e)),
+	).toEqual([]);
 });
 
 /**

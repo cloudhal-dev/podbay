@@ -18,6 +18,11 @@ import { BASE, expect, mime, test } from "./fixtures.ts";
 
 // A finger: the context has a touch screen.
 test.use({ hasTouch: true });
+// #42: the touches are sent through the Chrome DevTools Protocol.
+test.skip(
+	({ browserName }) => browserName !== "chromium",
+	"touches are sent with Input.dispatchTouchEvent of the Chrome DevTools Protocol, which Chromium alone has",
+);
 
 const WIDTH = 375;
 /** Past 40 percent of a line as wide as the screen (150 px), and short of it. */
