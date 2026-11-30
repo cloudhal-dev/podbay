@@ -3,8 +3,8 @@
 
 import { MAX_ATTACHMENTS, MAX_ATTACHMENTS_BYTES, MAX_COPIED_AT_ONCE } from "@podbay/mail/shared";
 import { useRef, useState } from "react";
-import { t } from "~/i18n";
 import { type PictureLeft, useDraftPictures } from "~/hooks/useDraftPictures";
+import { t } from "~/i18n";
 import api, { type DraftFileLeft, type DraftFileShown, refusalWords, Said } from "~/services/api";
 import type { Attachment, Email } from "~/types";
 

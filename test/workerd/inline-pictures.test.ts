@@ -107,7 +107,11 @@ async function draft(body = "<p>x</p>", subject = "With a picture"): Promise<str
 const declare = (who: string, draftId: string, file: Record<string, unknown>) =>
 	as(who).post(`${M}/drafts/${draftId}/attachments`, file);
 /** Declares a picture of the text and sends its bytes; gives the stored picture. */
-async function picture(draftId: string, content: Uint8Array, filename = "harbour.png") {
+async function picture(
+	draftId: string,
+	content: Uint8Array<ArrayBuffer>,
+	filename = "harbour.png",
+) {
 	const declared = await declare("owner", draftId, {
 		filename,
 		// A declared type is never read for a picture: this one says GIF whatever it is.

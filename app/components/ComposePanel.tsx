@@ -8,8 +8,8 @@ import { FileIcon, FloppyDiskIcon, PaperclipIcon, TrashIcon, XIcon } from "@phos
 import type { Editor } from "@tiptap/react";
 import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import type { ComposeForm } from "~/hooks/useComposeForm";
-import type { PictureLeftReason } from "~/hooks/useDraftPictures";
 import { useDisplay } from "~/hooks/useDisplay";
+import type { PictureLeftReason } from "~/hooks/useDraftPictures";
 import { m, t } from "~/i18n";
 import { reasonWords } from "~/lib/sending-words";
 import { formatBytes } from "~/lib/utils";

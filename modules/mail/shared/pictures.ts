@@ -113,7 +113,9 @@ export const isPodbayContentId = (value: string): boolean => PODBAY_CONTENT_ID.t
  * A new content id: 128 random bits, written `<hex>@podbay.invalid` (decision 6). Nothing of a
  * request becomes part of it.
  */
-export function newContentId(random: (bytes: Uint8Array) => Uint8Array): string {
+export function newContentId(
+	random: (bytes: Uint8Array<ArrayBuffer>) => Uint8Array<ArrayBuffer>,
+): string {
 	const bytes = random(new Uint8Array(16));
 	return `${[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}@${CONTENT_ID_HOST}`;
 }
@@ -182,12 +184,36 @@ export function sourceVerdict(value: string, parts: ReadonlySet<string>): Source
 	return parts.has(id) ? { is: "picture", id } : { is: "refused" };
 }
 
-/** The addresses of a `srcset`: each candidate's first word. */
+/**
+ * The addresses of a `srcset`, read as a browser reads them: an address runs to the next space
+ * (a `data:` address holds commas of its own), and its descriptors to the next comma outside
+ * brackets.
+ */
 export function srcsetSources(value: string): string[] {
-	return value
-		.split(",")
-		.map((candidate) => candidate.trim().split(/\s+/)[0] ?? "")
-		.filter((one) => one !== "");
+	const found: string[] = [];
+	const space = (char: string | undefined) => char !== undefined && /\s/.test(char);
+	let at = 0;
+	while (at < value.length) {
+		while (at < value.length && (space(value[at]) || value[at] === ",")) at += 1;
+		if (at >= value.length) break;
+		let end = at;
+		while (end < value.length && !space(value[end])) end += 1;
+		let address = value.slice(at, end);
+		at = end;
+		if (address.endsWith(",")) address = address.replace(/,+$/, "");
+		else {
+			let depth = 0;
+			while (at < value.length) {
+				const char = value[at];
+				at += 1;
+				if (char === "(") depth += 1;
+				else if (char === ")") depth = Math.max(0, depth - 1);
+				else if (char === "," && depth === 0) break;
+			}
+		}
+		if (address !== "") found.push(address);
+	}
+	return found;
 }
 
 /**

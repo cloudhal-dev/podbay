@@ -173,6 +173,11 @@ describe("a source of the text (decision 9)", () => {
 			"data:image/png;base64,AAAA",
 		]);
 		expect(srcsetSources("  ")).toEqual([]);
+		expect(srcsetSources("a.png 1x,b.png (max-width: 1px, 2px) 2x , c.png,")).toEqual([
+			"a.png",
+			"b.png",
+			"c.png",
+		]);
 	});
 });
 
