@@ -1432,13 +1432,13 @@
 		{
 			"id": "runtime.durable_objects.id.name",
 			"kind": "runtime",
-			"relies": "A mailbox object made before ADR-0029 is named after its address; when it wakes without an identity it learns that address from `ctx.id.name`, once. Every object compares the name it was reached by with its identity row and sends nothing when they disagree. The address it sends as is read from the row, never from the name.",
+			"relies": "A mailbox object made before ADR-0029 is named after its address; when it wakes without an identity it learns that address from `ctx.id.name`, once, also when it wakes only for its alarm. Every object compares the name it was reached by with its identity row and sends nothing when they disagree. The address it sends as is read from the row, never from the name.",
 			"source": "https://developers.cloudflare.com/durable-objects/api/id/",
 			"pageUpdated": "2026-05-27",
-			"verifiedAt": "2026-11-18",
-			"evidence": "The `name` property is also available on `ctx.id` inside the Durable Object when the caller uses `idFromName()` or `getByName()`.",
+			"verifiedAt": "2026-11-30",
+			"evidence": "When the alarm fires, `ctx.id.name` holds the same name the object was originally accessed with.",
 			"code": ["modules/mail/worker/durableObject/identity.ts"],
-			"note": "The page: the name is `undefined` when the caller used `idFromString()`, and for alarms created before 2026-03-15. Podbay reaches a mailbox only by `idFromName`, in `modules/mail/worker/lib/mailbox-rpc.ts`; an object reached without a name is held to its identity row alone. Seen to hold in the local runtime on 2026-11-18 (`test/workerd/sending.test.ts`)."
+			"note": "The same page (read 2026-11-30): the name is also on `ctx.id` \"when the caller uses `idFromName()` or `getByName()`\"; it is `undefined` when the caller used `idFromString()`, for `newUniqueId()` and for names over 1,024 bytes; and \"Alarms created before 2026-03-15 do not have `name` stored\", nor does an alarm set from the handler of one. Podbay's first alarm (ADR-0016) was set on 2026-11-17, so every alarm of a mailbox object carries its name, and an old object woken only for its alarm learns its address in its constructor; nothing else was built for it. Podbay reaches a mailbox only by `idFromName`, in `modules/mail/worker/lib/mailbox-rpc.ts`; an object reached without a name is held to its identity row alone. Seen in the local runtime on 2026-11-30: an old object evicted, its identity taken away, and woken only by its alarm learned its address and let its mail leave (`test/workerd/storage-names.test.ts`)."
 		},
 		{
 			"id": "runtime.send_email.error_codes",
@@ -1811,7 +1811,7 @@
 				"modules/mail/worker/lib/mailbox-rpc.ts",
 				"workers/app.ts"
 			],
-			"note": "The commit is the tag agents@0.33.0; the field is in `AgentRouteOptions`, and the shipped dist/agent-routing-vVMA7m8Y.d.ts has it too. The catalog now pins 0.34.1: on 2026-11-30 its shipped dist/agent-routing-BSoZzNiP.d.ts has the same field, and its dist/agent-routing.js routes by `boundNamespace.jurisdiction(options.jurisdiction)` and then `idFromName(name)`, the name being the path's segment, which the Worker sets to the mailbox's object name (ADR-0029, decision 4)."
+			"note": "The commit is the tag agents@0.33.0; the field is in `AgentRouteOptions`, and the shipped dist/agent-routing-vVMA7m8Y.d.ts has it too. The catalog now pins 0.34.1: on 2026-11-30 its shipped dist/agent-routing-BSoZzNiP.d.ts has the same field, and its dist/agent-routing.js routes by `boundNamespace.jurisdiction(options.jurisdiction)` and then `idFromName(name)`, the name being the path's segment as it stands, not decoded (`pathname.split(\"/\")`), which the Worker sets to the mailbox's object name (ADR-0029, decision 4). The same file maps every value of the environment it is handed that has `idFromName` by the kebab-case name of its key, so the Worker hands it an environment holding `EMAIL_AGENT` alone and refuses any other part of the path itself."
 		},
 		{
 			"id": "runtime.d1.jurisdiction",
