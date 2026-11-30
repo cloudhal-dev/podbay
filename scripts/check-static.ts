@@ -17,6 +17,7 @@ import { check as headers } from "./checks/headers.ts";
 import { check as hosts } from "./checks/hosts.ts";
 import { check as html } from "./checks/html.ts";
 import { check as imports } from "./checks/imports.ts";
+import { check as inputs } from "./checks/inputs.ts";
 import { check as ledger } from "./checks/ledger.ts";
 import type { Check } from "./checks/lib.ts";
 import { check as licences } from "./checks/licences.ts";
@@ -63,6 +64,7 @@ const ALL: Check[] = [
 	imports,
 	sender,
 	outward,
+	inputs,
 	html,
 	controls,
 	dialogs,
