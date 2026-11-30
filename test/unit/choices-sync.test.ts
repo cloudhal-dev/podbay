@@ -62,7 +62,7 @@ function account(start: { document?: Record<string, unknown>; rev?: number } = {
 async function load(copy?: Record<string, unknown>) {
 	vi.resetModules();
 	if (copy !== undefined) window.localStorage.setItem(KEY, JSON.stringify(copy));
-	return import("../../app/hooks/useDisplay.ts");
+	return import("../../apps/podbay/app/hooks/useDisplay.ts");
 }
 
 const kept = () => JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Record<string, unknown>;

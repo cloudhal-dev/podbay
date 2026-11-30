@@ -5,7 +5,7 @@
  * The codes of every refusal the Worker answers with (#39), joined once: the ones every route
  * may answer with (`@podbay/contract/refusals`), the shell's own routes' (below) and mail's
  * (`@podbay/mail/shared`). A refusal is `{ error, code }`; the app shows its own words for the
- * code (`app/lib/refusal-words.ts`), never the English `error`, which is kept for programs.
+ * code (`apps/podbay/app/lib/refusal-words.ts`), never the English `error`, which is kept for programs.
  *
  * `test/unit/refusal-words.test.ts` holds both halves: every code here has words in English and
  * Turkish, and every code a Worker file writes is here.

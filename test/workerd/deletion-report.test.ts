@@ -11,7 +11,7 @@
  */
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import worker from "../../workers/app.ts";
+import worker from "../../apps/podbay/workers/app.ts";
 import {
 	as,
 	askHere,

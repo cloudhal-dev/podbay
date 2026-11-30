@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { asOwner, expect, RUN_STATE, test } from "./fixtures.ts";
 
-const root = fileURLToPath(new URL("../..", import.meta.url));
+const root = fileURLToPath(new URL("../../../..", import.meta.url));
 
 function onTheIndex(sql: string): void {
 	execFileSync(

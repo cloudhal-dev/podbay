@@ -273,7 +273,7 @@ export const ROLES_TO_MOVE: Readonly<Record<string, number>> = {};
 /** Where the wrappers of controls Kumo does not have live: the design components' package. */
 export const CONTROLS = "packages/ui/controls/";
 /** The UI's files the check reads: the app's, the design components' and each module's app side. */
-export const UI_TSX = /^(app|packages\/ui|modules\/[^/]+\/app)\/.*\.tsx$/;
+export const UI_TSX = /^((apps|modules)\/[^/]+\/app|packages\/ui)\/.*\.tsx$/;
 
 /** The components a file of `packages/ui/controls/` exports: wrappers, held as Kumo's are. */
 function wrappersOf(files: ReadonlyMap<string, string>): string[] {

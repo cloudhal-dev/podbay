@@ -7,7 +7,7 @@
  * The Worker stores them and decides nothing by them.
  */
 import { nameKey, TEMPLATE_LIMITS, type Template, type TemplateEntry } from "@podbay/mail/shared";
-import type { NewTemplate, TemplateChange } from "../../apps/podbay/shared/templates-schema";
+import type { NewTemplate, TemplateChange } from "../../shared/templates-schema";
 
 /** Why a write was refused: too many templates, or a name the person uses already. */
 export type Refused = "too-many" | "name-taken";

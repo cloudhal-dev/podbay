@@ -4,7 +4,7 @@
 /**
  * Mail's Turkish (ADR-0018, decision 8: a module keeps its messages beside its code). Each
  * message is named by its English text; `pnpm static messages` holds this list to the messages
- * mail's app side names (rule D8), as it holds the shell's (`app/i18n/tr.ts`) to the shell's. A
+ * mail's app side names (rule D8), as it holds the shell's (`apps/podbay/app/i18n/tr.ts`) to the shell's. A
  * message both name is in both. A word before a bar, as in `place|Archive`, says what the message
  * is about and is not part of the English.
  *

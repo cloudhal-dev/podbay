@@ -23,9 +23,9 @@ describe("secrets", () => {
 		["a Slack token", join("xox", "b-", "1234567890-abcdefghijkl")],
 		["a Cloudflare credential", join("CLOUDFLARE_API_", 'TOKEN="', "t".repeat(40), '"')],
 	])("finds %s", (what, text) => {
-		expect(secretProblems("workers/x.ts", `const v = ${JSON.stringify(text)};\n${text}`)).toContain(
-			`workers/x.ts: looks like ${what}`,
-		);
+		expect(
+			secretProblems("apps/podbay/workers/x.ts", `const v = ${JSON.stringify(text)};\n${text}`),
+		).toContain(`apps/podbay/workers/x.ts: looks like ${what}`);
 	});
 
 	it("refuses a tracked environment file but allows its example", () => {
@@ -38,14 +38,17 @@ describe("secrets", () => {
 	it("does not flag ordinary code", () => {
 		const code =
 			'const token = env.SETUP_TOKEN;\nconst id = "0123456789abcdef";\n// see CLOUDFLARE_API_TOKEN in the docs';
-		expect(secretProblems("workers/x.ts", code)).toEqual([]);
+		expect(secretProblems("apps/podbay/workers/x.ts", code)).toEqual([]);
 	});
 });
 
 describe("account", () => {
 	it("refuses a call to the Cloudflare REST API from shipped code", () => {
 		expect(
-			accountProblems("workers/x.ts", 'fetch("https://api.cloudflare.com/client/v4/zones")'),
+			accountProblems(
+				"apps/podbay/workers/x.ts",
+				'fetch("https://api.cloudflare.com/client/v4/zones")',
+			),
 		).toHaveLength(1);
 	});
 
@@ -60,7 +63,7 @@ describe("account", () => {
 	});
 
 	it("refuses a credential variable in shipped code and in the Worker configuration", () => {
-		expect(accountProblems("workers/x.ts", "env.CF_API_TOKEN")).toHaveLength(1);
+		expect(accountProblems("apps/podbay/workers/x.ts", "env.CF_API_TOKEN")).toHaveLength(1);
 		expect(
 			accountProblems("wrangler.jsonc", '"vars": { "CLOUDFLARE_API_TOKEN": "" }'),
 		).toHaveLength(1);
@@ -100,45 +103,53 @@ describe("html", () => {
 		["document.write", "document.write(body);"],
 		["dangerouslySetInnerHTML", "<div dangerouslySetInnerHTML={{ __html: body }} />"],
 	])("refuses %s in the UI", (name, code) => {
-		expect(htmlProblems("app/components/X.tsx", code)[0]).toContain(name);
+		expect(htmlProblems("apps/podbay/app/components/X.tsx", code)[0]).toContain(name);
 	});
 
 	it("lets only the mail frame set srcdoc", () => {
 		expect(
 			htmlProblems("modules/mail/app/components/EmailIframe.tsx", "iframe.srcdoc = doc;"),
 		).toEqual([]);
-		expect(htmlProblems("app/components/Other.tsx", "iframe.srcdoc = doc;")).toHaveLength(1);
-		expect(htmlProblems("app/components/Other.tsx", "<iframe srcDoc={doc} />")).toHaveLength(1);
+		expect(
+			htmlProblems("apps/podbay/app/components/Other.tsx", "iframe.srcdoc = doc;"),
+		).toHaveLength(1);
+		expect(
+			htmlProblems("apps/podbay/app/components/Other.tsx", "<iframe srcDoc={doc} />"),
+		).toHaveLength(1);
 	});
 
 	it("ignores comparisons, comments and code outside the UI", () => {
-		expect(htmlProblems("app/x.ts", 'if (el.innerHTML === "") return;')).toEqual([]);
-		expect(htmlProblems("app/x.ts", "// never assign el.innerHTML = body here")).toEqual([]);
-		expect(htmlProblems("workers/x.ts", "el.innerHTML = body;")).toEqual([]);
+		expect(htmlProblems("apps/podbay/app/x.ts", 'if (el.innerHTML === "") return;')).toEqual([]);
+		expect(
+			htmlProblems("apps/podbay/app/x.ts", "// never assign el.innerHTML = body here"),
+		).toEqual([]);
+		expect(htmlProblems("apps/podbay/workers/x.ts", "el.innerHTML = body;")).toEqual([]);
 	});
 });
 
 describe("dialogs", () => {
 	it.each(["confirm", "alert", "prompt"])("refuses the browser's %s in the UI", (name) => {
 		expect(
-			dialogProblems("app/components/X.tsx", `if (window.${name}("Sure?")) go();`)[0],
+			dialogProblems("apps/podbay/app/components/X.tsx", `if (window.${name}("Sure?")) go();`)[0],
 		).toContain(name);
 	});
 
 	it("refuses Kumo's older Dialog and accepts LayerDialog", () => {
 		const old = 'import { Button, Dialog } from "@cloudflare/kumo";';
-		expect(dialogProblems("app/components/X.tsx", old)).toHaveLength(1);
+		expect(dialogProblems("apps/podbay/app/components/X.tsx", old)).toHaveLength(1);
 		expect(
 			dialogProblems(
-				"app/components/X.tsx",
+				"apps/podbay/app/components/X.tsx",
 				'import { Button, LayerDialog } from "@cloudflare/kumo";',
 			),
 		).toEqual([]);
 	});
 
 	it("ignores comments and code outside the UI", () => {
-		expect(dialogProblems("app/x.ts", "// never call window.confirm() here")).toEqual([]);
-		expect(dialogProblems("workers/x.ts", 'window.alert("x");')).toEqual([]);
+		expect(dialogProblems("apps/podbay/app/x.ts", "// never call window.confirm() here")).toEqual(
+			[],
+		);
+		expect(dialogProblems("apps/podbay/workers/x.ts", 'window.alert("x");')).toEqual([]);
 	});
 });
 

@@ -52,7 +52,7 @@ const tunnels = new Set<import("node:stream").Duplex>();
 /** A name that can never be on the internet: one or more labels, ending in `.test`. */
 const TEST_HOST = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+test$/;
 
-const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
+const root = (path: string) => fileURLToPath(new URL(`../../../../${path}`, import.meta.url));
 const keyPath = root(PROXY_KEY);
 const certPath = root(PROXY_CERT);
 // `.e2e/` is deleted by the app's server when it starts (scripts/e2e-server.ts). That server is

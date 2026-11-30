@@ -15,7 +15,7 @@ import {
 	tagsOf,
 } from "../../scripts/checks/controls.ts";
 
-const FILE = "app/components/Thing.tsx";
+const FILE = "apps/podbay/app/components/Thing.tsx";
 const problems = (
 	text: string,
 	options: {
@@ -90,8 +90,16 @@ describe("controls written by hand", () => {
 	});
 
 	it("refuses a listed file that is gone", () => {
-		const out = controlProblems(new Map(), [], { "app/gone.tsx": { input: 1 } }, {}, {}, [], []);
-		expect(out).toEqual(["app/gone.tsx: listed in TO_MOVE and gone; remove its line"]);
+		const out = controlProblems(
+			new Map(),
+			[],
+			{ "apps/podbay/app/gone.tsx": { input: 1 } },
+			{},
+			{},
+			[],
+			[],
+		);
+		expect(out).toEqual(["apps/podbay/app/gone.tsx: listed in TO_MOVE and gone; remove its line"]);
 	});
 });
 
@@ -197,9 +205,15 @@ describe("Kumo controls made round on purpose", () => {
 		).toEqual([`${FILE}: a ROUND_ON_PURPOSE line needs its reason`]);
 		expect(
 			problems("<Button>Go</Button>", {
-				round: [{ file: "app/gone.tsx", count: 1, reason: "Round as it was, with its reason." }],
+				round: [
+					{
+						file: "apps/podbay/app/gone.tsx",
+						count: 1,
+						reason: "Round as it was, with its reason.",
+					},
+				],
 			}),
-		).toEqual(["app/gone.tsx: listed in ROUND_ON_PURPOSE and gone; remove its line"]);
+		).toEqual(["apps/podbay/app/gone.tsx: listed in ROUND_ON_PURPOSE and gone; remove its line"]);
 	});
 });
 

@@ -13,8 +13,8 @@ import { bodyWithin } from "@podbay/mail/worker";
  * there is no fresh proof and no audit row.
  */
 import { Hono } from "hono";
-import { MAX_CHOICES_BYTES } from "../../apps/podbay/shared/choices";
-import { parseChange } from "../../apps/podbay/shared/choices-schema";
+import { MAX_CHOICES_BYTES } from "../../shared/choices";
+import { parseChange } from "../../shared/choices-schema";
 import { choicesOf, mergeChoices } from "../lib/choices";
 import type { Env } from "../types";
 

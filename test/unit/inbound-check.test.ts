@@ -25,7 +25,7 @@ describe("pnpm static inbound", () => {
 		]);
 		expect(inboundProblems(PRODUCER, "const nothing = 1;")).toHaveLength(1);
 		for (const file of [
-			"workers/app.ts",
+			"apps/podbay/workers/app.ts",
 			"modules/mail/worker/arrival.ts",
 			"modules/mail/worker/routes/mailboxes.ts",
 		]) {

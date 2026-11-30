@@ -24,7 +24,7 @@ import {
 	type CountedKind,
 	type InstanceFigures,
 	isCountedKind,
-} from "../../apps/podbay/shared/figures";
+} from "../../shared/figures";
 import type { Env } from "../types";
 
 /** The instance's figures as of `now`, in milliseconds. */

@@ -1,7 +1,7 @@
 {
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "podbay",
-	"main": "./workers/app.ts",
+	"main": "./apps/podbay/workers/app.ts",
 	// V4: moved forward every month with the full test run.
 	// Node.js compatibility is on by default from 2026-08-04 (docs/cloudflare/ledger.json).
 	"compatibility_date": "2026-11-16",

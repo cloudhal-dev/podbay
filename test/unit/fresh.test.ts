@@ -92,7 +92,7 @@ describe("the routes that need fresh proof", () => {
 		// Every way of reading it: a property, an index, `get`, and taking it apart from `c.var`.
 		const read =
 			/\bvar\s*(?:\.\s*fresh\b|\[\s*["'`]fresh["'`]\s*\])|\bget\(\s*["'`]fresh["'`]\s*\)|\{[^}]*\bfresh\b[^}]*\}\s*=\s*\w+\.var\b/g;
-		const readers = ["workers", "packages/auth", "modules/mail/worker"]
+		const readers = ["apps/podbay/workers", "packages/auth", "modules/mail/worker"]
 			.flatMap((root) =>
 				readdirSync(root, { recursive: true, encoding: "utf8" }).map((name) => `${root}/${name}`),
 			)

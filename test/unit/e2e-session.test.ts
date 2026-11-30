@@ -11,7 +11,6 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { FRESH_SECONDS } from "../../packages/auth/fresh.ts";
 import {
 	clientAddress,
 	freshShared,
@@ -21,9 +20,10 @@ import {
 	RENEW_AFTER_SECONDS,
 	readShared,
 	writeShared,
-} from "../e2e/session.ts";
+} from "../../apps/podbay/test/e2e/session.ts";
+import { FRESH_SECONDS } from "../../packages/auth/fresh.ts";
 
-const e2e = new URL("../e2e/", import.meta.url);
+const e2e = new URL("../../apps/podbay/test/e2e/", import.meta.url);
 const read = (name: string) => readFileSync(new URL(name, e2e), "utf8");
 
 /** Seconds of a timeout written as a number of milliseconds, such as `120_000`. */

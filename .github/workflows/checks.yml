@@ -124,7 +124,7 @@ jobs:
           if-no-files-found: ignore
 
   # Issue #42: the content policies and the sandboxed mail frame are what engines differ on, so
-  # the browser tests about them (SECOND_ENGINE_SPECS in test/e2e/engines.ts) run again in
+  # the browser tests about them (SECOND_ENGINE_SPECS in apps/podbay/test/e2e/engines.ts) run again in
   # Firefox and in WebKit, one job each. Not a required check: which checks are required is the
   # ruleset's, and the ruleset is the project lead's (docs/repository.md).
   engines:

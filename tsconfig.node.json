@@ -1,13 +1,14 @@
 {
 	"include": [
 		"vite.config.ts",
+		"apps/podbay/vite.config.ts",
 		"vitest.config.ts",
 		"test/workerd/vitest.config.ts",
 		"scripts/**/*",
 		"apps/podbay/shared/**/*",
 		"test/workerd-agent/vitest.config.ts",
-		"test/e2e/playwright.config.ts",
-		"test/e2e/engines.ts"
+		"apps/podbay/test/e2e/playwright.config.ts",
+		"apps/podbay/test/e2e/engines.ts"
 	],
 	"compilerOptions": {
 		"composite": true,

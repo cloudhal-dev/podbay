@@ -25,7 +25,7 @@ import {
 	type AuditRow,
 	type AuditTarget,
 	isAuditKind,
-} from "../../apps/podbay/shared/audit";
+} from "../../shared/audit";
 
 /** What the `target` column of each kind holds. */
 const TARGET_OF: Record<AuditKind, AuditTarget["kind"] | null> = {

@@ -9,7 +9,7 @@
  * all of them when a person signs out.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { signOut } from "../../app/lib/session.ts";
+import { signOut } from "../../apps/podbay/app/lib/session.ts";
 import {
 	forgetAllSearches,
 	forgetMailboxSearches,

@@ -12,7 +12,11 @@
  *   also when two answers straddle midnight.
  */
 import { describe, expect, it } from "vitest";
-import { activityByKind, activityOfDay, activityPoints } from "../../app/lib/activity.ts";
+import {
+	activityByKind,
+	activityOfDay,
+	activityPoints,
+} from "../../apps/podbay/app/lib/activity.ts";
 import { AUDIT_KINDS } from "../../apps/podbay/shared/audit.ts";
 import { COUNTED_KINDS, NOT_COUNTED_KINDS } from "../../apps/podbay/shared/figures.ts";
 import {

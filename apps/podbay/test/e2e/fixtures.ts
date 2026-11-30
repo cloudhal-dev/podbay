@@ -55,7 +55,7 @@ export async function choose(select: Locator, option: string): Promise<void> {
 		.click();
 	await expect(select).toHaveText(option);
 }
-const root = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));
+const root = (path: string) => fileURLToPath(new URL(`../../../../${path}`, import.meta.url));
 
 /** A 1x1 PNG: what every request to another origin is answered with, so nothing really leaves. */
 const PIXEL = Buffer.from(

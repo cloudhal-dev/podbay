@@ -8,7 +8,7 @@
  * - the send binding (`.EMAIL`) is read in one file only;
  * - the adapter (`modules/mail/worker/email-sender.ts`) is called from that file only, and once;
  * - a notice of the instance (`leaveNotice`, ADR-0042) is asked for by the shell's reset routes
- *   (`workers/routes/reset.ts`) and by no other file;
+ *   (`apps/podbay/workers/routes/reset.ts`) and by no other file;
  * - the handover (`handOver` of `modules/mail/worker/durableObject/submissions.ts`) is called from that
  *   file only, and once.
  */
@@ -20,8 +20,9 @@ export const LEAVING = "modules/mail/worker/durableObject/leaving.ts";
 const ADAPTER = "modules/mail/worker/email-sender.ts";
 const HANDOVER = "modules/mail/worker/durableObject/submissions.ts";
 /** The one file that asks for a notice of the instance to leave (ADR-0042). */
-export const NOTICE_CALLER = "workers/routes/reset.ts";
-const SHIPPED = /^(workers|apps\/[^/]+\/shared|packages|modules\/[^/]+\/(worker|shared))\/.*\.ts$/;
+export const NOTICE_CALLER = "apps/podbay/workers/routes/reset.ts";
+const SHIPPED =
+	/^(apps\/[^/]+\/(workers|shared)|packages|modules\/[^/]+\/(worker|shared))\/.*\.ts$/;
 
 /** Comments are prose about the rule, not code that breaks it. */
 function withoutComments(source: string): string {

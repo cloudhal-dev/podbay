@@ -2,7 +2,7 @@
 	"files": [],
 	"references": [
 		{
-			"path": "./tsconfig.app.json"
+			"path": "./apps/podbay/tsconfig.json"
 		},
 		{
 			"path": "./tsconfig.node.json"

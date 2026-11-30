@@ -12,9 +12,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { setLanguage, t } from "../../app/i18n/index.ts";
-import { tr as shellTr } from "../../app/i18n/tr.ts";
-import { REFUSAL_WORDS } from "../../app/lib/refusal-words.ts";
+import { setLanguage, t } from "../../apps/podbay/app/i18n/index.ts";
+import { tr as shellTr } from "../../apps/podbay/app/i18n/tr.ts";
+import { REFUSAL_WORDS } from "../../apps/podbay/app/lib/refusal-words.ts";
 import { REFUSAL_CODES } from "../../apps/podbay/shared/refusals.ts";
 import { tr as mailTr } from "../../modules/mail/app/i18n/tr.ts";
 import { MAIL_REFUSAL_WORDS } from "../../modules/mail/app/lib/refusal-words.ts";
@@ -58,7 +58,7 @@ function codesWritten(source: string): string[] {
 	return found;
 }
 
-const WORKER_DIRS = ["workers", "modules/mail/worker", "packages"];
+const WORKER_DIRS = ["apps/podbay/workers", "modules/mail/worker", "packages"];
 
 describe("the words of a refusal", () => {
 	it("exist for every code the Worker can send, in English and in Turkish", () => {

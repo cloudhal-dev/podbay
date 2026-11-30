@@ -39,7 +39,7 @@ import { type Check, read, repoFiles } from "./lib.ts";
  * The Worker's own code: the shell's, sign-in and access (`packages/auth`, ADR-0018 step 2.5)
  * and every module's Worker side. Tests are not here.
  */
-const WORKER = /^(workers|packages\/auth|modules\/[^/]+\/worker)\/.*\.ts$/;
+const WORKER = /^(apps\/[^/]+\/workers|packages\/auth|modules\/[^/]+\/worker)\/.*\.ts$/;
 
 /**
  * The functions that read a body within a limit and give it back unparsed. A read inside one
@@ -49,8 +49,8 @@ export const READERS: Readonly<Record<string, readonly string[]>> = {
 	bodyWithin: ["modules/mail/worker/lib/body.ts"],
 	bodyOf: [
 		"modules/mail/worker/routes/rules.ts",
-		"workers/routes/templates.ts",
-		"workers/routes/choices.ts",
+		"apps/podbay/workers/routes/templates.ts",
+		"apps/podbay/workers/routes/choices.ts",
 	],
 };
 
@@ -248,7 +248,7 @@ export const QUEUES: Readonly<
 };
 
 /** The Worker's entry, whose `queue` handler hands the batch on and reads no body. */
-const ENTRY = "workers/app.ts";
+const ENTRY = "apps/podbay/workers/app.ts";
 
 /** The names of the queues `wrangler.jsonc` makes this Worker consume. */
 export function consumedQueues(wrangler: string): string[] {

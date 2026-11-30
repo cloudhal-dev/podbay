@@ -15,7 +15,7 @@ import { isTemplateId, TEMPLATE_LIMITS, type TemplatesAnswer } from "@podbay/mai
  */
 import { bodyWithin } from "@podbay/mail/worker";
 import { Hono } from "hono";
-import { parseNewTemplate, parseTemplateChange } from "../../apps/podbay/shared/templates-schema";
+import { parseNewTemplate, parseTemplateChange } from "../../shared/templates-schema";
 import {
 	addTemplate,
 	changeTemplate,

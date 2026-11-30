@@ -69,8 +69,8 @@ describe("pnpm static inputs: a request's body", () => {
 	});
 
 	it("is refused when a cast takes the place of the parser on the next line", () => {
-		const file = "workers/routes/templates.ts";
-		const head = 'import { parseNewTemplate } from "../../apps/podbay/shared/templates-schema";';
+		const file = "apps/podbay/workers/routes/templates.ts";
+		const head = 'import { parseNewTemplate } from "../../shared/templates-schema";';
 		const held = [
 			head,
 			"const body = await bodyOf(c.req.raw);",
@@ -166,9 +166,9 @@ describe("pnpm static inputs: a request's body", () => {
 
 	it("is read in the Worker's code only, not in the app or in tests", () => {
 		const cast = "const x = (await c.req.json()) as T;";
-		expect(unheldReads("workers/routes/x.ts", cast)).toHaveLength(1);
+		expect(unheldReads("apps/podbay/workers/routes/x.ts", cast)).toHaveLength(1);
 		expect(unheldReads("modules/mail/worker/x.ts", cast)).toHaveLength(1);
-		expect(unheldReads("app/x.ts", cast)).toEqual([]);
+		expect(unheldReads("apps/podbay/app/x.ts", cast)).toEqual([]);
 		expect(unheldReads("test/workerd/x.test.ts", cast)).toEqual([]);
 	});
 
@@ -255,7 +255,7 @@ describe("pnpm static inputs: the queues the Worker consumes (ADR-0030)", () => 
 			if (file in over) return over[file] ?? null;
 			if (file === inbound?.schema) return SCHEMA;
 			if (file === inbound?.consumer) return CONSUMER;
-			if (file === "workers/app.ts") return ENTRY;
+			if (file === "apps/podbay/workers/app.ts") return ENTRY;
 			return null;
 		};
 
@@ -311,9 +311,11 @@ describe("pnpm static inputs: the queues the Worker consumes (ADR-0030)", () => 
 	it("refuses a queue handler that reads a body itself", () => {
 		const reading =
 			"export default { async queue(batch) { const kind = batch.messages[0].body.kind; } };";
-		expect(queueProblems(wrangler("podbay-inbound"), files({ "workers/app.ts": reading }))).toEqual(
-			["workers/app.ts: the queue handler reads a message's body; only its consumer may"],
-		);
+		expect(
+			queueProblems(wrangler("podbay-inbound"), files({ "apps/podbay/workers/app.ts": reading })),
+		).toEqual([
+			"apps/podbay/workers/app.ts: the queue handler reads a message's body; only its consumer may",
+		]);
 	});
 });
 

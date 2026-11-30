@@ -170,7 +170,9 @@ describe("mail still leaves by one call", () => {
 		const second = `${source}\nexport const again = (env: { EMAIL: SendEmail }) => sendEmail(env.EMAIL, {} as never);\n`;
 		expect(senderProblems(LEAVING, second).length).toBeGreaterThan(0);
 		const elsewhere = "export const notice = (env: { EMAIL: SendEmail }) => env.EMAIL.send({});";
-		expect(senderProblems("workers/routes/reset.ts", elsewhere).length).toBeGreaterThan(0);
+		expect(senderProblems("apps/podbay/workers/routes/reset.ts", elsewhere).length).toBeGreaterThan(
+			0,
+		);
 	});
 	it("a notice comes from the address it reads itself, never from one its caller gives", () => {
 		const notice = /export async function leaveNotice[\s\S]*?\n\}\n/.exec(source)?.[0] ?? "";
@@ -182,14 +184,14 @@ describe("mail still leaves by one call", () => {
 	});
 
 	it("is asked for by the reset routes alone", () => {
-		expect(NOTICE_CALLER).toBe("workers/routes/reset.ts");
+		expect(NOTICE_CALLER).toBe("apps/podbay/workers/routes/reset.ts");
 		const call =
 			'await leaveNotice(env, { kind: "reset", to: "x", subject: "", text: "", html: "" });';
 		expect(senderProblems(NOTICE_CALLER, call)).toEqual([]);
 		for (const file of [
-			"workers/routes/account.ts",
+			"apps/podbay/workers/routes/account.ts",
 			"modules/mail/worker/routes/mailboxes.ts",
-			"workers/app.ts",
+			"apps/podbay/workers/app.ts",
 		]) {
 			expect(senderProblems(file, call), file).toEqual([
 				`${file}: asks for a notice to leave; only ${NOTICE_CALLER} may (ADR-0042)`,

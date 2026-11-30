@@ -15,7 +15,7 @@ import type { Page } from "@playwright/test";
 import { expect, RUN_STATE, runAppCode, test } from "./fixtures.ts";
 
 const ADA = { email: "ada@example.com", name: "Ada", password: "a long passphrase for ada" };
-const root = fileURLToPath(new URL("../..", import.meta.url));
+const root = fileURLToPath(new URL("../../../..", import.meta.url));
 
 /** The code an authenticator app shows for this secret at a time, now by default (RFC 6238). */
 function totp(secret: string, at = Date.now()): string {

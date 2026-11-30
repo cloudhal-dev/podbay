@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { asOwner, expect, RUN_STATE, test } from "./fixtures.ts";
 import { totp } from "./session.ts";
 
-const root = fileURLToPath(new URL("../..", import.meta.url));
+const root = fileURLToPath(new URL("../../../..", import.meta.url));
 
 /** One statement on the run's accounts database, as the operator would run it. */
 function onTheIndex(sql: string): void {

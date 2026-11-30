@@ -1,6 +1,8 @@
 @import "@cloudflare/kumo/styles/tailwind";
-@import "tailwindcss";
-@source "../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
+/* The classes are read from the whole repository, as when the app was at its root: the app's
+   screens are also mail's and the design components' (ADR-0018). */
+@import "tailwindcss" source("../../..");
+@source "../../../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
 
 body {
 	margin: 0;

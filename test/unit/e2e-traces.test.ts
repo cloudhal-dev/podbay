@@ -15,8 +15,8 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { PROXY_CERT, PROXY_KEY } from "../../apps/podbay/test/e2e/proxy-address.ts";
 import { E2E_DIR, E2E_SECRETS } from "../../scripts/e2e-server.ts";
-import { PROXY_CERT, PROXY_KEY } from "../e2e/proxy-address.ts";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const workflow = read(".github/workflows/checks.yml");
@@ -48,16 +48,20 @@ describe("the traces of a failed browser run", () => {
 	});
 
 	it("are where Playwright writes them, and the run's secrets are not", () => {
-		expect(read("test/e2e/playwright.config.ts")).toContain('outputDir: "../../test-results"');
-		expect(read("test/e2e/playwright.config.ts")).toContain('trace: "retain-on-failure"');
+		expect(read("apps/podbay/test/e2e/playwright.config.ts")).toContain(
+			'outputDir: "../../../../test-results"',
+		);
+		expect(read("apps/podbay/test/e2e/playwright.config.ts")).toContain(
+			'trace: "retain-on-failure"',
+		);
 		expect(E2E_DIR).toBe(".e2e");
 		expect(E2E_SECRETS.startsWith(`${E2E_DIR}/`)).toBe(true);
 		expect(E2E_DIR.startsWith("test-results")).toBe(false);
 	});
 
 	it("never hold the run's secrets: only the global setup, in Node, reads them", () => {
-		const readers = readdirSync(new URL("../e2e/", import.meta.url)).filter((name) =>
-			/secrets\.json|E2E_SECRETS|setupToken/.test(read(`test/e2e/${name}`)),
+		const readers = readdirSync(new URL("../../apps/podbay/test/e2e/", import.meta.url)).filter(
+			(name) => /secrets\.json|E2E_SECRETS|setupToken/.test(read(`apps/podbay/test/e2e/${name}`)),
 		);
 		expect(readers).toEqual(["global-setup.ts"]);
 	});
@@ -67,8 +71,9 @@ describe("the traces of a failed browser run", () => {
 			expect(path.startsWith(`${E2E_DIR}/`), path).toBe(true);
 			expect(path.startsWith("test-results"), path).toBe(false);
 		}
-		const readers = readdirSync(new URL("../e2e/", import.meta.url)).filter((name) =>
-			/proxy-key|proxy-cert|PROXY_KEY|PROXY_CERT/.test(read(`test/e2e/${name}`)),
+		const readers = readdirSync(new URL("../../apps/podbay/test/e2e/", import.meta.url)).filter(
+			(name) =>
+				/proxy-key|proxy-cert|PROXY_KEY|PROXY_CERT/.test(read(`apps/podbay/test/e2e/${name}`)),
 		);
 		expect(readers).toEqual(["proxy-address.ts", "proxy.ts"]);
 	});

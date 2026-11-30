@@ -6,7 +6,7 @@
  * Tier 0: the frame starts with remote content allowed only when the mailbox's answer says so
  * (ADR-0021, decisions 1, 6 and 7; boundary B2). Pressing "Always show images from this sender"
  * asks the mailbox and loads nothing by itself; what loads afterwards is decided by the answer.
- * The browser tests (`test/e2e/mail-frame.spec.ts`) show what the browser then contacts.
+ * The browser tests (`apps/podbay/test/e2e/mail-frame.spec.ts`) show what the browser then contacts.
  */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

@@ -55,8 +55,8 @@ describe("mail's shared entry", () => {
 });
 
 describe("mail's router", () => {
-	it("is mounted once, by the shell's API behind its guard: only workers/index.ts takes it", () => {
-		const shipped = ["workers", "app", "apps", "packages", "modules"].flatMap((root) =>
+	it("is mounted once, by the shell's API behind its guard: only apps/podbay/workers/index.ts takes it", () => {
+		const shipped = ["apps", "packages", "modules"].flatMap((root) =>
 			readdirSync(root, { recursive: true, encoding: "utf8" })
 				.filter((name) => /\.tsx?$/.test(name))
 				.map((name) => `${root}/${name}`),
@@ -67,6 +67,6 @@ describe("mail's router", () => {
 			),
 		);
 		// The entry itself gives it on; the shell's API is the one that mounts it.
-		expect(takers.sort()).toEqual(["modules/mail/worker/index.ts", "workers/index.ts"]);
+		expect(takers.sort()).toEqual(["apps/podbay/workers/index.ts", "modules/mail/worker/index.ts"]);
 	});
 });

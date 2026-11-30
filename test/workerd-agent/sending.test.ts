@@ -14,6 +14,7 @@
  */
 import { env, SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
+import type { Env } from "../../apps/podbay/workers/types.ts";
 import { MCP_TOOLS } from "../../modules/mail/shared/mcp-tools.ts";
 import {
 	AGENT_TOOL_NAMES,
@@ -25,7 +26,6 @@ import {
 import { getMailboxStub } from "../../modules/mail/worker/lib/email-helpers.ts";
 import { TOOL_LINE_FIELDS, TOOL_MESSAGE_FIELDS } from "../../modules/mail/worker/lib/tools.ts";
 import { MCP_TOOL_NAMES } from "../../modules/mail/worker/mcp/server.ts";
-import type { Env } from "../../workers/types.ts";
 import {
 	Browser,
 	createMailbox,

@@ -10,7 +10,7 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { setLanguage } from "../../app/i18n/index.ts";
+import { setLanguage } from "../../apps/podbay/app/i18n/index.ts";
 import { tr } from "../../modules/mail/app/i18n/tr.ts";
 import {
 	fieldValue,
@@ -506,12 +506,14 @@ describe("the static check: mail leaves by one function", () => {
 	});
 
 	it("leaves alone what only talks about it, and code that does not ship", () => {
-		expect(senderProblems("workers/x.ts", "// never call env.EMAIL.send() here")).toEqual([]);
-		expect(senderProblems("workers/x.ts", "/* sendEmail(binding, x) is the adapter */")).toEqual(
-			[],
-		);
+		expect(
+			senderProblems("apps/podbay/workers/x.ts", "// never call env.EMAIL.send() here"),
+		).toEqual([]);
+		expect(
+			senderProblems("apps/podbay/workers/x.ts", "/* sendEmail(binding, x) is the adapter */"),
+		).toEqual([]);
 		expect(senderProblems("test/unit/x.test.ts", "await env.EMAIL.send(message);")).toEqual([]);
-		expect(senderProblems("app/x.ts", "await sendEmail(a, b);")).toEqual([]);
+		expect(senderProblems("apps/podbay/app/x.ts", "await sendEmail(a, b);")).toEqual([]);
 		// The tools' environment names the binding to shadow it, and reads none.
 		expect(
 			senderProblems("modules/mail/worker/agent/tools.ts", "EMAIL: { value: REFUSING_SENDER }"),

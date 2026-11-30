@@ -205,7 +205,7 @@ describe("the table", () => {
 				}
 			}
 		};
-		for (const dir of ["app", "apps", "workers", "packages", "modules"]) walk(dir);
-		expect(named).toEqual([join("workers", "lib", "templates.ts")]);
+		for (const dir of ["apps", "packages", "modules"]) walk(dir);
+		expect(named).toEqual([join("apps", "podbay", "workers", "lib", "templates.ts")]);
 	});
 });

@@ -1,12 +1,12 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { MAIL_FRAME_SCRIPT } from "../../../../modules/mail/shared/mail-frame.ts";
+import { API_HEADERS } from "../../../../packages/platform/security-headers.ts";
 /**
  * Tier 6: the response headers and the content policies, in a real browser (rules S4, S11).
  */
-import { PAGE_HEADERS } from "../../apps/podbay/shared/page-headers.ts";
-import { MAIL_FRAME_SCRIPT } from "../../modules/mail/shared/mail-frame.ts";
-import { API_HEADERS } from "../../packages/platform/security-headers.ts";
+import { PAGE_HEADERS } from "../../shared/page-headers.ts";
 import { expect, test } from "./fixtures.ts";
 
 test("pages and assets carry the page's headers, API answers the API's", async ({ page }) => {

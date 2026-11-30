@@ -145,7 +145,7 @@
 					"status": "modified"
 				},
 				{
-					"path": "app/index.css",
+					"path": "apps/podbay/app/index.css",
 					"upstream": "app/index.css",
 					"status": "modified"
 				},
@@ -200,7 +200,7 @@
 					"status": "modified"
 				},
 				{
-					"path": "app/routes/home.tsx",
+					"path": "apps/podbay/app/routes/home.tsx",
 					"upstream": "app/routes/home.tsx",
 					"status": "modified"
 				},
@@ -215,7 +215,7 @@
 					"status": "modified"
 				},
 				{
-					"path": "app/routes/not-found.tsx",
+					"path": "apps/podbay/app/routes/not-found.tsx",
 					"upstream": "app/routes/not-found.tsx",
 					"status": "modified"
 				},
@@ -255,12 +255,12 @@
 					"status": "modified"
 				},
 				{
-					"path": "public/favicon.ico",
+					"path": "apps/podbay/public/favicon.ico",
 					"upstream": "public/favicon.ico",
 					"status": "verbatim"
 				},
 				{
-					"path": "public/favicon.svg",
+					"path": "apps/podbay/public/favicon.svg",
 					"upstream": "public/favicon.svg",
 					"status": "verbatim"
 				},
@@ -295,7 +295,7 @@
 					"status": "modified"
 				},
 				{
-					"path": "vite.config.ts",
+					"path": "apps/podbay/vite.config.ts",
 					"upstream": "vite.config.ts",
 					"status": "modified"
 				},
@@ -305,7 +305,7 @@
 					"status": "modified"
 				},
 				{
-					"path": "workers/app.ts",
+					"path": "apps/podbay/workers/app.ts",
 					"upstream": "workers/app.ts",
 					"status": "modified"
 				},
@@ -376,7 +376,7 @@
 					"status": "modified"
 				},
 				{
-					"path": "workers/types.ts",
+					"path": "apps/podbay/workers/types.ts",
 					"upstream": "workers/types.ts",
 					"status": "modified"
 				},

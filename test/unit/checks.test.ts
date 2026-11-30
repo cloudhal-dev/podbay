@@ -99,26 +99,30 @@ describe("what a package or a module may import, from its own path and manifest"
 	});
 
 	it("lets the shell reach a module only by an entry it exports", () => {
-		expect(imports("workers/app.ts", "@podbay/mail/worker")).toEqual([]);
-		expect(imports("app/router.tsx", "@podbay/mail/app")).toEqual([]);
-		expect(imports("workers/app.ts", "../modules/mail/worker/index.ts")).not.toEqual([]);
-		expect(imports("app/router.tsx", "@podbay/mail/app/routes/inbox")).not.toEqual([]);
+		expect(imports("apps/podbay/workers/app.ts", "@podbay/mail/worker")).toEqual([]);
+		expect(imports("apps/podbay/app/router.tsx", "@podbay/mail/app")).toEqual([]);
+		expect(
+			imports("apps/podbay/workers/app.ts", "../../../modules/mail/worker/index.ts"),
+		).not.toEqual([]);
+		expect(imports("apps/podbay/app/router.tsx", "@podbay/mail/app/routes/inbox")).not.toEqual([]);
 	});
 
 	it("holds the shell to its own side of a module: the Worker, the app and their shared code", () => {
-		expect(imports("workers/app.ts", "@podbay/mail/shared")).toEqual([]);
-		expect(imports("app/router.tsx", "@podbay/mail/shared")).toEqual([]);
+		expect(imports("apps/podbay/workers/app.ts", "@podbay/mail/shared")).toEqual([]);
+		expect(imports("apps/podbay/app/router.tsx", "@podbay/mail/shared")).toEqual([]);
 		expect(imports("apps/podbay/shared/x.ts", "@podbay/mail/shared")).toEqual([]);
-		expect(imports("app/router.tsx", "@podbay/mail/worker")).not.toEqual([]);
-		expect(imports("workers/app.ts", "@podbay/mail/app")).not.toEqual([]);
+		expect(imports("apps/podbay/app/router.tsx", "@podbay/mail/worker")).not.toEqual([]);
+		expect(imports("apps/podbay/workers/app.ts", "@podbay/mail/app")).not.toEqual([]);
 		expect(imports("apps/podbay/shared/x.ts", "@podbay/mail/worker")).not.toEqual([]);
 		expect(imports("apps/podbay/shared/x.ts", "@podbay/mail/app")).not.toEqual([]);
 	});
 
 	it("refuses a path into a module however it is written, and one that climbs out of a name", () => {
-		expect(imports("workers/app.ts", "modules/mail/worker/routes/x")).not.toEqual([]);
-		expect(imports("app/router.tsx", "~/../modules/mail/app/x")).not.toEqual([]);
-		expect(imports("app/router.tsx", "shared/../modules/mail/shared/x")).not.toEqual([]);
+		expect(imports("apps/podbay/workers/app.ts", "modules/mail/worker/routes/x")).not.toEqual([]);
+		expect(imports("apps/podbay/app/router.tsx", "~/../modules/mail/app/x")).not.toEqual([]);
+		expect(imports("apps/podbay/app/router.tsx", "shared/../modules/mail/shared/x")).not.toEqual(
+			[],
+		);
 		expect(imports("packages/ui/src/x.ts", "@podbay/ui/../../workers/lib/a")).not.toEqual([]);
 		expect(imports("modules/mail/worker/a.ts", "@podbay/i18n/../../app/x")).not.toEqual([]);
 	});
@@ -128,14 +132,14 @@ describe("what a package or a module may import, from its own path and manifest"
 			importProblems(file, `const m = await ${call};`, WORLD);
 		const where = "modules/mail";
 		for (const [file, call] of [
-			["workers/app.ts", `import(\`../${where}/worker/x\`)`],
+			["apps/podbay/workers/app.ts", `import(\`../${where}/worker/x\`)`],
 			["modules/mail/worker/a.ts", `import(\`../../../workers/lib/\${name}\`)`],
-			["app/router.tsx", "import(path)"],
+			["apps/podbay/app/router.tsx", "import(path)"],
 			["packages/ui/src/x.ts", 'import("./a" + b)'],
 		] as const) {
 			expect(dynamic(file, call), call).not.toEqual([]);
 		}
-		expect(dynamic("app/router.tsx", 'import("@podbay/mail/app")')).toEqual([]);
+		expect(dynamic("apps/podbay/app/router.tsx", 'import("@podbay/mail/app")')).toEqual([]);
 		expect(dynamic("modules/mail/app/a.tsx", "import('./b')")).toEqual([]);
 	});
 
@@ -144,33 +148,40 @@ describe("what a package or a module may import, from its own path and manifest"
 			importProblems(file, lines.join("\n"), WORLD);
 		// A string holding "/*" or " //" must not hide what follows it.
 		for (const tail of [
-			'const m = await import("../modules/mail/worker/x");',
-			'export * from "../modules/mail/worker/x";',
-			`const n = await import(\`../modules/mail/worker/\${name}\`);`,
+			'const m = await import("../../../modules/mail/worker/x");',
+			'export * from "../../../modules/mail/worker/x";',
+			`const n = await import(\`../../../modules/mail/worker/\${name}\`);`,
 		]) {
-			expect(shell("workers/index.ts", 'app.use("/api/*", guard);', tail), tail).not.toEqual([]);
+			expect(
+				shell("apps/podbay/workers/index.ts", 'app.use("/api/*", guard);', tail),
+				tail,
+			).not.toEqual([]);
 		}
 		expect(
 			shell(
-				"app/routes.tsx",
+				"apps/podbay/app/routes.tsx",
 				'const glob = "routes/*";',
 				'const A = lazy(() => import("@podbay/mail/worker"));',
 			),
 		).not.toEqual([]);
 		expect(
 			shell(
-				"workers/x.ts",
-				'const u = "a //b"; const m = await import("../modules/mail/worker/x");',
+				"apps/podbay/workers/x.ts",
+				'const u = "a //b"; const m = await import("../../../modules/mail/worker/x");',
 			),
 		).not.toEqual([]);
 		// A name that is not ASCII, and a statement that does not start its line.
-		expect(shell("workers/x.ts", 'import é from "../modules/mail/worker/x";')).not.toEqual([]);
+		expect(
+			shell("apps/podbay/workers/x.ts", 'import é from "../../../modules/mail/worker/x";'),
+		).not.toEqual([]);
 		expect(
 			shell("modules/mail/worker/a.ts", 'const a = 1; import { b } from "react-dom";'),
 		).not.toEqual([]);
 		expect(shell("modules/mail/worker/a.ts", 'import é from "react-dom";')).not.toEqual([]);
 		// Read from the whole text, an import() in a comment counts too: a false alarm costs a line.
-		expect(shell("app/x.ts", "// import(name) is refused", "export {};")).not.toEqual([]);
+		expect(shell("apps/podbay/app/x.ts", "// import(name) is refused", "export {};")).not.toEqual(
+			[],
+		);
 	});
 
 	it("reads imports from statements only, over lines, and never from a string", () => {
@@ -226,26 +237,26 @@ describe("what a package or a module may import, from its own path and manifest"
 	});
 
 	it("keeps the design components out of the Worker, by the package's name and by a path into it", () => {
-		expect(imports("workers/routes/a.ts", "@podbay/ui/confirm")).not.toEqual([]);
-		expect(imports("workers/routes/a.ts", "../../packages/ui/Confirm")).not.toEqual([]);
+		expect(imports("apps/podbay/workers/routes/a.ts", "@podbay/ui/confirm")).not.toEqual([]);
+		expect(imports("apps/podbay/workers/routes/a.ts", "../../packages/ui/Confirm")).not.toEqual([]);
 		expect(imports("modules/mail/worker/a.ts", "@podbay/ui/icon-button")).not.toEqual([]);
 		expect(imports("modules/mail/shared/a.ts", "@podbay/ui/confirm")).not.toEqual([]);
 		// The app's requests are the app's too.
-		expect(imports("workers/routes/a.ts", "@podbay/client/requests")).not.toEqual([]);
-		expect(imports("app/lib/a.ts", "@podbay/client/requests")).toEqual([]);
+		expect(imports("apps/podbay/workers/routes/a.ts", "@podbay/client/requests")).not.toEqual([]);
+		expect(imports("apps/podbay/app/lib/a.ts", "@podbay/client/requests")).toEqual([]);
 		// The app takes them; and a file of the package is UI code, which takes no Worker code.
-		expect(imports("app/lib/a.ts", "@podbay/ui/confirm")).toEqual([]);
+		expect(imports("apps/podbay/app/lib/a.ts", "@podbay/ui/confirm")).toEqual([]);
 		expect(imports("packages/ui/Confirm.tsx", "@podbay/auth/store")).not.toEqual([]);
 		expect(imports("packages/ui/Confirm.tsx", "react")).toEqual([]);
 	});
 
 	it("keeps sign-in and access out of the UI, by the package's name and by a path into it", () => {
-		expect(imports("app/lib/a.ts", "@podbay/auth/options")).not.toEqual([]);
-		expect(imports("app/lib/a.ts", "../../packages/auth/store")).not.toEqual([]);
+		expect(imports("apps/podbay/app/lib/a.ts", "@podbay/auth/options")).not.toEqual([]);
+		expect(imports("apps/podbay/app/lib/a.ts", "../../packages/auth/store")).not.toEqual([]);
 		expect(imports("modules/mail/app/a.tsx", "@podbay/auth/middleware")).not.toEqual([]);
 		// The Worker's side takes it; the UI takes the packages that are not the Worker's alone.
-		expect(imports("workers/routes/a.ts", "@podbay/auth/store")).toEqual([]);
-		expect(imports("app/lib/a.ts", "@podbay/i18n/dates")).toEqual([]);
+		expect(imports("apps/podbay/workers/routes/a.ts", "@podbay/auth/store")).toEqual([]);
+		expect(imports("apps/podbay/app/lib/a.ts", "@podbay/i18n/dates")).toEqual([]);
 	});
 
 	it("lets a module take sign-in and access only by the package's name, and never the shell by path", () => {
@@ -255,9 +266,9 @@ describe("what a package or a module may import, from its own path and manifest"
 		// By path, into the package or into the shell, from any side: refused, with no debt let through.
 		for (const spec of [
 			"../../../../packages/auth/middleware",
-			"../../../../workers/auth/middleware",
-			"../../../../workers/lib/audit",
-			"../../../../workers/routes/account",
+			"../../../../apps/podbay/workers/auth/middleware",
+			"../../../../apps/podbay/workers/lib/audit",
+			"../../../../apps/podbay/workers/routes/account",
 		]) {
 			expect(imports("modules/mail/worker/routes/a.ts", spec), spec).not.toEqual([]);
 		}
@@ -271,13 +282,18 @@ describe("what a package or a module may import, from its own path and manifest"
 		const files: [string, string][] = [
 			[
 				"modules/mail/worker/a.ts",
-				'import { a } from "../../../workers/lib/audit";\nimport { b } from "../../../workers/lib/audit.ts";',
+				'import { a } from "../../../apps/podbay/workers/lib/audit";\nimport { b } from "../../../apps/podbay/workers/lib/audit.ts";',
 			],
-			["modules/mail/worker/routes/b.ts", 'import { a } from "../../../../workers/lib/audit";'],
+			[
+				"modules/mail/worker/routes/b.ts",
+				'import { a } from "../../../../apps/podbay/workers/lib/audit";',
+			],
 			["modules/mail/worker/c.ts", 'import { g } from "@podbay/auth/middleware";'],
-			["workers/app.ts", 'import { a } from "./lib/audit";'],
+			["apps/podbay/workers/app.ts", 'import { a } from "./lib/audit";'],
 		];
-		expect(Object.fromEntries(shellImports(files))).toEqual({ "workers/lib/audit.ts": 2 });
+		expect(Object.fromEntries(shellImports(files))).toEqual({
+			"apps/podbay/workers/lib/audit.ts": 2,
+		});
 	});
 });
 
@@ -336,21 +352,27 @@ describe("names", () => {
 describe("imports", () => {
 	it("rejects a Node-only import in Worker code", () => {
 		expect(
-			importProblems("workers/lib/x.ts", 'import { readFileSync } from "node:fs";'),
+			importProblems("apps/podbay/workers/lib/x.ts", 'import { readFileSync } from "node:fs";'),
 		).toHaveLength(1);
 	});
 
 	it("rejects the UI importing the Worker and the Worker importing the UI", () => {
-		expect(importProblems("app/x.tsx", 'import { a } from "../workers/lib/a";')).toHaveLength(1);
-		expect(importProblems("workers/x.ts", 'import { a } from "~/components/A";')).toHaveLength(1);
+		expect(
+			importProblems("apps/podbay/app/x.tsx", 'import { a } from "../workers/lib/a";'),
+		).toHaveLength(1);
+		expect(
+			importProblems("apps/podbay/workers/x.ts", 'import { a } from "~/components/A";'),
+		).toHaveLength(1);
 	});
 
 	it("rejects shipped code importing tests or tooling", () => {
-		expect(importProblems("workers/x.ts", 'import { a } from "../test/helpers";')).toHaveLength(1);
+		expect(
+			importProblems("apps/podbay/workers/x.ts", 'import { a } from "../test/helpers";'),
+		).toHaveLength(1);
 	});
 
 	it("lets only the app's entry for words take them from the runtime", () => {
-		const screen = "app/components/A.tsx";
+		const screen = "apps/podbay/app/components/A.tsx";
 		expect(importProblems(screen, 'import { t } from "@podbay/i18n";')).toHaveLength(1);
 		expect(
 			importProblems(screen, 'import { t } from "../../packages/i18n/index.ts";'),
@@ -360,20 +382,20 @@ describe("imports", () => {
 			[],
 		);
 		expect(
-			importProblems("app/i18n/index.ts", 'import { addCatalog } from "@podbay/i18n";'),
+			importProblems("apps/podbay/app/i18n/index.ts", 'import { addCatalog } from "@podbay/i18n";'),
 		).toEqual([]);
 	});
 
 	it("accepts shared code and package imports", () => {
 		expect(
 			importProblems(
-				"app/x.tsx",
+				"apps/podbay/app/x.tsx",
 				'import { Folders } from "shared/folders";\nimport { z } from "zod";',
 			),
 		).toEqual([]);
 		expect(
 			importProblems(
-				"workers/x.ts",
+				"apps/podbay/workers/x.ts",
 				'import { Folders } from "../shared/folders";\nawait import("postal-mime");',
 			),
 		).toEqual([]);

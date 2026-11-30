@@ -29,8 +29,8 @@
  */
 
 import { simulateReadableStream } from "ai";
+import type { Env } from "../../apps/podbay/workers/types.ts";
 import { Folders } from "../../modules/mail/shared/folders.ts";
-import type { Env } from "../../workers/types.ts";
 
 export interface FakeAiCall {
 	readonly model: string;

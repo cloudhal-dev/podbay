@@ -4,7 +4,7 @@
 /**
  * What mail's app side takes from the shell it runs in (ADR-0018, decision 2: a module never
  * imports the shell). The shell hands these parts in once, before it draws anything
- * (`hostMail`, in `app/router.tsx`), as it hands the guard mail's parts on the Worker's side.
+ * (`hostMail`, in `apps/podbay/app/router.tsx`), as it hands the guard mail's parts on the Worker's side.
  * Every part is the shell's own and stays there: the person's choices and their store, who is
  * signed in, fresh proof and the words of a change of members.
  * Mail's code reads them through the functions below, never through the shell's files.

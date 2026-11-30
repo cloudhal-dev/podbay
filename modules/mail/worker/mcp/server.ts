@@ -5,7 +5,7 @@
  * The MCP endpoint: mail tools for AI clients (rules S1 and S9).
  *
  * - There is no session and no stored state. Every request is authenticated by its own key in
- *   `workers/app.ts`, and a server is built for that one caller.
+ *   `apps/podbay/workers/app.ts`, and a server is built for that one caller.
  * - Every tool call looks the mailbox up again: it must be in the key's scope, the key's owner
  *   must still be a member, and a tool that changes anything needs a key and a membership that
  *   allow it. A mailbox the key cannot reach looks exactly like one that does not exist.

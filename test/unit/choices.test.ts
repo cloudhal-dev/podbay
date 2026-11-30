@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { LANGUAGES } from "../../app/i18n/index.ts";
+import { LANGUAGES } from "../../apps/podbay/app/i18n/index.ts";
 import {
 	CHOICES,
 	CHOICES_VERSION,
@@ -330,7 +330,7 @@ describe("where the schema is loaded", () => {
 		expect(readFileSync("modules/mail/shared/known-addresses.ts", "utf8")).not.toMatch(
 			/from "zod"/,
 		);
-		for (const file of sources("app")) {
+		for (const file of sources("apps/podbay/app")) {
 			expect(readFileSync(file, "utf8"), file).not.toContain("choices-schema");
 		}
 	});
@@ -341,20 +341,20 @@ describe("where the schema is loaded", () => {
 		// Mail's Worker side is read too: its code moved out of workers/ (ADR-0018, step 3.1), and
 		// so is sign-in and access, a package since step 2.5.
 		const naming = [
-			...sources("workers"),
+			...sources("apps/podbay/workers"),
 			...sources("packages/auth"),
 			...sources("modules/mail/worker"),
 		].filter((file) =>
 			/user_choices|lib\/choices|shared\/choices/.test(readFileSync(file, "utf8")),
 		);
 		expect(naming.sort()).toEqual([
-			"workers/lib/choices.ts",
-			"workers/routes/choices.ts",
+			"apps/podbay/workers/lib/choices.ts",
+			"apps/podbay/workers/routes/choices.ts",
 			// The language of the instance's own mail to the person, and nothing else of the
 			// choices (`languageChoiceOf`; ADR-0042, decision 14).
-			"workers/routes/reset.ts",
+			"apps/podbay/workers/routes/reset.ts",
 		]);
-		expect(readFileSync("workers/routes/reset.ts", "utf8")).toMatch(
+		expect(readFileSync("apps/podbay/workers/routes/reset.ts", "utf8")).toMatch(
 			/import \{ languageChoiceOf \} from "\.\.\/lib\/choices";/,
 		);
 	});

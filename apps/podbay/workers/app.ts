@@ -43,7 +43,7 @@ const app = new Hono<{ Bindings: Env }>();
 
 // Every answer of the Worker carries the security headers; API answers are never cached. None
 // of them is a page, so their content policy allows nothing. The app's pages and assets get
-// their own headers, with the page's content policy, from public/_headers.
+// their own headers, with the page's content policy, from apps/podbay/public/_headers.
 app.use("*", async (c, next) => {
 	await next();
 	// A WebSocket upgrade has no headers to set.

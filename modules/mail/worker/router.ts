@@ -71,7 +71,7 @@ function boolQuery(c: AppContext, key: string): boolean | undefined {
 
 const app = new Hono<MailContext>();
 
-// Mail's routes. The shell mounts them behind its guard (workers/index.ts), which decides access
+// Mail's routes. The shell mounts them behind its guard (apps/podbay/workers/index.ts), which decides access
 // for every one of them; nothing here checks access again.
 // How full the mailbox is (ADR-0027): first, so a write that adds data is weighed before any
 // route of mail's runs. A full error from the mailbox, wherever it is met, is `MAILBOX_FULL`.

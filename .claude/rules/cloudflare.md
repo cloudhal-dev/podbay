@@ -2,9 +2,9 @@
 paths:
   - "wrangler.jsonc"
   - "docs/cloudflare/**"
-  - "vite.config.ts"
+  - "apps/podbay/vite.config.ts"
   - "modules/mail/worker/lib/models.ts"
-  - "workers/types.ts"
+  - "apps/podbay/workers/types.ts"
 ---
 
 # This is a Cloudflare surface

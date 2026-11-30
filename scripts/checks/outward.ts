@@ -63,7 +63,7 @@ export const OUTWARD: readonly Outward[] = [
 		reaches: "the signing keys of the deployer's Cloudflare Access team, at TEAM_DOMAIN",
 		when: "only when the deployer configured Access (POLICY_AUD and TEAM_DOMAIN)",
 		by: { imported: "createRemoteJWKSet", from: "jose" },
-		files: ["workers/app.ts"],
+		files: ["apps/podbay/workers/app.ts"],
 	},
 ];
 
@@ -76,7 +76,11 @@ export interface Internal {
 }
 
 export const INTERNAL: readonly Internal[] = [
-	{ file: "workers/app.ts", receiver: "app", is: "the Worker's own fetch handler, exported" },
+	{
+		file: "apps/podbay/workers/app.ts",
+		receiver: "app",
+		is: "the Worker's own fetch handler, exported",
+	},
 	{
 		file: "modules/mail/worker/filing.ts",
 		receiver: "agent",
@@ -121,7 +125,7 @@ const OUTWARD_KINDS: Record<string, (value: unknown) => string[]> = {
  */
 const APP_ONLY = new RegExp(`^packages/(${UI_ONLY_PACKAGES.join("|")})/`);
 const WORKER_CODE =
-	/^(workers|apps\/[^/]+\/shared|packages|modules\/[^/]+\/(worker|shared))\/.*\.(ts|tsx|mts|js|mjs)$/;
+	/^(apps\/[^/]+\/(workers|shared)|packages|modules\/[^/]+\/(worker|shared))\/.*\.(ts|tsx|mts|js|mjs)$/;
 const WORKER_REACHABLE = { test: (file: string) => WORKER_CODE.test(file) && !APP_ONLY.test(file) };
 
 /**

@@ -7,7 +7,7 @@
  * one sender outside Spam (ADR-0021); embedded images without a request, links that open outside
  * the app and tell the destination nothing.
  */
-import { MAIL_FRAME_SANDBOX } from "../../modules/mail/shared/mail-frame.ts";
+import { MAIL_FRAME_SANDBOX } from "../../../../modules/mail/shared/mail-frame.ts";
 import { asOwner, expect, mime, test } from "./fixtures.ts";
 import { png } from "./png.ts";
 

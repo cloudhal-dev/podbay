@@ -63,19 +63,24 @@ describe("pnpm static charts", () => {
 			"TimeseriesChart",
 		]) {
 			const source = `import { Button, ${name} } from "@cloudflare/kumo";`;
-			expect(chartProblems("app/admin/OverviewPage.tsx", source), name).toHaveLength(1);
+			expect(chartProblems("apps/podbay/app/admin/OverviewPage.tsx", source), name).toHaveLength(1);
 		}
 		expect(
-			chartProblems("app/admin/OverviewPage.tsx", 'import { Button } from "@cloudflare/kumo";'),
+			chartProblems(
+				"apps/podbay/app/admin/OverviewPage.tsx",
+				'import { Button } from "@cloudflare/kumo";',
+			),
 		).toEqual([]);
 	});
 
 	it("refuses the word dangerousHtmlFormatter in code, the chart module's too", () => {
 		const source = "const options = { tooltip: { dangerousHtmlFormatter: () => '' } };";
 		expect(chartProblems(CHART_MODULE, source)).toHaveLength(1);
-		expect(chartProblems("app/lib/anything.ts", source)).toHaveLength(1);
+		expect(chartProblems("apps/podbay/app/lib/anything.ts", source)).toHaveLength(1);
 		// A comment about the rule is not code that breaks it.
-		expect(chartProblems("app/lib/anything.ts", "// never dangerousHtmlFormatter")).toEqual([]);
+		expect(
+			chartProblems("apps/podbay/app/lib/anything.ts", "// never dangerousHtmlFormatter"),
+		).toEqual([]);
 	});
 
 	it("loads the chart module only lazily, from one module", () => {
@@ -83,7 +88,7 @@ describe("pnpm static charts", () => {
 		expect(chartProblems(LAZY_MODULE, 'import DailyChart from "./DailyChart";')).toHaveLength(1);
 		expect(
 			chartProblems(
-				"app/admin/OverviewPage.tsx",
+				"apps/podbay/app/admin/OverviewPage.tsx",
 				'const C = lazy(() => import("../../packages/ui/charts/DailyChart"));',
 			),
 		).toHaveLength(1);
@@ -103,7 +108,9 @@ describe("pnpm static charts", () => {
 			'export * from "@cloudflare/kumo";',
 			'const kumo = await import("@cloudflare/kumo");',
 		]) {
-			expect(chartProblems("app/admin/OverviewPage.tsx", source), source).toHaveLength(1);
+			expect(chartProblems("apps/podbay/app/admin/OverviewPage.tsx", source), source).toHaveLength(
+				1,
+			);
 		}
 		// The chart module is held to its two names too, so it may not take its entry whole.
 		expect(
@@ -111,11 +118,14 @@ describe("pnpm static charts", () => {
 		).toHaveLength(1);
 		// Outside the chart module the entry is refused twice: imported there, and whole.
 		expect(
-			chartProblems("app/lib/x.ts", 'import * as charts from "@cloudflare/kumo/components/chart";'),
+			chartProblems(
+				"apps/podbay/app/lib/x.ts",
+				'import * as charts from "@cloudflare/kumo/components/chart";',
+			),
 		).toHaveLength(2);
 		// Taking components by name stays allowed.
 		expect(
-			chartProblems("app/lib/x.ts", 'import { Button, Grid } from "@cloudflare/kumo";'),
+			chartProblems("apps/podbay/app/lib/x.ts", 'import { Button, Grid } from "@cloudflare/kumo";'),
 		).toEqual([]);
 	});
 
@@ -125,7 +135,7 @@ describe("pnpm static charts", () => {
 			"@cloudflare/kumo/dist/components/chart.js",
 			"@cloudflare/kumo/dist/chunks/Chart-x.js",
 		]) {
-			for (const file of [CHART_MODULE, "app/lib/x.ts"]) {
+			for (const file of [CHART_MODULE, "apps/podbay/app/lib/x.ts"]) {
 				expect(chartProblems(file, `import { o as T } from "${spec}";`), `${file} ${spec}`).toEqual(
 					[expect.stringContaining("reaches into Kumo's files")],
 				);
@@ -133,7 +143,10 @@ describe("pnpm static charts", () => {
 		}
 		// Kumo's other entries are not about charts.
 		expect(
-			chartProblems("app/lib/x.ts", 'import { Button } from "@cloudflare/kumo/components/button";'),
+			chartProblems(
+				"apps/podbay/app/lib/x.ts",
+				'import { Button } from "@cloudflare/kumo/components/button";',
+			),
 		).toEqual([]);
 	});
 });

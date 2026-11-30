@@ -24,7 +24,7 @@
 		"static": "node scripts/check-static.ts",
 		"typecheck": "wrangler types && tsc -b",
 		"test": "vitest run",
-		"e2e": "playwright test --config test/e2e/playwright.config.ts",
+		"e2e": "playwright test --config apps/podbay/test/e2e/playwright.config.ts",
 		"test:workerd": "node scripts/test-workerd.ts",
 		"check": "pnpm lint && pnpm static && pnpm typecheck && pnpm test && pnpm build && node scripts/budgets.ts",
 		"pins": "node scripts/pins.ts --check",

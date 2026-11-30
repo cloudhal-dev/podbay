@@ -19,8 +19,8 @@
  */
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
+import worker from "../../apps/podbay/workers/app.ts";
 import type { AddressesAnswer } from "../../modules/mail/shared/addresses.ts";
-import worker from "../../workers/app.ts";
 import { REPLY, save } from "./auto-reply-helpers.ts";
 import { inbound, json, mime } from "./helpers.ts";
 import { consume, holdQueue } from "./queue-helpers.ts";

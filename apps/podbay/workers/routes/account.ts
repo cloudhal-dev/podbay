@@ -17,7 +17,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 // The version is fixed when the Worker is built: the bundler takes this one field of the
 // manifest into the code, and nothing is read at runtime.
-import { version } from "../../package.json";
+import { version } from "../../../../package.json";
 import type { Env } from "../types";
 
 const OwnerBody = z.object({

@@ -28,7 +28,7 @@ import { errorFields, log } from "@podbay/platform/log";
  *    function (`mailboxStub`), never from the request.
  *
  * This package imports no module (ADR-0018, decision 2), so what the guard needs of mail is
- * handed to it by the shell that composes them (`guardWith`, in `workers/index.ts`): how an
+ * handed to it by the shell that composes them (`guardWith`, in `apps/podbay/workers/index.ts`): how an
  * address in a path is read (mail's `mailboxAddressFor`, hard rule 4) and what a member's
  * request is given to reach the mailbox's storage (mail's `enterMailbox`).
  */
@@ -242,7 +242,7 @@ export async function mailboxDecision(
 
 /**
  * The guard, made with what it takes from the modules behind it. The shell makes it once and
- * mounts it in front of every API route (`workers/index.ts`).
+ * mounts it in front of every API route (`apps/podbay/workers/index.ts`).
  */
 export function guardWith<Bindings extends GuardEnv, Extra extends object>(
 	parts: GuardParts<Bindings, Extra>,

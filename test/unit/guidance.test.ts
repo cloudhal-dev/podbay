@@ -16,7 +16,7 @@ const SKILL =
 	"---\nname: podbay-x\ndescription: Use it whenever something about x is changed in this repository.\n---\n\n# X\n";
 const AGENT =
 	"---\nname: reviewer\ndescription: Reads a change and reports findings; never edits anything at all.\ntools: Read, Grep, Glob\nskills:\n  - podbay-x\n---\n\nYou review.\n";
-const RULE = '---\npaths:\n  - "app/**"\n---\n\nLoad the `podbay-x` skill.\n';
+const RULE = '---\npaths:\n  - "apps/podbay/app/**"\n---\n\nLoad the `podbay-x` skill.\n';
 const SETTINGS = JSON.stringify({
 	permissions: {
 		deny: ["Read(./.dev.vars)"],
@@ -38,7 +38,7 @@ function repo(overrides: Record<string, string | null> = {}): GuidanceFiles {
 		if (text === null) files.delete(path);
 		else files.set(path, text);
 	}
-	return { files, paths: [...files.keys(), "app/main.tsx"] };
+	return { files, paths: [...files.keys(), "apps/podbay/app/main.tsx"] };
 }
 
 describe("guidanceProblems", () => {
@@ -100,7 +100,7 @@ describe("guidanceProblems", () => {
 		],
 		[
 			"a rule whose path matches nothing any more",
-			{ ".claude/rules/app.md": RULE.replace("app/**", "gone/**") },
+			{ ".claude/rules/app.md": RULE.replace("apps/podbay/app/**", "gone/**") },
 			/matches no file/,
 		],
 		[
@@ -142,10 +142,14 @@ describe("frontmatter", () => {
 
 describe("globToRegExp", () => {
 	it("matches the way a rule's paths are meant", () => {
-		expect(globToRegExp("app/**").test("app/routes/home.tsx")).toBe(true);
-		expect(globToRegExp("app/**").test("workers/app.ts")).toBe(false);
-		expect(globToRegExp("workers/app.ts").test("workers/app.ts")).toBe(true);
-		expect(globToRegExp("workers/app.ts").test("workers/appxts")).toBe(false);
+		expect(globToRegExp("apps/podbay/app/**").test("apps/podbay/app/routes/home.tsx")).toBe(true);
+		expect(globToRegExp("apps/podbay/app/**").test("apps/podbay/workers/app.ts")).toBe(false);
+		expect(globToRegExp("apps/podbay/workers/app.ts").test("apps/podbay/workers/app.ts")).toBe(
+			true,
+		);
+		expect(globToRegExp("apps/podbay/workers/app.ts").test("apps/podbay/workers/appxts")).toBe(
+			false,
+		);
 		expect(
 			globToRegExp(".claude/skills/podbay-*/**").test(".claude/skills/podbay-ui/SKILL.md"),
 		).toBe(true);

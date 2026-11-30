@@ -4,14 +4,14 @@
 /**
  * Tier 0: a browser test file never reads the run's own files itself (#63). The run's account,
  * its shared session and its state directory are in `.e2e/`, and the shared fixture
- * (`test/e2e/fixtures.ts`) reads them and makes the requests that carry them. A test file that
+ * (`apps/podbay/test/e2e/fixtures.ts`) reads them and makes the requests that carry them. A test file that
  * read one itself and sent what it holds to the server would raise the same code scanning alert
  * again, to be judged and dismissed once more; so a test file takes them from the fixture.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const e2e = new URL("../e2e/", import.meta.url);
+const e2e = new URL("../../apps/podbay/test/e2e/", import.meta.url);
 const specs = readdirSync(e2e)
 	.filter((name) => name.endsWith(".spec.ts"))
 	.sort();
@@ -37,9 +37,10 @@ describe("the browser test files and the run's own files", () => {
 
 	it("no browser test file names the run's directory or reads one of its files", () => {
 		const found = specs.flatMap((name) => offences(name, readFileSync(new URL(name, e2e), "utf8")));
-		expect(found, "take the account, the session and the state from test/e2e/fixtures.ts").toEqual(
-			[],
-		);
+		expect(
+			found,
+			"take the account, the session and the state from apps/podbay/test/e2e/fixtures.ts",
+		).toEqual([]);
 	});
 
 	it("the rule sees each way the old read was written", () => {

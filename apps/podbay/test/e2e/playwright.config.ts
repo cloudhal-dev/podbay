@@ -44,7 +44,7 @@ const project: NonNullable<PlaywrightTestConfig["projects"]>[number] =
 export default defineConfig({
 	testDir: ".",
 	projects: [project],
-	outputDir: "../../test-results",
+	outputDir: "../../../../test-results",
 	fullyParallel: false,
 	workers: 1,
 	retries: 0,
@@ -65,7 +65,7 @@ export default defineConfig({
 	webServer: [
 		{
 			command: "node scripts/e2e-server.ts",
-			cwd: "../..",
+			cwd: "../../../..",
 			url: `http://localhost:${PORT}/api/health`,
 			reuseExistingServer: false,
 			// Asked to stop, not killed: the server puts the build's local variables back.
@@ -75,9 +75,9 @@ export default defineConfig({
 			stderr: "pipe",
 		},
 		{
-			// Everything the browser sends anywhere but localhost ends here (test/e2e/proxy.ts).
-			command: "node test/e2e/proxy.ts",
-			cwd: "../..",
+			// Everything the browser sends anywhere but localhost ends here (apps/podbay/test/e2e/proxy.ts).
+			command: "node apps/podbay/test/e2e/proxy.ts",
+			cwd: "../../../..",
 			url: `http://127.0.0.1:${PROXY_PORT}/__contacts`,
 			reuseExistingServer: false,
 			timeout: 30_000,

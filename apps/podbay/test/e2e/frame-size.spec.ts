@@ -9,7 +9,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { Frame, Page } from "@playwright/test";
-import { FRAME_MAX_HEIGHT, FRAME_MAX_REPORTS } from "../../modules/mail/shared/mail-frame.ts";
+import { FRAME_MAX_HEIGHT, FRAME_MAX_REPORTS } from "../../../../modules/mail/shared/mail-frame.ts";
 import { expect, mime, test } from "./fixtures.ts";
 import { png } from "./png.ts";
 import { PROXY } from "./proxy-address.ts";
@@ -263,7 +263,7 @@ const lastLine = (frame: Frame) =>
 	});
 
 test.describe("pictures that arrive late", () => {
-	// This describe alone accepts the certificate the proxy made for this run (test/e2e/proxy.ts).
+	// This describe alone accepts the certificate the proxy made for this run (apps/podbay/test/e2e/proxy.ts).
 	test.use({ ignoreHTTPSErrors: true });
 
 	test("a picture that arrives after the message is shown makes the frame tall enough for it", async ({

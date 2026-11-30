@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { type Check, read, repoFiles } from "./lib.ts";
 
-const UI_FILE = /^(app|packages\/ui)\/.*\.(ts|tsx)$/;
+const UI_FILE = /^((apps|modules)\/[^/]+\/app|packages\/ui)\/.*\.(ts|tsx)$/;
 const FRAME_COMPONENT = "modules/mail/app/components/EmailIframe.tsx";
 const INJECTION: [string, RegExp][] = [
 	["innerHTML", /\.innerHTML\s*=(?!=)/],
