@@ -12,7 +12,7 @@ import {
 	readLiveMessage,
 } from "../../modules/mail/shared/live.ts";
 import type { Browser } from "./helpers.ts";
-import { ORIGIN, testEnv } from "./helpers.ts";
+import { ORIGIN, objectAt } from "./helpers.ts";
 
 export const livePath = (mailbox: string) =>
 	`/api/v1/mailboxes/${encodeURIComponent(mailbox)}/live`;
@@ -98,12 +98,15 @@ export async function quiet(): Promise<void> {
 	for (let turn = 0; turn < 10; turn++) await new Promise((resolve) => setTimeout(resolve, 5));
 }
 
-export const mailboxStub = (mailbox: string) =>
-	testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(mailbox));
+/** The mailbox's object, from its row in the index (ADR-0029). */
+export const mailboxStub = (mailbox: string) => objectAt(mailbox);
 
 /** Runs inside the mailbox object, with its state. */
-export function inObject<T>(mailbox: string, run: (state: DurableObjectState) => T): Promise<T> {
-	return runInDurableObject(mailboxStub(mailbox), (_object, state) => run(state));
+export async function inObject<T>(
+	mailbox: string,
+	run: (state: DurableObjectState) => T,
+): Promise<T> {
+	return runInDurableObject(await mailboxStub(mailbox), (_object, state) => run(state));
 }
 
 /** The counters as the mailbox's database has them. */

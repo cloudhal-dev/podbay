@@ -16,6 +16,7 @@ import {
 	createMailbox,
 	inbound,
 	migrate,
+	objectAt,
 	seedMembership,
 	seedUser,
 	setupOwner,
@@ -32,11 +33,11 @@ export const as = (who: string) => browsers[who] as Browser;
 /** The account ids of the people of the test, by who they are. */
 export const ids: Record<string, string> = {};
 
-export function inMailbox<T>(
+export async function inMailbox<T>(
 	run: (sql: SqlStorage, storage: DurableObjectStorage) => T,
 	mailbox = DESK,
 ): Promise<T> {
-	const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(mailbox));
+	const stub = await objectAt(mailbox);
 	return runInDurableObject(stub, (_object, state) => run(state.storage.sql, state.storage));
 }
 export const rows = <T = Record<string, SqlStorageValue>>(

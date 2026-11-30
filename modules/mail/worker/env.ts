@@ -31,6 +31,11 @@ export interface MailEnv {
 	AGENT_ENABLED: string;
 	/** Exactly "true" turns the MCP endpoint on. */
 	MCP_ENABLED: string;
+	/**
+	 * Where the instance's data rests (ADR-0029): `none`, `eu`, `us` or `fedramp`. A mailbox made
+	 * since is reached in that place's jurisdiction (`lib/mailbox-rpc.ts`).
+	 */
+	DATA_PLACE: string;
 }
 
 /**

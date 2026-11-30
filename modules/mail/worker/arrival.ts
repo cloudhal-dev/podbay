@@ -27,7 +27,6 @@ import { errorFields, log } from "@podbay/platform/log";
  * in the bucket that no row of the mailbox names.
  */
 import PostalMime, { type Email } from "postal-mime";
-import { mailboxExists } from "../../../workers/auth/store";
 import { type InboundEnvelope, routeInbound } from "../shared/inbound";
 import { MAX_ORIGINAL_BYTES, type Unparsed } from "../shared/original";
 import { fileKey } from "./durableObject/drafts";
@@ -36,9 +35,16 @@ import { type Arrival, type Filed, MAX_ROW_BYTES, rowWeight } from "./durableObj
 import type { MailEnv as Env } from "./env";
 import { features } from "./lib/features";
 import { storageFilename } from "./lib/filenames";
-import { mailboxQueries } from "./lib/mailbox-rpc";
-import { newRawKey, platformStatement } from "./lib/original";
+import {
+	agentStub,
+	type MailboxName,
+	mailboxNamed,
+	mailboxQueries,
+	mailboxStub,
+} from "./lib/mailbox-rpc";
+import { platformStatement } from "./lib/original";
 import { factsOfParsed } from "./lib/rule-facts";
+import { newFileKey, newRawKey } from "./lib/storage-keys";
 
 type Stub = DurableObjectStub<MailboxDO>;
 
@@ -134,11 +140,12 @@ async function rowOf(stub: Stub, mailboxId: string, id: string, parsed: Email) {
 async function finish(
 	env: Env,
 	stub: Stub,
-	mailboxId: string,
+	mailbox: MailboxName,
 	id: string,
 	bytes: Uint8Array,
 	authResults: string | null,
 ): Promise<Wake | null> {
+	const mailboxId = mailbox.address;
 	const unread = (why: Unparsed): Filed => ({
 		kind: "unparsed",
 		why,
@@ -166,6 +173,8 @@ async function finish(
 			size: typeof part.content === "string" ? part.content.length : part.content.byteLength,
 			content_id: part.contentId || null,
 			disposition: part.disposition || "attachment",
+			// A key Podbay made, under the mailbox's id: nothing of the file's name is in it (ADR-0029).
+			storage_key: newFileKey(mailbox.id),
 		},
 		content: part.content,
 	}));
@@ -209,9 +218,10 @@ async function finish(
 }
 
 /** The auto-draft calls a model, so it runs only when the deployer turned the agent on. */
-function wake(env: Env, ctx: ExecutionContext, mailboxId: string, message: Wake | null): void {
+function wake(env: Env, ctx: ExecutionContext, mailbox: MailboxName, message: Wake | null): void {
 	if (message === null || !features(env).agent) return;
-	const agent = env.EMAIL_AGENT.get(env.EMAIL_AGENT.idFromName(mailboxId));
+	const mailboxId = mailbox.address;
+	const agent = agentStub(env, mailbox);
 	ctx.waitUntil(
 		agent
 			.fetch(
@@ -235,7 +245,7 @@ async function resume(
 	env: Env,
 	ctx: ExecutionContext,
 	stub: Stub,
-	mailboxId: string,
+	mailbox: MailboxName,
 	arrival: Arrival,
 ): Promise<void> {
 	if (arrival.attempts >= 2) {
@@ -244,7 +254,7 @@ async function resume(
 			await stub.fileArrival(arrival.id, {
 				kind: "unparsed",
 				why: "interrupted",
-				recipient: mailboxId,
+				recipient: mailbox.address,
 				auth_results: null,
 			});
 		}
@@ -256,7 +266,7 @@ async function resume(
 		return;
 	}
 	const bytes = new Uint8Array(await object.arrayBuffer());
-	wake(env, ctx, mailboxId, await finish(env, stub, mailboxId, arrival.id, bytes, null));
+	wake(env, ctx, mailbox, await finish(env, stub, mailbox, arrival.id, bytes, null));
 }
 
 /** Takes up to three arrivals that were left half done, each by a call that counts the attempt. */
@@ -264,7 +274,7 @@ async function pickUp(
 	env: Env,
 	ctx: ExecutionContext,
 	stub: Stub,
-	mailboxId: string,
+	mailbox: MailboxName,
 	own: string,
 ): Promise<void> {
 	const taken = [own];
@@ -273,7 +283,7 @@ async function pickUp(
 			const arrival = await stub.claimArrival(taken);
 			if (arrival === null) return;
 			taken.push(arrival.id);
-			await resume(env, ctx, stub, mailboxId, arrival);
+			await resume(env, ctx, stub, mailbox, arrival);
 		} catch (error) {
 			log.error("inbound.pickup_failed", errorFields(error));
 		}
@@ -287,16 +297,25 @@ export async function receiveEmail(
 ): Promise<void> {
 	// a. Route by the envelope recipient, before the body is read. The `To:` header is the
 	// sender's text: it is missing for Bcc and names the list for list mail.
+	// The row it names is kept: the mailbox's objects and its keys are reached from it alone.
+	const named: { row: MailboxName | null } = { row: null };
 	const decision = await routeInbound(
 		event.to,
 		(env.EMAIL_ADDRESSES ?? []) as string[],
-		(address) => mailboxExists(env.DB, address),
+		async (address) => {
+			named.row = await mailboxNamed(env.DB, address);
+			return named.row !== null;
+		},
 	);
 	if (!decision.deliver) {
 		event.setReject(decision.reason);
 		return;
 	}
-	const mailboxId = decision.mailboxId;
+	const mailbox = named.row;
+	if (mailbox === null || mailbox.address !== decision.mailboxId) {
+		event.setReject("Unknown recipient");
+		return;
+	}
 
 	// b. The platform rejects mail above 25 MiB; one that arrives all the same is refused here.
 	const size = event.rawSize;
@@ -305,9 +324,17 @@ export async function receiveEmail(
 		return;
 	}
 
-	const stub = env.MAILBOX.get(env.MAILBOX.idFromName(mailboxId));
+	const stub = mailboxStub(env, mailbox);
+	// The object is told which mailbox it is: one made before ADR-0029 learns its id, so its old
+	// files can be moved under it, and one whose identity could not be written when it was made
+	// gets it now, so the automatic reply knows its address. One that knows changes nothing.
+	try {
+		await stub.identify(mailbox.id, mailbox.address);
+	} catch (error) {
+		log.error("mailbox.identify_failed", errorFields(error));
+	}
 	const id = crypto.randomUUID();
-	const rawKey = newRawKey();
+	const rawKey = newRawKey(mailbox.id);
 
 	// c. The row first: the object below is never in the bucket without it.
 	await stub.beginArrival({
@@ -340,11 +367,11 @@ export async function receiveEmail(
 		wake(
 			env,
 			ctx,
-			mailboxId,
-			await finish(env, stub, mailboxId, id, bytes, platformStatement(event.headers)),
+			mailbox,
+			await finish(env, stub, mailbox, id, bytes, platformStatement(event.headers)),
 		);
 	} catch (error) {
 		log.error("inbound.unfinished", { emailId: id, ...errorFields(error) });
 	}
-	ctx.waitUntil(pickUp(env, ctx, stub, mailboxId, id));
+	ctx.waitUntil(pickUp(env, ctx, stub, mailbox, id));
 }

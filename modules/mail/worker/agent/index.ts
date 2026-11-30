@@ -20,6 +20,7 @@ import { z } from "zod";
 import { mailboxSettings } from "../../../../workers/auth/store";
 import { workerLinePart } from "../../shared/assistant-lines";
 import type { AgentEnv as Env } from "../env";
+import { mailboxOfObject } from "../lib/mailbox-rpc";
 import { MODELS } from "../lib/models";
 import {
 	arrivalLine,
@@ -131,7 +132,11 @@ export class EmailAgent extends AIChatAgent<Env> {
 		onFinish: GenerateTextOnFinishCallback<ToolSet>,
 		options?: OnChatMessageOptions,
 	) {
-		const mailboxId = this.name;
+		// The object is named as its mailbox's is (ADR-0029, decision 4): by the mailbox's id, or by
+		// its address for a mailbox made before. The tools are handed the address, from the index.
+		const mailbox = await mailboxOfObject(this.env.DB, this.name);
+		if (mailbox === null) throw new Error("The mailbox of this assistant is gone");
+		const mailboxId = mailbox.address;
 
 		const result = streamText({
 			model: this.chatModel(),

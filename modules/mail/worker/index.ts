@@ -16,6 +16,13 @@ export { MAILBOX_SCHEMA } from "./durableObject/migrations";
 export type { MailEnv } from "./env";
 export { bodyWithin } from "./lib/body";
 export { features } from "./lib/features";
+export {
+	AGENT_PATH_PART,
+	agentRoute,
+	type MailboxName,
+	mailboxStub,
+	routeToAgent,
+} from "./lib/mailbox-rpc";
 export { handleMcp, MCP_ROUTE } from "./mcp/server";
 export { app } from "./router";
 export { closeLiveOf } from "./routes/live";

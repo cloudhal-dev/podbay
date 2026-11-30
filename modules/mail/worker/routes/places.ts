@@ -86,6 +86,8 @@ places.post(`${M}/folders/:folderId/empty`, async (c) => {
 		lines ??= batch.lines;
 		await deleteObjects(c.env.BUCKET, batch.keys);
 		const emptied = await stub.emptyBatch(place, before, batch.ids, scope);
+		// The files' keys as their rows had them when they went, in case one was being moved.
+		await deleteObjects(c.env.BUCKET, emptied.keys);
 		deleted += emptied.deleted;
 		more = emptied.more;
 		if (!more) break;

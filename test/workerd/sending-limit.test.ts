@@ -10,17 +10,17 @@
 import { runInDurableObject } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sendRefusal } from "../../modules/mail/worker/durableObject/sending.ts";
-import { Browser, createMailbox, migrate, setupOwner, testEnv } from "./helpers.ts";
+import { Browser, createMailbox, migrate, objectAt, setupOwner } from "./helpers.ts";
 
 const MAILBOX = "limits@example.com";
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 
-const stub = () => testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(MAILBOX));
+const stub = () => objectAt(MAILBOX);
 
 /** Records `count` messages as having left the mailbox `ago` milliseconds before now. */
 async function sent(count: number, ago: number): Promise<void> {
-	await runInDurableObject(stub(), (_object, state) => {
+	await runInDurableObject(await stub(), (_object, state) => {
 		// The time is written as the mailbox writes it when it hands a message over.
 		for (let index = 0; index < count; index++) {
 			state.storage.sql.exec(
@@ -32,8 +32,8 @@ async function sent(count: number, ago: number): Promise<void> {
 }
 
 /** Why the mailbox may not send now, as the mailbox itself asks when a message is taken. */
-const refusal = () =>
-	runInDurableObject(stub(), (_object, state) => sendRefusal(state.storage.sql, Date.now()));
+const refusal = async () =>
+	runInDurableObject(await stub(), (_object, state) => sendRefusal(state.storage.sql, Date.now()));
 
 beforeAll(async () => {
 	await migrate();
@@ -44,7 +44,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-	await runInDurableObject(stub(), (_object, state) => {
+	await runInDurableObject(await stub(), (_object, state) => {
 		state.storage.sql.exec(`DELETE FROM send_log`);
 		state.storage.sql.exec(`DELETE FROM emails WHERE folder_id = 'sent'`);
 	});
@@ -72,7 +72,7 @@ describe("the sending limit", () => {
 
 	it("does not count what stands in Sent: only what the mailbox recorded as having left", async () => {
 		// Until ADR-0016 the caps counted the rows of Sent, so deleting sent mail freed them.
-		await runInDurableObject(stub(), (_object, state) => {
+		await runInDurableObject(await stub(), (_object, state) => {
 			const date = new Date(Date.now() - 5 * MINUTE).toISOString();
 			for (let index = 0; index < 30; index++) {
 				state.storage.sql.exec(
@@ -85,7 +85,7 @@ describe("the sending limit", () => {
 		});
 		expect(await refusal()).toBeNull();
 		await sent(20, 5 * MINUTE);
-		await runInDurableObject(stub(), (_object, state) => {
+		await runInDurableObject(await stub(), (_object, state) => {
 			state.storage.sql.exec(`DELETE FROM emails WHERE folder_id = 'sent'`);
 		});
 		expect(await refusal()).toMatch(/20 emails per hour/);

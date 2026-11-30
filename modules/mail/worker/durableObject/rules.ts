@@ -33,6 +33,7 @@ import {
 import { placeOfArrival } from "../../shared/snooze";
 import * as alarm from "./alarm";
 import * as autoReply from "./auto-reply";
+import * as identity from "./identity";
 import * as mute from "./mute";
 import * as originals from "./originals";
 import * as snooze from "./snooze";
@@ -249,7 +250,9 @@ export async function file(
 		filed.kind === "parsed" && filed.facts !== undefined
 			? factsOf(filed.facts)
 			: factsOf({ from: envelopeFrom });
-	const quiet = quietOf(storage.sql, filed, id, mailbox, ctx.id.name);
+	// The mailbox's own address is its identity's (ADR-0029, decision 5), never its name.
+	const own = identity.ownAddress(ctx);
+	const quiet = quietOf(storage.sql, filed, id, mailbox, own ?? undefined);
 	const ruled = outcomeFor(storage.sql, facts, mailbox);
 	const outcome = { ...ruled, place: placeOfArrival(ruled.place, quiet.muted, quiet.direct) };
 	const stored = originals.fileArrival(storage, id, filed, now, { ...outcome, muted: quiet.muted });
@@ -268,8 +271,8 @@ export async function file(
 	// Only a message that was read can be answered: of any other nothing is known.
 	if (stored !== "filed" || filed.kind !== "parsed" || filed.facts === undefined) return result;
 	try {
-		const address = ctx.id.name;
-		if (address === undefined) return result;
+		const address = own;
+		if (address === null) return result;
 		const blocked = blockedOf(storage.sql).map((one) => one.sender);
 		const answer = autoReply.consider(
 			storage,

@@ -22,6 +22,7 @@ import {
 	createAgentTools,
 	DRAFT_SAVED_MESSAGE,
 	DRAFT_TOOL_NAMES,
+	IDENTITY_METHODS,
 	isSavedDraft,
 	RULE_METHODS,
 	SENDING_METHODS,
@@ -29,8 +30,9 @@ import {
 } from "../../modules/mail/worker/agent/tools.ts";
 import { sendEmail } from "../../modules/mail/worker/email-sender.ts";
 import { getMailboxStub } from "../../modules/mail/worker/lib/email-helpers.ts";
+import { NoSuchMailbox } from "../../modules/mail/worker/lib/mailbox-rpc.ts";
 import * as sharedTools from "../../modules/mail/worker/lib/tools.ts";
-import { asks, MAILBOX, STRANGER, says, world } from "../helpers/fake-ai.ts";
+import { asks, FAKE_MAILBOX_ID, MAILBOX, STRANGER, says, world } from "../helpers/fake-ai.ts";
 
 const SEND_REPLY = {
 	name: "send_reply",
@@ -333,7 +335,7 @@ describe("the environment the assistant's tools run with", () => {
 		// object's own: a send binding that refuses is no longer enough by itself.
 		const { env, mailbox, send } = world();
 		const guarded = withoutSend(env);
-		const stub = getMailboxStub(guarded, MAILBOX) as unknown as Record<
+		const stub = (await getMailboxStub(guarded, MAILBOX)) as unknown as Record<
 			string,
 			(...args: unknown[]) => Promise<unknown>
 		>;
@@ -356,7 +358,7 @@ describe("the environment the assistant's tools run with", () => {
 		// The record gives the rules and the automatic reply to people and says nothing of a
 		// tool; and filing an arrival is what the automatic reply answers.
 		const { env, mailbox, send } = world();
-		const stub = getMailboxStub(withoutSend(env), MAILBOX) as unknown as Record<
+		const stub = (await getMailboxStub(withoutSend(env), MAILBOX)) as unknown as Record<
 			string,
 			(...args: unknown[]) => Promise<unknown>
 		>;
@@ -389,9 +391,36 @@ describe("the environment the assistant's tools run with", () => {
 		}
 	});
 
+	it("has a handle that cannot say which mailbox an object is (ADR-0029, decision 5)", async () => {
+		const { env, send } = world();
+		const stub = (await getMailboxStub(withoutSend(env), MAILBOX)) as unknown as Record<
+			string,
+			(...args: unknown[]) => Promise<unknown>
+		>;
+		expect([...IDENTITY_METHODS]).toEqual(["identify"]);
+		await expect(stub.identify?.(FAKE_MAILBOX_ID, STRANGER)).rejects.toBeInstanceOf(
+			AgentSendRefused,
+		);
+		expect(send.calls).toEqual([]);
+	});
+
+	it("reaches a mailbox only through its row in the index, and none that is not there", async () => {
+		const { env } = world();
+		const guarded = withoutSend(env);
+		await expect(getMailboxStub(guarded, "nobody@example.com")).rejects.toBeInstanceOf(
+			NoSuchMailbox,
+		);
+		// The address of a mailbox that is there finds its row: the handle is the mailbox's.
+		const stub = (await getMailboxStub(guarded, MAILBOX.toUpperCase())) as unknown as Record<
+			string,
+			(...args: unknown[]) => Promise<unknown>
+		>;
+		expect(await stub.getEmail?.("mail-1")).toMatchObject({ id: "mail-1" });
+	});
+
 	it("control: the caller's own handle has those methods, and they send", async () => {
 		const { env, mailbox, send } = world();
-		const stub = getMailboxStub(env, MAILBOX) as unknown as Record<
+		const stub = (await getMailboxStub(env, MAILBOX)) as unknown as Record<
 			string,
 			(...args: unknown[]) => Promise<unknown>
 		>;

@@ -430,6 +430,26 @@ export const mailboxMigrations: Migration[] = [
 		name: "22_recipient_names",
 		sql: `ALTER TABLE emails ADD COLUMN recipient_names TEXT;`,
 	},
+	{
+		// ADR-0029: a mailbox's object keeps its own identity, and a file's key is written with
+		// its row. `identity` has one row: the mailbox's id in the index and its address, written
+		// by the Worker when the mailbox is made; an object made before learns its address from
+		// its name when it next wakes, and its id from the Worker. The object reads the address it
+		// sends as from here, never from its name. `storage_key` is the key of a file's bytes,
+		// under the mailbox's id; `storage_key_next` is the key a file is being moved to while the
+		// alarm moves it. A file stored before has neither, and its key is built from its row as
+		// it was then until it is moved. Nothing is rewritten here.
+		name: "23_identity_and_keys",
+		sql: `
+			CREATE TABLE identity (
+				mailbox_id TEXT,
+				address TEXT NOT NULL
+			);
+			ALTER TABLE attachments ADD COLUMN storage_key TEXT;
+			ALTER TABLE attachments ADD COLUMN storage_key_next TEXT;
+			CREATE INDEX idx_attachments_unmoved ON attachments(storage_key) WHERE storage_key IS NULL;
+		`,
+	},
 ];
 
 /**

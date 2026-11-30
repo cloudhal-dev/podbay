@@ -213,8 +213,8 @@ describe("the cap for the whole instance", () => {
 			await sendLater(address);
 			await age(address, HOUR + MINUTE);
 		}
-		const run = (address: string) =>
-			runInDurableObject(objectOf(address), async (instance) => {
+		const run = async (address: string) =>
+			runInDurableObject(await objectOf(address), async (instance) => {
 				await (instance as unknown as { alarm(): Promise<void> }).alarm();
 			});
 		await Promise.all([run(one.address), run(two.address), run(one.address)]);

@@ -2,9 +2,11 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 /**
- * The pure parts of keeping and showing an original (ADR-0015): the key an original is stored
- * under, the text its first bytes become, and what is taken from the platform's
- * `Authentication-Results` field. Nothing here touches a binding.
+ * The pure parts of keeping and showing an original (ADR-0015): the text its first bytes become,
+ * and what is taken from the platform's `Authentication-Results` field. Nothing here touches a
+ * binding. The key an original is stored under is made in `./storage-keys` (ADR-0029), written
+ * whole into the row and read from the row; no code builds the key of an original from anything
+ * (decision 2).
  */
 import {
 	AUTHENTICATION_METHODS,
@@ -12,19 +14,6 @@ import {
 	type AuthenticationMethod,
 	type OriginalAnswer,
 } from "../../shared/original";
-
-/** The shape of an original's key: `raw/` and 32 lower-case hexadecimal characters. */
-export const RAW_KEY = /^raw\/[0-9a-f]{32}$/;
-
-/**
- * A key for a new original, made from 16 random bytes. It is not the message's id and says
- * nothing of the mailbox, the sender or the time. It is written whole into the row and read
- * from the row; no code builds the key of an original from anything (decision 2).
- */
-export function newRawKey(): string {
-	const bytes = crypto.getRandomValues(new Uint8Array(16));
-	return `raw/${[...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")}`;
-}
 
 // ── The platform's statement about SPF, DKIM and DMARC (decisions 18 and 19) ──
 

@@ -17,10 +17,10 @@ import {
 	inbound,
 	migrate,
 	mime,
+	objectAt,
 	seedMembership,
 	seedUser,
 	setupOwner,
-	testEnv,
 } from "./helpers.ts";
 
 export const MAILBOX = "kept@example.com";
@@ -33,11 +33,11 @@ export const bucket = real.BUCKET;
 const browsers: Record<string, Browser> = {};
 export const as = (who: string) => browsers[who] as Browser;
 
-export function inMailbox<T>(
+export async function inMailbox<T>(
 	run: (sql: SqlStorage, storage: DurableObjectStorage) => T,
 	at = MAILBOX,
 ) {
-	const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(at));
+	const stub = await objectAt(at);
 	return runInDurableObject(stub, (_object, state) => run(state.storage.sql, state.storage));
 }
 export const rows = (query: string, ...values: (string | number)[]) =>

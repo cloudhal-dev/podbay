@@ -30,10 +30,10 @@ import {
 	json,
 	migrate,
 	mime,
+	objectAt,
 	seedMembership,
 	seedUser,
 	setupOwner,
-	testEnv,
 } from "./helpers.ts";
 
 const MAILBOX = "tags@example.com";
@@ -98,7 +98,7 @@ async function inMailbox<T>(
 	address: string,
 	run: (sql: SqlStorage, storage: DurableObjectStorage) => T,
 ) {
-	const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(address));
+	const stub = await objectAt(address);
 	return runInDurableObject(stub, (_object, state) => run(state.storage.sql, state.storage));
 }
 

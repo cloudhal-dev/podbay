@@ -10,8 +10,14 @@ import { type InstanceRole, isInstanceRole, isMailboxRole, type MailboxRole } fr
 
 export interface MailboxRow {
 	readonly id: string;
-	/** Canonical, lower-case. The Durable Object of the mailbox is named after it. */
+	/** Canonical, lower-case. */
 	readonly address: string;
+	/**
+	 * The name the mailbox's Durable Object, and its assistant's, are reached by (ADR-0029,
+	 * decision 3): its own id for a mailbox made since, `null` for one made before, whose object
+	 * is named after its address. Only `mailboxStub` in mail's `lib/mailbox-rpc.ts` reads it.
+	 */
+	readonly objectName: string | null;
 	readonly displayName: string;
 	readonly settings: Record<string, unknown>;
 	/** Raised by every save of the settings; a save names the one it was made on (#32). */
@@ -36,6 +42,7 @@ interface RawMailbox {
 	display_name: string;
 	settings: string;
 	rev: number;
+	object_name: string | null;
 	role?: string;
 }
 
@@ -54,6 +61,7 @@ function toRow(raw: Omit<RawMailbox, "role">): MailboxRow {
 	return {
 		id: raw.id,
 		address: raw.address,
+		objectName: raw.object_name,
 		displayName: raw.display_name,
 		settings: parseSettings(raw.settings),
 		rev: raw.rev,
@@ -94,12 +102,33 @@ export async function ownerExists(db: D1Database): Promise<boolean> {
 	return row !== null;
 }
 
+/** Whether the index has the instance's settings table yet (migration 0012). */
+async function hasSettings(db: D1Database): Promise<boolean> {
+	try {
+		await db.prepare(`select 1 from "instance_settings" limit 1`).first();
+		return true;
+	} catch (error) {
+		if (error instanceof Error && error.message.includes("no such table")) return false;
+		throw error;
+	}
+}
+
 /**
- * Make `userId` the first owner. The insert only happens while no owner exists, so two setup
- * calls that race cannot both succeed. Returns whether this call created the owner.
+ * Make `userId` the first owner, and record the place the instance was set up in (ADR-0029,
+ * decision 2). The insert only happens while no owner exists, so two setup calls that race
+ * cannot both succeed; the place is written in the same transaction, only when this call made
+ * the owner, and never over a place already recorded. On an index the migration of that table
+ * has not reached the owner is made without it, and the place is recorded at the first request
+ * that reaches mail once it has (`workers/lib/place.ts`). Returns whether this call created the
+ * owner.
  */
-export async function claimFirstOwner(db: D1Database, userId: string): Promise<boolean> {
+export async function claimFirstOwner(
+	db: D1Database,
+	userId: string,
+	place: string,
+): Promise<boolean> {
 	const now = new Date().toISOString();
+	const settings = await hasSettings(db);
 	const [inserted] = await db.batch([
 		db
 			.prepare(
@@ -107,6 +136,17 @@ export async function claimFirstOwner(db: D1Database, userId: string): Promise<b
 				 select ?1, 'owner', ?2 where not exists (select 1 from "instance_roles" where "role" = 'owner')`,
 			)
 			.bind(userId, now),
+		...(!settings
+			? []
+			: [
+					db
+						.prepare(
+							`insert or ignore into "instance_settings" ("key", "value", "updated_at", "updated_by")
+							 select 'data_place', ?3, ?2, ?1
+							 where exists (select 1 from "instance_roles" where "user_id" = ?1 and "role" = 'owner' and "created_at" = ?2)`,
+						)
+						.bind(userId, now, place),
+				]),
 	]);
 	const created = (inserted?.meta.changes ?? 0) === 1;
 	if (created) {
@@ -147,7 +187,7 @@ export async function mailboxAccess(
 ): Promise<MailboxAccess | null> {
 	const raw = await db
 		.prepare(
-			`select m."id", m."address", m."display_name", m."settings", m."rev", s."role"
+			`select m."id", m."address", m."display_name", m."settings", m."rev", m."object_name", s."role"
 			 from "mailboxes" m join "memberships" s on s."mailbox_id" = m."id"
 			 where m."address" = ?1 and s."user_id" = ?2`,
 		)
@@ -169,7 +209,7 @@ export async function mailboxFor(
 ): Promise<{ readonly row: MailboxRow; readonly role: MailboxRole | null } | null> {
 	const raw = await db
 		.prepare(
-			`select m."id", m."address", m."display_name", m."settings", m."rev", s."role"
+			`select m."id", m."address", m."display_name", m."settings", m."rev", m."object_name", s."role"
 			 from "mailboxes" m left join "memberships" s on s."mailbox_id" = m."id" and s."user_id" = ?2
 			 where m."address" = ?1`,
 		)
@@ -223,7 +263,7 @@ export async function listAllMailboxes(db: D1Database, userId: string): Promise<
 export async function mailboxesOf(db: D1Database, userId: string): Promise<MailboxAccess[]> {
 	const result = await db
 		.prepare(
-			`select m."id", m."address", m."display_name", m."settings", m."rev", s."role"
+			`select m."id", m."address", m."display_name", m."settings", m."rev", m."object_name", s."role"
 			 from "mailboxes" m join "memberships" s on s."mailbox_id" = m."id"
 			 where s."user_id" = ?1 order by m."address"`,
 		)
@@ -268,8 +308,8 @@ export async function createMailbox(
 		await db.batch([
 			db
 				.prepare(
-					`insert into "mailboxes" ("id", "address", "display_name", "settings", "created_at", "created_by")
-					 values (?1, ?2, ?3, ?4, ?5, ?6)`,
+					`insert into "mailboxes" ("id", "address", "display_name", "settings", "created_at", "created_by", "object_name")
+					 values (?1, ?2, ?3, ?4, ?5, ?6, ?1)`,
 				)
 				.bind(id, input.address, input.displayName, settings, now, input.createdBy),
 			db
@@ -299,6 +339,8 @@ export async function createMailbox(
 		mailbox: {
 			id,
 			address: input.address,
+			// A mailbox made now is reached by its id, never by its address (ADR-0029, decision 3).
+			objectName: id,
 			displayName: input.displayName,
 			settings: input.settings,
 			// The column's default: a new mailbox's settings are at their first `rev`.

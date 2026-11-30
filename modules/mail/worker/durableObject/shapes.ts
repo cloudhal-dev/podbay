@@ -43,4 +43,6 @@ export interface AttachmentData {
 	size: number;
 	content_id?: string | null;
 	disposition?: string | null;
+	/** The key of its bytes, made by `lib/storage-keys.ts` (ADR-0029). */
+	storage_key?: string | null;
 }

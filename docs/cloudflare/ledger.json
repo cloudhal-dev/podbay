@@ -75,12 +75,12 @@
 		{
 			"id": "wrangler.vars",
 			"kind": "config",
-			"relies": "`vars` sets plain environment variables (the domains, the address allow-list, the feature switches).",
+			"relies": "`vars` sets plain environment variables (the domains, the address allow-list, the feature switches, the data place).",
 			"source": "https://developers.cloudflare.com/workers/wrangler/configuration/",
 			"pageUpdated": "2026-11-12",
 			"verifiedAt": "2026-11-17",
 			"evidence": "A map of environment variables to set when deploying your Worker.",
-			"code": ["wrangler.jsonc", "modules/mail/worker/lib/features.ts"]
+			"code": ["wrangler.jsonc", "modules/mail/worker/lib/features.ts", "workers/lib/place.ts"]
 		},
 		{
 			"id": "wrangler.send_email",
@@ -319,7 +319,7 @@
 			"evidence": "Stores the given `value` and metadata under the associated `key`. Once the write succeeds, returns an `R2Object` containing metadata about the stored Object.",
 			"code": [
 				"modules/mail/worker/arrival.ts",
-				"modules/mail/worker/lib/attachments.ts",
+				"modules/mail/worker/durableObject/moving.ts",
 				"modules/mail/worker/routes/drafts.ts"
 			]
 		},
@@ -1432,16 +1432,13 @@
 		{
 			"id": "runtime.durable_objects.id.name",
 			"kind": "runtime",
-			"relies": "The alarm handler, and the step that files an arrival when it asks whether the automatic reply is owed, read the mailbox's address from `ctx.id.name`: the object is named after the address in the index, and nothing in a row says which mailbox it is. Without a name nothing leaves and no reply is made.",
+			"relies": "A mailbox object made before ADR-0029 is named after its address; when it wakes without an identity it learns that address from `ctx.id.name`, once, also when it wakes only for its alarm. Every object compares the name it was reached by with its identity row and sends nothing when they disagree. The address it sends as is read from the row, never from the name.",
 			"source": "https://developers.cloudflare.com/durable-objects/api/id/",
 			"pageUpdated": "2026-05-27",
-			"verifiedAt": "2026-11-18",
-			"evidence": "The `name` property is also available on `ctx.id` inside the Durable Object when the caller uses `idFromName()` or `getByName()`.",
-			"code": [
-				"modules/mail/worker/durableObject/leaving.ts",
-				"modules/mail/worker/durableObject/rules.ts"
-			],
-			"note": "The page: the name is `undefined` when the caller used `idFromString()`, and for alarms created before 2026-03-15. Podbay reaches a mailbox only by `idFromName` (`getMailboxStub`, the guard). Seen to hold in the local runtime on 2026-11-18 (`test/workerd/sending.test.ts`)."
+			"verifiedAt": "2026-11-30",
+			"evidence": "When the alarm fires, `ctx.id.name` holds the same name the object was originally accessed with.",
+			"code": ["modules/mail/worker/durableObject/identity.ts"],
+			"note": "The same page (read 2026-11-30): the name is also on `ctx.id` \"when the caller uses `idFromName()` or `getByName()`\"; it is `undefined` when the caller used `idFromString()`, for `newUniqueId()` and for names over 1,024 bytes; and \"Alarms created before 2026-03-15 do not have `name` stored\", nor does an alarm set from the handler of one. Podbay's first alarm (ADR-0016) was set on 2026-11-17, so every alarm of a mailbox object carries its name, and an old object woken only for its alarm learns its address in its constructor; nothing else was built for it. Podbay reaches a mailbox only by `idFromName`, in `modules/mail/worker/lib/mailbox-rpc.ts`; an object reached without a name is held to its identity row alone. Seen in the local runtime on 2026-11-30: an old object evicted, its identity taken away, and woken only by its alarm learned its address and let its mail leave (`test/workerd/storage-names.test.ts`)."
 		},
 		{
 			"id": "runtime.send_email.error_codes",
@@ -1717,7 +1714,11 @@
 			"pageUpdated": "2026-06-26",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Jurisdictions are used to create Durable Objects that only run and store data within a region to comply with local regulations such as the GDPR or FedRAMP.",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"packages/contract/place.ts",
+				"modules/mail/worker/lib/mailbox-rpc.ts"
+			],
 			"note": "Supported: eu, us, fedramp."
 		},
 		{
@@ -1728,7 +1729,7 @@
 			"pageUpdated": "2026-06-26",
 			"verifiedAt": "2026-11-30",
 			"evidence": "It is possible to have the same name represent different IDs in different jurisdictions.",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"]
+			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md", "workers/lib/place.ts"]
 		},
 		{
 			"id": "runtime.durable_objects.no_relocation",
@@ -1738,7 +1739,11 @@
 			"pageUpdated": "2026-06-26",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Durable Objects do not currently change locations after they are created",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"workers/lib/place.ts",
+				"docs/architecture.md"
+			],
 			"note": "Footnote: \"Dynamic relocation of existing Durable Objects is planned for the future.\""
 		},
 		{
@@ -1749,7 +1754,10 @@
 			"pageUpdated": "2026-06-26",
 			"verifiedAt": "2026-11-30",
 			"evidence": "A `DurableObjectId` will be logged outside of the specified jurisdiction for billing and debugging purposes.",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"docs/architecture.md"
+			],
 			"note": "Whether the name (an address, for old mailboxes) is logged is not stated."
 		},
 		{
@@ -1760,7 +1768,11 @@
 			"pageUpdated": "2026-11-05",
 			"verifiedAt": "2026-11-30",
 			"evidence": "`jurisdiction` creates a subnamespace from a namespace where all Durable Object IDs and references created from that subnamespace will be restricted to the specified jurisdiction.",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"]
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"modules/mail/worker/lib/mailbox-rpc.ts"
+			],
+			"note": "Not in the local runtime: seen on 2026-11-30 with workerd 1.20261123.1, `jurisdiction(\"eu\")` on a namespace throws \"Jurisdiction restrictions are not implemented in workerd.\" (`test/workerd/storage-names.test.ts` holds it). A place other than none is therefore tried with namespaces of the tests in Node, and not yet on Cloudflare's network."
 		},
 		{
 			"id": "runtime.durable_objects.id.jurisdiction",
@@ -1780,7 +1792,10 @@
 			"pageUpdated": "2026-11-23",
 			"verifiedAt": "2026-11-30",
 			"evidence": "type DurableObjectJurisdiction = \"eu\" | \"fedramp\" | \"fedramp-high\" | \"us\";",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"packages/contract/place.ts"
+			],
 			"note": "The commit is workerd's tag v1.20261123.1, the runtime installed here; the worker-configuration.d.ts that wrangler 4.168.0 generates from it has the same line. No documentation page read lists fedramp-high."
 		},
 		{
@@ -1791,8 +1806,12 @@
 			"pageUpdated": "2026-11-03",
 			"verifiedAt": "2026-11-30",
 			"evidence": "jurisdiction?: DurableObjectJurisdiction;",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md", "workers/app.ts"],
-			"note": "The commit is the tag agents@0.33.0, the version in the catalog; the field is in `AgentRouteOptions`, and the shipped dist/agent-routing-vVMA7m8Y.d.ts has it too."
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"modules/mail/worker/lib/mailbox-rpc.ts",
+				"workers/app.ts"
+			],
+			"note": "The commit is the tag agents@0.33.0; the field is in `AgentRouteOptions`, and the shipped dist/agent-routing-vVMA7m8Y.d.ts has it too. The catalog now pins 0.34.1: on 2026-11-30 its shipped dist/agent-routing-BSoZzNiP.d.ts has the same field, and its dist/agent-routing.js routes by `boundNamespace.jurisdiction(options.jurisdiction)` and then `idFromName(name)`, the name being the path's segment as it stands, not decoded (`pathname.split(\"/\")`), which the Worker sets to the mailbox's object name (ADR-0029, decision 4). The same file maps every value of the environment it is handed that has `idFromName` by the kebab-case name of its key, so the Worker hands it an environment holding `EMAIL_AGENT` alone and refuses any other part of the path itself."
 		},
 		{
 			"id": "runtime.d1.jurisdiction",
@@ -1802,7 +1821,10 @@
 			"pageUpdated": "2026-10-02",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Jurisdictions can only be set on database creation and cannot be added or updated after the database exists.",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"docs/architecture.md"
+			],
 			"note": "Disagrees with https://developers.cloudflare.com/data-localization/compatibility/ (updated 2026-11-17), footnote 19 on D1's row in the Customer Metadata Boundary column: \"Jurisdictional Restrictions (data location / storage) options are not supported today.\" Built for the narrower: no claim about D1's place until settled on a real account."
 		},
 		{
@@ -1813,7 +1835,11 @@
 			"pageUpdated": "2026-08-19",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Once an R2 bucket is created, the jurisdiction cannot be changed.",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"docs/architecture.md",
+				"wrangler.jsonc"
+			],
 			"note": "\"Cloudflare Enterprise customers may contact their account team or Cloudflare Support to get access to the FedRAMP jurisdiction.\""
 		},
 		{
@@ -1824,7 +1850,11 @@
 			"pageUpdated": "2026-08-19",
 			"verifiedAt": "2026-11-30",
 			"evidence": "To access R2 buckets that belong to a jurisdiction from Workers, you will need to specify the jurisdiction as well as the bucket name as part of your bindings in your Wrangler configuration file:",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"docs/architecture.md",
+				"wrangler.jsonc"
+			],
 			"note": "Named config.* and not wrangler.*, because wrangler.jsonc does not use it yet and `pnpm static ledger` refuses a wrangler.* entry the file does not use."
 		},
 		{
@@ -1837,7 +1867,8 @@
 			"evidence": "The prefix to match keys against. Keys will only be returned if they start with given prefix.",
 			"code": [
 				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
-				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md"
+				"docs/adr/0032-exports-and-deletion-an-owner-can-verify.md",
+				"modules/mail/worker/lib/messages.ts"
 			]
 		},
 		{
@@ -1848,7 +1879,10 @@
 			"pageUpdated": "2026-11-23",
 			"verifiedAt": "2026-11-30",
 			"evidence": "delete(keys: string | string[]): Promise<void>;",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"modules/mail/worker/durableObject/moving.ts"
+			],
 			"note": "In `interface R2Bucket` at workerd's tag v1.20261123.1, the runtime installed here: head, get, put, createMultipartUpload, resumeMultipartUpload, delete and list, and nothing else."
 		},
 		{
@@ -1882,7 +1916,10 @@
 			"pageUpdated": "2026-11-17",
 			"verifiedAt": "2026-11-30",
 			"evidence": "| Email Routing | ⚫️ | ⚫️ | ✅ |",
-			"code": ["docs/adr/0029-where-mail-rests-and-how-storage-is-named.md"],
+			"code": [
+				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
+				"docs/architecture.md"
+			],
 			"note": "⚫️ is \"Not applicable — this product does not interact with this DLS feature\". Workers AI: \"| Workers AI | ⚫️ | ✘ | ✅ |\" (not compatible with Regional Services). Email Sending is not listed; Queues is not listed."
 		},
 		{

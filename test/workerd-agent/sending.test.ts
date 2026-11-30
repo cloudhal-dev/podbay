@@ -26,7 +26,15 @@ import { getMailboxStub } from "../../modules/mail/worker/lib/email-helpers.ts";
 import { TOOL_LINE_FIELDS, TOOL_MESSAGE_FIELDS } from "../../modules/mail/worker/lib/tools.ts";
 import { MCP_TOOL_NAMES } from "../../modules/mail/worker/mcp/server.ts";
 import type { Env } from "../../workers/types.ts";
-import { Browser, createMailbox, json, migrate, ORIGIN, setupOwner } from "../workerd/helpers.ts";
+import {
+	Browser,
+	createMailbox,
+	json,
+	mailboxName,
+	migrate,
+	ORIGIN,
+	setupOwner,
+} from "../workerd/helpers.ts";
 import {
 	age,
 	alarmOf,
@@ -214,10 +222,12 @@ describe("the environment the tools run with", () => {
 		const before = await stateOf(waiting);
 		const alarm = await alarmOf(MAILBOX);
 		const guarded = withoutSend(env as unknown as Env);
+		// However the handle is made: by the shared helper, or by the object's own name (ADR-0029).
+		const name = (await mailboxName(MAILBOX)).id;
 		const handles = [
-			getMailboxStub(guarded, MAILBOX),
-			guarded.MAILBOX.get(guarded.MAILBOX.idFromName(MAILBOX)),
-			guarded.MAILBOX.getByName(MAILBOX),
+			await getMailboxStub(guarded, MAILBOX),
+			guarded.MAILBOX.get(guarded.MAILBOX.idFromName(name)),
+			guarded.MAILBOX.getByName(name),
 		] as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>[];
 		const taken = {
 			id: "by-a-tool",
@@ -265,7 +275,7 @@ describe("the environment the tools run with", () => {
 		expect(fake.calls).toHaveLength(0);
 
 		// The test can fail: the mailbox's own handle has the methods, and they do what they say.
-		const real = getMailboxStub(env as unknown as Env, MAILBOX) as unknown as {
+		const real = (await getMailboxStub(env as unknown as Env, MAILBOX)) as unknown as {
 			reschedule(id: string, at: number, by: string): Promise<unknown>;
 		};
 		const by = (await submissionOf(MAILBOX, waiting))?.requested_by ?? "";

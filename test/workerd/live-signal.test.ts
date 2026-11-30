@@ -94,7 +94,7 @@ function marked(to: string, subject: string, extra: Record<string, string> = {})
 }
 
 /** The typed stub: the calls of the mailbox object, as the Worker makes them. */
-const object = (address: string) => mailboxStub(address) as unknown as DurableObjectStub<MailboxDO>;
+const object = (address: string) => mailboxStub(address);
 
 const idOf = (address: string, subject: string) =>
 	inObject(address, (state) =>
@@ -520,7 +520,7 @@ describe("what is told", () => {
 		await deliver(address, marked(address, "Counted"));
 		const id = await idOf(address, "Counted");
 		const tab = await open(as("owner"), address);
-		const stub = object(address);
+		const stub = await object(address);
 
 		const told = async (act: () => Promise<unknown>) => {
 			const before = tab.texts.length;
@@ -679,7 +679,7 @@ describe("the signal cannot be forgotten", () => {
 
 		it.each(READS)("%s", async (name) => {
 			const tab = await open(as("owner"), address);
-			const result = await runInDurableObject(mailboxStub(address), async (instance, state) => {
+			const result = await runInDurableObject(await object(address), async (instance, state) => {
 				const changes = () =>
 					Number([...state.storage.sql.exec(`SELECT total_changes() AS n`)][0]?.n);
 				const before = changes();
@@ -702,7 +702,7 @@ describe("the signal cannot be forgotten", () => {
 	it("a method written tomorrow raises the signal without knowing that there is one", async () => {
 		const { address } = await ownMailbox("tomorrow");
 		const tab = await open(as("owner"), address);
-		await runInDurableObject(mailboxStub(address), async (_instance, state) => {
+		await runInDurableObject(await mailboxStub(address), async (_instance, state) => {
 			// The next writer's class: one method that writes, one that reads, one that fails
 			// after it wrote. None of them names a counter or a connection.
 			class Tomorrow {
@@ -745,7 +745,7 @@ describe("the counters are stored", () => {
 		expect((await as("owner").post(`${base}/labels`, { name: "Kept" })).status).toBe(201);
 		const before = await counters(address);
 		expect(before).toEqual({ delivery: 1, mail: 1, labels: 1, settings: 0 });
-		await evictDurableObject(mailboxStub(address));
+		await evictDurableObject(await mailboxStub(address));
 		expect(await counters(address)).toEqual(before);
 		await deliver(address, marked(address, "After"));
 		expect(await counters(address)).toEqual({ delivery: 2, mail: 2, labels: 1, settings: 0 });

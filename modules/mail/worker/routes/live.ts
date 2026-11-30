@@ -18,6 +18,7 @@ import type { ApiContext } from "../../../../workers/auth/middleware";
 import type { MailboxDO } from "../durableObject/index";
 import { liveRequest } from "../durableObject/live";
 import type { MailEnv as Env } from "../env";
+import { type MailboxName, mailboxStub } from "../lib/mailbox-rpc";
 
 export const live = new Hono<ApiContext>();
 
@@ -35,10 +36,9 @@ live.get("/api/v1/mailboxes/:mailboxId/live", (c) =>
  * from now on, and a connection that could not be closed here is told nothing five minutes
  * after it was allowed.
  */
-export async function closeLiveOf(env: Env, address: string, person: string): Promise<void> {
+export async function closeLiveOf(env: Env, mailbox: MailboxName, person: string): Promise<void> {
 	try {
-		const stub: DurableObjectStub<MailboxDO> = env.MAILBOX.get(env.MAILBOX.idFromName(address));
-		await stub.closeLive(person);
+		await mailboxStub(env, mailbox).closeLive(person);
 	} catch (error) {
 		log.error("live.close_failed", errorFields(error));
 	}

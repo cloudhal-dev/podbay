@@ -7,7 +7,7 @@ import {
 	INSTANCE_ROLES,
 	MAILBOX_ROLES,
 } from "../../workers/auth/authorize.ts";
-import { pathParam } from "../../workers/auth/middleware.ts";
+import { pathParam } from "../../workers/auth/path-param.ts";
 import { ROUTE_TABLE, type RouteRight, rightFor } from "../../workers/auth/route-table.ts";
 
 const actor = (instanceRole: Actor["instanceRole"], mailboxRole: Actor["mailboxRole"]): Actor => ({

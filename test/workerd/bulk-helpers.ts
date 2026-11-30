@@ -5,7 +5,18 @@
  */
 import { env, runInDurableObject } from "cloudflare:test";
 import { expect } from "vitest";
-import { Browser, createMailbox, json, migrate, seedUser, setupOwner, testEnv } from "./helpers.ts";
+import { newFileKey } from "../../modules/mail/worker/lib/storage-keys.ts";
+import {
+	Browser,
+	createMailbox,
+	json,
+	mailboxName,
+	migrate,
+	objectAt,
+	seedUser,
+	setupOwner,
+	testEnv,
+} from "./helpers.ts";
 
 export interface Step {
 	deed: string;
@@ -40,8 +51,11 @@ export const as = (who: string) => browsers[who] as Browser;
 export const NO_DEED = "deed_000000000000000000000000";
 export const NONE = { not_found: 0, place: 0, label_limit: 0 };
 
-function inMailbox<T>(address: string, run: (sql: SqlStorage, storage: DurableObjectStorage) => T) {
-	const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(address));
+async function inMailbox<T>(
+	address: string,
+	run: (sql: SqlStorage, storage: DurableObjectStorage) => T,
+) {
+	const stub = await objectAt(address);
 	return runInDurableObject(stub, (_object, state) => run(state.storage.sql, state.storage));
 }
 
@@ -100,16 +114,21 @@ async function seed(address: string, list: Seed[]) {
 const bucket = (env as unknown as { BUCKET: R2Bucket }).BUCKET;
 /** A file's id names its mailbox too, so two tests' messages of one id have two objects. */
 const fileId = (address: string, id: string) => `file-${address}-${id}`;
-const fileOf = (address: string, id: string) => `attachments/${id}/${fileId(address, id)}/a.txt`;
+/** The key each seeded file was given, as a file stored since ADR-0029 has one in its row. */
+const fileKeys = new Map<string, string>();
+const fileOf = (address: string, id: string) => fileKeys.get(`${address} ${id}`) ?? "";
 const originalOf = (address: string, id: string) => `originals/${address}/${id}`;
 
 async function withFiles(address: string, ids: string[]) {
+	const { id: mailboxId } = await mailboxName(address);
+	for (const id of ids) fileKeys.set(`${address} ${id}`, newFileKey(mailboxId));
 	await inMailbox(address, (sql) => {
 		for (const id of ids) {
 			sql.exec(
-				`INSERT INTO attachments (id, email_id, filename, mimetype, size) VALUES (?, ?, 'a.txt', 'text/plain', 1)`,
+				`INSERT INTO attachments (id, email_id, filename, mimetype, size, storage_key) VALUES (?, ?, 'a.txt', 'text/plain', 1, ?)`,
 				fileId(address, id),
 				id,
+				fileOf(address, id),
 			);
 			sql.exec(`UPDATE emails SET raw_key = ? WHERE id = ?`, originalOf(address, id), id);
 		}

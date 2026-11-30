@@ -88,5 +88,7 @@ export const WRITES: Record<string, LiveKind[]> = {
 	dropArrival: [],
 	forgetAddress: [],
 	forgetAddresses: [],
+	// Which mailbox the object is (ADR-0029), said by the Worker
+	identify: [],
 	purge: [],
 };

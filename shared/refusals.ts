@@ -42,6 +42,10 @@ export const SHELL_CODES = {
 	tooManyTemplates: "TOO_MANY_TEMPLATES",
 	/** A person's other template has this name, whatever its case. */
 	templateExists: "TEMPLATE_EXISTS",
+	/** The configured data place is not the one the instance was set up in (ADR-0029). */
+	placeMismatch: "PLACE_MISMATCH",
+	/** Setup, with a data place Podbay does not offer configured (ADR-0029). */
+	placeInvalid: "PLACE_INVALID",
 } as const;
 
 /** Every code the Worker refuses with, once. */

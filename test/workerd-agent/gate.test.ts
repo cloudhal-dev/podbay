@@ -21,6 +21,7 @@ import {
 	seedUser,
 	setupOwner,
 	signIn,
+	testEnv,
 } from "../workerd/helpers.ts";
 
 const MAILBOX = "team@example.com";
@@ -135,4 +136,75 @@ describe("MCP", () => {
 			expect(await gate("/mcp", who)).toEqual({ status: 401, error: "Unauthorized" });
 		},
 	);
+});
+
+describe("the assistant's path names the assistant and nothing else", () => {
+	it("takes only the assistant's own binding in the path", async () => {
+		// The owner's own mailbox, by every other name the path could give a binding, with the
+		// headers the mailbox object takes from the Worker alone.
+		for (const part of ["mailbox", "MAILBOX", "email_agent", "emailAgent"]) {
+			const res = await SELF.fetch(`${ORIGIN}/agents/${part}/${encodeURIComponent(MAILBOX)}/live`, {
+				headers: {
+					upgrade: "websocket",
+					connection: "Upgrade",
+					origin: ORIGIN,
+					cookie: cookies.owner ?? "",
+					"x-podbay-person": "someone",
+					"x-podbay-allowed-at": String(Date.now()),
+				},
+			});
+			expect(res.status, part).toBe(404);
+			expect(res.webSocket, part).toBeNull();
+			expect(await res.json(), part).toEqual({ error: "Not found", code: "NOT_FOUND" });
+		}
+	});
+});
+
+describe("a place that disagrees (ADR-0029)", () => {
+	const record = (value: string) =>
+		testEnv.DB.prepare(`update "instance_settings" set "value" = ?1 where "key" = 'data_place'`)
+			.bind(value)
+			.run();
+
+	it("refuses the assistant's handshake and every MCP call with one answer, and serves them again after", async () => {
+		const made = await request("/api/v1/keys", {
+			method: "POST",
+			cookie: cookies.owner,
+			body: JSON.stringify({ name: "place", access: "read", mailboxes: [MAILBOX] }),
+		});
+		expect(made.status).toBe(201);
+		const { token } = (await made.json()) as { token: string };
+		const call = () =>
+			SELF.fetch(`${ORIGIN}/mcp`, {
+				method: "POST",
+				headers: {
+					authorization: `Bearer ${token}`,
+					"content-type": "application/json",
+					accept: "application/json, text/event-stream",
+				},
+				body: JSON.stringify({
+					jsonrpc: "2.0",
+					id: 1,
+					method: "tools/call",
+					params: { name: "list_emails", arguments: { mailboxId: MAILBOX } },
+				}),
+			});
+		const handshake = () =>
+			SELF.fetch(`${ORIGIN}${AGENT_PATH}`, {
+				headers: {
+					upgrade: "websocket",
+					connection: "Upgrade",
+					origin: ORIGIN,
+					cookie: cookies.owner ?? "",
+				},
+			});
+		await record("eu");
+		for (const res of [await call(), await handshake()]) {
+			expect(res.status).toBe(503);
+			expect(((await res.json()) as { code: string }).code).toBe("PLACE_MISMATCH");
+		}
+		await record("none");
+		expect((await call()).status).toBe(200);
+		expect((await handshake()).status).not.toBe(503);
+	});
 });

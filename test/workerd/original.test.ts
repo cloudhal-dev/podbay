@@ -26,8 +26,8 @@ import {
 	MAX_ROW_BYTES,
 } from "../../modules/mail/worker/durableObject/originals.ts";
 import { deleteMessage } from "../../modules/mail/worker/lib/messages.ts";
-import { RAW_KEY } from "../../modules/mail/worker/lib/original.ts";
-import { Browser, createMailbox, json, testEnv } from "./helpers.ts";
+import { FILE_KEY, RAW_KEY } from "../../modules/mail/worker/lib/storage-keys.ts";
+import { Browser, createMailbox, json, mailboxName, objectAt } from "./helpers.ts";
 import {
 	as,
 	bucket,
@@ -93,15 +93,16 @@ describe("a message arrives", () => {
 		const watching = watchedBucket(async (key) => {
 			const [arrival] = await rows(`SELECT id, attempts FROM arrivals WHERE raw_key = ?1`, key);
 			const messages = await rows(`SELECT id FROM emails WHERE raw_key = ?1`, key);
-			const file = key.startsWith("attachments/")
+			// A key says nothing of its file: the row is found by the key written in it (ADR-0029).
+			const file = FILE_KEY.test(key)
 				? await rows(
 						`SELECT a.uploading_since, e.subject FROM attachments a JOIN emails e ON e.id = a.email_id
-						 WHERE a.id = ?1`,
-						key.split("/")[2] ?? "",
+						 WHERE a.storage_key = ?1`,
+						key,
 					)
 				: [];
 			seen.push({
-				kind: key.split("/")[0],
+				kind: key.split("/")[1],
 				arrival: arrival !== undefined,
 				message: messages.length,
 				file: file[0] ?? null,
@@ -114,7 +115,7 @@ describe("a message arrives", () => {
 		// The original: its arrival row is there, and no message yet.
 		expect(seen[0]).toMatchObject({ kind: "raw", arrival: true, message: 0, arrivals: 1 });
 		// The file: its row is there, marked as on its way, under a message that is filed.
-		expect(seen[1]).toMatchObject({ kind: "attachments", arrivals: 0 });
+		expect(seen[1]).toMatchObject({ kind: "file", arrivals: 0 });
 		const file = seen[1]?.file as { uploading_since: string | null; subject: string };
 		expect(file.subject).toBe("In this order");
 		expect(file.uploading_since).not.toBeNull();
@@ -163,7 +164,7 @@ describe("a message arrives", () => {
 	it("takes no message whose bytes could not be stored", async () => {
 		const before = await keys();
 		const failing = watchedBucket((key) => {
-			if (key.startsWith("raw/")) throw new Error("the bucket is away");
+			if (RAW_KEY.test(key)) throw new Error("the bucket is away");
 		});
 		const outcome = await deliver(plain("Never stored"), { env: failing });
 		expect(outcome.threw).toBeInstanceOf(Error);
@@ -259,9 +260,10 @@ describe("a message arrives", () => {
 	});
 
 	it("delivers a message whose file could not be written, and leaves no object without a row", async () => {
-		const before = await keys("attachments/");
+		const files = `${(await mailboxName(MAILBOX)).id}/file/`;
+		const before = await keys(files);
 		const failing = watchedBucket((key) => {
-			if (key.startsWith("attachments/")) throw new Error("the bucket is away");
+			if (FILE_KEY.test(key)) throw new Error("the bucket is away");
 		});
 		const outcome = await deliver(withFile("File not written", "lost.txt"), { env: failing });
 		// The original is stored, so the handler neither throws nor rejects.
@@ -271,7 +273,7 @@ describe("a message arrives", () => {
 		expect(String(row.raw_key)).toMatch(RAW_KEY);
 		const [file] = await rows(`SELECT * FROM attachments WHERE email_id = ?1`, String(row.id));
 		expect(file?.uploading_since).not.toBeNull();
-		expect(await keys("attachments/")).toEqual(before);
+		expect(await keys(files)).toEqual(before);
 		// A file whose bytes are not there is not part of the message and cannot be downloaded.
 		const shown = await json<{ attachments: unknown[] }>(
 			await as("owner").fetch(`${M}/emails/${row.id}`),
@@ -382,9 +384,11 @@ describe("deleting", () => {
 			null,
 		);
 		const row = await rowOf(subject);
-		const mine = (await keys()).filter(
-			(key) => key === row.raw_key || key.startsWith(`attachments/${row.id}/`),
+		const [file] = await rows(
+			`SELECT storage_key FROM attachments WHERE email_id = ?1`,
+			String(row.id),
 		);
+		const mine = (await keys()).filter((key) => key === row.raw_key || key === file?.storage_key);
 		expect(mine).toHaveLength(2);
 		return { id: String(row.id), keys: mine };
 	}
@@ -394,7 +398,7 @@ describe("deleting", () => {
 		const message = await delivered("Deleted for good");
 
 		// A bucket that fails: the rows are still there, so the deletion can be done again.
-		const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(MAILBOX));
+		const stub = await objectAt(MAILBOX);
 		const failing = {
 			delete: async () => {
 				throw new Error("the bucket is away");
@@ -454,8 +458,14 @@ describe("deleting", () => {
 			(await deliver(plain("Never filed"), { to: DOOMED, env: stoppedAt("fileArrival") })).threw,
 		).toBeNull();
 		const mine = (await keys()).filter((key) => !other.includes(key));
-		expect(mine.filter((key) => key.startsWith("raw/"))).toHaveLength(3);
-		expect(mine.filter((key) => key.startsWith("attachments/"))).toHaveLength(1);
+		expect(mine.filter((key) => RAW_KEY.test(key))).toHaveLength(3);
+		expect(mine.filter((key) => FILE_KEY.test(key))).toHaveLength(1);
+		// Every one of them is under the mailbox's prefix, and none holds an address (ADR-0029).
+		const doomed = await mailboxName(DOOMED);
+		for (const key of mine) {
+			expect(key.startsWith(`${doomed.id}/`), key).toBe(true);
+			expect(key).not.toContain("@");
+		}
 
 		const browser = new Browser();
 		expect((await browser.signIn("owner@example.com")).status).toBe(200);

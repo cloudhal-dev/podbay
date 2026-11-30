@@ -20,7 +20,7 @@ import {
 	type ImageSendersAnswer,
 } from "../../modules/mail/shared/image-senders.ts";
 import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
-import { json, mime, request, testEnv } from "./helpers.ts";
+import { json, mime, objectAt, request } from "./helpers.ts";
 import {
 	as,
 	audited,
@@ -113,7 +113,7 @@ describe("the answer for a message (decisions 3, 5 and 6)", () => {
 		expect(await answered(row.id, DESK, "reader")).toBe("sender");
 		// The mailbox's own reads, which the tools of the assistant and MCP use, say nothing of
 		// the list (decision 12): only the routes a person reads a message by carry the field.
-		const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(DESK)) as unknown as {
+		const stub = (await objectAt(DESK)) as unknown as {
 			getEmail(id: string): Promise<unknown>;
 			getThreadEmails(threadId: string): Promise<unknown[]>;
 		};
@@ -349,6 +349,8 @@ describe("the mailbox's database", () => {
 		const { createMailbox } = await import("./helpers.ts");
 		expect((await createMailbox(as("owner").cookie, GONE)).status).toBe(201);
 		expect((await add("left@behind.test", "owner", GONE)).status).toBe(201);
+		// Its object is reached from the row it had: the row goes with the mailbox (ADR-0029).
+		expect(await rows(`SELECT sender FROM rules`, GONE)).toHaveLength(1);
 		const fresh = await signedInAgain("owner");
 		expect((await fresh.fetch(path(GONE), { method: "DELETE" })).status).toBe(204);
 		expect(await rows(`SELECT * FROM rules`, GONE)).toEqual([]);

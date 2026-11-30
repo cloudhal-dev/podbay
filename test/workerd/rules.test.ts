@@ -713,6 +713,8 @@ describe("the mailbox's database", () => {
 		expect((await createMailbox(as("owner").cookie, GONE)).status).toBe(201);
 		await setRules([{ conditions: { subject: "x" }, actions: { read: true } }], GONE);
 		expect((await block("left@behind.test", "owner", GONE)).status).toBe(201);
+		// Its object is reached from the row it had: the row goes with the mailbox (ADR-0029).
+		expect(await rows(`SELECT kind FROM rules WHERE kind = 'block'`, GONE)).toHaveLength(1);
 		const fresh = await (await import("./rules-helpers.ts")).signedInAgain("owner");
 		expect((await fresh.fetch(path(GONE), { method: "DELETE" })).status).toBe(204);
 		expect(await rows(`SELECT * FROM rules`, GONE)).toEqual([]);

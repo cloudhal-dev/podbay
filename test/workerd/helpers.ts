@@ -5,8 +5,14 @@
  * invitation and the invitation routes are a later slice. The first owner always goes through
  * the real guarded setup call.
  */
-import { applyD1Migrations, env, SELF } from "cloudflare:test";
+import { applyD1Migrations, env, runInDurableObject, SELF } from "cloudflare:test";
 import { expect } from "vitest";
+import type { MailboxDO } from "../../modules/mail/worker/durableObject/index.ts";
+import {
+	type MailboxName,
+	mailboxNamed,
+	mailboxStub,
+} from "../../modules/mail/worker/lib/mailbox-rpc.ts";
 import type { InstanceRole, MailboxRole } from "../../workers/auth/authorize.ts";
 import { authFor } from "../../workers/auth/instance.ts";
 import { createPasskey, type SoftwarePasskey, totpCode } from "../helpers/authenticator.ts";
@@ -19,7 +25,7 @@ interface TestEnv {
 	TEST_MIGRATIONS: Parameters<typeof applyD1Migrations>[1];
 	SETUP_TOKEN: string;
 	AUTH_SECRET: string;
-	/** One Durable Object per mailbox address. */
+	/** One Durable Object per mailbox; reach one with `objectAt` (ADR-0029). */
 	MAILBOX: DurableObjectNamespace;
 }
 export const testEnv = env as unknown as TestEnv;
@@ -325,4 +331,52 @@ export async function settingsRev(address: string): Promise<number> {
 		.first<{ rev: number }>();
 	if (row === null) throw new Error(`no mailbox ${address}`);
 	return row.rev;
+}
+
+/**
+ * A mailbox's row in the index, as naming its objects needs it (ADR-0029). A test that looks at
+ * a mailbox's object after the mailbox was deleted keeps the row from before.
+ */
+export async function mailboxName(address: string): Promise<MailboxName> {
+	const row = await mailboxNamed(testEnv.DB, address);
+	if (row !== null) {
+		lastSeen.set(address, row);
+		return row;
+	}
+	const before = lastSeen.get(address);
+	if (before === undefined) throw new Error(`no mailbox ${address} in the index`);
+	return before;
+}
+/**
+ * The row each address had when it was last looked up: a test that looks at a mailbox's object
+ * after the mailbox was deleted reaches the object it had. Made again, the new row is found.
+ */
+const lastSeen = new Map<string, MailboxName>();
+
+/** The key a file's row names in the mailbox's object (ADR-0029: read from the row, never built). */
+export async function storedKey(mailbox: string | MailboxName, fileId: string): Promise<string> {
+	const found = await runInDurableObject(await objectAt(mailbox), (_object, state) => [
+		...state.storage.sql.exec(`SELECT storage_key FROM attachments WHERE id = ?1`, fileId),
+	]);
+	const key = found[0]?.storage_key;
+	if (typeof key !== "string") throw new Error(`no key for the file ${fileId}`);
+	return key;
+}
+
+/** A mailbox's object, reached as the Worker reaches it: from its row, by the one function. */
+export async function objectAt(
+	mailbox: string | MailboxName,
+): Promise<DurableObjectStub<MailboxDO>> {
+	const row = typeof mailbox === "string" ? await mailboxName(mailbox) : mailbox;
+	return mailboxStub(env as unknown as Parameters<typeof mailboxStub>[0], row);
+}
+
+/**
+ * Makes a mailbox one made before ADR-0029: its row forgets its object's name, so the Worker
+ * reaches the object named after its address, with no jurisdiction, as it did then.
+ */
+export async function makeOld(address: string): Promise<void> {
+	await testEnv.DB.prepare(`update "mailboxes" set "object_name" = null where "address" = ?1`)
+		.bind(address)
+		.run();
 }

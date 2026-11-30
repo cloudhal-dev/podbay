@@ -25,6 +25,7 @@ import {
 	seedMembership,
 	seedUser,
 	setupOwner,
+	storedKey,
 } from "./helpers.ts";
 import {
 	type Answer,
@@ -125,7 +126,7 @@ async function attach(address: string, draftId: string, name: string, content: s
 		{ method: "PUT", body: content },
 	);
 	expect(stored.status).toBe(200);
-	return `attachments/${draftId}/${file.id}/${name}`;
+	return storedKey(address, file.id);
 }
 
 beforeAll(async () => {
@@ -283,7 +284,7 @@ describe("a message leaves at most once", () => {
 		const fake = await fakeSender(address);
 		await send(address);
 		await age(address, MINUTE);
-		await runInDurableObject(objectOf(address), async (instance) => {
+		await runInDurableObject(await objectOf(address), async (instance) => {
 			const object = instance as unknown as { alarm(): Promise<void> };
 			await Promise.all([object.alarm(), object.alarm(), object.alarm()]);
 		});

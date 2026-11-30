@@ -27,11 +27,12 @@ import {
 	Browser,
 	createMailbox,
 	json,
+	mailboxName,
 	migrate,
+	objectAt,
 	seedMembership,
 	seedUser,
 	setupOwner,
-	testEnv,
 } from "./helpers.ts";
 import { letLeave } from "./sending-helpers.ts";
 
@@ -59,8 +60,8 @@ const put = (who: string, path: string, body: BodyInit, headers: Record<string, 
 	as(who).fetch(path, { method: "PUT", body, headers });
 const remove = (who: string, path: string) => as(who).fetch(path, { method: "DELETE" });
 
-function inMailbox<T>(run: (sql: SqlStorage, storage: DurableObjectStorage) => T) {
-	const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(MAILBOX));
+async function inMailbox<T>(run: (sql: SqlStorage, storage: DurableObjectStorage) => T) {
+	const stub = await objectAt(MAILBOX);
 	return runInDurableObject(stub, (_object, state) => run(state.storage.sql, state.storage));
 }
 
@@ -100,8 +101,33 @@ const filesOf = (messageId: string) =>
 		),
 	);
 const read = async (id: string) => json<Message>(await as("owner").fetch(`${M}/emails/${id}`));
-const keys = async (messageId: string) =>
-	(await bucket.list({ prefix: `attachments/${messageId}/` })).objects.map((object) => object.key);
+/** Where the mailbox's files are in the bucket: under its id (ADR-0029), set once it is made. */
+let FILES = "";
+/**
+ * The objects of a message's files in the bucket: the ones its rows name, and any that no row
+ * names at all, which must never be. A key says nothing of its message (ADR-0029), so the rows
+ * say whose it is.
+ */
+const keys = async (messageId: string) => {
+	const all = (await bucket.list({ prefix: FILES })).objects.map((object) => object.key);
+	const owners = await inMailbox((sql) => {
+		const named = new Map<string, string>();
+		for (const row of sql.exec(`SELECT email_id, storage_key, storage_key_next FROM attachments`)) {
+			for (const key of [row.storage_key, row.storage_key_next]) {
+				if (typeof key === "string") named.set(key, String(row.email_id));
+			}
+		}
+		return named;
+	});
+	return all.filter((key) => (owners.get(key) ?? messageId) === messageId).sort();
+};
+/** The key a file's row names. */
+const keyOf = async (fileId: string) =>
+	inMailbox((sql) =>
+		String(
+			[...sql.exec(`SELECT storage_key FROM attachments WHERE id = ?`, fileId)][0]?.storage_key,
+		),
+	);
 
 beforeAll(async () => {
 	await migrate();
@@ -109,6 +135,7 @@ beforeAll(async () => {
 	browsers.owner = new Browser();
 	expect((await as("owner").signIn("owner@example.com")).status).toBe(200);
 	expect((await createMailbox(as("owner").cookie, MAILBOX)).status).toBe(201);
+	FILES = `${(await mailboxName(MAILBOX)).id}/file/`;
 	const reader = await seedUser("reader@example.com", "member");
 	await seedUser("outsider@example.com", "member");
 	await seedMembership(MAILBOX, reader, "reader");
@@ -170,7 +197,8 @@ describe("a file of a draft", () => {
 			200,
 		);
 		expect((await read(id)).attachments.map((a) => a.filename)).toEqual(["notes.txt"]);
-		expect(await keys(id)).toEqual([`attachments/${id}/${file.id}/notes.txt`]);
+		expect(await keys(id)).toEqual([await keyOf(file.id)]);
+		expect(await keyOf(file.id)).not.toContain("notes");
 
 		// It is served as every attachment is: a download.
 		const got = await as("owner").fetch(`${M}/emails/${id}/attachments/${file.id}`);
@@ -187,7 +215,9 @@ describe("a file of a draft", () => {
 		const id = await draft();
 		const file = await attach(id, "../../etc/passwd", "x");
 		expect(file.filename).not.toMatch(/[/\\]/);
-		expect(await keys(id)).toEqual([`attachments/${id}/${file.id}/${file.filename}`]);
+		expect(await keys(id)).toEqual([await keyOf(file.id)]);
+		// The key holds nothing of the name it was given (ADR-0029, decision 10).
+		expect(await keyOf(file.id)).not.toMatch(/passwd|etc|\.\./);
 	});
 
 	it("is refused before a byte travels when it is not a file a message can carry", async () => {
@@ -306,7 +336,7 @@ describe("a file of a draft", () => {
 			await declare("owner", other, { filename: "theirs.txt", type: "text/plain", size: 3 }),
 		);
 		// Bytes that reached the bucket under the stale file's key, its upload never finished.
-		await bucket.put(`attachments/${id}/${stale.id}/${stale.filename}`, "abc");
+		await bucket.put(await keyOf(stale.id), "abc");
 		await age([stale.id, theirs.id]);
 
 		const saved = await put(
@@ -317,7 +347,7 @@ describe("a file of a draft", () => {
 		expect(saved.status).toBe(200);
 
 		expect(await filesOf(id)).toEqual([fresh.id, stored.id].sort());
-		expect(await keys(id)).toEqual([`attachments/${id}/${stored.id}/${stored.filename}`]);
+		expect(await keys(id)).toEqual([await keyOf(stored.id)]);
 		// Another draft's unfinished file is that draft's: saving this one does not touch it.
 		expect(await filesOf(other)).toEqual([theirs.id]);
 	});
@@ -486,9 +516,7 @@ describe("sending a draft", () => {
 		const message = await read(id);
 		expect([message.folder_id, message.subject]).toEqual(["sent", "Sent with files"]);
 		expect(message.attachments.map((a) => a.filename).sort()).toEqual(["one.txt", "two.txt"]);
-		expect((await keys(id)).sort()).toEqual(
-			[`attachments/${id}/${one.id}/one.txt`, `attachments/${id}/${two.id}/two.txt`].sort(),
-		);
+		expect((await keys(id)).sort()).toEqual([await keyOf(one.id), await keyOf(two.id)].sort());
 		const rows = await inMailbox((sql) =>
 			[...sql.exec(`SELECT id FROM attachments WHERE email_id = ?`, id)].map((row) => row.id),
 		);

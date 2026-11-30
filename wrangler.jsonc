@@ -25,7 +25,13 @@
 		"EMAIL_ADDRESSES": [],
 		// Optional features, off by default. Set to "true" to turn one on.
 		"AGENT_ENABLED": "false",
-		"MCP_ENABLED": "false"
+		"MCP_ENABLED": "false",
+		// Where the instance's data rests (ADR-0029): "none", "eu", "us" or "fedramp". Chosen once,
+		// before the first deployment: the index and the bucket must be made in the same place, and
+		// where it is not "none" the bucket binding below names it as its "jurisdiction" too. It is
+		// recorded when the first owner is made; changed afterwards, mail stops and health says
+		// "mismatch" (docs/architecture.md, section 5).
+		"DATA_PLACE": "none"
 	},
 	// Local development uses the simulated binding and never sends real mail (rule D7).
 	"send_email": [

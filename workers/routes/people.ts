@@ -228,7 +228,7 @@ people.put("/api/v1/mailboxes/:mailboxId/members/:userId", async (c) => {
 		return c.json({ error: "A mailbox must keep an owner", code: "LAST_OWNER" }, 409);
 	}
 	// A changed role is a changed right: the person's open app comes back through the guard.
-	await closeLiveOf(c.env, c.var.mailboxRow.address, c.req.param("userId"));
+	await closeLiveOf(c.env, c.var.mailboxRow, c.req.param("userId"));
 	return c.json(await listMembers(c.env.DB, c.var.mailboxRow.id));
 });
 
@@ -245,6 +245,6 @@ people.delete("/api/v1/mailboxes/:mailboxId/members/:userId", async (c) => {
 		return c.json({ error: "A mailbox must keep an owner", code: "LAST_OWNER" }, 409);
 	}
 	// The index is written; whatever the person had open on this mailbox is told nothing more.
-	await closeLiveOf(c.env, c.var.mailboxRow.address, c.req.param("userId"));
+	await closeLiveOf(c.env, c.var.mailboxRow, c.req.param("userId"));
 	return c.body(null, 204);
 });

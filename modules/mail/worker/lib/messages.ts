@@ -1,7 +1,9 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { log } from "@podbay/platform/log";
 import type { MailEnv as Env } from "../env";
+import { mailboxPrefix } from "./storage-keys";
 
 /** What the mailbox answers for a message that waits to leave: it is not deleted (ADR-0016). */
 type Waits = "scheduled";
@@ -23,12 +25,34 @@ export async function deleteObjects(bucket: Env["BUCKET"], keys: readonly string
 }
 
 /**
+ * After a mailbox's objects were deleted by its rows: whatever is still listed under its prefix
+ * is deleted too, and counted in the log, never named (ADR-0029, decision 13). A listing by
+ * prefix gives only keys that begin with it (docs/cloudflare/ledger.json,
+ * `runtime.r2.list.prefix`). Answers how many were found.
+ */
+export async function deleteUnder(bucket: Env["BUCKET"], mailboxId: string): Promise<number> {
+	const prefix = mailboxPrefix(mailboxId);
+	let found = 0;
+	let cursor: string | undefined;
+	do {
+		const listed = await bucket.list({ prefix, cursor, limit: DELETE_AT_ONCE });
+		const keys = listed.objects.map((object) => object.key);
+		found += keys.length;
+		if (keys.length > 0) await bucket.delete(keys);
+		cursor = listed.truncated ? listed.cursor : undefined;
+	} while (cursor !== undefined);
+	if (found > 0) log.warn("mailbox.objects_left", { count: found });
+	return found;
+}
+
+/**
  * Deletes a message for good: the objects that hold its files, stored or not, and its
  * original, and then its rows (rule S13; ADR-0011, decision 9; ADR-0015, decision 22). Every
  * path that deletes one message goes through here, so none can leave an object behind.
  * Objects go before rows: a failure in between leaves rows that can be deleted again, never
- * an object that no row names. False when there is no such message, and `scheduled` for one
- * that waits to leave: nothing of it is deleted, it is taken back first.
+ * an object that no row names; the keys the rows had when they went are deleted once more.
+ * False when there is no such message, and `scheduled` for one that waits to leave: nothing of
+ * it is deleted, it is taken back first.
  */
 export async function deleteMessage(
 	bucket: Env["BUCKET"],
@@ -45,10 +69,8 @@ export async function deleteMessage(
 	if (last === null) return true;
 	// Sent in the moment between: its rows stay, and it fails at leaving for want of its files.
 	if (last === "scheduled") return last;
-	const gone = new Set(keys);
-	await deleteObjects(
-		bucket,
-		last.filter((key) => !gone.has(key)),
-	);
+	// Every key the rows had when they went, again: a file being moved meanwhile may have been
+	// written under one of them after it was deleted above (ADR-0029, `durableObject/moving.ts`).
+	await deleteObjects(bucket, last);
 	return true;
 }

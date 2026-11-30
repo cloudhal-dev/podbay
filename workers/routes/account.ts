@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { parsePlace } from "@podbay/contract/place";
 import { MAILBOX_SCHEMA } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
 /** Sign-in, the guarded first-owner call, health, and the signed-in person's own view. */
@@ -13,6 +14,7 @@ import { AuthNotConfigured, authFor } from "../auth/instance";
 import type { ApiContext } from "../auth/middleware";
 import { MIN_PASSWORD_LENGTH } from "../auth/options";
 import { claimFirstOwner, mailboxesOf, ownerExists } from "../auth/store";
+import { placeAnswer, placeState } from "../lib/place";
 import { sameSecret, secret } from "../lib/secrets";
 
 const OwnerBody = z.object({
@@ -52,11 +54,16 @@ async function lastD1Migration(db: D1Database): Promise<string | null> {
  */
 account.get("/api/health", async (c) => {
 	const d1 = await lastD1Migration(c.env.DB);
+	const setUp = d1 !== null && (await ownerExists(c.env.DB));
 	return c.json({
 		ok: true,
 		version,
-		setUp: d1 !== null && (await ownerExists(c.env.DB)),
+		setUp,
 		schema: { d1, mailbox: MAILBOX_SCHEMA },
+		// Where the instance was set up to keep its data, `mismatch` when the configuration now
+		// names another place, `unset` before the first owner (ADR-0029, decision 9). Nothing is
+		// written by asking.
+		place: setUp ? placeAnswer(await placeState(c.env, { record: false })) : "unset",
 	});
 });
 
@@ -108,6 +115,15 @@ account.post("/api/setup/owner", async (c) => {
 	if (await ownerExists(c.env.DB)) {
 		return c.json({ error: "This instance already has an owner", code: "HAS_OWNER" }, 409);
 	}
+	// The place is recorded with the first owner and never changed (ADR-0029, decision 2), so a
+	// value Podbay does not offer is refused before anything is made.
+	const place = parsePlace(c.env.DATA_PLACE);
+	if (place === null) {
+		return c.json(
+			{ error: "DATA_PLACE must be none, eu, us or fedramp", code: "PLACE_INVALID" },
+			503,
+		);
+	}
 
 	let userId: string;
 	try {
@@ -130,7 +146,7 @@ account.post("/api/setup/owner", async (c) => {
 			400,
 		);
 	}
-	if (!(await claimFirstOwner(c.env.DB, userId))) {
+	if (!(await claimFirstOwner(c.env.DB, userId, place))) {
 		// Another setup call won the race. This account has no role, so it cannot sign in to anything.
 		return c.json({ error: "This instance already has an owner", code: "HAS_OWNER" }, 409);
 	}

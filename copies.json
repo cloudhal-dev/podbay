@@ -334,9 +334,10 @@
 					"status": "modified"
 				},
 				{
-					"path": "modules/mail/worker/lib/attachments.ts",
+					"path": null,
 					"upstream": "workers/lib/attachments.ts",
-					"status": "modified"
+					"status": "removed",
+					"note": "Called by nothing, and built a file's key from parts; removed with ADR-0029, decision 14."
 				},
 				{
 					"path": "modules/mail/worker/lib/email-helpers.ts",

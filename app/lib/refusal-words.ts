@@ -55,6 +55,10 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 		"You have {templates} templates, as many as you can keep. Delete one first.",
 	),
 	TEMPLATE_EXISTS: m("You have a template with this name. Choose another name."),
+	PLACE_MISMATCH: m(
+		"This instance is configured to keep its data in another place than it was set up in. Mail is off until the person who deployed it puts the setting back.",
+	),
+	PLACE_INVALID: m("This instance's data place is not set to a place Podbay offers."),
 	// Mail's routes.
 	MAILBOX_ADDRESS: m("That is not a valid mailbox address."),
 	DOMAIN_NOT_HANDLED: m("This instance does not take mail for that domain."),

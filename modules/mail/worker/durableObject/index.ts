@@ -21,6 +21,7 @@ import * as deeds from "./deeds";
 import * as drafts from "./drafts";
 import * as emptying from "./emptying";
 import * as files from "./files";
+import * as identity from "./identity";
 import * as imageSenders from "./image-senders";
 import * as known from "./known";
 import * as labels from "./labels";
@@ -50,6 +51,8 @@ export class MailboxDO extends DurableObject<Env> {
 		super(state, env);
 		this.db = drizzle(this.ctx.storage, { schema });
 		applyMigrations(this.ctx.storage.sql, mailboxMigrations, this.ctx.storage);
+		// An object made before ADR-0029 learns its address from its name, once (./identity).
+		identity.fromOldName(this.ctx);
 		live.answerPings(this.ctx);
 		// Whenever the object wakes: something waits and no alarm is set, so it is set (ADR-0016).
 		alarm.repair(this.ctx);
@@ -80,6 +83,16 @@ export class MailboxDO extends DurableObject<Env> {
 	/** Closes the connections of a person whose right ended, or all of them. */
 	async closeLive(person?: string) {
 		return live.end(this.ctx, person);
+	}
+	/**
+	 * Which mailbox this is, said by the Worker from the index (ADR-0029, decision 5): when the
+	 * mailbox is made, and to an object made before, which learns its id. Never changed after.
+	 * Once the id is learned old files can be moved under it, so the alarm is set.
+	 */
+	async identify(mailboxId: string, address: string) {
+		const said = identity.identify(this.ctx, mailboxId, address);
+		if (said === "learned") await alarm.set(this.ctx.storage, Date.now());
+		return said;
 	}
 	/** The mailbox's settings are in the index; the route that saved them says so here. */
 	async settingsSaved() {

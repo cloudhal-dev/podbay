@@ -120,6 +120,8 @@ export const ABOUT: Readonly<Record<string, Kinds | ((answer: unknown) => Kinds)
 	forgetAddresses: NOTHING,
 	// The mailbox is gone, and its connections with it.
 	purge: NOTHING,
+	// Which mailbox this is (ADR-0029): a row no read of mail shows.
+	identify: NOTHING,
 };
 
 /** Set on every wrapped method, so a test can see that none was left out. */

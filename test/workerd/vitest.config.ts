@@ -27,6 +27,8 @@ export default defineConfig({
 					// Stated here so a developer's own .dev.vars cannot switch a feature on in a test.
 					AGENT_ENABLED: "false",
 					MCP_ENABLED: "false",
+					// The place is stated too: a test that needs another one says so in its own environment.
+					DATA_PLACE: "none",
 				},
 			},
 		})),

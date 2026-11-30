@@ -320,7 +320,7 @@ describe("the caps count what left", () => {
 		await send("owner", address, later(HOUR));
 		await age(address, HOUR + MINUTE);
 		await left(address, SENDS_PER_HOUR - 1, 10 * MINUTE);
-		await runInDurableObject(objectOf(address), async (instance) => {
+		await runInDurableObject(await objectOf(address), async (instance) => {
 			const object = instance as unknown as { alarm(): Promise<void> };
 			await Promise.all([object.alarm(), object.alarm()]);
 		});
@@ -360,7 +360,7 @@ describe("the alarm", () => {
 		// What each run of the alarm handed over, whoever started it: a run that leaves mail
 		// due sets the alarm to a time that has come, and the runtime runs it by itself.
 		const runs: number[] = [];
-		await runInDurableObject(objectOf(address), (instance) => {
+		await runInDurableObject(await objectOf(address), (instance) => {
 			const object = instance as unknown as { alarm(): Promise<void> };
 			const run = object.alarm.bind(object);
 			object.alarm = async () => {
@@ -386,7 +386,7 @@ describe("the alarm", () => {
 		await age(address, MINUTE);
 		// The record of what left is gone: the handover cannot be written.
 		await inMailbox(address, (sql) => sql.exec(`ALTER TABLE send_log RENAME TO send_log_away`));
-		await runInDurableObject(objectOf(address), async (instance) => {
+		await runInDurableObject(await objectOf(address), async (instance) => {
 			// It does not throw: a handler that throws is tried six times and then never again.
 			await (instance as unknown as { alarm(): Promise<void> }).alarm();
 		});
@@ -408,18 +408,18 @@ describe("the alarm", () => {
 		await inMailbox(address, (_sql, state) => state.storage.deleteAlarm());
 		expect(await alarmOf(address)).toBeNull();
 		// The object leaves memory; whatever wakes it next finds the rows and sets the alarm.
-		await evictDurableObject(objectOf(address));
+		await evictDurableObject(await objectOf(address));
 		expect((await as("owner").fetch(`${base(address)}/folders`)).status).toBe(200);
 		expect(await alarmOf(address)).toBe(Date.parse(taken.send_at));
 
 		// An alarm that is set is left as it is, and a mailbox that waits for nothing gets none.
 		await inMailbox(address, (_sql, state) => state.storage.setAlarm(Date.now() + 10 * MINUTE));
 		const kept = await alarmOf(address);
-		await evictDurableObject(objectOf(address));
+		await evictDurableObject(await objectOf(address));
 		expect((await as("owner").fetch(`${base(address)}/folders`)).status).toBe(200);
 		expect(await alarmOf(address)).toBe(kept);
 		const idle = await mailbox("idle");
-		await evictDurableObject(objectOf(idle));
+		await evictDurableObject(await objectOf(idle));
 		expect((await as("owner").fetch(`${base(idle)}/folders`)).status).toBe(200);
 		expect(await alarmOf(idle)).toBeNull();
 	});

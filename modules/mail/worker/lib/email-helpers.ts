@@ -14,18 +14,18 @@ import { oneLineTextOf } from "../../shared/html-text";
  */
 import type { MailboxDO } from "../durableObject/index";
 import type { MailEnv as Env } from "../env";
+import { mailboxStubFor } from "./mailbox-rpc";
 import type { EmailFull } from "./schemas";
 
 // ── DO Stub ────────────────────────────────────────────────────────
 
 /**
- * Resolve a MailboxDO stub from a mailbox email address.
- * Replaces the repeated 3-line ns.idFromName / ns.get pattern.
+ * The mailbox's object for an address, for the assistant's and MCP's tools: the address is
+ * looked up in the index, and the object is reached from that row by the one function that
+ * names it (`./mailbox-rpc`, ADR-0029). A mailbox that is not in the index is refused, never made.
  */
-export function getMailboxStub(env: Env, mailboxId: string): DurableObjectStub<MailboxDO> {
-	const ns = env.MAILBOX;
-	const id = ns.idFromName(mailboxId);
-	return ns.get(id);
+export function getMailboxStub(env: Env, mailboxId: string): Promise<DurableObjectStub<MailboxDO>> {
+	return mailboxStubFor(env, mailboxId);
 }
 
 // ── Sender Validation ──────────────────────────────────────────────

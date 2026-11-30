@@ -14,16 +14,19 @@ import {
 	Browser,
 	createMailbox,
 	json,
+	mailboxName,
 	migrate,
+	objectAt,
 	seedMembership,
 	seedUser,
 	setupOwner,
-	testEnv,
 } from "./helpers.ts";
 
 const MAILBOX = "bin@example.com";
 const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
 const bucket = (env as unknown as { BUCKET: R2Bucket }).BUCKET;
+/** Where the mailbox's files are in the bucket: under its id (ADR-0029), set once it is made. */
+let FILES = "";
 
 interface Answer {
 	deleted: number;
@@ -36,8 +39,8 @@ const as = (who: string) => browsers[who] as Browser;
 const empty = (who: string, place: string, body: Record<string, unknown> = {}) =>
 	as(who).post(`${M}/folders/${place}/empty`, body);
 
-function inMailbox<T>(run: (sql: SqlStorage) => T) {
-	const stub = testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(MAILBOX));
+async function inMailbox<T>(run: (sql: SqlStorage) => T) {
+	const stub = await objectAt(MAILBOX);
 	return runInDurableObject(stub, (_object, state) => run(state.storage.sql));
 }
 
@@ -64,13 +67,16 @@ async function fill(place: string, count: number, minutesAgo: number, tag: strin
 				id,
 			);
 			sql.exec(
-				`INSERT INTO attachments (id, email_id, filename, mimetype, size) VALUES (?, ?, 'a.txt', 'text/plain', 1)`,
+				// A row stored since ADR-0029 names its key; the test's names it after the message, so
+				// what is left can be told apart.
+				`INSERT INTO attachments (id, email_id, filename, mimetype, size, storage_key) VALUES (?, ?, 'a.txt', 'text/plain', 1, ?)`,
 				`att-${id}`,
 				id,
+				`${FILES}${id}`,
 			);
 		}
 	});
-	for (const id of ids) await bucket.put(`attachments/${id}/att-${id}/a.txt`, "x");
+	for (const id of ids) await bucket.put(`${FILES}${id}`, "x");
 	return ids;
 }
 
@@ -78,7 +84,7 @@ const count = (table: string, where = "1 = 1") =>
 	inMailbox((sql) =>
 		Number([...sql.exec(`SELECT COUNT(*) AS n FROM ${table} WHERE ${where}`)][0]?.n),
 	);
-const objects = async () => (await bucket.list({ prefix: "attachments/" })).objects.length;
+const objects = async () => (await bucket.list({ prefix: FILES })).objects.length;
 
 beforeAll(async () => {
 	await migrate();
@@ -86,6 +92,7 @@ beforeAll(async () => {
 	browsers.owner = new Browser();
 	expect((await as("owner").signIn("owner@example.com")).status).toBe(200);
 	expect((await createMailbox(as("owner").cookie, MAILBOX)).status).toBe(201);
+	FILES = `${(await mailboxName(MAILBOX)).id}/file/`;
 	const reader = await seedUser("reader@example.com", "member");
 	await seedUser("outsider@example.com", "member");
 	await seedMembership(MAILBOX, reader, "reader");
@@ -146,9 +153,7 @@ describe("emptying a place", () => {
 		expect(left).toEqual([...late].sort());
 		expect(await count("email_labels", "email_id LIKE 'unwanted-%'")).toBe(0);
 		expect(await count("attachments", "email_id LIKE 'unwanted-%'")).toBe(0);
-		const kept = (await bucket.list({ prefix: "attachments/" })).objects.map(
-			(object) => object.key,
-		);
+		const kept = (await bucket.list({ prefix: FILES })).objects.map((object) => object.key);
 		expect(kept.filter((key) => key.includes("unwanted-"))).toEqual([]);
 		// The other place, the inbox and the label itself are untouched.
 		expect(await count("emails", "folder_id = 'trash'")).toBe(4);

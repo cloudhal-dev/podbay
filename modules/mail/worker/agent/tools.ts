@@ -84,7 +84,17 @@ export const RULE_METHODS: readonly string[] = [
 	"fileArrival",
 ];
 
-const CLOSED_METHODS: readonly string[] = [...SENDING_METHODS, ...RULE_METHODS];
+/**
+ * Which mailbox an object is, said by the Worker from the index (ADR-0029, decision 5): the
+ * address the mailbox sends as is read from it, so no tool says it.
+ */
+export const IDENTITY_METHODS: readonly string[] = ["identify"];
+
+const CLOSED_METHODS: readonly string[] = [
+	...SENDING_METHODS,
+	...RULE_METHODS,
+	...IDENTITY_METHODS,
+];
 
 const refuseSending = (): Promise<never> => {
 	log.warn("agent.send_refused");

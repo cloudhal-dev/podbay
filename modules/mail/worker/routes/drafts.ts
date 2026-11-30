@@ -28,6 +28,7 @@ import { type Declared, type FileRow, fileKey } from "../durableObject/drafts";
 import { storageFilename } from "../lib/filenames";
 import { NAME_REFUSED, NAMES_NOT_RECIPIENTS } from "../lib/outgoing";
 import { RecipientNamesSchema } from "../lib/schemas";
+import { newFileKey } from "../lib/storage-keys";
 
 const M = "/api/v1/mailboxes/:mailboxId";
 type C = Context<ApiContext>;
@@ -162,6 +163,8 @@ async function declare(
 	const declared = await c.var.mailboxStub.declareFile(c.req.param("draftId") ?? "", {
 		id: crypto.randomUUID(),
 		...file,
+		// Under the mailbox's id, and nothing of the file's name (ADR-0029, decision 10).
+		storage_key: newFileKey(c.var.mailbox.id),
 	});
 	// Files that were declared long ago and never arrived went with this change.
 	if ("swept" in declared && declared.swept.length > 0) await c.env.BUCKET.delete(declared.swept);
@@ -216,12 +219,12 @@ drafts.put(`${M}/drafts/:draftId/attachments/:attachmentId`, async (c) => {
 });
 
 drafts.delete(`${M}/drafts/:draftId/attachments/:attachmentId`, async (c) => {
-	const key = await c.var.mailboxStub.removeFile(
+	const keys = await c.var.mailboxStub.removeFile(
 		c.req.param("draftId"),
 		c.req.param("attachmentId"),
 	);
-	if (key === null) return c.json(NOT_A_DRAFT, 404);
-	await c.env.BUCKET.delete(key);
+	if (keys === null) return c.json(NOT_A_DRAFT, 404);
+	await c.env.BUCKET.delete(keys);
 	return c.body(null, 204);
 });
 

@@ -41,6 +41,7 @@ import {
 import { AUTO_REPLY_RIGHT, type Standing, standingOf } from "../standing";
 import * as autoReply from "./auto-reply";
 import { type FileRow, fileKey, storedFiles } from "./drafts";
+import * as identity from "./identity";
 import * as known from "./known";
 import { capFull } from "./sending";
 import {
@@ -292,9 +293,10 @@ export async function leave(leaver: Leaver, clock: () => number): Promise<number
 	}
 	const waiting = due(ctx.storage.sql, clock(), SENDING.perRun);
 	if (waiting.length === 0) return undefined;
-	// The object is named after the mailbox's address in the index, and by nothing else.
-	const address = ctx.id.name;
-	if (address === undefined) {
+	// The address is the object's own identity (ADR-0029, decision 5), never its name: an object
+	// without one, or whose name says another mailbox, sends nothing (`./identity` logs why).
+	const address = identity.ownAddress(ctx);
+	if (address === null) {
 		log.error("send.unnamed", { mailbox });
 		return clock() + GONE_AGAIN_MS;
 	}

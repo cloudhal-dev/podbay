@@ -18,6 +18,7 @@ import {
 	createMailbox,
 	migrate,
 	ORIGIN,
+	objectAt,
 	request,
 	seedMembership,
 	seedUser,
@@ -283,16 +284,13 @@ describe("a key never does more than its access and its owner's membership allow
 	it("changes a draft as it was given, and never a message that is not a draft", async () => {
 		const key = (await newKey("sender", [TEAM], "write")).body.token;
 		// A message in the inbox, put there directly: this test is about the tool.
-		await runInDurableObject(
-			testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(TEAM)),
-			(_object, state) => {
-				state.storage.sql.exec(
-					`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body) VALUES ('kept-in-inbox', 'inbox', 'Kept in the inbox', 'ada@sender.test', ?, ?, 'Hello')`,
-					TEAM,
-					new Date().toISOString(),
-				);
-			},
-		);
+		await runInDurableObject(await objectAt(TEAM), (_object, state) => {
+			state.storage.sql.exec(
+				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body) VALUES ('kept-in-inbox', 'inbox', 'Kept in the inbox', 'ada@sender.test', ?, ?, 'Hello')`,
+				TEAM,
+				new Date().toISOString(),
+			);
+		});
 
 		// Changing a draft replaces it, and replacing deletes: a message that is not a draft is
 		// refused and stays where it is.
@@ -461,8 +459,8 @@ describe("labels through a key (ADR-0007)", () => {
 });
 
 describe("snooze and mute through a key (ADR-0010, decision 9)", () => {
-	const place = (id: string) =>
-		runInDurableObject(testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(TEAM)), (_o, state) => {
+	const place = async (id: string) =>
+		runInDurableObject(await objectAt(TEAM), (_o, state) => {
 			const row = [
 				...state.storage.sql.exec(`SELECT folder_id, muted FROM emails WHERE id = ?1`, id),
 			][0];
@@ -470,17 +468,14 @@ describe("snooze and mute through a key (ADR-0010, decision 9)", () => {
 		});
 
 	beforeAll(async () => {
-		await runInDurableObject(
-			testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(TEAM)),
-			(_object, state) => {
-				state.storage.sql.exec(
-					`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body, thread_id)
+		await runInDurableObject(await objectAt(TEAM), (_object, state) => {
+			state.storage.sql.exec(
+				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body, thread_id)
 					 VALUES ('quiet-1', 'inbox', 'Quiet', 'ada@sender.test', ?1, ?2, 'Hello', 'quiet-1')`,
-					TEAM,
-					new Date().toISOString(),
-				);
-			},
-		);
+				TEAM,
+				new Date().toISOString(),
+			);
+		});
 	});
 
 	it("a key that may change the mailbox snoozes, unsnoozes, mutes and unmutes", async () => {
@@ -539,25 +534,22 @@ describe("a tool gets nothing of the original (ADR-0015, decision 21)", () => {
 	beforeAll(async () => {
 		// A received message as an arrival leaves it, with a file: put there directly, because
 		// this is about what a tool answers and the assistant must not be woken.
-		await runInDurableObject(
-			testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(TEAM)),
-			(_object, state) => {
-				state.storage.sql.exec(
-					`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body, thread_id,
+		await runInDurableObject(await objectAt(TEAM), (_object, state) => {
+			state.storage.sql.exec(
+				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body, thread_id,
 						raw_headers, raw_key, raw_size, unparsed, auth_results)
 					 VALUES ('with-original', 'inbox', 'Kept whole', 'ada@sender.test', ?1, ?2, 'Parsed text',
 						'thread-original', '[]', ?3, ?4, NULL, ?5)`,
-					TEAM,
-					new Date().toISOString(),
-					KEY,
-					BYTES.length,
-					STATEMENT,
-				);
-				state.storage.sql.exec(
-					`INSERT INTO attachments (id, email_id, filename, mimetype, size) VALUES ('file-1', 'with-original', 'a.txt', 'text/plain', 1)`,
-				);
-			},
-		);
+				TEAM,
+				new Date().toISOString(),
+				KEY,
+				BYTES.length,
+				STATEMENT,
+			);
+			state.storage.sql.exec(
+				`INSERT INTO attachments (id, email_id, filename, mimetype, size) VALUES ('file-1', 'with-original', 'a.txt', 'text/plain', 1)`,
+			);
+		});
 		await (testEnv as unknown as { BUCKET: R2Bucket }).BUCKET.put(KEY, BYTES);
 	});
 
@@ -652,8 +644,8 @@ describe("a tool gets nothing of the original (ADR-0015, decision 21)", () => {
 });
 
 describe("a key and its tools reach neither the known addresses nor a person's choices (ADR-0012)", () => {
-	const known = () =>
-		runInDurableObject(testEnv.MAILBOX.get(testEnv.MAILBOX.idFromName(TEAM)), (_object, state) =>
+	const known = async () =>
+		runInDurableObject(await objectAt(TEAM), (_object, state) =>
 			Number([...state.storage.sql.exec(`SELECT COUNT(*) AS n FROM known_addresses`)][0]?.n ?? -1),
 		);
 

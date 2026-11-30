@@ -192,8 +192,12 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"This instance does not take mail for that domain.": "Bu kurulum o alan adı için posta almıyor.",
 	"This instance has an owner.": "Bu kurulumun bir sahibi var.",
 	"This instance has no owner yet. {link}.": "Bu kurulumun henüz sahibi yok. {link}.",
+	"This instance is configured to keep its data in another place than it was set up in. Mail is off until the person who deployed it puts the setting back.":
+		"Bu kurulum, verilerini kurulduğu yerden başka bir yerde tutacak şekilde yapılandırılmış. Kurulumu yapan kişi ayarı geri alana kadar posta kapalı.",
 	"This instance makes mailboxes only for the addresses it was set up with.":
 		"Bu kurulum yalnızca kurulurken belirlenen adresler için posta kutusu oluşturur.",
+	"This instance's data place is not set to a place Podbay offers.":
+		"Bu kurulumun veri yeri, Podbay'in sunduğu yerlerden birine ayarlanmamış.",
 	"This invitation is not valid any more.": "Bu davet artık geçerli değil.",
 	"This is a program. Opening it runs it on your computer.":
 		"Bu bir program. Açmak onu bilgisayarınızda çalıştırır.",
