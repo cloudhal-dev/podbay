@@ -9,6 +9,8 @@
  * instance's notices come from is no mailbox's. With a send binding of the tests.
  */
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { leaveNotice } from "../../modules/mail/worker/durableObject/leaving.ts";
+import { tokenHash } from "../../workers/auth/people.ts";
 import {
 	Browser,
 	createMailbox,
@@ -30,6 +32,7 @@ import {
 	MAILBOX,
 	mailedDuring,
 	NEW_PASSWORD,
+	notices,
 	post,
 	resetFor,
 	send,
@@ -46,6 +49,17 @@ beforeAll(async () => {
 
 beforeEach(aDayLater);
 
+/**
+ * Whether the link of a token was ended by the step that ended it. A link is also refused when its
+ * address is no longer the proved one, so the row itself is asked.
+ */
+async function revoked(token: string): Promise<boolean> {
+	const row = await testEnv.DB.prepare(`select "revoked_at" from "resets" where "token_hash" = ?1`)
+		.bind(await tokenHash(token))
+		.first<{ revoked_at: string | null }>();
+	return typeof row?.revoked_at === "string";
+}
+
 describe("what ends a link that waits", () => {
 	it("a recovery link removes the address outside Podbay, its codes and the links that wait", async () => {
 		const { id } = await withProvedAddress("lea@example.com", "lea@elsewhere.test");
@@ -59,6 +73,7 @@ describe("what ends a link that waits", () => {
 		const used = await post(`/api/recovery/${link}`, { password: NEW_PASSWORD });
 		expect(used.status).toBe(200);
 		expect(await checkStatus(token)).toBe(410);
+		expect(await revoked(token)).toBe(true);
 		expect(
 			(await post("/api/reset/use", { token, password: `${NEW_PASSWORD} again` })).status,
 		).toBe(410);
@@ -80,6 +95,7 @@ describe("what ends a link that waits", () => {
 		});
 		expect(removed.status).toBe(204);
 		expect(await checkStatus(token)).toBe(410);
+		expect(await revoked(token)).toBe(true);
 	});
 
 	it("giving another address, or the same one again, ends the links that wait", async () => {
@@ -87,11 +103,13 @@ describe("what ends a link that waits", () => {
 		const first = await resetFor("ned@example.com");
 		expect((await giveAddress(browser, "ned.new@elsewhere.test")).status).toBe(200);
 		expect(await checkStatus(first)).toBe(410);
+		expect(await revoked(first)).toBe(true);
 
 		const { browser: other } = await withProvedAddress("ola@example.com", "ola@elsewhere.test");
 		const second = await resetFor("ola@example.com");
 		expect((await giveAddress(other, "ola@elsewhere.test")).status).toBe(200);
 		expect(await checkStatus(second)).toBe(410);
+		expect(await revoked(second)).toBe(true);
 	});
 
 	it("a link works only while the address it was mailed to is still the proved one", async () => {
@@ -188,5 +206,22 @@ describe("the address notices come from", () => {
 			expect((await giveAddress(browser, "tam.new@elsewhere.test")).status).toBe(404);
 		});
 		expect(mails).toHaveLength(0);
+
+		// Asked directly, a notice does not leave either: it reads its sender itself, and finds none.
+		const places = () => count(`select count(*) as "n" from "mail_send_log"`);
+		const before = await places();
+		const left = await mailedDuring(async () => {
+			expect(
+				await leaveNotice(notices, {
+					kind: "reset",
+					to: "tam@elsewhere.test",
+					subject: "s",
+					text: "t",
+					html: "<p>t</p>",
+				}),
+			).toEqual({ left: false, code: "no-sender" });
+		});
+		expect(left).toHaveLength(0);
+		expect(await places()).toBe(before);
 	});
 });
