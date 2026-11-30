@@ -62,12 +62,27 @@ export interface WorkerLinePart {
 	readonly data: WorkerLine;
 }
 
+/**
+ * The most characters a value of a line keeps: the longest line a message's header may have
+ * (RFC 5322, section 2.1.1). A longer value is cut to this, not refused: a subject that long is
+ * still mail that arrived, and the line saying so is still true.
+ */
+export const WORKER_LINE_VALUE_LIMIT = 998;
+
+/** A value of a line, cut to `WORKER_LINE_VALUE_LIMIT` characters (code points, never halves). */
+function capped(value: string): string {
+	const characters = Array.from(value);
+	return characters.length > WORKER_LINE_VALUE_LIMIT
+		? characters.slice(0, WORKER_LINE_VALUE_LIMIT).join("")
+		: value;
+}
+
 /** The part of a chat message that holds `line`, with only the values its code carries. */
 export function workerLinePart(line: WorkerLine): WorkerLinePart {
 	const data: { code: WorkerLineCode } & Partial<Record<WorkerLineValue, string>> = {
 		code: line.code,
 	};
-	for (const name of WORKER_LINE_VALUES[line.code]) data[name] = line[name] ?? "";
+	for (const name of WORKER_LINE_VALUES[line.code]) data[name] = capped(line[name] ?? "");
 	return { type: WORKER_LINE_PART, data };
 }
 
@@ -78,8 +93,9 @@ function isCode(value: unknown): value is WorkerLineCode {
 /**
  * The line a part of a chat message holds, or null when it holds none: another kind of part,
  * a code that is not on the list, or a value of the code's that is missing or not text. A
- * value the code does not carry is left out. The chat's history is written by the Worker and
- * by the members' browsers, so the part is read as anything.
+ * value the code does not carry is left out, and a value longer than the limit is cut to it.
+ * The chat's history is written by the Worker and by the members' browsers, so the part is read
+ * as anything.
  */
 export function workerLineOf(part: unknown): WorkerLine | null {
 	if (typeof part !== "object" || part === null) return null;
@@ -92,7 +108,7 @@ export function workerLineOf(part: unknown): WorkerLine | null {
 	for (const name of WORKER_LINE_VALUES[code]) {
 		const value = data.get(name);
 		if (typeof value !== "string") return null;
-		line[name] = value;
+		line[name] = capped(value);
 	}
 	return line;
 }

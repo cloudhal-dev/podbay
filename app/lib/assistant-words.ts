@@ -23,11 +23,28 @@ export const WORKER_LINE_WORDS: Readonly<Record<WorkerLineCode, string>> = {
 	NO_DRAFT: m("No draft was made for this email."),
 };
 
-/** The words for a line, in the person's language, with its values put in. */
+/** First Strong Isolate and Pop Directional Isolate (Unicode Bidirectional Algorithm, UAX #9). */
+const ISOLATE = "⁨";
+const END_ISOLATE = "⁩";
+
+/** The marks that open or close an isolate: LRI, RLI, FSI and PDI (U+2066 to U+2069). */
+const ISOLATE_MARKS = /[⁦-⁩]/gu;
+
+/**
+ * A value from mail, isolated in its own direction: a right-to-left override (U+202E) or an
+ * embedding in a sender or a subject ends at the isolate's end, so it cannot turn the app's own
+ * words around it. The value's own isolate marks are taken out first: a PDI of its own would
+ * end the isolate early, and an isolate it opened would take the app's PDI as its own end.
+ */
+function isolated(value: string): string {
+	return `${ISOLATE}${value.replace(ISOLATE_MARKS, "")}${END_ISOLATE}`;
+}
+
+/** The words for a line, in the person's language, with its values put in, each isolated. */
 export function wordsForLine(line: WorkerLine): string {
 	return t(WORKER_LINE_WORDS[line.code], {
-		sender: line.sender ?? "",
-		subject: line.subject ?? "",
+		sender: isolated(line.sender ?? ""),
+		subject: isolated(line.subject ?? ""),
 	});
 }
 

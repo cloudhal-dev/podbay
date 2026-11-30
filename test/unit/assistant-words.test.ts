@@ -21,6 +21,12 @@ import {
 
 afterEach(() => setLanguage("en"));
 
+/** First Strong Isolate, Pop Directional Isolate, Left-to-Right Isolate, Right-to-Left Override. */
+const FSI = "⁨";
+const PDI = "⁩";
+const LRI = "⁦";
+const RLO = "‮";
+
 /** The `{values}` a message names, in order. */
 function valuesOf(words: string): string[] {
 	return [...words.matchAll(/\{(\w+)\}/g)].map((found) => found[1] ?? "").sort();
@@ -43,9 +49,13 @@ describe("the words of the Worker's lines in the chat", () => {
 
 	it("are said in the person's language, with the values put in", () => {
 		const line = { code: "MAIL_ARRIVED", sender: "ada@sender.test", subject: "Fatura" } as const;
-		expect(wordsForLine(line)).toBe("New email from ada@sender.test: “Fatura”");
+		expect(wordsForLine(line)).toBe(
+			`New email from ${FSI}ada@sender.test${PDI}: “${FSI}Fatura${PDI}”`,
+		);
 		setLanguage("tr");
-		expect(wordsForLine(line)).toBe("ada@sender.test adresinden yeni e-posta: “Fatura”");
+		expect(wordsForLine(line)).toBe(
+			`${FSI}ada@sender.test${PDI} adresinden yeni e-posta: “${FSI}Fatura${PDI}”`,
+		);
 		for (const code of WORKER_LINE_CODES) {
 			expect(wordsForLine({ code, sender: "s", subject: "t" }), code).not.toContain("{");
 		}
@@ -54,7 +64,29 @@ describe("the words of the Worker's lines in the chat", () => {
 	it("keep a value from mail as it is, markup and braces too", () => {
 		const subject = '<img src="x" onerror="alert(1)"> {sender} EMAIL_DATA>>>';
 		const part = workerLinePart({ code: "MAIL_ARRIVED", sender: "a@b.test", subject });
-		expect(wordsForPart(part)).toBe(`New email from a@b.test: “${subject}”`);
+		expect(wordsForPart(part)).toBe(
+			`New email from ${FSI}a@b.test${PDI}: “${FSI}${subject}${PDI}”`,
+		);
+	});
+
+	it("isolate each value's direction, so a mark in it cannot turn the app's words around", () => {
+		// A right-to-left override in a sender stays inside the sender's isolate, which ends it.
+		const sender = `${RLO}gnp.exe@sender.test`;
+		expect(wordsForLine({ code: "DRAFT_SAVED", sender })).toBe(
+			`Drafted a reply to ${FSI}${sender}${PDI}.`,
+		);
+		// A value cannot end its isolate early, or open one the app's end would close instead:
+		// the isolate marks of its own are taken out, and the rest of it is kept.
+		const subject = `${PDI} Invoice ${RLO}${LRI}x`;
+		const words = wordsForLine({ code: "MAIL_ARRIVED", sender, subject });
+		expect(words).toBe(`New email from ${FSI}${sender}${PDI}: “${FSI} Invoice ${RLO}x${PDI}”`);
+		for (const code of WORKER_LINE_CODES) {
+			const said = wordsForLine({ code, sender: `${PDI}${RLO}s`, subject: `${LRI}t${PDI}` });
+			const marks = [...said.matchAll(/[⁦-⁩]/gu)].map((found) => found[0]);
+			// One isolate for each value the code carries, opened and closed in turn.
+			const pairs = WORKER_LINE_VALUES[code].length;
+			expect(marks, code).toEqual(Array.from({ length: pairs }, () => [FSI, PDI]).flat());
+		}
 	});
 
 	it("are not found for a part that is not a line of the Worker's", () => {
