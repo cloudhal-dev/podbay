@@ -22,6 +22,7 @@ import { STORAGE_METHODS } from "../../modules/mail/worker/agent/tools.ts";
 import { MailboxDO } from "../../modules/mail/worker/durableObject/index.ts";
 import { DELETING, READING } from "../../modules/mail/worker/durableObject/room.ts";
 import { ADDS_DATA } from "../../modules/mail/worker/routes/storage.ts";
+import { NOT_FRESH_CODE } from "../../packages/contract/fresh-proof.ts";
 import { STORAGE_LIMITS } from "../../packages/contract/storage-limit.ts";
 import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
 import {
@@ -516,7 +517,7 @@ describe("B4: the instance's limit (ADR-0027, decision 4)", () => {
 		admin.forget("session_data");
 		const stale = await admin.fetch(LIMIT, { method: "PUT", body: JSON.stringify({ limit: GB }) });
 		expect(stale.status).toBe(403);
-		expect((await json<{ code: string }>(stale)).code).toBe("NOT_FRESH");
+		expect((await json<{ code: string }>(stale)).code).toBe(NOT_FRESH_CODE);
 		expect(await audited("instance.storage_limit_changed")).toHaveLength(changes);
 		expect((await request(LIMIT)).status).toBe(401);
 	});
