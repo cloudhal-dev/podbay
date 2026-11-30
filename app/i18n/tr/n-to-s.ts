@@ -64,6 +64,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 		"Her şey geri alınamadı. Geri alınanlar öyle kalır.",
 	"Not spam": "Spam değil",
 	"Not starred": "Yıldızsız",
+	Nothing: "Hiçbir şey",
 	"Nothing has changed yet.": "Henüz bir değişiklik yok.",
 	"Nothing in the log matches.": "Kayıtta eşleşen bir şey yok.",
 	"Nothing is starred": "Yıldızlı bir şey yok",
@@ -80,6 +81,8 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Off: each message by itself": "Kapalı: her ileti ayrı",
 	Older: "Daha eski",
 	On: "Açık",
+	"On a touch screen: what a line does when your finger swipes it sideways, either way. Its buttons do the same.":
+		"Dokunmatik ekranda: parmağınız bir satırı yana, iki yönden birine kaydırdığında satırın yaptığı. Satırın düğmeleri de aynısını yapar.",
 	"On {date}, {sender} wrote:": "{sender}, {date} tarihinde şunu yazdı:",
 	"On: messages of a conversation together": "Açık: bir yazışmanın iletileri bir arada",
 	"Only the name changes; the text stays as it is.":
@@ -302,6 +305,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	Subject: "Konu",
 	"Subject only": "Yalnızca konu",
 	"Subject:": "Konu:",
+	"Swiping a line": "Satırı kaydırma",
 	"no domain": "alan adı yok",
 	"no end date": "bitiş tarihi yok",
 	"no recipient": "alıcı yok",

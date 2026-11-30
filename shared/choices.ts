@@ -66,6 +66,8 @@ const ORDER: readonly ChoiceKey[] = [
 	"hoverActions",
 	"sendAndArchive",
 	"undoSeconds",
+	// Added after the keys that were there, so no document already stored changes its order.
+	"lineSwipe",
 	"notifications",
 ];
 

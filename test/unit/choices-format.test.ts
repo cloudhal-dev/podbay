@@ -35,12 +35,13 @@ const EVERY: Choices = {
 	hoverActions: false,
 	sendAndArchive: true,
 	undoSeconds: 30,
+	lineSwipe: "delete",
 	notifications: true,
 };
 
 /** The change, and the document, of that person: byte for byte. */
 const CHANGE =
-	'{"pageSize":50,"order":"unread","defaultReply":"reply-all","afterFiling":"newer","shortcuts":false,"appearance":"dark","language":"tr","conversationView":false,"snippets":false,"hoverActions":false,"sendAndArchive":true,"undoSeconds":30}';
+	'{"pageSize":50,"order":"unread","defaultReply":"reply-all","afterFiling":"newer","shortcuts":false,"appearance":"dark","language":"tr","conversationView":false,"snippets":false,"hoverActions":false,"sendAndArchive":true,"undoSeconds":30,"lineSwipe":"delete"}';
 const EVERY_DOCUMENT = `{"v":1,${CHANGE.slice(1)}`;
 
 describe("the choices as they are kept", () => {
@@ -60,6 +61,7 @@ describe("the choices as they are kept", () => {
 			"hoverActions",
 			"sendAndArchive",
 			"undoSeconds",
+			"lineSwipe",
 			"notifications",
 		]);
 		expect(TRAVELLING).toEqual([
@@ -75,9 +77,10 @@ describe("the choices as they are kept", () => {
 			"hoverActions",
 			"sendAndArchive",
 			"undoSeconds",
+			"lineSwipe",
 		]);
 		expect(JSON.stringify(DEFAULT_CHOICES)).toBe(
-			'{"density":"default","readingPane":"none","pageSize":25,"order":"newest","defaultReply":"reply","afterFiling":"list","shortcuts":true,"appearance":"system","language":"system","conversationView":true,"snippets":true,"hoverActions":true,"sendAndArchive":false,"undoSeconds":10,"notifications":false}',
+			'{"density":"default","readingPane":"none","pageSize":25,"order":"newest","defaultReply":"reply","afterFiling":"list","shortcuts":true,"appearance":"system","language":"system","conversationView":true,"snippets":true,"hoverActions":true,"sendAndArchive":false,"undoSeconds":10,"lineSwipe":"archive","notifications":false}',
 		);
 	});
 
@@ -87,7 +90,7 @@ describe("the choices as they are kept", () => {
 		expect(JSON.stringify(readDocument(JSON.parse(EVERY_DOCUMENT)))).toBe(EVERY_DOCUMENT);
 		// Taking every choice back sends each as null, in the same order.
 		expect(JSON.stringify(changeOf(DEFAULT_CHOICES, TRAVELLING))).toBe(
-			'{"pageSize":null,"order":null,"defaultReply":null,"afterFiling":null,"shortcuts":null,"appearance":null,"language":null,"conversationView":null,"snippets":null,"hoverActions":null,"sendAndArchive":null,"undoSeconds":null}',
+			'{"pageSize":null,"order":null,"defaultReply":null,"afterFiling":null,"shortcuts":null,"appearance":null,"language":null,"conversationView":null,"snippets":null,"hoverActions":null,"sendAndArchive":null,"undoSeconds":null,"lineSwipe":null}',
 		);
 	});
 });
@@ -108,6 +111,8 @@ describe("the strict schema", () => {
 		{ language: "en" },
 		{ undoSeconds: 5 },
 		{ sendAndArchive: false },
+		{ lineSwipe: "archive" },
+		{ lineSwipe: "off" },
 	];
 	const refuses: unknown[] = [
 		{ theme: "dark" },
@@ -122,6 +127,7 @@ describe("the strict schema", () => {
 		{ language: "xx" },
 		{ shortcuts: "yes" },
 		{ undoSeconds: 60 },
+		{ lineSwipe: "delete forever" },
 		{ appearance: { mode: "dark" } },
 		[{ pageSize: 10 }],
 		null,

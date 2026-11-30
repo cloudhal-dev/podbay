@@ -31,6 +31,7 @@
 		"app/lib/pictures.ts",
 		"app/lib/signatures.ts",
 		"app/lib/templates.ts",
+		"app/lib/line-swipe.ts",
 		"app/hooks/useDisplay.ts",
 		"app/hooks/useDraftFiles.ts",
 		"app/hooks/useUIStore.ts",

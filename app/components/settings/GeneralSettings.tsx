@@ -177,6 +177,24 @@ export default function GeneralSettings({ mailboxId }: { mailboxId: string }) {
 				/>
 			</Row>
 
+			<Row
+				name={t("Swiping a line")}
+				about={t(
+					"On a touch screen: what a line does when your finger swipes it sideways, either way. Its buttons do the same.",
+				)}
+			>
+				<Choice
+					legend={t("Swiping a line")}
+					value={choices.lineSwipe}
+					options={[
+						["archive", m("Archive")],
+						["delete", m("Move to Trash")],
+						["off", m("Nothing")],
+					]}
+					onChange={(lineSwipe) => choices.choose({ lineSwipe })}
+				/>
+			</Row>
+
 			<Row name={t("Reply button")} about={t("What the Reply button on a message does.")}>
 				<Choice
 					legend={t("Reply button")}

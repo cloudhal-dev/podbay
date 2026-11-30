@@ -206,6 +206,9 @@ describe("writing is strict", () => {
 			[{ language: "xx" }, 400],
 			[{ shortcuts: "yes" }, 400],
 			[{ order: "oldest" }, 400],
+			// A swipe never deletes for good (ADR-0039): no value says so.
+			[{ lineSwipe: "delete-forever" }, 400],
+			[{ lineSwipe: "archive", pageSize: 7 }, 400],
 			[{ appearance: { mode: "dark" } }, 400],
 			// Not a change at all.
 			[[{ pageSize: 10 }], 400],
@@ -298,7 +301,7 @@ describe("what is kept", () => {
 		browsers.every = new Browser();
 		expect((await as("every").signIn("every@example.com")).status).toBe(200);
 		const change =
-			'{"pageSize":50,"order":"unread","defaultReply":"reply-all","afterFiling":"newer","shortcuts":false,"appearance":"dark","language":"tr","conversationView":false,"snippets":false,"hoverActions":false,"sendAndArchive":true,"undoSeconds":30}';
+			'{"pageSize":50,"order":"unread","defaultReply":"reply-all","afterFiling":"newer","shortcuts":false,"appearance":"dark","language":"tr","conversationView":false,"snippets":false,"hoverActions":false,"sendAndArchive":true,"undoSeconds":30,"lineSwipe":"delete"}';
 		expect((await put("every", change)).status).toBe(200);
 		expect((await row("every"))?.choices).toBe(`{"v":1,${change.slice(1)}`);
 	});
