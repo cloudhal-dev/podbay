@@ -206,19 +206,36 @@ export function downloadOf(sql: SqlStorage, id: string, person: string, now: num
 }
 
 /**
+ * Whether the bucket said that a multipart upload does not exist: R2's code 10024, which the
+ * Workers API puts at the end of an error's message (docs/cloudflare/ledger.json,
+ * `runtime.r2.error_code.no_such_upload`). Any other error is not this one.
+ */
+export function noSuchUpload(error: unknown): boolean {
+	return error instanceof Error && /\(10024\)\s*$/.test(error.message);
+}
+
+/**
+ * Aborts an upload. One the bucket says does not exist (completed, aborted already, or expired
+ * after seven days) is no longer open, and that is what was wanted. Any other error is thrown:
+ * the row keeps naming the upload, so it is aborted again at the next try, since a listing of
+ * the bucket does not show an upload that is open.
+ */
+export async function abortUpload(upload: R2MultipartUpload): Promise<void> {
+	try {
+		await upload.abort();
+	} catch (error) {
+		if (!noSuchUpload(error)) throw error;
+	}
+}
+
+/**
  * The object and the upload of an export go; the caller then forgets the rows. A call that
  * fails throws, and the row still names both.
  */
 async function dropObjects(bucket: Env["BUCKET"], row: ExportRow): Promise<void> {
 	if (row.object_key === null) return;
 	if (row.upload_id !== null) {
-		try {
-			await bucket.resumeMultipartUpload(row.object_key, row.upload_id).abort();
-		} catch (error) {
-			// An upload that was completed or aborted already cannot be aborted again; an upload left
-			// open is aborted by the platform after seven days (`runtime.r2.multipart.abandoned`).
-			log.warn("export.abort_failed", errorFields(error));
-		}
+		await abortUpload(bucket.resumeMultipartUpload(row.object_key, row.upload_id));
 	}
 	await bucket.delete(row.object_key);
 }
@@ -396,7 +413,9 @@ export async function runExports(
 
 /**
  * For deleting the mailbox (decision 15): every upload still open is aborted. The objects are
- * deleted by the caller with the other objects, by the keys the rows name (`./deletion`).
+ * deleted by the caller with the other objects, by the keys the rows name (`./deletion`). An
+ * abort that fails for another reason than "no such upload" throws, before anything is emptied:
+ * the deletion answers `DELETE_UNFINISHED` and deleting again tries again.
  */
 export async function abortUploads(object: Owner): Promise<void> {
 	const rows = [
@@ -405,13 +424,8 @@ export async function abortUploads(object: Owner): Promise<void> {
 		),
 	];
 	for (const row of rows) {
-		try {
-			await object.env.BUCKET.resumeMultipartUpload(
-				String(row.object_key),
-				String(row.upload_id),
-			).abort();
-		} catch (error) {
-			log.warn("export.abort_failed", errorFields(error));
-		}
+		await abortUpload(
+			object.env.BUCKET.resumeMultipartUpload(String(row.object_key), String(row.upload_id)),
+		);
 	}
 }

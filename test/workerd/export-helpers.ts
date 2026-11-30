@@ -305,6 +305,20 @@ export async function archiveOf(key: string) {
 	);
 }
 
+/**
+ * Whether a multipart upload is still open: a part can be put into it. A listing of the bucket
+ * does not show an open upload, so this is the only way a test sees one. The part is the last
+ * number an upload may have, so it never stands in an archive.
+ */
+export async function uploadIsOpen(key: string, uploadId: string): Promise<boolean> {
+	try {
+		await bucket.resumeMultipartUpload(key, uploadId).uploadPart(10_000, new Uint8Array(1));
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 /** The audit log's records of a kind about a mailbox, oldest first. */
 export async function audited(address: string, action: string) {
 	return (

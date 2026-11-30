@@ -31,9 +31,11 @@
  *
  * **Something else meanwhile.** A delete of the export, or of the mailbox, may come while a step
  * waits for the bucket. Before it records anything, and again after the upload is completed, the
- * step asks whether the row is still the running export; if not, it writes nothing, and an object
- * it made is deleted.
+ * step asks whether the row is still the running export; if not, it writes nothing, the upload it
+ * has open is aborted (a listing of the bucket does not show an open upload), and an object it
+ * made is deleted.
  */
+import { Folders } from "../../shared/folders";
 import type { MailEnv as Env } from "../env";
 import { type FileOf, type MessageRow, original, rebuild, type Segment } from "../lib/rebuilt";
 import {
@@ -51,6 +53,7 @@ import {
 } from "../lib/zip";
 import { fileKey } from "./drafts";
 import {
+	abortUpload,
 	auditFinished,
 	type ExportRow,
 	fail,
@@ -59,7 +62,6 @@ import {
 	PART_BYTES,
 	rowOf,
 } from "./exports";
-import * as identity from "./identity";
 
 /** A read of an object: at most a mebibyte, and a whole number of base64 lines. */
 export const CHUNK_BYTES = 1024 * 1024;
@@ -212,7 +214,6 @@ async function begin(
 	archive: Archive,
 	n: number,
 	emailId: string,
-	ownAddress: string,
 ): Promise<void> {
 	const email = [...sql.exec(`SELECT * FROM emails WHERE id = ?1`, emailId)][0] as unknown as
 		| (MessageRow & {
@@ -257,26 +258,32 @@ async function begin(
 	archive.entrySize = 0;
 	const plan = hasOriginal
 		? original(email.raw_key as string, Number(email.raw_size ?? 0))
-		: rebuildOf(sql, email, ownAddress);
+		: rebuildOf(sql, email);
 	await archive.data(plan.head);
 	cursor.entry_n = n;
 	cursor.plan = plan.rest;
 	cursor.segment_offset = 0;
 }
 
-function rebuildOf(sql: SqlStorage, email: MessageRow, ownAddress: string) {
-	const ours = (email.sender ?? "").toLowerCase() === ownAddress.toLowerCase();
+/** The places a message is in only when this mailbox wrote it. */
+const WRITTEN_HERE: ReadonlySet<string> = new Set([Folders.SENT, Folders.DRAFT, Folders.SCHEDULED]);
+
+/**
+ * A message rebuilt from its row. Bcc is written only for mail this mailbox wrote (decision 3):
+ * one in Sent, Drafts or Scheduled, or one that has a row of its way out (`submissions`), wherever
+ * it was moved since. What a message says it is from decides nothing: mail sent from another
+ * address of the mailbox keeps its Bcc, and mail that arrived with the mailbox's own address as
+ * its From gets none.
+ */
+function rebuildOf(sql: SqlStorage, email: MessageRow & { folder_id?: unknown }) {
+	const ours =
+		WRITTEN_HERE.has(String(email.folder_id)) ||
+		[...sql.exec(`SELECT 1 FROM submissions WHERE email_id = ?1`, email.id)].length > 0;
 	return rebuild(email, filesOf(sql, email.id), ours);
 }
 
 /** The original of the message being written is not in the bucket: it is rebuilt from its row. */
-async function rebuildInstead(
-	sql: SqlStorage,
-	row: ExportRow,
-	cursor: Cursor,
-	archive: Archive,
-	ownAddress: string,
-) {
+async function rebuildInstead(sql: SqlStorage, row: ExportRow, cursor: Cursor, archive: Archive) {
 	const n = cursor.entry_n as number;
 	sql.exec(
 		`UPDATE export_entries SET source = 'rebuilt', original_missing = 1 WHERE export_id = ?1 AND n = ?2`,
@@ -293,7 +300,7 @@ async function rebuildInstead(
 		cursor.plan = [];
 		return;
 	}
-	const plan = rebuildOf(sql, email, ownAddress);
+	const plan = rebuildOf(sql, email);
 	await archive.data(plan.head);
 	cursor.plan = plan.rest;
 	cursor.segment_offset = 0;
@@ -306,7 +313,6 @@ async function goOn(
 	row: ExportRow,
 	cursor: Cursor,
 	archive: Archive,
-	ownAddress: string,
 ): Promise<void> {
 	const plan = cursor.plan ?? [];
 	const segment = plan[0];
@@ -352,7 +358,7 @@ async function goOn(
 		][0]?.source;
 		if (isOriginal && source === "original") {
 			plan.shift();
-			await rebuildInstead(sql, row, cursor, archive, ownAddress);
+			await rebuildInstead(sql, row, cursor, archive);
 			return;
 		}
 		if (!segment.base64) {
@@ -391,11 +397,10 @@ async function entries(
 	row: ExportRow,
 	cursor: Cursor,
 	archive: Archive,
-	ownAddress: string,
 ): Promise<boolean> {
 	const { sql } = object.ctx.storage;
 	if (cursor.entry_n !== null) {
-		await goOn(sql, object.env.BUCKET, row, cursor, archive, ownAddress);
+		await goOn(sql, object.env.BUCKET, row, cursor, archive);
 		return true;
 	}
 	const next = [
@@ -407,7 +412,7 @@ async function entries(
 		),
 	][0];
 	if (next === undefined) return false;
-	await begin(sql, row, cursor, archive, Number(next.n), String(next.email_id), ownAddress);
+	await begin(sql, row, cursor, archive, Number(next.n), String(next.email_id));
 	return true;
 }
 
@@ -598,7 +603,11 @@ async function finish(
 	const at = cursor.directory_at ?? archive.size;
 	await archive.raw(endRecords(count, at, archive.size - at));
 	await archive.flush();
-	if (!stillRunning(sql, row.id)) return;
+	if (!stillRunning(sql, row.id)) {
+		// Deleted while its last part went up: the upload is aborted, so nothing of it stays open.
+		await abortUpload(archive.upload);
+		return;
+	}
 	archive.calls += 1;
 	await archive.upload.complete(archive.parts);
 	if (!stillRunning(sql, row.id)) {
@@ -664,7 +673,7 @@ export async function step(
 			upload.uploadId,
 		);
 		if (!stillRunning(sql, row.id)) {
-			await upload.abort();
+			await abortUpload(upload);
 			return undefined;
 		}
 	} else {
@@ -693,14 +702,13 @@ export async function step(
 		stage_after: Number(row.stage_after),
 		directory_at: row.directory_at === null ? null : Number(row.directory_at),
 	};
-	const ownAddress = identity.read(sql)?.address ?? "";
 
 	while (!archive.spent) {
 		archive.moves += 1;
 		if (cursor.phase === "listing") {
 			if (!listing(sql, row, cursor)) cursor.phase = "entries";
 		} else if (cursor.phase === "entries") {
-			if (!(await entries(object, row, cursor, archive, ownAddress))) cursor.phase = "manifest";
+			if (!(await entries(object, row, cursor, archive))) cursor.phase = "manifest";
 		} else if (cursor.phase === "manifest") {
 			if (!(await manifest(sql, row, cursor, archive))) {
 				cursor.phase = "directory";
@@ -714,8 +722,14 @@ export async function step(
 		}
 	}
 
+	// Deleted while this step waited for the bucket: nothing is recorded, and the upload, which the
+	// delete may have aborted before this step opened it again with a part, is aborted here.
+	if (!stillRunning(sql, row.id)) {
+		await abortUpload(archive.upload);
+		return { calls: archive.calls, read: archive.read, uploaded: archive.uploaded };
+	}
+	// Nothing is awaited between the question and the writes: the transaction records what is so.
 	object.ctx.storage.transactionSync(() => {
-		if (!stillRunning(sql, row.id)) return;
 		sql.exec(`DELETE FROM export_pieces WHERE export_id = ?1`, row.id);
 		archive.eachPiece((piece, n) => {
 			sql.exec(

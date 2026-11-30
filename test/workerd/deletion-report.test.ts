@@ -24,8 +24,11 @@ import {
 	mailbox,
 	newArrival,
 	noise,
+	oneStep,
 	people,
+	rowOf,
 	seed,
+	uploadIsOpen,
 } from "./export-helpers.ts";
 import { json, ORIGIN, testEnv } from "./helpers.ts";
 
@@ -152,6 +155,35 @@ describe("deleting a mailbox", () => {
 		);
 		const rows = Object.values(report.rows).reduce((sum, n) => sum + n, 0);
 		expect(page.rows[0]?.detail).toEqual({ removed: { rows, objects: 6, memberships: 4 } });
+	});
+
+	it("aborts the upload of an export being made, which no listing of the bucket shows", async () => {
+		const box = await mailbox("uploading");
+		await seed(box.address, [{ id: "one", original: noise(500, 1) }]);
+		const id = await askHere(box.address, ids.owner as string);
+		// A first step opens the upload and stops at a read of the bucket that fails.
+		const unreadable = (real: R2Bucket): R2Bucket =>
+			({
+				get: () => Promise.reject(new Error("the bucket is down")),
+				createMultipartUpload: (key: string, options?: R2MultipartOptions) =>
+					real.createMultipartUpload(key, options),
+				resumeMultipartUpload: (key: string, uploadId: string) =>
+					real.resumeMultipartUpload(key, uploadId),
+			}) as unknown as R2Bucket;
+		await expect(oneStep(box.address, unreadable)).rejects.toThrow();
+		const row = await rowOf(box.address, id);
+		expect(row?.state).toBe("running");
+		const key = String(row?.object_key);
+		const uploadId = String(row?.upload_id);
+		expect(await uploadIsOpen(key, uploadId)).toBe(true);
+		// A listing does not see it: the mailbox's id lists the original alone.
+		expect(await listed(`${box.id}/export/`)).toEqual([]);
+		const res = await (await freshly("owner")).fetch(box.base, { method: "DELETE" });
+		expect(res.status).toBe(200);
+		const report = await json<Report>(res);
+		expect(report.rows.exports).toBe(1);
+		expect(report.checked).toEqual({ rowsLeft: 0, objectsListed: 0 });
+		expect(await uploadIsOpen(key, uploadId)).toBe(false);
 	});
 
 	it("that did not finish says so, keeps the index row, and a second delete finishes", async () => {

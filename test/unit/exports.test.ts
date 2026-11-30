@@ -16,6 +16,7 @@ import { crc32 as nodeCrc32 } from "node:zlib";
 import PostalMime from "postal-mime";
 import { describe, expect, it } from "vitest";
 import { exportFileName } from "../../modules/mail/shared/exports.ts";
+import { abortUpload, noSuchUpload } from "../../modules/mail/worker/durableObject/exports.ts";
 import { type EntryPlan, rebuild } from "../../modules/mail/worker/lib/rebuilt.ts";
 import {
 	base64Length,
@@ -352,6 +353,33 @@ describe("a message without an original", () => {
 		const odd = { ...row, recipient: "ok@elsewhere.test, <bad>@x, two words@x, a@b\r\nX: y" };
 		const parsed = await PostalMime.parse(made(rebuild(odd, [], true), {}));
 		expect(parsed.to?.map((one) => one.address)).toEqual(["ok@elsewhere.test"]);
+	});
+});
+
+describe("an upload that is aborted", () => {
+	const said = (message: string) => new Error(message);
+	const upload = (fails: Error | null) =>
+		({
+			abort: () => (fails === null ? Promise.resolve() : Promise.reject(fails)),
+		}) as unknown as R2MultipartUpload;
+
+	it("is closed when the bucket says it does not exist (R2 code 10024), and by nothing else", async () => {
+		const gone = said(
+			"abortMultipartUpload: Multipart upload does not exist or was aborted. (10024)",
+		);
+		expect(noSuchUpload(gone)).toBe(true);
+		await expect(abortUpload(upload(gone))).resolves.toBeUndefined();
+		await expect(abortUpload(upload(null))).resolves.toBeUndefined();
+		// Any other answer is thrown, so the row keeps naming the upload and it is aborted again.
+		for (const other of [
+			said("abortMultipartUpload: We encountered an internal error. Please try again. (10001)"),
+			said("Network connection lost."),
+			said("(10024) is not at the end here"),
+		]) {
+			expect(noSuchUpload(other), other.message).toBe(false);
+			await expect(abortUpload(upload(other))).rejects.toBe(other);
+		}
+		expect(noSuchUpload("(10024)")).toBe(false);
 	});
 });
 

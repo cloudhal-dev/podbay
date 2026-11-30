@@ -2286,6 +2286,17 @@
 			]
 		},
 		{
+			"id": "runtime.r2.error_code.no_such_upload",
+			"kind": "runtime",
+			"relies": "An abort that the bucket refuses because the upload no longer exists is told by R2's code 10024 at the end of the error's message; only that error is taken as the upload being closed, and any other is thrown so the row keeps naming the upload.",
+			"source": "https://developers.cloudflare.com/r2/api/error-codes/",
+			"pageUpdated": "2026-11-10",
+			"verifiedAt": "2026-11-30",
+			"evidence": "The error code is included at the end of the `message` property.",
+			"code": ["modules/mail/worker/durableObject/exports.ts"],
+			"note": "The same page's table: \"10024\", \"NoSuchUpload\", \"Multipart upload does not exist or was aborted.\" The local runtime (miniflare 5.20261123.1, read in its source) answers an abort of an upload that was completed or aborted already without an error, and refuses a part or a completion for it with 10024."
+		},
+		{
 			"id": "runtime.r2.delete.consistent",
 			"kind": "runtime",
 			"relies": "When deleting a mailbox's objects returns, no later read sees them; the deletion report may say they are gone without listing.",

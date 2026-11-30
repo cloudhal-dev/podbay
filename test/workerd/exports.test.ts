@@ -44,6 +44,7 @@ import {
 	people,
 	rowOf,
 	seed,
+	uploadIsOpen,
 } from "./export-helpers.ts";
 import { ageSessions, json, request } from "./helpers.ts";
 
@@ -125,6 +126,24 @@ describe("who may ask for an export", () => {
 			{ actor_user_id: ids.owner, detail: JSON.stringify({ messages: 1 }) },
 		]);
 		await finishByAlarm(box.address);
+	});
+
+	it("one at a time in a mailbox: another owner is told that one is being made, and nothing more", async () => {
+		// ADR-0032, decision 7: one export at a time. So an owner who asks while another owner's
+		// export runs learns that one is running; they learn nothing of whose, and see none of it.
+		const box = await mailbox("one-at-a-time");
+		await seed(box.address, [{ id: "a" }]);
+		const theirs = await askHere(box.address, ids.owner as string);
+		const second = await freshly("second");
+		const refused = await second.post(`${box.base}/exports`);
+		expect(refused.status).toBe(409);
+		expect(await json<Record<string, unknown>>(refused)).toEqual({
+			error: "An export of this mailbox is being made.",
+			code: "EXPORT_RUNNING",
+		});
+		expect(await exportsOf("second", box.address)).toEqual([]);
+		expect((await check("second", box.base, theirs)).status).toBe(404);
+		await finish(box.address);
 	});
 
 	it("a mailbox larger than an archive can be is refused at the start", async () => {
@@ -407,6 +426,43 @@ describe("the archive", () => {
 		]);
 	});
 
+	it("writes Bcc for mail this mailbox wrote, by its place or its way out, never by its From", async () => {
+		const box = await mailbox("bcc");
+		await inMailbox(box.address, (sql) => {
+			const at = new Date().toISOString();
+			const row = (id: string, place: string, sender: string) =>
+				sql.exec(
+					`INSERT INTO emails (id, folder_id, subject, sender, recipient, bcc, date, body, thread_id)
+					 VALUES (?1, ?2, ?1, ?3, 'to@elsewhere.test', 'hidden@elsewhere.test', ?4, '<p>x</p>', ?1)`,
+					id,
+					place,
+					sender,
+					at,
+				);
+			// Sent from another address of the mailbox, then moved to Archive: its way out says so.
+			row("from-alias", "archive", "alias@example.com");
+			sql.exec(
+				`INSERT INTO submissions (email_id, state, send_at, requested_at, requested_by, sent_at)
+				 VALUES ('from-alias', 'sent', ?1, ?1, 'someone', ?1)`,
+				at,
+			);
+			// A draft, written from another address too.
+			row("draft", "draft", "alias@example.com");
+			// Arrived with the mailbox's own address as its From: it was not written here.
+			row("forged", "inbox", box.address);
+		});
+		const id = await askHere(box.address, ids.owner as string);
+		await finish(box.address);
+		const zip = await archiveOf(String((await rowOf(box.address, id))?.object_key));
+		const head = async (n: number) => {
+			const text = new TextDecoder().decode(await zip.entries[n]?.data());
+			return text.slice(0, text.indexOf("\r\n\r\n"));
+		};
+		expect(await head(0)).toMatch(/^Bcc: hidden@elsewhere\.test$/m);
+		expect(await head(1)).toMatch(/^Bcc: hidden@elsewhere\.test$/m);
+		expect(await head(2)).not.toMatch(/^Bcc:/m);
+	});
+
 	it("rebuilds a message whose original is not in the bucket, and says so", async () => {
 		const box = await mailbox("missing");
 		await seed(box.address, [
@@ -536,8 +592,15 @@ describe("the work, in steps", () => {
 		for (let n = 0; n < MAX_TRIES; n++) {
 			await expect(oneStep(box.address, broken)).rejects.toThrow();
 		}
-		expect(Number((await rowOf(box.address, id))?.tries)).toBe(MAX_TRIES);
+		const before = await rowOf(box.address, id);
+		expect(Number(before?.tries)).toBe(MAX_TRIES);
+		// The upload is open now: a part can be put into it.
+		const key = String(before?.object_key);
+		const uploadId = String(before?.upload_id);
+		expect(await uploadIsOpen(key, uploadId)).toBe(true);
 		await oneStep(box.address);
+		// The upload was aborted: nothing more can be put into it or made of it.
+		expect(await uploadIsOpen(key, uploadId)).toBe(false);
 		const row = await rowOf(box.address, id);
 		expect(row?.state).toBe("failed");
 		expect(row?.upload_id).toBeNull();
