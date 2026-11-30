@@ -8,7 +8,8 @@
  * The app's parser takes the operators (`from:`, `in:` and the rest) and leaves one free text.
  * That text is read here into terms: a word, a phrase in double quotes, and either of them after
  * a `-`, which excludes it. A search has at most `MAX_TERMS` terms, each cut to `MAX_TERM` after
- * folding; a term with no letter and no number is dropped.
+ * folding; a term with no letter and no number is dropped. Control characters are taken out of
+ * what is typed before anything else.
  *
  * **What a person types never becomes the module's syntax** (decision 7). Every term is written
  * into the query as a string in double quotes, a quote inside doubled: a word as a prefix
@@ -38,6 +39,12 @@ export interface Term {
 
 const SPACE = /\s/;
 const LETTER_OR_NUMBER = /[\p{L}\p{N}]/u;
+/** Control characters: a NUL ends a string where the module reads it, so none is written. */
+const CONTROL = /\p{Cc}/gu;
+
+/** What is typed, without its control characters, folded and cut. */
+const cleaned = (typed: string): string =>
+	fold(typed.replace(CONTROL, "")).trim().slice(0, MAX_TERM);
 
 /** The pieces of the free text, in order: words, phrases, and either after a `-`. */
 function pieces(free: string): { raw: string; phrase: boolean; excluded: boolean }[] {
@@ -70,9 +77,9 @@ export function termsOf(free: string): Term[] {
 	const terms: Term[] = [];
 	for (const piece of pieces(free)) {
 		if (terms.length >= MAX_TERMS) break;
-		const text = fold(piece.raw).trim().slice(0, MAX_TERM);
+		const text = cleaned(piece.raw);
 		if (!LETTER_OR_NUMBER.test(text)) continue;
-		const plain = piece.raw.toLowerCase().trim().slice(0, MAX_TERM);
+		const plain = piece.raw.replace(CONTROL, "").toLowerCase().trim().slice(0, MAX_TERM);
 		terms.push({ text, plain, phrase: piece.phrase, excluded: piece.excluded });
 	}
 	return terms;
@@ -102,7 +109,7 @@ export type SearchOperator = keyof typeof SEARCH_COLUMNS;
  * number, and so finds nothing.
  */
 export function operatorMatch(operator: SearchOperator, value: string): string | null {
-	const text = fold(value).trim().slice(0, MAX_TERM);
+	const text = cleaned(value);
 	if (!LETTER_OR_NUMBER.test(text)) return null;
 	return `${SEARCH_COLUMNS[operator]} : ${quoted(text)}*`;
 }
@@ -112,7 +119,7 @@ export function operatorMatch(operator: SearchOperator, value: string): string |
  * in plain lower case, or `null` when it finds nothing.
  */
 export function operatorText(value: string): { text: string; plain: string } | null {
-	const text = fold(value).trim().slice(0, MAX_TERM);
+	const text = cleaned(value);
 	if (!LETTER_OR_NUMBER.test(text)) return null;
-	return { text, plain: value.toLowerCase().trim().slice(0, MAX_TERM) };
+	return { text, plain: value.replace(CONTROL, "").toLowerCase().trim().slice(0, MAX_TERM) };
 }

@@ -87,20 +87,20 @@ export function buildSearchConditions(
 			.flatMap((mark) => columns.map((column) => `instr(lower(${prefix}${column}), ${mark}) > 0`))
 			.join(" OR ")})`;
 	};
-	const found: string[] = [];
-	const foundOld: string[] = [];
+	// What the words ask is read first, and parameters are bound only for conditions that are
+	// written: a search that finds nothing binds none, so the count and the list never carry a
+	// value they do not name.
+	type Typed = { text: string; plain: string };
+	const wanted: { match: string; old: Typed; columns: readonly string[] }[] = [];
+	const left: { match: string; old: Typed }[] = [];
 	let nothing = false;
-	const excluded: { match: string; old: { text: string; plain: string } }[] = [];
 	if (query?.trim()) {
 		const terms = termsOf(query);
 		// A search whose free text keeps no term finds nothing (decision 6).
 		if (terms.length === 0) nothing = true;
 		for (const term of terms) {
-			if (term.excluded) excluded.push({ match: matchOf(term), old: term });
-			else {
-				found.push(matchOf(term));
-				foundOld.push(holds(OLD_COLUMNS.free, term));
-			}
+			if (term.excluded) left.push({ match: matchOf(term), old: term });
+			else wanted.push({ match: matchOf(term), old: term, columns: OLD_COLUMNS.free });
 		}
 	}
 	for (const [operator, value] of [
@@ -111,27 +111,24 @@ export function buildSearchConditions(
 		if (!value) continue;
 		const match = operatorMatch(operator, value);
 		const old = operatorText(value);
-		if (match === null || old === null) {
-			nothing = true;
-			continue;
-		}
-		found.push(match);
-		foundOld.push(holds(OLD_COLUMNS[operator], old));
+		if (match === null || old === null) nothing = true;
+		else wanted.push({ match, old, columns: OLD_COLUMNS[operator] });
 	}
 	if (nothing) conditions.push("0");
-	else if (found.length > 0) {
-		const indexed = matching(addParam(found.join(" AND ")));
-		conditions.push(
-			unindexed ? `(${indexed} OR (${notIndexed} AND ${foundOld.join(" AND ")}))` : indexed,
-		);
-	}
-	for (const term of excluded) {
-		const indexed = matching(addParam(term.match));
-		conditions.push(
-			unindexed
-				? `NOT (${indexed}) AND NOT (${notIndexed} AND ${holds(OLD_COLUMNS.free, term.old)})`
-				: `NOT (${indexed})`,
-		);
+	else {
+		if (wanted.length > 0) {
+			const indexed = matching(addParam(wanted.map((one) => one.match).join(" AND ")));
+			const old = unindexed ? wanted.map((one) => holds(one.columns, one.old)).join(" AND ") : "";
+			conditions.push(unindexed ? `(${indexed} OR (${notIndexed} AND ${old}))` : indexed);
+		}
+		for (const term of left) {
+			const indexed = matching(addParam(term.match));
+			conditions.push(
+				unindexed
+					? `NOT (${indexed}) AND NOT (${notIndexed} AND ${holds(OLD_COLUMNS.free, term.old)})`
+					: `NOT (${indexed})`,
+			);
+		}
 	}
 
 	if (folder) {

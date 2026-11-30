@@ -42,6 +42,8 @@ const HOSTILE = [
 	"a + b",
 	"col : x",
 	`${"x".repeat(10_000)}`,
+	"a\u0000b",
+	"\u0000",
 	Array.from({ length: 17 }, (_v, n) => `w${n}`).join(" "),
 ];
 
@@ -57,6 +59,15 @@ describe("the free text, read into terms (decision 6)", () => {
 
 	it("folds each term as the index is folded", () => {
 		expect(termsOf("İSTANBUL Ilık").map((term) => term.text)).toEqual(["istanbul", "ilik"]);
+	});
+
+	it("takes control characters out of what is typed, a NUL among them", () => {
+		expect(termsOf("fat\u0000ura \u0007 a\u0000b").map((term) => [term.text, term.plain])).toEqual([
+			["fatura", "fatura"],
+			["ab", "ab"],
+		]);
+		expect(operatorMatch("from", "billing\u0000@shop\u001b")).toBe('sender : "billing@shop"*');
+		expect(operatorMatch("subject", "\u0000\u0001")).toBeNull();
 	});
 
 	it("drops a term with no letter and no number, and a phrase never closed runs to the end", () => {

@@ -19,7 +19,7 @@
  * way (`./search`). Each wake stays as small as before: the migration only makes the tables.
  */
 import { errorFields, log } from "@podbay/platform/log";
-import { type SearchableRow, searchTextOf } from "../../shared/search-text";
+import { indexedSender, type SearchableRow, searchTextOf } from "../../shared/search-text";
 
 /** Messages indexed by one run of the alarm (decision 10). */
 export const INDEXED_AT_ONCE = 200;
@@ -94,8 +94,8 @@ export function indexingTimes(sql: SqlStorage, now: number): number[] {
 
 /**
  * A run of the alarm: the newest `INDEXED_AT_ONCE` messages that have no number get one, each in
- * a transaction of its own. A message whose words cannot be written is given an empty row, and
- * logged by its id, so it is not tried at every run for ever; it is found the old way no more.
+ * a transaction of its own. A message whose words cannot be written is given a row with its sender
+ * alone, and logged by its id, so it is not tried at every run for ever.
  */
 export async function indexSome(object: { ctx: DurableObjectState }): Promise<undefined> {
 	const { storage } = object.ctx;
@@ -118,14 +118,19 @@ export async function indexSome(object: { ctx: DurableObjectState }): Promise<un
 	return undefined;
 }
 
-/** A number and an empty index row for a message whose words could not be written. */
+/**
+ * A number and an index row with the sender alone, for a message whose other words could not be
+ * written: it is still found by `from:`.
+ */
 function indexEmpty(sql: SqlStorage, emailId: string): void {
 	if ([...sql.exec(`SELECT 1 FROM search_rows WHERE email_id = ?1`, emailId)].length > 0) return;
+	const sender = [...sql.exec(`SELECT sender FROM emails WHERE id = ?1`, emailId)][0]?.sender;
 	const n = Number(
 		[...sql.exec(`INSERT INTO search_rows (email_id) VALUES (?1) RETURNING n`, emailId)][0]?.n,
 	);
 	sql.exec(
-		`INSERT INTO search (rowid, subject, sender, recipients, text) VALUES (?1, '', '', '', '')`,
+		`INSERT INTO search (rowid, subject, sender, recipients, text) VALUES (?1, '', ?2, '', '')`,
 		n,
+		indexedSender(typeof sender === "string" ? sender : null),
 	);
 }

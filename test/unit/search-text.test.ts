@@ -8,6 +8,8 @@
 import { describe, expect, it } from "vitest";
 import {
 	fold,
+	indexedSender,
+	MAX_INDEXED_FIELD,
 	MAX_INDEXED_TEXT,
 	type SearchableRow,
 	searchTextOf,
@@ -85,6 +87,26 @@ describe("what the index holds of a message (decision 2)", () => {
 		const body = `${"a".repeat(MAX_INDEXED_TEXT - 1)}😀`;
 		const text = searchTextOf(row({ body })).text;
 		expect(text).toBe("a".repeat(MAX_INDEXED_TEXT - 1));
+	});
+
+	it("cuts the subject, the sender and the recipients before and after folding", () => {
+		// One character that folding makes eighteen letters.
+		const expanding = "\uFDFA".repeat(MAX_INDEXED_FIELD * 2);
+		expect(fold("\uFDFA").length).toBeGreaterThan(10);
+		const text = searchTextOf(
+			row({ subject: expanding, recipient: expanding, cc: expanding, sender: expanding }),
+		);
+		expect(MAX_INDEXED_FIELD).toBe(10_000);
+		expect(text.subject.length).toBeLessThanOrEqual(MAX_INDEXED_FIELD);
+		expect(text.recipients.length).toBeLessThanOrEqual(MAX_INDEXED_FIELD);
+		expect(text.sender.length).toBeLessThanOrEqual(MAX_INDEXED_FIELD);
+		expect(text.subject.length).toBeGreaterThan(0);
+		// The body's text is held to its own bound after folding too.
+		expect(searchTextOf(row({ body: "\uFDFA".repeat(MAX_INDEXED_TEXT) })).text.length).toBe(
+			MAX_INDEXED_TEXT,
+		);
+		expect(indexedSender("Ada@Sender.Test")).toBe("ada@sender.test");
+		expect(indexedSender(null)).toBe("");
 	});
 
 	it("finds a message that could not be read by its envelope sender only", () => {

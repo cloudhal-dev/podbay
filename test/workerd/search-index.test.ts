@@ -203,9 +203,17 @@ describe("words, found by their start and folded the same on both sides (decisio
 			"-",
 			Array.from({ length: 17 }, (_v, n) => `w${n}`).join(" "),
 			"x".repeat(10_000),
+			// A NUL and other control characters, which would end the module's string.
+			"a\u0000b",
+			"fat\u0000ura \u0007",
 		]) {
 			await search({ query: query.slice(0, 10_000) });
 		}
+		for (const operator of ["from", "to", "subject"]) {
+			await search({ [operator]: "billing\u0000shop" });
+		}
+		// The control character is taken out, and what is left is looked for.
+		expect(await subjects({ query: "fat\u0000ura" })).toEqual(["Faturanız hazır"]);
 		// A term with a quote in it finds the message that holds it.
 		expect(await subjects({ query: '"hi"' })).toEqual(["Invoice 7"]);
 		expect(await subjects({ query: "NEAR(a b)" })).toEqual(["Invoice 7"]);
@@ -392,6 +400,48 @@ describe("what is written to the index, and when (decisions 2 and 5)", () => {
 		expect(await subjects({ query: "apricots", folder: "draft" })).toEqual([]);
 		expect(await subjects({ query: "pears", folder: "draft" })).toEqual(["Draft about pears"]);
 		expect(await vocabulary("apricot")).toEqual([]);
+	});
+
+	it("binds only what it asks: free text with an operator that finds nothing answers nothing", async () => {
+		for (const params of [
+			{ query: "fatura", subject: "!!" },
+			{ query: "fatura -istanbul", from: "@" },
+			{ query: "-fatura", to: "..." },
+		]) {
+			const found = await search(params);
+			expect(found.totalCount, JSON.stringify(params)).toBe(0);
+			expect(found.emails, JSON.stringify(params)).toEqual([]);
+		}
+	});
+
+	it("keeps a message whose subject folds into far more letters, and finds it by its sender", async () => {
+		// One character that folding makes eighteen letters, many times over.
+		const subject = "\uFDFA".repeat(500_000);
+		await inMailbox((sql) =>
+			sql.exec(
+				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body)
+				 VALUES ('expanding', 'inbox', ?1, 'expander@sender.test', ?2, ?3, 'plain words')`,
+				subject,
+				A,
+				new Date().toISOString(),
+			),
+		);
+		const written: string[] = [];
+		const spy = vi.spyOn(console, "error").mockImplementation((...values: unknown[]) => {
+			written.push(values.map(String).join(" "));
+		});
+		try {
+			await inMailbox((_sql, state) => indexSome({ ctx: state }));
+		} finally {
+			spy.mockRestore();
+		}
+		// Its words were written, cut to their bound: nothing failed.
+		expect(written.filter((line) => line.includes("search.index_failed"))).toEqual([]);
+		expect((await search({ from: "expander@sender" })).emails.map((line) => line.id)).toEqual([
+			"expanding",
+		]);
+		expect((await search({ query: "plain" })).emails.map((line) => line.id)).toContain("expanding");
+		await inMailbox((sql) => sql.exec(`DELETE FROM emails WHERE id = 'expanding'`));
 	});
 
 	it("counts the first 200,000 characters of a text and nothing after them", async () => {
