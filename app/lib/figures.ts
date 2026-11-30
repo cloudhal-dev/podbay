@@ -8,7 +8,7 @@
  * each mailbox's figures stay on its own page. Pure functions, so every rule is a unit test
  * (`test/unit/figures-sum.test.ts`).
  */
-import type { MailboxDay, MailboxFigures } from "@podbay/mail/shared";
+import type { MailboxCounts, MailboxDay } from "@podbay/mail/shared";
 import type { ActivityDay } from "shared/figures";
 
 /** The most mailboxes the Overview asks for figures and sums. */
@@ -45,7 +45,7 @@ export function mailboxesToSum(mailboxes: readonly { address: string; role: stri
  * midnight, so the days are joined by name and the last thirty of them kept. Null when there is
  * nothing to sum.
  */
-export function sumFigures(list: readonly MailboxFigures[]): MailboxFigures | null {
+export function sumFigures(list: readonly MailboxCounts[]): MailboxCounts | null {
 	if (list.length === 0) return null;
 	const byDay = new Map<string, { arrived: number; sent: number; automatic: number }>();
 	let length = 0;

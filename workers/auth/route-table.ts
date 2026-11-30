@@ -128,6 +128,10 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	// The instance's figures (ADR-0019, decision 1): counts from the accounts database, and the
 	// audit log's entries about the instance by kind and day. No mail, and nothing by mailbox.
 	{ method: "GET", path: "/api/v1/instance/figures", right: "instance.manage" },
+	// The limit of a mailbox's size (ADR-0027, decision 4): the instance's setting, read by whoever
+	// manages the instance and changed by them with fresh proof, and written to the audit log.
+	{ method: "GET", path: "/api/v1/instance/storage-limit", right: "instance.manage" },
+	{ method: "PUT", path: "/api/v1/instance/storage-limit", right: "instance.manage", fresh: true },
 
 	// One mailbox
 	{ method: "GET", path: M, right: "mailbox.read" },
@@ -140,6 +144,9 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	// The mailbox's own figures (ADR-0019, decision 2): counts by day of what it holds, and no
 	// word of any message. A member can count what they read, so every member may see them.
 	{ method: "GET", path: `${M}/figures`, right: "mailbox.read" },
+	// How full the mailbox is (ADR-0027, decision 10): its size and the instance's limit. Every
+	// member, as its figures; someone who manages the instance and is not a member is told nothing.
+	{ method: "GET", path: `${M}/storage`, right: "mailbox.read" },
 	// Members: a mailbox owner, and whoever manages the instance (workers/auth/authorize.ts).
 	{ method: "GET", path: `${M}/members`, right: "mailbox.members.read" },
 	{ method: "GET", path: `${M}/members/history`, right: "mailbox.members.manage" },

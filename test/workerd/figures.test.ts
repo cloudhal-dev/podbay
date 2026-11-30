@@ -163,9 +163,10 @@ describe("who reads a mailbox's figures", () => {
 });
 
 describe("what a mailbox's figures count", () => {
-	it("thirty UTC days, oldest first, each with three numbers, and two counts of now", async () => {
+	it("thirty UTC days, oldest first, each with three numbers, two counts of now, and how full", async () => {
 		const figures = await json<MailboxFigures>(await figuresOf("reader"));
-		expect(Object.keys(figures).sort()).toEqual(["days", "notSent", "waiting"]);
+		// How full the mailbox is joined them with ADR-0027 (decision 10): `full-mailbox.test.ts`.
+		expect(Object.keys(figures).sort()).toEqual(["days", "notSent", "storage", "waiting"]);
 		expect(figures.days.map((one) => one.day)).toEqual(lastDays(Date.now()));
 		for (const one of figures.days) {
 			expect(Object.keys(one).sort()).toEqual(["arrived", "automatic", "day", "sent"]);

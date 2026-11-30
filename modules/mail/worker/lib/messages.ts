@@ -1,17 +1,36 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import { log } from "@podbay/platform/log";
+import { errorFields, log } from "@podbay/platform/log";
 import type { MailEnv as Env } from "../env";
 import { mailboxPrefix } from "./storage-keys";
 
 /** What the mailbox answers for a message that waits to leave: it is not deleted (ADR-0016). */
 type Waits = "scheduled";
 
-/** The mailbox calls that name a message's objects and delete its rows. */
+/** The mailbox calls that name a message's objects, delete its rows and tell the open app. */
 interface Deleter {
 	messageKeys(id: string): Promise<string[] | null | Waits>;
 	deleteEmail(id: string): Promise<string[] | null | Waits>;
+	mailChanged(): Promise<unknown>;
+}
+
+/**
+ * The second call after a delete for good (ADR-0040, decision 3): the delete wrote nothing but
+ * `DELETE`, and only now is the open app told. When this fails the delete stands and is answered
+ * as done; the failure is logged by the mailbox's object id, and the other open apps find the
+ * change by their slow looking (ADR-0013).
+ */
+export async function tellDeleted(stub: { mailChanged(): Promise<unknown> }): Promise<void> {
+	try {
+		await stub.mailChanged();
+	} catch (error) {
+		const id = (stub as { id?: { toString(): string } }).id;
+		log.error("mail.signal_failed", {
+			...(id === undefined ? {} : { mailbox: id.toString() }),
+			...errorFields(error),
+		});
+	}
 }
 
 /** One call to the bucket deletes at most this many objects (docs/cloudflare/ledger.json). */
@@ -72,5 +91,6 @@ export async function deleteMessage(
 	// Every key the rows had when they went, again: a file being moved meanwhile may have been
 	// written under one of them after it was deleted above (ADR-0029, `durableObject/moving.ts`).
 	await deleteObjects(bucket, last);
+	await tellDeleted(stub);
 	return true;
 }

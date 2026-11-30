@@ -34,10 +34,11 @@ export type CountedKind = (typeof COUNTED_KINDS)[number];
 
 /**
  * The kinds that are never counted, now or later: what a mailbox's owners and members do inside
- * it. The last two were added to the log after ADR-0019 and are placed here by its rule (option
- * A1: no kind about what members do inside a mailbox). The five of a recovery address and a link
- * mailed there (ADR-0042) were added after it too, and are not counted: ADR-0019 decided the
- * twelve that are.
+ * it. The two about images were added to the log after ADR-0019 and are placed here by its rule
+ * (option A1: no kind about what members do inside a mailbox). The five of a recovery address and
+ * a link mailed there (ADR-0042) were added after it too, and are not counted: ADR-0019 decided
+ * the twelve that are. The last, the instance's limit of a mailbox's size (ADR-0027), is about
+ * the instance, and is placed here for the same reason: counting it is the lead's to decide.
  */
 export const NOT_COUNTED_KINDS = [
 	"recovery_address.set",
@@ -63,6 +64,8 @@ export const NOT_COUNTED_KINDS = [
 	// decided the twelve that are counted, so it is not.
 	"mailbox.address_added",
 	"mailbox.address_removed",
+	// Placed here while building ADR-0027, for the lead: the twelve counted kinds are ADR-0019's.
+	"instance.storage_limit_changed",
 ] as const satisfies readonly AuditKind[];
 
 export function isCountedKind(value: unknown): value is CountedKind {

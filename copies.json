@@ -429,6 +429,12 @@
 					"upstream": "workers/durableObject/index.ts",
 					"status": "modified",
 					"note": "Holds the list of a place by conversation and its count, moved out of index.ts unchanged when ADR-0016 was built, so that the mailbox object's file stays under its size."
+				},
+				{
+					"path": "modules/mail/worker/durableObject/storing.ts",
+					"upstream": "workers/durableObject/index.ts",
+					"status": "modified",
+					"note": "Holds createEmail, moved out of index.ts when ADR-0027 was built, so that the mailbox object's file stays under its size."
 				}
 			]
 		}

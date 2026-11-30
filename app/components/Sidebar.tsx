@@ -28,6 +28,7 @@ import { placeName } from "~/lib/places";
 import { useFolders } from "~/queries/folders";
 import { useMailbox } from "~/queries/mailboxes";
 import RailLabels from "./RailLabels";
+import StorageMeter from "./StorageMeter";
 
 const ITEM = "flex items-center gap-4 rounded-full h-9 text-sm transition-colors no-underline";
 const ACTIVE = "bg-kumo-fill font-semibold text-kumo-default";
@@ -271,6 +272,10 @@ export default function Sidebar() {
 			</nav>
 
 			<div className={`border-t border-kumo-line ${collapsed ? "p-2" : "p-3"}`}>
+				{/* How full the mailbox is (ADR-0027, decision 1). */}
+				<div className={collapsed ? "pb-1" : "px-1 pb-3"}>
+					<StorageMeter mailboxId={mailboxId} collapsed={collapsed} />
+				</div>
 				<Item collapsed={collapsed} icon={<SquaresFourIcon size={18} />} label={t("All mailboxes")}>
 					{(className, content) => (
 						<Link

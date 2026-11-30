@@ -12,6 +12,7 @@ import ManagerChangesNotice from "~/components/ManagerChangesNotice";
 import NewMailNotifier from "~/components/NewMailNotifier";
 import ShortcutHelp from "~/components/ShortcutHelp";
 import Sidebar from "~/components/Sidebar";
+import StorageNotice from "~/components/StorageNotice";
 import UnsentNotifier from "~/components/UnsentNotifier";
 import { useLive } from "~/hooks/useLive";
 import { useShortcuts } from "~/hooks/useShortcuts";
@@ -117,6 +118,8 @@ export default function MailboxRoute() {
 				<main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-kumo-base md:mb-2 md:mr-2 md:rounded-2xl md:border md:border-kumo-line print:m-0 print:block print:overflow-visible print:border-0">
 					{/* An owner is told, above every screen of the mailbox, of member changes made by someone who was not an owner (#13). */}
 					<ManagerChangesNotice mailboxId={mailboxId} />
+					{/* Every member is told when the mailbox fills up, refuses new mail or is full (ADR-0027). */}
+					<StorageNotice mailboxId={mailboxId} />
 					<div className="min-h-0 flex-1 print:block">
 						<Outlet />
 					</div>

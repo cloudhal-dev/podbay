@@ -5,13 +5,14 @@ import { Button, Input, useKumoToastManager } from "@cloudflare/kumo";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useState } from "react";
 import { useConfirm } from "~/components/Confirm";
+import StorageMeter from "~/components/StorageMeter";
 import { t } from "~/i18n";
 import { useUpdateMailbox } from "~/queries/mailboxes";
 import api from "~/services/api";
 import type { Mailbox } from "~/types";
 import Row from "./Row";
 
-/** What the mailbox is called, its address, and who may use it. */
+/** What the mailbox is called, its address, how full it is (ADR-0027), and who may use it. */
 export default function MailboxDetails({ mailbox }: { mailbox: Mailbox }) {
 	const toasts = useKumoToastManager();
 	const updateMailbox = useUpdateMailbox();
@@ -89,6 +90,11 @@ export default function MailboxDetails({ mailbox }: { mailbox: Mailbox }) {
 						{t("An owner of this mailbox can change it.")}
 					</p>
 				)}
+			</Row>
+			<Row name={t("Storage")} about={t("How full this mailbox is, for everyone who uses it.")}>
+				<div className="max-w-md">
+					<StorageMeter mailboxId={mailbox.id} detailed />
+				</div>
 			</Row>
 			<Row name={t("Members")} about={t("Who may read this mailbox and send as it.")}>
 				<Link

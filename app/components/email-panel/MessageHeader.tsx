@@ -38,6 +38,13 @@ export interface MessageActions {
 	onForward: () => void;
 	/** Moves this message to Trash, or deletes it for good when it is already there. */
 	onDelete: () => void;
+	/**
+	 * Only while the mailbox refuses new mail or is full (ADR-0040, decision 5): deletes this
+	 * message for good from whatever place it is in, after asking.
+	 */
+	onDeleteForever?: () => void;
+	/** Left out while the mailbox is full, which refuses a move to Trash. */
+	trashOffered?: boolean;
 	onMarkUnread: () => void;
 	/** Left out where it makes no sense (the message is already in Spam). */
 	onSpam?: () => void;
@@ -330,9 +337,16 @@ export default function MessageHeader({
 									{t("Forward")}
 								</DropdownMenu.Item>
 								<DropdownMenu.Separator />
-								<DropdownMenu.Item icon={TrashIcon} onClick={actions.onDelete}>
-									{inTrash ? t("Delete this message forever") : t("Delete this message")}
-								</DropdownMenu.Item>
+								{(inTrash || actions.trashOffered !== false) && (
+									<DropdownMenu.Item icon={TrashIcon} onClick={actions.onDelete}>
+										{inTrash ? t("Delete this message forever") : t("Delete this message")}
+									</DropdownMenu.Item>
+								)}
+								{!inTrash && actions.onDeleteForever && (
+									<DropdownMenu.Item icon={TrashIcon} onClick={actions.onDeleteForever}>
+										{t("Delete forever")}
+									</DropdownMenu.Item>
+								)}
 								<DropdownMenu.Item icon={EnvelopeSimpleIcon} onClick={actions.onMarkUnread}>
 									{t("Mark as unread")}
 								</DropdownMenu.Item>

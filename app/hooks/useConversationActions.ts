@@ -27,9 +27,11 @@ import {
 } from "~/lib/deed-words";
 import { placeName } from "~/lib/places";
 import { timeWords } from "~/lib/sending-words";
+import { offersTrash } from "~/lib/storage";
 import { useInvalidateEmailData, useMoveEmail } from "~/queries/emails";
 import { useFolders } from "~/queries/folders";
 import { useLabels } from "~/queries/labels";
+import { useMailboxStorage } from "~/queries/storage";
 import api, { ApiError } from "~/services/api";
 import type { Email, Folder, Label } from "~/types";
 
@@ -136,6 +138,7 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 	const conversations = useDisplay((state) => state.conversationView);
 	const { data: folders = [] } = useFolders(mailboxId) as { data?: Folder[] };
 	const { data: labels = [] } = useLabels(mailboxId);
+	const { data: storage } = useMailboxStorage(mailboxId);
 
 	const inTrash = folder === Folders.TRASH;
 	/** A line in Sent goes only to Trash (ADR-0014, decision 5). */
@@ -294,6 +297,15 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 		// What decides is where each message is, so one message of a conversation read elsewhere
 		// goes to Trash, and one already in Trash is deleted for good.
 		const inTrash = list.every((email) => placeOf(email) === Folders.TRASH);
+		// A full mailbox refuses a move to Trash, so none is sent: deleting for good is what is
+		// offered then, in a message's own menu (ADR-0040, decision 5).
+		if (!inTrash && !offersTrash(storage)) {
+			toasts.add({
+				title: t("This mailbox is full. Delete messages for good to make room."),
+				variant: "error",
+			});
+			return false;
+		}
 		if (!inTrash) return moveTo(list, Folders.TRASH, "trash", what);
 		const one = list.length === 1;
 		const sure = await confirm({

@@ -5,11 +5,12 @@
 
 import { DurableObject } from "cloudflare:workers";
 import type { SQL } from "drizzle-orm";
-import { and, asc, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/durable-sqlite";
 import type { BulkFilter } from "../../shared/bulk";
 import { Folders } from "../../shared/folders";
 import { SENDING } from "../../shared/sending";
+import { takesNewMail } from "../../shared/storage";
 import * as schema from "../db/schema";
 import type { MailEnv as Env } from "../env";
 import type { ListOrder, SearchFilterOptions } from "../lib/list-options";
@@ -18,6 +19,7 @@ import * as autoReply from "./auto-reply";
 import { countConversations, listConversations } from "./conversations";
 import * as steps from "./deed-steps";
 import * as deeds from "./deeds";
+import * as deleting from "./deleting";
 import * as drafts from "./drafts";
 import * as emptying from "./emptying";
 import * as figures from "./figures";
@@ -32,12 +34,14 @@ import * as mute from "./mute";
 import * as originals from "./originals";
 import * as phishing from "./phishing";
 import * as ringing from "./ringing";
+import * as room from "./room";
 import * as rules from "./rules";
 import { countSearchResults, searchEmails } from "./search";
-import { indexWritten, unindexedCount } from "./search-index";
+import { unindexedCount } from "./search-index";
 import { withSenderNames } from "./sender-names";
 import type { AttachmentData, EmailData, GetEmailsOptions } from "./shapes";
 import * as snooze from "./snooze";
+import * as storing from "./storing";
 import * as submissions from "./submissions";
 import { threadOfReferences, threadOfSubject } from "./threads";
 
@@ -307,19 +311,25 @@ export class MailboxDO extends DurableObject<Env> {
 	/**
 	 * Deletes a message's rows and names the objects it had at that moment. The caller has
 	 * deleted its objects first (`messageKeys`, `lib/messages.ts`). A message that waits
-	 * to leave is not deleted: it is taken back first.
+	 * to leave is not deleted: it is taken back first. Nothing but `DELETE` is written, and the
+	 * open app is told by `mailChanged` after it (ADR-0040, decisions 2 and 3; `./deleting`).
 	 */
 	async deleteEmail(id: string) {
-		return this.ctx.storage.transactionSync(() => {
-			if (submissions.inScheduled(this.ctx.storage.sql, id)) return SCHEDULED;
-			const keys = originals.messageKeys(this.ctx.storage, id);
-			if (keys === null) return null;
-			labels.forgetLabelsOf(this.ctx.storage.sql, id);
-			deeds.forgetChangesOf(this.ctx.storage.sql, [id]);
-			this.db.delete(schema.attachments).where(eq(schema.attachments.email_id, id)).run();
-			this.db.delete(schema.emails).where(eq(schema.emails.id, id)).run();
-			return keys;
-		});
+		return deleting.deleteMessageRows(this.ctx.storage, id);
+	}
+
+	// ── How full the mailbox is (ADR-0027, ADR-0040; ./room) ───────
+
+	/** The size the object reads of its database, and whether it remembers a full error. */
+	async room() {
+		return room.roomOf(this.ctx, Date.now());
+	}
+	/**
+	 * The second call after a delete for good (ADR-0040, decision 3): the `mail` counter moves and
+	 * the open app is told. Its failure costs the signal, never the delete.
+	 */
+	async mailChanged() {
+		live.move(this.ctx.storage.sql, ["mail"]);
 	}
 
 	// ── Arrivals and originals (ADR-0015, ./originals; ADR-0030, ./ringing) ─
@@ -327,10 +337,15 @@ export class MailboxDO extends DurableObject<Env> {
 	/**
 	 * Step c: the arrival's row, with the time it rings again if nothing files it. The alarm is
 	 * set for that time, so an arrival whose handler stopped before step d is not forgotten.
+	 * Before it, the mailbox's size is weighed against the instance's `limit`: from 95 percent,
+	 * or while the object remembers a full error, nothing is written and `full` is answered, so
+	 * the Worker refuses the message (ADR-0027, decision 7; ADR-0040, decision 6).
 	 */
-	async beginArrival(arrival: Parameters<typeof originals.beginArrival>[1]) {
+	async beginArrival(arrival: Parameters<typeof originals.beginArrival>[1], limit: number) {
+		if (!takesNewMail(room.roomOf(this.ctx, Date.now()), limit)) return "full" as const;
 		originals.beginArrival(this.ctx.storage, arrival, Date.now());
 		await alarm.set(this.ctx.storage, Date.now());
+		return "begun" as const;
 	}
 	/**
 	 * The handler stored the arrival's original (ADR-0030, decision 4): its pointer goes to the
@@ -738,61 +753,6 @@ export class MailboxDO extends DurableObject<Env> {
 	}
 
 	async createEmail(folder: string, email: EmailData, attachments: AttachmentData[]) {
-		// Resolve folder name or ID to the actual folder ID.
-		const folderRow = this.db
-			.select({ id: schema.folders.id })
-			.from(schema.folders)
-			.where(or(eq(schema.folders.id, folder), eq(schema.folders.name, folder)))
-			.limit(1)
-			.get();
-
-		if (!folderRow) throw new Error(`createEmail: folder "${folder}" not found.`);
-
-		const folderId = folderRow.id;
-		// Sent holds only mail that left, Scheduled only mail on its way, and Snoozed only mail
-		// with a time to come back: none is filled by storing a message (ADR-0016, ADR-0010).
-		if (
-			folderId === Folders.SENT ||
-			folderId === Folders.SCHEDULED ||
-			folderId === Folders.SNOOZED
-		) {
-			throw new Error(`createEmail: nothing is stored into "${folderId}".`);
-		}
-
-		// The row, its files and its words in one transaction (ADR-0031, decision 5).
-		this.ctx.storage.transactionSync(() => {
-			this.#insertEmail(folderId, email, attachments);
-			indexWritten(this.ctx.storage.sql, email.id);
-		});
-	}
-
-	#insertEmail(folderId: string, email: EmailData, attachments: AttachmentData[]) {
-		this.db
-			.insert(schema.emails)
-			.values({
-				id: email.id,
-				folder_id: folderId,
-				subject: email.subject,
-				sender: email.sender,
-				recipient: email.recipient,
-				cc: email.cc ?? null,
-				bcc: email.bcc ?? null,
-				recipient_names: email.recipient_names ?? null,
-				date: email.date,
-				// A draft is never unread (#123): the mailbox's own people wrote it.
-				read: email.read || folderId === Folders.DRAFT ? 1 : 0,
-				starred: email.starred ? 1 : 0,
-				body: email.body,
-				in_reply_to: email.in_reply_to ?? null,
-				email_references: email.email_references ?? null,
-				thread_id: email.thread_id ?? null,
-				message_id: email.message_id ?? null,
-				raw_headers: email.raw_headers ?? null,
-			})
-			.run();
-
-		if (attachments.length > 0) {
-			this.db.insert(schema.attachments).values(attachments).run();
-		}
+		storing.createEmail(this.ctx.storage, this.db, folder, email, attachments);
 	}
 }

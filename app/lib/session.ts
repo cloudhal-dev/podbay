@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import type { StorageLimit, StorageLimitSetting } from "@podbay/contract/storage-limit";
 /**
  * Sign-in, sign-out, setup and the signed-in person. Plain requests to the Worker: the session
  * lives in a cookie that scripts cannot read, so there is nothing to keep in the browser.
@@ -251,6 +252,19 @@ export function listPeople(): Promise<Person[]> {
 /** The instance's figures (ADR-0019): counts, and its activity by kind and day. No mail. */
 export function readInstanceFigures(): Promise<InstanceFigures> {
 	return call("/api/v1/instance/figures");
+}
+
+/** The limit of a mailbox's size the instance is set to (ADR-0027, decision 4). */
+export function readStorageLimit(): Promise<StorageLimitSetting> {
+	return call("/api/v1/instance/storage-limit");
+}
+
+/** Sets it. Needs fresh proof: called through `useFreshProof`. */
+export function writeStorageLimit(limit: StorageLimit): Promise<StorageLimitSetting> {
+	return call("/api/v1/instance/storage-limit", {
+		method: "PUT",
+		body: JSON.stringify({ limit }),
+	});
 }
 
 /** What the audit log is filtered by; each is an exact match, and `before` is a page's `next`. */

@@ -6,10 +6,11 @@
  * what the mailbox holds, by UTC day for the last thirty days, and two counts of now. No word
  * of any message: no address, no subject, no name, no id. The answer has a fixed size.
  *
- * How full a mailbox is joins this answer when its own record decides how it is read
- * (ADR-0027, #119), and "bounced" when delivery events are kept (ADR-0037, #33).
+ * How full the mailbox is joins them as ADR-0027 reads it (decision 10, #119): the same object
+ * `GET …/storage` answers. "Bounced" joins them when delivery events are kept (ADR-0037, #33).
  */
 import type { Day } from "@podbay/contract/days";
+import type { MailboxStorage } from "./storage.ts";
 
 /** One day of a mailbox. */
 export interface MailboxDay {
@@ -22,11 +23,17 @@ export interface MailboxDay {
 	readonly automatic: number;
 }
 
-export interface MailboxFigures {
+/** What the mailbox object counts of itself: the figures without how full it is. */
+export interface MailboxCounts {
 	/** The last thirty UTC days, oldest first, every day present. */
 	readonly days: readonly MailboxDay[];
 	/** Messages that wait to leave, handed over or not. */
 	readonly waiting: number;
 	/** Drafts marked not sent: messages that could not leave and are drafts again. */
 	readonly notSent: number;
+}
+
+/** A mailbox's figures as the route answers them: its counts and how full it is. */
+export interface MailboxFigures extends MailboxCounts {
+	readonly storage: MailboxStorage;
 }

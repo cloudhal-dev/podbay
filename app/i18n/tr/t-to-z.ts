@@ -660,4 +660,35 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Bu adres bu posta kutusunun adreslerinden biri değil.",
 	"You are not a member of this mailbox, so when mail last arrived at its addresses or left from them is not shown to you.":
 		"Bu posta kutusunun üyesi değilsiniz; bu yüzden adreslerine en son ne zaman posta geldiği ya da onlardan ne zaman posta gönderildiği size gösterilmez.",
+	"Workers Free: 1 GB": "Workers Free: 1 GB",
+	"Workers Paid: 10 GB": "Workers Paid: 10 GB",
+	"The limit is saved": "Sınır kaydedildi",
+	"The limit could not be saved.": "Sınır kaydedilemedi.",
+	"What this instance is set to, for every mailbox on it.":
+		"Bu kurulumun, üzerindeki her posta kutusu için ayarları.",
+	"The limit could not be read.": "Sınır okunamadı.",
+	"The plan of the account": "Hesabın planı",
+	"{used} of {limit} used": "{limit} alanın {used} kadarı kullanılıyor",
+	"The limit is assumed to be the Workers Free plan's. An owner or administrator of this instance can change it.":
+		"Sınırın Workers Free planınınki olduğu varsayılıyor. Bu kurulumun bir sahibi ya da yöneticisi bunu değiştirebilir.",
+	"The text of messages fills a mailbox; attached files and originals are kept apart and do not count. Deleting messages for good and emptying Trash and Spam give room.":
+		"Posta kutusunu iletilerin metni doldurur; ekli dosyalar ve özgün iletiler ayrı tutulur ve sayılmaz. İletileri kalıcı olarak silmek ve Çöp Kutusu ile Spam'i boşaltmak yer açar.",
+	"This mailbox is full": "Bu posta kutusu dolu",
+	"This mailbox is refusing new mail": "Bu posta kutusu yeni postayı reddediyor",
+	"This mailbox is filling up": "Bu posta kutusu doluyor",
+	"{percent}% of its room is used. New mail is refused from 95%.":
+		"Alanının %{percent} kadarı kullanılıyor. Yeni posta %95'ten itibaren reddedilir.",
+	"{question} Deleting many messages uses part of the day's writes of the whole account.":
+		"{question} Çok sayıda ileti silmek, tüm hesabın günlük yazma hakkının bir bölümünü kullanır.",
+	"The message will be deleted for good, with every file in it. This cannot be undone.":
+		"İleti, içindeki her dosyayla birlikte kalıcı olarak silinecek. Bu geri alınamaz.",
+	"The message could not be deleted": "İleti silinemedi",
+	"This mailbox is full. Delete messages for good to make room.":
+		"Bu posta kutusu dolu. Yer açmak için iletileri kalıcı olarak silin.",
+	"{by} set the size of a mailbox to the Workers Paid plan's, 10 GB":
+		"{by}, bir posta kutusunun boyutunu Workers Paid planınınkine, 10 GB'a ayarladı",
+	"{by} set the size of a mailbox to the Workers Free plan's, 1 GB":
+		"{by}, bir posta kutusunun boyutunu Workers Free planınınkine, 1 GB'a ayarladı",
+	"This mailbox is full. Delete messages for good, or empty Trash and Spam, to make room.":
+		"Bu posta kutusu dolu. Yer açmak için iletileri kalıcı olarak silin ya da Çöp Kutusu ile Spam'i boşaltın.",
 };

@@ -21,6 +21,7 @@ import type {
 	ImageSendersAnswer,
 	KnownAddressesAnswer,
 	MailboxFigures,
+	MailboxStorage,
 	OriginalAnswer,
 	Rule,
 	RulesAnswer,
@@ -291,6 +292,9 @@ const api = {
 		del<void>(
 			`/api/v1/registry/mailboxes/${encodeURIComponent(mailboxId)}/addresses/${encodeURIComponent(address)}`,
 		),
+	/** How full a mailbox is (ADR-0027, decision 10), for its members. */
+	getStorage: (mailboxId: string) =>
+		get<MailboxStorage>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/storage`),
 
 	// Mailboxes
 	listMailboxes: () => get<Mailbox[]>("/api/v1/mailboxes"),

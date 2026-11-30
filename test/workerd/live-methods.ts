@@ -33,6 +33,8 @@ export const READS = [
 	"holdsFiles",
 	"messageKeys",
 	"originalOf",
+	// How full the mailbox is (ADR-0027): its size, read, and what it remembers, in memory.
+	"room",
 	"searchEmails",
 	"searchIndexing",
 	"waitingArrivals",
@@ -43,8 +45,11 @@ export const HANDLERS = ["closeLive", "fetch", "webSocketClose", "webSocketMessa
 export const WRITES: Record<string, LiveKind[]> = {
 	// Mail
 	createEmail: ["mail"],
-	deleteEmail: ["mail"],
-	emptyBatch: ["mail"],
+	// Deleting for good writes nothing but DELETE in its call (ADR-0040, decision 2): the counter
+	// moves in the call after it, `mailChanged`, which moves it itself.
+	deleteEmail: [],
+	emptyBatch: [],
+	mailChanged: [],
 	filesStored: ["mail"],
 	labelConversation: ["mail"],
 	markStored: ["mail"],
@@ -131,6 +136,7 @@ export const READ_CALLS: Record<string, unknown[]> = {
 	holdsFiles: ["seed-draft"],
 	messageKeys: ["seed-1"],
 	originalOf: ["seed-1"],
+	room: [],
 	searchEmails: [{ query: "seed" }],
 	searchIndexing: [],
 	waitingArrivals: [],

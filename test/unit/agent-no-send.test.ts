@@ -27,6 +27,7 @@ import {
 	isSavedDraft,
 	RULE_METHODS,
 	SENDING_METHODS,
+	STORAGE_METHODS,
 	withoutSend,
 } from "../../modules/mail/worker/agent/tools.ts";
 import { sendEmail } from "../../modules/mail/worker/email-sender.ts";
@@ -420,6 +421,24 @@ describe("the environment the assistant's tools run with", () => {
 				"",
 			);
 			expect(source, file).not.toMatch(/\.figures\b|["']figures["']/);
+		}
+	});
+
+	it("has a handle that cannot read how full a mailbox is, and no tool names it (ADR-0027, decision 10)", async () => {
+		const { env, send } = world();
+		const stub = (await getMailboxStub(withoutSend(env), MAILBOX)) as unknown as Record<
+			string,
+			(...args: unknown[]) => Promise<unknown>
+		>;
+		expect([...STORAGE_METHODS]).toEqual(["room"]);
+		await expect(stub.room?.()).rejects.toBeInstanceOf(AgentSendRefused);
+		expect(send.calls).toEqual([]);
+		for (const file of [
+			"modules/mail/worker/mcp/server.ts",
+			"modules/mail/worker/lib/tools.ts",
+			"modules/mail/shared/mcp-tools.ts",
+		]) {
+			expect(readFileSync(file, "utf8"), file).not.toMatch(/\.room\(|["']room["']/);
 		}
 	});
 

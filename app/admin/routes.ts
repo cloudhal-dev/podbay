@@ -8,6 +8,7 @@ import MailboxesPage from "./MailboxesPage";
 import MailboxPage, { MAILBOX_TABS, type MailboxTab } from "./MailboxPage";
 import OverviewPage from "./OverviewPage";
 import PeoplePage from "./PeoplePage";
+import SettingsPage from "./SettingsPage";
 
 /**
  * The routes of the administration area under `/admin` (#127), made under the router's root. The
@@ -32,5 +33,10 @@ export function adminRoutes(root: AnyRoute) {
 		}),
 	});
 	const audit = createRoute({ getParentRoute: () => area, path: "audit", component: AuditPage });
-	return area.addChildren([index, people, mailboxes, mailbox, audit]);
+	const settings = createRoute({
+		getParentRoute: () => area,
+		path: "settings",
+		component: SettingsPage,
+	});
+	return area.addChildren([index, people, mailboxes, mailbox, audit, settings]);
 }

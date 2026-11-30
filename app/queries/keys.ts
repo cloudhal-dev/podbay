@@ -47,6 +47,11 @@ export const queryKeys = {
 		managerChanges: (mailboxId: string) => ["members", mailboxId, "manager-changes"] as const,
 	},
 	registry: ["registry"] as const,
+	/** How full a mailbox is (ADR-0027), and the instance's limit. */
+	storage: {
+		mailbox: (mailboxId: string) => ["storage", mailboxId] as const,
+		limit: ["storage", "limit"] as const,
+	},
 	/** Figures (ADR-0019): a mailbox's own, and the instance's. */
 	figures: {
 		mailbox: (mailboxId: string) => ["figures", "mailbox", mailboxId] as const,

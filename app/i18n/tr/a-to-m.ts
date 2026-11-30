@@ -697,4 +697,23 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"Bir posta kutusunun kendi adresi alınamaz ve değiştirilemez.",
 	"Mail reaches it only once the platform sends it to Podbay, by a catch-all of its domain or a rule for this address.":
 		"Posta bu adrese ancak platform onu Podbay'e gönderdiğinde ulaşır: alan adının tüm adreslerini yakalayan bir kuralla ya da bu adres için bir kuralla.",
+	"How large one mailbox may grow. It depends on the plan of the Cloudflare account this instance runs in, which Podbay cannot read. A mailbox warns its members at 80%, refuses new mail at 95% and refuses new drafts and messages at 98%.":
+		"Bir posta kutusunun ne kadar büyüyebileceği. Bu, kurulumun çalıştığı Cloudflare hesabının planına bağlıdır ve Podbay bunu okuyamaz. Posta kutusu %80'de üyelerini uyarır, %95'te yeni postayı reddeder, %98'de yeni taslakları ve iletileri reddeder.",
+	"Deleting messages for good and emptying Trash and Spam give room; it is the text of a message that fills a mailbox. Moving to Trash gives no room until Trash is emptied.":
+		"İletileri kalıcı olarak silmek ve Çöp Kutusu ile Spam'i boşaltmak yer açar; posta kutusunu dolduran, iletilerin metnidir. Çöp Kutusu'na taşımak, Çöp Kutusu boşaltılana kadar yer açmaz.",
+	"Mail can be read and deleted for good. New mail is refused and nothing else can be changed until there is room.":
+		"Posta okunabilir ve kalıcı olarak silinebilir. Yer açılana kadar yeni posta reddedilir ve başka hiçbir şey değiştirilemez.",
+	"Mail sent to it is refused, and nothing new can be saved here: no draft, no message sent, no label or filter. Moving and marking mail still work.":
+		"Ona gönderilen posta reddediliyor ve burada yeni bir şey kaydedilemiyor: taslak, gönderilen ileti, etiket ya da filtre olmaz. Postayı taşımak ve işaretlemek yine çalışır.",
+	"Mail sent to it is refused, and its senders are told the mailbox is full.":
+		"Ona gönderilen posta reddediliyor ve gönderenlere posta kutusunun dolu olduğu söyleniyor.",
+	"Everything in Trash will be deleted for good, with every file in it. This cannot be undone.":
+		"Çöp Kutusu'ndaki her şey, içindeki her dosyayla birlikte kalıcı olarak silinecek. Bu geri alınamaz.",
+	"All spam will be deleted for good, with every file in it. This cannot be undone.":
+		"Tüm spam, içindeki her dosyayla birlikte kalıcı olarak silinecek. Bu geri alınamaz.",
+	Instance: "Kurulum",
+	"Delete this message forever?": "Bu ileti kalıcı olarak silinsin mi?",
+	"Message deleted forever": "İleti kalıcı olarak silindi",
+	"How full this mailbox is, for everyone who uses it.":
+		"Bu posta kutusunun ne kadar dolu olduğu, onu kullanan herkes için.",
 };

@@ -391,4 +391,11 @@ export const trNtoS: Readonly<Record<string, string>> = {
 		"Bu adrese henüz posta gelmedi. Posta bu adrese ancak platform onu Podbay'e gönderdiğinde ulaşır: alan adının tüm adreslerini yakalayan bir kuralla ya da bu adres için bir kuralla.",
 	"Own address": "Kendi adresi",
 	"Sent to": "Gönderildiği adres",
+	"Size of a mailbox": "Bir posta kutusunun boyutu",
+	"No plan was chosen yet: every mailbox is weighed against 1 GB.":
+		"Henüz bir plan seçilmedi: her posta kutusu 1 GB'a göre ölçülüyor.",
+	"On the Workers Free plan your account writes at most 100,000 rows a day to all its mailboxes together, and deleting counts. When they are used, no mailbox takes new mail and nothing can be deleted until 00:00 UTC.":
+		"Workers Free planında hesabınız tüm posta kutularına birlikte günde en çok 100.000 satır yazar ve silmek de sayılır. Bunlar tükendiğinde 00:00 UTC'ye kadar hiçbir posta kutusu yeni posta almaz ve hiçbir şey silinemez.",
+	Storage: "Depolama",
+	"Size of a mailbox changed": "Bir posta kutusunun boyutu değiştirildi",
 };

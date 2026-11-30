@@ -18,7 +18,7 @@ import { Hono } from "hono";
 import type { ApiContext } from "../../../../workers/auth/middleware";
 import { EmptyRequestSchema } from "../../shared/emptying";
 import { EMPTIABLE, type EmptyScope } from "../durableObject/emptying";
-import { deleteObjects } from "../lib/messages";
+import { deleteObjects, tellDeleted } from "../lib/messages";
 
 const M = "/api/v1/mailboxes/:mailboxId";
 
@@ -92,6 +92,9 @@ places.post(`${M}/folders/:folderId/empty`, async (c) => {
 		more = emptied.more;
 		if (!more) break;
 	}
+	// The batches wrote nothing but `DELETE`; the open app is told by one call after them
+	// (ADR-0040, decision 3), whose failure costs the signal and never the delete.
+	if (deleted > 0) await tellDeleted(stub);
 	log.info("empty.batch", { scope: ids ? "lines" : filter ? "search" : "place", deleted, more });
 	return c.json({
 		deleted,
