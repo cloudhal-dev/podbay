@@ -35,10 +35,11 @@ import type { LimitGroup } from "./public-limits";
  *
  * `form` marks a route the app's own page posts a form to, so that the browser writes the answer
  * to disk as it arrives (ADR-0032, decision 12). Under the page's `Referrer-Policy: no-referrer`
- * a browser sends such a post with `Origin: null` (or none), so for these routes alone the guard
+ * a browser sends such a post with `Origin: null`, so for these routes alone the guard
  * also takes the browser's own word that the post is a top-level navigation from this origin:
  * `Sec-Fetch-Site: same-origin`, `Sec-Fetch-Mode: navigate` and `Sec-Fetch-Dest: document`,
- * which no page can set (workers/auth/middleware.ts, `formFromThisOrigin`). Any other origin, and
+ * which no page can set, with `Origin: null` exactly (workers/auth/middleware.ts,
+ * `formFromThisOrigin`). Any other origin, and
  * a frame with an opaque origin, is refused as before.
  */
 export type RouteRight = Action | "public";

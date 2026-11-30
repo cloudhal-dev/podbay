@@ -468,9 +468,12 @@ export async function runExports(
  * the row goes too, by `DELETE`, and the failure is answered from memory (`FAILED_FULL`). Its
  * person is told why, and the audit log is told it failed.
  */
-async function failFull(object: Owner, row: ExportRow, now: number): Promise<void> {
+async function failFull(object: Owner, given: ExportRow, now: number): Promise<void> {
 	const { ctx } = object;
 	const { sql } = ctx.storage;
+	// The row as it is now: a first step names the upload it opened after the copy it was handed
+	// was read, and a full error later in that step must not leave that upload open.
+	const row = rowOf(sql, given.id) ?? given;
 	await dropObjects(object.env.BUCKET, row);
 	sql.exec(`DELETE FROM export_entries WHERE export_id = ?1`, row.id);
 	sql.exec(`DELETE FROM export_pieces WHERE export_id = ?1`, row.id);

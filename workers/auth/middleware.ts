@@ -99,16 +99,17 @@ export function sameOrigin(request: Request): boolean {
 /**
  * True when a request is a form the app's own page posted as a top-level navigation, said by the
  * browser itself (ADR-0032, decision 12). Under the page's `Referrer-Policy: no-referrer` a
- * browser sends such a post with `Origin: null`, or with none, so `sameOrigin` cannot see where
- * it came from; the `Sec-Fetch-*` headers are written by the browser and no page can set them.
- * Only a missing or `null` Origin is read this way: a named origin must be the app's own. A
+ * browser sends such a post with `Origin: null`, so `sameOrigin` cannot see where it came from;
+ * the `Sec-Fetch-*` headers are written by the browser and no page can set them. Only an Origin
+ * of exactly `null` is read this way: a named origin must be the app's own, and none is refused. A
  * frame with an opaque origin (a sandboxed one, as the mail frame is) is `cross-site` to the
  * browser, and another site's page is `cross-site` or `same-site`: both are refused.
  */
 export function formFromThisOrigin(request: Request): boolean {
 	const headers = request.headers;
-	const origin = headers.get("origin");
-	if (origin !== null && origin !== "null") return false;
+	// Exactly `null`, as Chrome sends a form under `no-referrer`: a request with no Origin at all
+	// (a program, an older browser) is not taken this way.
+	if (headers.get("origin") !== "null") return false;
 	return (
 		headers.get("sec-fetch-site") === "same-origin" &&
 		headers.get("sec-fetch-mode") === "navigate" &&

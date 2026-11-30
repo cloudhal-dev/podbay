@@ -666,12 +666,18 @@ export async function step(
 		upload = await bucket.createMultipartUpload(key, {
 			httpMetadata: { contentType: "application/zip" },
 		});
-		// Named at once, so a delete meanwhile aborts it.
-		sql.exec(
-			`UPDATE exports SET upload_id = ?2 WHERE id = ?1 AND state = 'running'`,
-			row.id,
-			upload.uploadId,
-		);
+		// Named at once, so a delete meanwhile aborts it. When even that write is refused (a full
+		// mailbox), no row names the upload: it is aborted here before the error goes on.
+		try {
+			sql.exec(
+				`UPDATE exports SET upload_id = ?2 WHERE id = ?1 AND state = 'running'`,
+				row.id,
+				upload.uploadId,
+			);
+		} catch (error) {
+			await abortUpload(upload);
+			throw error;
+		}
 		if (!stillRunning(sql, row.id)) {
 			await abortUpload(upload);
 			return undefined;

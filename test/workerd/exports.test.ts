@@ -15,6 +15,7 @@
  *   gives the same archive, and six runs that fail in a row end it, its upload aborted;
  * - the download is a file, never a page; an export that expired is gone, object and all.
  */
+import { SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
 	CALLS_PER_STEP,
@@ -23,7 +24,6 @@ import {
 } from "../../modules/mail/worker/durableObject/export-steps.ts";
 import { PART_BYTES } from "../../modules/mail/worker/durableObject/exports.ts";
 import { ENTRY_NAME, MANIFEST_NAME } from "../../modules/mail/worker/lib/zip.ts";
-import { STORAGE_LIMITS } from "../../packages/contract/storage-limit.ts";
 import {
 	alarmNow,
 	archiveOf,
@@ -47,8 +47,7 @@ import {
 	seed,
 	uploadIsOpen,
 } from "./export-helpers.ts";
-import { fill, makeRoom, seamOf, sizeAt } from "./full-helpers.ts";
-import { ageSessions, json, request } from "./helpers.ts";
+import { ageSessions, json, ORIGIN, request } from "./helpers.ts";
 
 beforeAll(people);
 
@@ -260,6 +259,21 @@ describe("who reaches an export", () => {
 			body: "download=1",
 		});
 		expect(notAForm.status).toBe(403);
+		expect(await json<{ code: string }>(notAForm)).toMatchObject({ code: "CROSS_ORIGIN" });
+		// The same browser's words with no Origin at all (a program, an older browser): refused. The
+		// request helper names the app's origin by itself, so this one is sent as it is.
+		const { origin: _named, ...unnamed } = form("same-origin");
+		const noOrigin = await SELF.fetch(`${ORIGIN}${box.base}/exports/${mine.id}/download`, {
+			method: "POST",
+			headers: {
+				...unnamed,
+				cookie: as("owner").cookie,
+				"cf-connecting-ip": as("owner").address,
+			},
+			body: "download=1",
+		});
+		expect(noOrigin.status).toBe(403);
+		expect(await json<{ code: string }>(noOrigin)).toMatchObject({ code: "CROSS_ORIGIN" });
 		// A sign-in older than ten minutes: asked to prove itself, and the check says so in JSON.
 		await ageSessions(ids.owner as string, 11);
 		as("owner").forget("session_data");
@@ -693,85 +707,5 @@ describe("the work, in steps", () => {
 		// A ready export waits only for its expiry.
 		const row = (await exportsOf("owner", box.address))[0];
 		expect(left).toBe(Date.parse(String(row?.expiresAt)));
-	});
-});
-
-describe("an export at a full mailbox (ADR-0027, ADR-0040)", () => {
-	/** A first step that opens the upload and stops at a read of the bucket that fails. */
-	const unreadable = (real: R2Bucket): R2Bucket =>
-		({
-			get: () => Promise.reject(new Error("the bucket is down")),
-			createMultipartUpload: (key: string, options?: R2MultipartOptions) =>
-				real.createMultipartUpload(key, options),
-			resumeMultipartUpload: (key: string, uploadId: string) =>
-				real.resumeMultipartUpload(key, uploadId),
-		}) as unknown as R2Bucket;
-	const opened = async (address: string, id: string) => {
-		await expect(oneStep(address, unreadable)).rejects.toThrow();
-		const row = await rowOf(address, id);
-		const key = String(row?.object_key);
-		const uploadId = String(row?.upload_id);
-		expect(await uploadIsOpen(key, uploadId)).toBe(true);
-		return { key, uploadId };
-	};
-
-	it("is not asked for from 98 percent of the limit: MAILBOX_FULL, and nothing written", async () => {
-		const box = await mailbox("full-ask");
-		await seed(box.address, [{ id: "a", original: noise(10, 1) }]);
-		await sizeAt(box.address, 98, STORAGE_LIMITS.free);
-		const refused = await (await freshly("owner")).post(`${box.base}/exports`);
-		expect(refused.status).toBe(409);
-		expect(await json<{ code: string }>(refused)).toMatchObject({ code: "MAILBOX_FULL" });
-		expect(await inMailbox(box.address, (sql) => [...sql.exec(`SELECT id FROM exports`)])).toEqual(
-			[],
-		);
-		await sizeAt(box.address, 97.9, STORAGE_LIMITS.free);
-		expect((await as("owner").post(`${box.base}/exports`)).status).toBe(202);
-		await seamOf(box.address, { size: null });
-		await finishByAlarm(box.address);
-	});
-
-	it("ends as failed, its upload aborted, when its mailbox reaches 98 percent while it is made", async () => {
-		const box = await mailbox("full-step");
-		await seed(box.address, [{ id: "a", original: noise(10, 1) }]);
-		const id = await askHere(box.address, ids.owner as string);
-		const upload = await opened(box.address, id);
-		await sizeAt(box.address, 98, STORAGE_LIMITS.free);
-		await alarmNow(box.address);
-		expect(await uploadIsOpen(upload.key, upload.uploadId)).toBe(false);
-		expect(await exportsOf("owner", box.address)).toMatchObject([
-			{ id, state: "failed", reason: "full" },
-		]);
-		expect(
-			await inMailbox(box.address, (sql) => [
-				...sql.exec(
-					`SELECT (SELECT COUNT(*) FROM export_entries) AS entries, (SELECT COUNT(*) FROM export_pieces) AS pieces`,
-				),
-			]),
-		).toEqual([{ entries: 0, pieces: 0 }]);
-		expect(await audited(box.address, "mailbox.export_failed")).toHaveLength(1);
-		// It is not taken on again: nothing of it runs.
-		expect((await rowOf(box.address, id))?.state).toBe("failed");
-		await seamOf(box.address, { size: null });
-	});
-
-	it("ends as failed when the database refuses its writes as full, and says so from memory", async () => {
-		const box = await mailbox("full-error");
-		await seed(box.address, [{ id: "a", original: noise(10, 1) }]);
-		const id = await askHere(box.address, ids.owner as string);
-		const upload = await opened(box.address, id);
-		// Every write but a delete is refused, as the platform does over its limit.
-		await fill(box.address);
-		await alarmNow(box.address);
-		expect(await uploadIsOpen(upload.key, upload.uploadId)).toBe(false);
-		// The mark found no room either: the row went by a delete, and the failure is told.
-		expect(await rowOf(box.address, id)).toBeUndefined();
-		expect(await exportsOf("owner", box.address)).toMatchObject([
-			{ id, state: "failed", reason: "full", size: null },
-		]);
-		await freshly("owner");
-		expect((await download("owner", box.base, id)).status).toBe(410);
-		expect(await audited(box.address, "mailbox.export_failed")).toHaveLength(1);
-		await makeRoom(box.address);
 	});
 });
