@@ -4,11 +4,13 @@
 // Modified by the Podbay contributors.
 
 import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
+import type { Language } from "@podbay/i18n";
 import { errorFields, log } from "@podbay/platform/log";
 import { createAI } from "agents/models/ai-sdk";
 import {
 	convertToModelMessages,
 	type GenerateTextOnFinishCallback,
+	type LanguageModel,
 	stepCountIs,
 	streamText,
 	type ToolSet,
@@ -16,10 +18,17 @@ import {
 } from "ai";
 import { z } from "zod";
 import { mailboxSettings } from "../../../../workers/auth/store";
+import { workerLinePart } from "../../shared/assistant-lines";
 import type { AgentEnv as Env } from "../env";
 import { MODELS } from "../lib/models";
-import { autoTriggerLine, type NewEmailEvent, runAutoDraft } from "./auto-draft";
-import { withFixedRules } from "./prompt";
+import {
+	arrivalLine,
+	type ChatSaid,
+	modelPartOf,
+	type NewEmailEvent,
+	runAutoDraft,
+} from "./auto-draft";
+import { chatLanguage, withFixedRules } from "./prompt";
 import { createAgentTools } from "./tools";
 
 /**
@@ -73,9 +82,14 @@ Use discard_draft to delete drafts that the operator rejects or that are no long
 
 /**
  * The system prompt for a mailbox: its own prompt from its settings, or the default, always
- * followed by the fixed rules.
+ * followed by the line on language and the fixed rules (ADR-0020, decision 3). `chat` is the
+ * person's language in the chat, and null for the automatic draft, which has no person.
  */
-async function getSystemPrompt(env: Env, mailboxId: string): Promise<string> {
+async function getSystemPrompt(
+	env: Env,
+	mailboxId: string,
+	chat: Language | null,
+): Promise<string> {
 	try {
 		const settings = await mailboxSettings(env.DB, mailboxId);
 		if (
@@ -83,12 +97,12 @@ async function getSystemPrompt(env: Env, mailboxId: string): Promise<string> {
 			typeof settings.agentSystemPrompt === "string" &&
 			settings.agentSystemPrompt.trim()
 		) {
-			return withFixedRules(settings.agentSystemPrompt);
+			return withFixedRules(settings.agentSystemPrompt, chat);
 		}
 	} catch {
 		// Fall through to default
 	}
-	return withFixedRules(DEFAULT_SYSTEM_PROMPT);
+	return withFixedRules(DEFAULT_SYSTEM_PROMPT, chat);
 }
 
 /** The body of the internal `/onNewEmail` request, sent by the `email` handler. */
@@ -100,22 +114,31 @@ const newEmailEvent = z.object({
 	threadId: z.string().min(1),
 });
 
-function textMessage(role: "user" | "assistant", text: string): UIMessage {
-	return { id: crypto.randomUUID(), role, parts: [{ type: "text", text }] };
+/** A message of the chat's history that holds what was said: a line of the Worker's or text. */
+function chatMessage(role: "user" | "assistant", said: ChatSaid): UIMessage {
+	const part =
+		"line" in said ? workerLinePart(said.line) : { type: "text" as const, text: said.text };
+	return { id: crypto.randomUUID(), role, parts: [part] };
 }
 
 export class EmailAgent extends AIChatAgent<Env> {
+	/** The chat model. The Workers-runtime tests put the AI SDK's mock model in its place. */
+	protected chatModel(): LanguageModel {
+		return createAI({ binding: this.env.AI })(MODELS.agentChat);
+	}
+
 	async onChatMessage(
 		onFinish: GenerateTextOnFinishCallback<ToolSet>,
 		options?: OnChatMessageOptions,
 	) {
 		const mailboxId = this.name;
-		const workersai = createAI({ binding: this.env.AI });
 
 		const result = streamText({
-			model: workersai(MODELS.agentChat),
-			system: await getSystemPrompt(this.env, mailboxId),
-			messages: await convertToModelMessages(this.messages),
+			model: this.chatModel(),
+			// The person's language comes with the message from the app, held to the app's list.
+			system: await getSystemPrompt(this.env, mailboxId, chatLanguage(options?.body)),
+			// A line of the Worker's is given to the model in its English (ADR-0020, decision 5).
+			messages: await convertToModelMessages(this.messages, { convertDataPart: modelPartOf }),
 			tools: createAgentTools(this.env, mailboxId),
 			stopWhen: stepCountIs(5),
 			abortSignal: options?.abortSignal,
@@ -152,16 +175,17 @@ export class EmailAgent extends AIChatAgent<Env> {
 		const outcome = await runAutoDraft(
 			{
 				env: this.env,
-				model: createAI({ binding: this.env.AI })(MODELS.agentChat),
-				systemPrompt: await getSystemPrompt(this.env, event.mailboxId),
+				model: this.chatModel(),
+				// No person is present: a reply follows the language of the message alone.
+				systemPrompt: await getSystemPrompt(this.env, event.mailboxId, null),
 			},
 			event,
 		);
-		if (outcome.chatText !== null) {
+		if (outcome.said !== null) {
 			await this.persistMessages([
 				...this.messages,
-				textMessage("user", autoTriggerLine(event)),
-				textMessage("assistant", outcome.chatText),
+				chatMessage("user", { line: arrivalLine(event) }),
+				chatMessage("assistant", outcome.said),
 			]);
 		}
 		return { status: outcome.status };

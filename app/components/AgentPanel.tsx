@@ -27,7 +27,8 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useConfirm } from "~/components/Confirm";
 import { useUIStore } from "~/hooks/useUIStore";
-import { m, t } from "~/i18n";
+import { currentLanguage, m, t } from "~/i18n";
+import { wordsForPart } from "~/lib/assistant-words";
 import { escapeHtml } from "~/lib/utils";
 import type { Email } from "~/types";
 
@@ -190,16 +191,24 @@ function MessageBubble({
 			>
 				{message.parts.map((part, i) => {
 					const key = `${message.id}-part-${i}`;
+					const bubble = `rounded-lg px-3 py-2 text-[13px] leading-relaxed break-words overflow-wrap-anywhere ${
+						isUser
+							? "bg-kumo-brand text-kumo-inverse rounded-br-sm"
+							: "bg-kumo-elevated text-kumo-default border border-kumo-line rounded-bl-sm overflow-hidden"
+					}`;
+					// A line of the Worker's own (ADR-0020, decision 5): a code, said in the app's
+					// words. The sender and the subject in it are text from mail, shown as text.
+					const line = wordsForPart(part);
+					if (line !== null) {
+						return (
+							<div key={key} className={bubble}>
+								{line}
+							</div>
+						);
+					}
 					if (part.type === "text" && part.text.trim()) {
 						return (
-							<div
-								key={key}
-								className={`rounded-lg px-3 py-2 text-[13px] leading-relaxed break-words overflow-wrap-anywhere ${
-									isUser
-										? "bg-kumo-brand text-kumo-inverse rounded-br-sm"
-										: "bg-kumo-elevated text-kumo-default border border-kumo-line rounded-bl-sm overflow-hidden"
-								}`}
-							>
+							<div key={key} className={bubble}>
 								{isUser ? (
 									part.text
 								) : (
@@ -299,7 +308,12 @@ function AgentChatConnected({
 	const { startCompose } = useUIStore();
 
 	const agent = useAgent({ agent: "EmailAgent", name: mailboxId });
-	const { messages, sendMessage, status, setMessages, stop } = useAgentChat({ agent });
+	// Each message says the language the app shows, so the assistant answers in it (ADR-0020,
+	// decision 1). Read when the message is sent: a change of language applies to the next one.
+	const { messages, sendMessage, status, setMessages, stop } = useAgentChat({
+		agent,
+		body: () => ({ language: currentLanguage() }),
+	});
 	const confirm = useConfirm();
 	const isStreaming = status === "streaming" || status === "submitted";
 
