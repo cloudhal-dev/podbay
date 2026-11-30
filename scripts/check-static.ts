@@ -22,6 +22,7 @@ import { check as ledger } from "./checks/ledger.ts";
 import type { Check } from "./checks/lib.ts";
 import { check as licences } from "./checks/licences.ts";
 import { check as messages } from "./checks/messages.ts";
+import { check as migrations } from "./checks/migrations.ts";
 import { check as names } from "./checks/names.ts";
 import { check as outward } from "./checks/outward.ts";
 import { check as ratchets } from "./checks/ratchets.ts";
@@ -79,6 +80,7 @@ const ALL: Check[] = [
 	guidance,
 	ratchets,
 	schemas,
+	migrations,
 	authDdl,
 ];
 
