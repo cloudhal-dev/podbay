@@ -20,6 +20,7 @@
 import {
 	createExecutionContext,
 	env,
+	evictDurableObject,
 	runDurableObjectAlarm,
 	runInDurableObject,
 	waitOnExecutionContext,
@@ -632,6 +633,41 @@ describe("the object keeps its own identity (decision 5)", () => {
 		expect(fake.calls).toHaveLength(1);
 		const from = fake.calls[0]?.from;
 		expect(typeof from === "string" ? from : from?.email).toBe(box.address);
+	});
+
+	it("an object whose identity was not written when it was made gets it at the next arrival and request", async () => {
+		const box = await made("unnamed@example.com");
+		const identityOf = () => rowsIn(box, `SELECT mailbox_id, address FROM identity`);
+		const known = [{ mailbox_id: box.id, address: box.address }];
+		await inObject(box, (sql) => sql.exec(`DELETE FROM identity`));
+		expect((await deliver(box.address, plain(box.address, "Names it"))).threw).toBeNull();
+		expect(await identityOf()).toEqual(known);
+		// The guard tells it after the answer: wait for that, up to a bound.
+		await inObject(box, (sql) => sql.exec(`DELETE FROM identity`));
+		expect((await as("owner").fetch(`${path(box.address)}/emails`)).status).toBe(200);
+		let seen: unknown = [];
+		for (let turn = 0; turn < 50 && JSON.stringify(seen) !== JSON.stringify(known); turn++) {
+			await new Promise((resolve) => setTimeout(resolve, 20));
+			seen = await identityOf();
+		}
+		expect(seen).toEqual(known);
+	});
+
+	it("an old object woken only for its alarm learns its address from its name, and its mail leaves", async () => {
+		const box = await oldMailbox("waker@example.com");
+		const taken = await send(box.address);
+		// As if it had never learned it: the next wake is the alarm's alone.
+		await inObject(box, (sql) => {
+			sql.exec(`DELETE FROM identity`);
+			sql.exec(`UPDATE submissions SET send_at = ?1`, new Date(Date.now() - 1000).toISOString());
+		});
+		await runInDurableObject(await objectAt(box), (_o, state) =>
+			state.storage.setAlarm(Date.now() + HOUR),
+		);
+		await evictDurableObject(await objectAt(box));
+		expect(await runDurableObjectAlarm(await objectAt(box))).toBe(true);
+		expect(await rowsIn(box, `SELECT address FROM identity`)).toEqual([{ address: box.address }]);
+		expect((await submissionOf(box.address, taken.id))?.state).toBe("sent");
 	});
 });
 

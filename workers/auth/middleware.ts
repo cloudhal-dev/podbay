@@ -264,15 +264,15 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 			c.set("mailbox", { ...found.row, role: found.role });
 			const stub = mailboxStub(c.env, found.row);
 			c.set("mailboxStub", stub);
-			// An object made before ADR-0029 knows its address from its name, and learns its id here,
-			// once, so its old files can be moved under its id (decision 12). Nothing waits for it.
-			if (found.row.objectName === null) {
-				c.executionCtx.waitUntil(
-					stub
-						.identify(found.row.id, found.row.address)
-						.catch((error: unknown) => log.error("mailbox.identify_failed", errorFields(error))),
-				);
-			}
+			// The object is told which mailbox it is, after the answer: one that has known since it was
+			// made answers from one read and changes nothing. An object made before ADR-0029 learns its
+			// id here, so its old files can be moved under it (decision 12), and one whose identity
+			// could not be written when it was made gets it now (decision 5). Nothing waits for it.
+			c.executionCtx.waitUntil(
+				stub
+					.identify(found.row.id, found.row.address)
+					.catch((error: unknown) => log.error("mailbox.identify_failed", errorFields(error))),
+			);
 		}
 	}
 

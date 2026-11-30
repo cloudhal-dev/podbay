@@ -325,13 +325,13 @@ export async function receiveEmail(
 	}
 
 	const stub = mailboxStub(env, mailbox);
-	if (mailbox.objectName === null) {
-		// An object made before ADR-0029 learns its id, so its old files can be moved under it.
-		try {
-			await stub.identify(mailbox.id, mailbox.address);
-		} catch (error) {
-			log.error("mailbox.identify_failed", errorFields(error));
-		}
+	// The object is told which mailbox it is: one made before ADR-0029 learns its id, so its old
+	// files can be moved under it, and one whose identity could not be written when it was made
+	// gets it now, so the automatic reply knows its address. One that knows changes nothing.
+	try {
+		await stub.identify(mailbox.id, mailbox.address);
+	} catch (error) {
+		log.error("mailbox.identify_failed", errorFields(error));
 	}
 	const id = crypto.randomUUID();
 	const rawKey = newRawKey(mailbox.id);

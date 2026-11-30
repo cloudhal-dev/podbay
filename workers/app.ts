@@ -3,9 +3,15 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified by the Podbay contributors.
 
-import { agentRoute, features, handleMcp, MCP_ROUTE, receiveEmail } from "@podbay/mail/worker";
+import {
+	AGENT_PATH_PART,
+	features,
+	handleMcp,
+	MCP_ROUTE,
+	receiveEmail,
+	routeToAgent,
+} from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
-import { routeAgentRequest } from "agents";
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { API_CACHE_CONTROL, API_HEADERS } from "../shared/security-headers";
@@ -127,8 +133,9 @@ app.all("/agents/*", async (c) => {
 	if ((upgrade || named || !safe) && !sameOrigin(c.req.raw)) {
 		return c.json({ error: "Cross-origin request refused", code: "CROSS_ORIGIN" }, 403);
 	}
-	const url = new URL(c.req.url);
-	const parts = url.pathname.split("/");
+	// The path names the assistant's binding and nothing else: no other object is reached here.
+	const parts = new URL(c.req.url).pathname.split("/");
+	if (parts[2] !== AGENT_PATH_PART) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 	const asked = await mailboxDecision(
 		c.env,
 		c.req.raw,
@@ -149,16 +156,8 @@ app.all("/agents/*", async (c) => {
 		return c.json(PLACE_MISMATCH, 503);
 	}
 	// The path names the mailbox by its address; the assistant's object is named as the mailbox's
-	// is, from its row, in the instance's place (ADR-0029, decision 4). The SDK is handed that name
-	// and that jurisdiction, and the rest of the request as it came.
-	const route = agentRoute(c.env, asked.mailbox);
-	parts[3] = encodeURIComponent(route.name);
-	url.pathname = parts.join("/");
-	const response = await routeAgentRequest(
-		new Request(url, c.req.raw),
-		c.env,
-		route.jurisdiction === undefined ? {} : { jurisdiction: route.jurisdiction },
-	);
+	// is, from its row, in the instance's place (ADR-0029, decision 4), by mail's one function.
+	const response = await routeToAgent(c.env, asked.mailbox, c.req.raw);
 	if (response) return response;
 	return c.text("Agent not found", 404);
 });

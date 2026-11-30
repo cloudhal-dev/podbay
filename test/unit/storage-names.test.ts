@@ -173,6 +173,16 @@ describe("pnpm static storage", () => {
 			expect(storageProblems(file, `const x = ${call};`), call).toHaveLength(1);
 		}
 		expect(storageProblems(NAMING, "namespace.get(namespace.idFromName(name));")).toEqual([]);
+		// The agents SDK names an object from the path it is handed: only the one function hands it.
+		for (const call of [
+			"await routeAgentRequest(c.req.raw, c.env)",
+			"await getAgentByName(env.EMAIL_AGENT, address)",
+			"await routePartykitRequest(request, env)",
+			"await getServerByName(env.EMAIL_AGENT, address)",
+		]) {
+			expect(storageProblems("workers/app.ts", `const x = ${call};`), call).toHaveLength(1);
+			expect(storageProblems(NAMING, `const x = ${call};`), call).toEqual([]);
+		}
 		// Prose about it is not a call.
 		expect(storageProblems(file, "// never idFromName(address) here\nconst y = 1;")).toEqual([]);
 	});

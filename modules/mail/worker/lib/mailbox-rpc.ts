@@ -13,6 +13,7 @@
  * storage`). An address from a request or a message is only ever a key to look a row up by.
  */
 import { jurisdictionOf, parsePlace } from "@podbay/contract/place";
+import { routeAgentRequest } from "agents/routing";
 import type { EmailAgent } from "../agent";
 import type { MailboxDO } from "../durableObject/index";
 import type { MailEnv } from "../env";
@@ -79,6 +80,44 @@ export function agentRoute(
 	mailbox: MailboxName,
 ): { name: string; jurisdiction: ReturnType<typeof jurisdictionOf> } {
 	return objectOf(env, mailbox);
+}
+
+/** The one part of `/agents/<part>/…` the assistant's connection may name: its own binding. */
+export const AGENT_PATH_PART = "email-agent";
+
+/** Headers the mailbox object takes from the Worker alone; none travels on from a browser. */
+const WORKER_HEADERS = "x-podbay-";
+
+/**
+ * Hands a request for the assistant of this mailbox to the agents SDK (decision 4). The SDK
+ * routes `/agents/<binding>/<name>` by the name as it stands in the path, so the Worker writes
+ * the object's own name there (the mailbox's id, or the address of a mailbox made before, as it
+ * is: an address holds no character the path changes), and hands the SDK an environment that
+ * holds the assistant's binding alone, so no other object can be named by the path. A request
+ * for any other binding, or whose name the path would not keep as it is, reaches nothing
+ * (`null`). Headers the mailbox object takes from the Worker are taken off.
+ */
+export async function routeToAgent(
+	env: Namespaces,
+	mailbox: MailboxName,
+	request: Request,
+): Promise<Response | null> {
+	const { name, jurisdiction } = objectOf(env, mailbox);
+	const url = new URL(request.url);
+	const parts = url.pathname.split("/");
+	if (parts[1] !== "agents" || parts[2] !== AGENT_PATH_PART || parts.length < 4) return null;
+	parts[3] = name;
+	url.pathname = parts.join("/");
+	if (url.pathname.split("/")[3] !== name) return null;
+	const forwarded = new Request(url, request);
+	for (const header of [...forwarded.headers.keys()]) {
+		if (header.toLowerCase().startsWith(WORKER_HEADERS)) forwarded.headers.delete(header);
+	}
+	return routeAgentRequest(
+		forwarded,
+		{ EMAIL_AGENT: env.EMAIL_AGENT },
+		jurisdiction === undefined ? {} : { jurisdiction },
+	);
 }
 
 /** The row of the mailbox at `address`, as naming its objects needs it, or `null`. */
