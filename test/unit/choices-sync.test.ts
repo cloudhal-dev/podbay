@@ -141,6 +141,40 @@ describe("the account wins for what travels", () => {
 	});
 });
 
+describe("whether the account's choices were read", () => {
+	it("is no until the account answers, and yes once it did", async () => {
+		account({ document: { textSize: "large" }, rev: 2 });
+		const { useDisplay, syncChoices } = await load({ owner: "u1", textSize: "small" });
+		expect(useDisplay.getState()).toMatchObject({ choicesRead: false, textSize: "small" });
+		const reading = syncChoices("u1");
+		expect(useDisplay.getState().choicesRead).toBe(false);
+		await reading;
+		expect(useDisplay.getState()).toMatchObject({ choicesRead: true, textSize: "large" });
+	});
+
+	it("stays no while the account cannot be asked", async () => {
+		const server = account({ document: { textSize: "large" } });
+		server.state.offline = true;
+		const { useDisplay, syncChoices } = await load({ owner: "u1" });
+		await syncChoices("u1");
+		expect(useDisplay.getState().choicesRead).toBe(false);
+		server.state.offline = false;
+		await syncChoices("u1");
+		expect(useDisplay.getState()).toMatchObject({ choicesRead: true, textSize: "large" });
+	});
+
+	it("is no again when someone else signs in, until their choices are read", async () => {
+		account({ document: { textSize: "large" } });
+		const { useDisplay, syncChoices } = await load({ owner: "u1" });
+		await syncChoices("u1");
+		expect(useDisplay.getState().choicesRead).toBe(true);
+		const reading = syncChoices("u2");
+		expect(useDisplay.getState().choicesRead).toBe(false);
+		await reading;
+		expect(useDisplay.getState().choicesRead).toBe(true);
+	});
+});
+
 describe("a change", () => {
 	it("applies at once and is sent with only the keys that changed; a default is null", async () => {
 		const server = account({ document: { language: "tr" } });

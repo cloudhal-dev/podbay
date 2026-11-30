@@ -18,6 +18,11 @@ import type { MemberChange } from "./types";
 /** A person's choices as mail reads and changes them: the store the shell keeps (ADR-0012). */
 export type MailDisplay = MailChoices &
 	PersonChoices & {
+		/**
+		 * Whether the person's choices were read from their account since the page loaded. Until
+		 * then what is here is this browser's copy or the defaults, and may change when they come.
+		 */
+		choicesRead: boolean;
 		choose: (change: Partial<MailChoices & PersonChoices>) => void;
 		setDensity: (density: MailChoices["density"]) => void;
 		setReadingPane: (readingPane: MailChoices["readingPane"]) => void;

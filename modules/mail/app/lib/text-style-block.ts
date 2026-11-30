@@ -34,3 +34,20 @@ export function inTextStyle(
 	if (block.childNodes.length === 0) block.appendChild(doc.createElement("p"));
 	return block.outerHTML;
 }
+
+/**
+ * `html` in the block of `style` in place of the block it began in, if any: what the block held
+ * is moved out of it and into the new one, and nothing else is touched. For a message that began
+ * before the person's choices were read, and nobody wrote in yet (ADR-0043). A body that does not
+ * begin with a block of a text style is put in one whole, as `inTextStyle` does.
+ */
+export function restyled(
+	html: string,
+	style: TextStyleNames,
+	parse: ParseHtml = browserParse,
+): string {
+	const doc = parse(html);
+	const first = doc.body.firstElementChild;
+	if (first?.hasAttribute(TEXT_STYLE_MARK)) first.replaceWith(...first.childNodes);
+	return inTextStyle(doc.body.innerHTML, style, parse);
+}
