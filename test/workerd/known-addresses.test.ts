@@ -93,7 +93,7 @@ const forgetEverything = (mailbox = DESK) =>
 		sql.exec(`DELETE FROM send_log`);
 	}, mailbox);
 
-/** A row put there directly, for what no route can make today (a name, an old date). */
+/** A row put there directly, for what a test cannot wait for (an old date), or a name. */
 function remember(
 	rows: { address: string; name?: string; uses?: number; daysAgo?: number }[],
 	mailbox = DESK,
@@ -382,8 +382,8 @@ describe("what teaches a mailbox an address", () => {
 			.sort();
 		const rows = await known();
 		expect(rows.map((row) => row.address)).toEqual(expected);
-		// Each message recorded its recipients once, and nobody has a name: the sending bodies
-		// carry none (decision 16).
+		// Each message recorded its recipients once, and nobody has a name: these bodies give none
+		// (ADR-0024; names are in `recipient-names.test.ts`).
 		for (const row of rows) expect(row, row.address).toMatchObject({ use_count: 1, name: null });
 		expect(rows.map((row) => row.address)).not.toContain(DESK);
 		expect(await complete("owner", "desk")).toEqual([]);

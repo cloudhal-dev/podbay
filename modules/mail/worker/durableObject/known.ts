@@ -19,6 +19,7 @@ import {
 	typedForCompletion,
 	typedLength,
 } from "../../shared/known-addresses";
+import { nameOf, storedNames } from "../../shared/recipient-names";
 import { replySender } from "../../shared/rules";
 
 /** The recipients of a stored sent message, as its row has them, and who sent it. */
@@ -27,6 +28,8 @@ export interface SentTo {
 	recipient: string;
 	cc?: string | null;
 	bcc?: string | null;
+	/** The names the message gave its recipients, as its row keeps them (ADR-0024). */
+	recipient_names?: string | null;
 }
 
 export interface Learned {
@@ -93,25 +96,40 @@ function forgetOld(sql: SqlStorage, now: number): void {
 export function learn(sql: SqlStorage, message: SentTo, now: number): Learned {
 	const learned: Learned = { recorded: 0, skipped: 0 };
 	let addresses: string[] = [];
+	let names: Record<string, string> = {};
 	try {
 		const to = recipientsOf(message);
 		addresses = to.addresses;
 		learned.skipped = to.unkeepable;
+		const given = storedNames(message.recipient_names, [
+			message.recipient,
+			message.cc,
+			message.bcc,
+		]);
+		// In the form the addresses are kept in.
+		names = Object.fromEntries(
+			Object.entries(given).map(([address, name]) => [replySender(address), name]),
+		);
 	} catch {
 		return { recorded: 0, skipped: 1 };
 	}
 	const at = new Date(now).toISOString();
 	for (const address of addresses) {
 		try {
-			// The sending bodies carry no name for a recipient yet (decision 16), so none is given
-			// here; a name the row has is kept.
+			// The name this message gave the address, the newest given (ADR-0024, decision 8). An
+			// address sent without one keeps the name it had.
+			const name = nameOf(names, address) ?? null;
 			sql.exec(
 				`INSERT INTO known_addresses (id, address, name, name_key, use_count, last_used_at, created_at)
-				 VALUES (?1, ?2, NULL, NULL, 1, ?3, ?3)
-				 ON CONFLICT (address) DO UPDATE SET use_count = use_count + 1, last_used_at = excluded.last_used_at`,
+				 VALUES (?1, ?2, ?4, ?5, 1, ?3, ?3)
+				 ON CONFLICT (address) DO UPDATE SET use_count = use_count + 1,
+					last_used_at = excluded.last_used_at,
+					name = COALESCE(excluded.name, name), name_key = COALESCE(excluded.name_key, name_key)`,
 				crypto.randomUUID(),
 				address,
 				at,
+				name,
+				name?.toLowerCase() ?? null,
 			);
 			learned.recorded += 1;
 		} catch {

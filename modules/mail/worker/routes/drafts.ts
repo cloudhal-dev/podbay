@@ -18,6 +18,7 @@ import { z } from "zod";
 import type { ApiContext } from "../../../../workers/auth/middleware";
 import { attachmentRisk } from "../../shared/attachment-risk";
 import { Folders } from "../../shared/folders";
+import { checkedNames, namesColumn } from "../../shared/recipient-names";
 import {
 	MAX_COPIED_AT_ONCE,
 	MAX_FILE_TYPE_CHARS,
@@ -25,6 +26,8 @@ import {
 } from "../../shared/sending-limits";
 import { type Declared, type FileRow, fileKey } from "../durableObject/drafts";
 import { storageFilename } from "../lib/filenames";
+import { NAME_REFUSED, NAMES_NOT_RECIPIENTS } from "../lib/outgoing";
+import { RecipientNamesSchema } from "../lib/schemas";
 
 const M = "/api/v1/mailboxes/:mailboxId";
 type C = Context<ApiContext>;
@@ -37,7 +40,10 @@ const DraftBody = z.object({
 	body: z.string(),
 	in_reply_to: z.string().optional(),
 	thread_id: z.string().optional(),
+	/** The names a person gave its recipients (ADR-0024, decision 4), as the send routes take them. */
+	recipient_names: RecipientNamesSchema.optional(),
 });
+type Draft = z.infer<typeof DraftBody>;
 const DeclareBody = z.object({
 	filename: z.string().min(1),
 	type: z.string().min(1).max(MAX_FILE_TYPE_CHARS),
@@ -74,13 +80,30 @@ const shown = (file: FileRow) => ({
 
 export const drafts = new Hono<ApiContext>();
 
-function fields(mailboxId: string, body: z.infer<typeof DraftBody>, now: string) {
+/**
+ * A draft's body, with its names held to its recipients and to the rules of a name, or the
+ * answer that refuses it whole: nothing of a draft with a wrong name is stored.
+ */
+async function draftBody(c: C): Promise<Draft | Response> {
+	const parsed = DraftBody.safeParse(await c.req.json().catch(() => null));
+	// A body that is not one, a name too long to read among them, is refused before it is read.
+	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
+	const body = parsed.data;
+	const names = checkedNames(body.recipient_names, [body.to, body.cc, body.bcc]);
+	if ("refused" in names) {
+		return c.json(names.refused === "name" ? NAME_REFUSED : NAMES_NOT_RECIPIENTS, 400);
+	}
+	return { ...body, recipient_names: names.names ?? undefined };
+}
+
+function fields(mailboxId: string, body: Draft, now: string) {
 	return {
 		subject: body.subject || "",
 		sender: mailboxId.toLowerCase(),
 		recipient: (body.to || "").toLowerCase(),
 		cc: body.cc?.toLowerCase() || null,
 		bcc: body.bcc?.toLowerCase() || null,
+		recipient_names: namesColumn(body.recipient_names ?? null),
 		date: now,
 		body: body.body,
 		in_reply_to: body.in_reply_to || null,
@@ -88,7 +111,8 @@ function fields(mailboxId: string, body: z.infer<typeof DraftBody>, now: string)
 }
 
 drafts.post(`${M}/drafts`, async (c) => {
-	const body = DraftBody.parse(await c.req.json());
+	const body = await draftBody(c);
+	if (body instanceof Response) return body;
 	const id = crypto.randomUUID();
 	const now = new Date().toISOString();
 	await c.var.mailboxStub.createEmail(
@@ -110,7 +134,8 @@ drafts.post(`${M}/drafts`, async (c) => {
 // Saving again saves over the same draft. Only a draft is saved over: an id of a message
 // anywhere else does not name one.
 drafts.put(`${M}/drafts/:draftId`, async (c) => {
-	const body = DraftBody.parse(await c.req.json());
+	const body = await draftBody(c);
+	if (body instanceof Response) return body;
 	const id = c.req.param("draftId");
 	const now = new Date().toISOString();
 	const saved = await c.var.mailboxStub.saveDraft(id, {

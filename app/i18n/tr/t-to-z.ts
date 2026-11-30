@@ -91,6 +91,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Bu dosyanın adı, başka türde bir dosyaymış gibi görünecek biçimde yazılmış.",
 	"The name people see on mail sent from this mailbox.":
 		"Bu posta kutusundan gönderilen postalarda görünen ad.",
+	'The name was left out. A name has at most {characters} characters, with no invisible marks or unusual spaces, and none of @ < > ‹ › " \\ : or =?':
+		'Ad eklenmedi. Bir ad en çok {characters} karakter olabilir; görünmez işaret, alışılmadık boşluk ve @ < > ‹ › " \\ : ya da =? içeremez.',
 	"The newer conversation": "Daha yeni yazışma",
 	"The older conversation": "Daha eski yazışma",
 	"The operator": "Bu kurulumu yapan kişi",

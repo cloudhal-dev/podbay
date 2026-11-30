@@ -105,6 +105,8 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 					className={FIELD}
 					value={form.to}
 					onChange={form.setTo}
+					names={form.names}
+					onName={form.nameRecipient}
 					known={form.knownAddresses}
 					required
 				/>
@@ -128,6 +130,8 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 						className={FIELD}
 						value={form.cc}
 						onChange={form.setCc}
+						names={form.names}
+						onName={form.nameRecipient}
 						known={form.knownAddresses}
 					/>
 				</Line>
@@ -139,6 +143,8 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 						className={FIELD}
 						value={form.bcc}
 						onChange={form.setBcc}
+						names={form.names}
+						onName={form.nameRecipient}
 						known={form.knownAddresses}
 					/>
 				</Line>

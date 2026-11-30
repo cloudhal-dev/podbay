@@ -709,6 +709,7 @@ export class MailboxDO extends DurableObject<Env> {
 				recipient: email.recipient,
 				cc: email.cc ?? null,
 				bcc: email.bcc ?? null,
+				recipient_names: email.recipient_names ?? null,
 				date: email.date,
 				// A draft is never unread (#123): the mailbox's own people wrote it.
 				read: email.read || folderId === Folders.DRAFT ? 1 : 0,

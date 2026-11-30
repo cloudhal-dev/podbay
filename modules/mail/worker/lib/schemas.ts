@@ -12,6 +12,7 @@
  * Zod schemas: used across route handlers to eliminate duplication.
  */
 import { z } from "zod";
+import { RECIPIENT_NAME_LIMITS } from "../../shared/recipient-names";
 import { UNDO_SECONDS } from "../../shared/sending";
 import { MAX_MESSAGE_BYTES, MAX_RECIPIENTS, messageBytes } from "../../shared/sending-limits";
 
@@ -24,6 +25,8 @@ export interface EmailMetadata {
 	recipient: string;
 	cc?: string | null;
 	bcc?: string | null;
+	/** The names a person gave its recipients, as JSON (ADR-0024). */
+	recipient_names?: string | null;
 	date: string;
 	read: boolean;
 	starred: boolean;
@@ -53,6 +56,15 @@ export interface AttachmentInfo {
 // ── Zod Schemas ────────────────────────────────────────────────────
 
 const RecipientFieldSchema = z.union([z.string().email(), z.array(z.string().email()).min(1)]);
+
+/**
+ * The names of a message's recipients as a request gives them (ADR-0024): keys and names are
+ * held to a length here, so a very long one is refused before a character of it is read.
+ */
+export const RecipientNamesSchema = z.record(
+	z.string().max(RECIPIENT_NAME_LIMITS.key),
+	z.string().max(RECIPIENT_NAME_LIMITS.given),
+);
 
 export const ErrorResponseSchema = z.object({
 	error: z.string(),
@@ -84,6 +96,12 @@ export const SendEmailRequestSchema = z
 		in_reply_to: z.string().optional(),
 		references: z.array(z.string()).optional(),
 		thread_id: z.string().optional(),
+		/**
+		 * The names a person gave recipients (ADR-0024, decision 4): an address of To, Cc or Bcc,
+		 * in lower case, to its name. It never decides where the message goes; `sendRequest`
+		 * holds it to the recipients and each name to the rules of `recipientName`.
+		 */
+		recipient_names: RecipientNamesSchema.optional(),
 	})
 	.refine((data) => data.html || data.text, {
 		message: "Either 'html' or 'text' must be provided",

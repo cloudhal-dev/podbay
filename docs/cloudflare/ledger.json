@@ -242,6 +242,21 @@
 			"note": "On 2026-11-24 the page writes `to` as optional: at least one of `to`, `cc` or `bcc` is required, and the three together hold at most 50 addresses. Podbay always gives `to`."
 		},
 		{
+			"id": "runtime.send_email.display_name",
+			"kind": "runtime",
+			"relies": "How the service writes a recipient's `name` into the To and Cc fields (quoting, encoding) is not documented, so Podbay refuses a name with a comma or a semicolon (ADR-0024, decision 5), and with a colon until then.",
+			"source": "https://developers.cloudflare.com/email-service/api/send-emails/workers-api/",
+			"pageUpdated": "2026-11-24",
+			"verifiedAt": null,
+			"evidence": "needs verification: the docs give only the shape of a named address: \"Use the `Display Name <address>` form in the `From` and `To` headers.\"",
+			"code": [
+				"modules/mail/shared/recipient-names.ts",
+				"modules/mail/worker/lib/outgoing-message.ts",
+				"modules/mail/worker/email-sender.ts"
+			],
+			"note": "The quote is from the recipients example (https://developers.cloudflare.com/email-service/examples/email-sending/recipients/, updated 2026-11-17). Read on 2026-11-30: the Workers API page, the recipients example, the headers page, the limits page, the REST API page and the changelog. None says how a name is quoted or encoded, which characters it may hold (`, ; \" < > @`, a line break) or how long it may be. The Workers API page says of an address object: \"Both fields are required. To send an address without a display name, pass it as a plain string instead of an object.\" Podbay hands an address without a name as a plain string."
+		},
+		{
 			"id": "runtime.send_email.attachments",
 			"kind": "runtime",
 			"relies": "An attachment is `{ content, filename, type, disposition, contentId? }`. Podbay passes `content` as a base64 string.",

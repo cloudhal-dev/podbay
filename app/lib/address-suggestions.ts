@@ -3,6 +3,8 @@
 
 /** Completing an address while it is typed into a list of addresses separated by commas. */
 
+import { recipientName } from "@podbay/mail/shared";
+
 const lower = (address: string): string => address.toLowerCase();
 
 const listed = (value: string): string[] =>
@@ -131,6 +133,59 @@ export function typeInto(done: readonly string[], text: string): string {
 	const typing = pieces.pop() ?? "";
 	const added = pieces.map((piece) => piece.trim()).filter((piece) => piece !== "");
 	return joinTyped([...done, ...added], typing.trimStart());
+}
+
+/**
+ * One address that is done, as a person typed it (ADR-0024, decision 7): an address alone, or
+ * "Name <address>" (a name in quotes, too). `name` is the name as it is kept, or `null` when
+ * none was typed; `leftOut` says a name was typed that a recipient's name cannot be
+ * (`recipientName`), and is then not kept. A name never becomes part of the address.
+ */
+export interface TypedChip {
+	address: string;
+	name: string | null;
+	leftOut: boolean;
+}
+
+/**
+ * Whether a piece was typed by the person rather than given to the field: an answer's
+ * recipients, an address a new message starts with. A piece that holds what the field was given
+ * is never read for a name (decision 7): a stranger's `Planted <x@evil.test>` stays the text it
+ * was, as it was before names, and names nobody.
+ */
+export function typedByPerson(piece: string, given: string): boolean {
+	const held = given.trim();
+	return held === "" || !piece.includes(held);
+}
+
+export function chipOf(piece: string, given = ""): TypedChip {
+	const typed = piece.trim();
+	if (!typedByPerson(typed, given)) return { address: typed, name: null, leftOut: false };
+	const named = /^([^<>]*)<([^<>]*)>$/.exec(typed);
+	if (named === null) return { address: typed, name: null, leftOut: false };
+	const address = (named[2] ?? "").trim();
+	const written = (named[1] ?? "").trim().replace(/^"(.*)"$/, "$1");
+	if (written === "") return { address, name: null, leftOut: false };
+	const name = recipientName(written);
+	return { address, name, leftOut: name === null };
+}
+
+/**
+ * What typing or pasting into the field means, with the names typed beside the addresses: as
+ * `typeInto`, and each address that is done is given as `chipOf` reads it. `given` is what the
+ * field was given and not typed; `givenEnded` says a piece that holds it is done now.
+ */
+export function typeNamed(
+	done: readonly string[],
+	text: string,
+	given = "",
+): { value: string; chips: TypedChip[]; givenEnded: boolean } {
+	const pieces = text.split(/[,;\n]/);
+	const typing = pieces.pop() ?? "";
+	const ended = pieces.map((piece) => piece.trim()).filter((piece) => piece !== "");
+	const chips = ended.map((piece) => chipOf(piece, given));
+	const value = joinTyped([...done, ...chips.map((chip) => chip.address)], typing.trimStart());
+	return { value, chips, givenEnded: ended.some((piece) => !typedByPerson(piece, given)) };
 }
 
 /** Whether something has the shape of an address. The Worker decides whether mail can go there. */

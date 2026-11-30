@@ -34,6 +34,8 @@
 		"app/hooks/useUIStore.ts",
 		"app/hooks/useAnswerFollowsToWindow.ts",
 		"app/hooks/usePictures.ts",
+		"app/components/AddressField.tsx",
+		"app/hooks/useKnownAddresses.ts",
 		"app/components/EmailIframe.tsx",
 		"app/components/EmailAttachmentList.tsx",
 		"app/components/PictureViewer.tsx",

@@ -5,7 +5,7 @@
 
 import { Button, useKumoToastManager } from "@cloudflare/kumo";
 import { ArrowBendUpLeftIcon, ArrowBendUpRightIcon, ChatCircleIcon } from "@phosphor-icons/react";
-import { Folders } from "@podbay/mail/shared";
+import { Folders, storedNames } from "@podbay/mail/shared";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useConfirm } from "~/components/Confirm";
@@ -336,6 +336,12 @@ export default function EmailPanel({
 				subject: target.subject || t("(no subject)"),
 				html: target.body || "",
 				text: target.body ? htmlToPlainText(target.body) : "",
+				// The names the draft was saved with go with it (ADR-0024).
+				recipient_names: storedNames(target.recipient_names, [
+					target.recipient,
+					target.cc,
+					target.bcc,
+				]),
 			};
 			// The mailbox takes it; the notes that follow, Undo and what became of it, are the
 			// hook's. Nothing here says "sent" (ADR-0016).

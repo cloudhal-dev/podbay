@@ -22,6 +22,8 @@ export interface EmailData {
 	recipient: string;
 	cc?: string | null;
 	bcc?: string | null;
+	/** A draft's names for its recipients (ADR-0024). Mail that arrives never has any. */
+	recipient_names?: string | null;
 	date: string;
 	body: string;
 	read?: boolean;

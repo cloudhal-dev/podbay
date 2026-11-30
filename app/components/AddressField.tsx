@@ -3,6 +3,7 @@
 
 import { Button } from "@cloudflare/kumo";
 import { XIcon } from "@phosphor-icons/react";
+import { nameOf, RECIPIENT_NAME_LIMITS, recipientName } from "@podbay/mail/shared";
 import {
 	type KeyboardEvent,
 	type MouseEvent,
@@ -15,13 +16,16 @@ import {
 import type { KnownSource } from "~/hooks/useKnownAddresses";
 import { t } from "~/i18n";
 import {
+	chipOf,
 	joinTyped,
 	lastAddress,
 	looksLikeAddress,
 	mergeSuggestions,
 	type Suggestion,
 	splitTyped,
-	typeInto,
+	type TypedChip,
+	typedByPerson,
+	typeNamed,
 } from "~/lib/address-suggestions";
 
 /** How long after the last key the mailbox is asked: not for every letter of a fast typist. */
@@ -34,11 +38,18 @@ const ASK_AFTER_MS = 120;
  * for, then the ones the loaded lists show. Arrows choose, Enter or Tab takes, and an address
  * the mailbox remembers can be forgotten from its suggestion (its button, or Shift with
  * Delete). The value stays what it always was, addresses separated by commas.
+ *
+ * A recipient can have a name (ADR-0024): typed as "Name <address>", or taken with a suggestion
+ * that has one. Typing the address again with another name changes it. The names live beside the
+ * value, by address, and a chip shows the name with the whole address. A name a recipient's name
+ * cannot be is left out, and the field says so.
  */
 export default function AddressField({
 	id,
 	value,
 	onChange,
+	names,
+	onName,
 	known,
 	className,
 	required,
@@ -47,6 +58,10 @@ export default function AddressField({
 	id: string;
 	value: string;
 	onChange: (value: string) => void;
+	/** The names given so far, by address in lower case, for this field and the others. */
+	names: Readonly<Record<string, string>>;
+	/** A recipient was given a name, or lost it with `null`. */
+	onName: (address: string, name: string | null) => void;
 	/** Where the addresses to offer come from. Asked when the field is used, not on every render. */
 	known: KnownSource;
 	className: string;
@@ -59,6 +74,8 @@ export default function AddressField({
 	const [focused, setFocused] = useState(false);
 	/** Said to someone who cannot see the suggestion go. */
 	const [said, setSaid] = useState("");
+	/** Shown under the chips when a name that was typed was left out. */
+	const [note, setNote] = useState("");
 	/** What the mailbox is being asked for; a newer question, or leaving, makes an answer stale. */
 	const asking = useRef<{ value: string; stop: AbortController; timer: number } | null>(null);
 	/** What is on screen now, for an answer that arrives later. */
@@ -66,6 +83,23 @@ export default function AddressField({
 	shown.current = { offered, at };
 	const open = offered.length > 0;
 	const { done, typing } = splitTyped(value);
+	/** The value this field last made itself. Any other value was given to it. */
+	const made = useRef<string | null>(null);
+	/**
+	 * What of the field was given and not typed (an answer's recipient, the address a new
+	 * message starts with): a piece that holds it is never read for a name, so nothing a stranger
+	 * wrote becomes one (ADR-0024, decision 7). Asked again whenever a value is given.
+	 */
+	const given = useRef("");
+	if (value !== made.current) {
+		made.current = value;
+		given.current = typing.trim();
+	}
+	/** Hands the parent a value this field made. */
+	function emit(next: string) {
+		made.current = next;
+		onChange(next);
+	}
 
 	function stopAsking() {
 		if (asking.current === null) return;
@@ -108,21 +142,58 @@ export default function AddressField({
 		asking.current = { value: next, stop, timer };
 	}
 
+	/** The names typed with addresses that are done: kept, or said to be left out. */
+	function named(chips: readonly TypedChip[], givenEnded: boolean) {
+		// What was given is a chip now: what follows in the field is the person's own.
+		if (givenEnded) given.current = "";
+		for (const chip of chips) {
+			if (chip.name !== null && nameOf(names, chip.address) !== chip.name) {
+				onName(chip.address, chip.name);
+			}
+		}
+		setNote(
+			chips.some((chip) => chip.leftOut)
+				? t(
+						'The name was left out. A name has at most {characters} characters, with no invisible marks or unusual spaces, and none of @ < > ‹ › " \\ : or =?',
+						{ characters: RECIPIENT_NAME_LIMITS.name },
+					)
+				: "",
+		);
+	}
+
+	/** Ends what is in hand as a chip, with a name the person typed beside its address. */
+	function end(piece: string) {
+		const chip = chipOf(piece, given.current);
+		emit(joinTyped([...done, chip.address], ""));
+		named([chip], !typedByPerson(piece.trim(), given.current));
+	}
+
 	// An address the field was given (a reply's recipient), or one left when the field is, is done.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: `end` reads the fields it needs when it runs
 	useEffect(() => {
-		if (!focused && typing.trim() !== "") onChange(joinTyped([...done, typing.trim()], ""));
+		if (!focused && typing.trim() !== "") end(typing);
 	}, [focused, typing, done, onChange]);
 
 	function type(text: string) {
-		const next = typeInto(done, text);
-		onChange(next);
-		offer(next);
+		const next = typeNamed(done, text, given.current);
+		emit(next.value);
+		if (next.chips.length > 0) named(next.chips, next.givenEnded);
+		offer(next.value);
 	}
 
-	function take(address: string) {
+	function take(one: Pick<Suggestion, "address" | "name">) {
 		stopAsking();
-		onChange(joinTyped([...done, address], ""));
+		emit(joinTyped([...done, one.address], ""));
+		// A suggestion's name is the one the mailbox learned when a person gave it.
+		const name = one.name === null ? null : recipientName(one.name);
+		if (name !== null && nameOf(names, one.address) !== name) onName(one.address, name);
 		setOffered([]);
+	}
+
+	/** Takes a chip off, and its name with it. */
+	function remove(address: string, rest: string[]) {
+		emit(joinTyped(rest, typing));
+		if (nameOf(names, address) !== undefined) onName(address, null);
 	}
 
 	/** The mailbox forgets an address it remembered; the suggestion goes, the typing stays. */
@@ -150,7 +221,7 @@ export default function AddressField({
 			event.preventDefault();
 			// Enter takes the suggestion; it must not also send the message.
 			event.stopPropagation();
-			take(chosen.address);
+			take(chosen);
 		} else if (open && event.key === "Delete" && event.shiftKey && offered[at]?.id != null) {
 			event.preventDefault();
 			void forget(offered[at]);
@@ -162,10 +233,12 @@ export default function AddressField({
 			// Enter ends the address in hand, and only then is Enter anything else.
 			event.preventDefault();
 			event.stopPropagation();
-			take(typing.trim());
+			stopAsking();
+			end(typing);
+			setOffered([]);
 		} else if (event.key === "Backspace" && typing === "" && done.length > 0) {
 			event.preventDefault();
-			onChange(joinTyped(done.slice(0, -1), ""));
+			remove(done[done.length - 1] ?? "", done.slice(0, -1));
 		}
 	}
 
@@ -181,7 +254,15 @@ export default function AddressField({
 							: "border-kumo-danger text-kumo-danger"
 					}`}
 				>
-					<span className="truncate">{address}</span>
+					{/* A name stands beside the whole address, never in its place (ADR-0024). */}
+					<span className="truncate">
+						{nameOf(names, address) !== undefined && (
+							<span className="mr-1 font-medium">{nameOf(names, address)}</span>
+						)}
+						<span className={nameOf(names, address) !== undefined ? "text-kumo-subtle" : ""}>
+							{address}
+						</span>
+					</span>
 					{/* Kumo's round button at the small size, 26 px, a larger target than the 14 px it was;
 					    its margins give back the 12 px it is larger, so the chip keeps its size. */}
 					<Button
@@ -189,11 +270,9 @@ export default function AddressField({
 						shape="circle"
 						size="sm"
 						onClick={() =>
-							onChange(
-								joinTyped(
-									done.filter((_a, at) => at !== index),
-									typing,
-								),
+							remove(
+								address,
+								done.filter((_a, at) => at !== index),
 							)
 						}
 						aria-label={t("Remove {name}", { name: address })}
@@ -227,6 +306,9 @@ export default function AddressField({
 			<span className="sr-only" aria-live="polite">
 				{said}
 			</span>
+			<span className="w-full text-xs text-kumo-danger empty:hidden" aria-live="polite">
+				{note}
+			</span>
 			{open && (
 				<div
 					id={listId}
@@ -244,7 +326,7 @@ export default function AddressField({
 							// The field keeps the focus: a press on a suggestion must not blur it first.
 							onMouseDown={(event) => {
 								event.preventDefault();
-								take(one.address);
+								take(one);
 							}}
 							onMouseEnter={() => setAt(index)}
 							className={`flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm text-kumo-default ${
