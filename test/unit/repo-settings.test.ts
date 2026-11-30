@@ -13,9 +13,13 @@ import { workflowProblems } from "../../scripts/checks/workflows.ts";
 import {
 	type Answer,
 	type Api,
+	apiPath,
+	checkRecord,
 	compareAll,
 	compareRulesets,
 	compareSettings,
+	ENDPOINTS,
+	REPOSITORY,
 	readRecord,
 	repositoryGate,
 	type SettingsRecord,
@@ -68,11 +72,57 @@ describe("the record", () => {
 		for (const path of tokenPaths) {
 			expect(path, path).toMatch(/^(|\/private-vulnerability-reporting|\/environments(\/.*)?)$/);
 		}
-		const merge = record.settings.filter((one) => /^allow_|delete_branch/.test(one.field));
+		const merge = record.settings.filter((one) => /^(?:allow_|delete_branch)/.test(one.field));
 		expect(merge.length).toBeGreaterThan(0);
 		for (const one of merge) expect(one.reader, one.field).toBe("maintainer");
 		for (const one of record.settings.filter((s) => s.field.startsWith("security_and_analysis")))
 			expect(one.reader, one.field).toBe("maintainer");
+	});
+});
+
+describe("what is asked of GitHub", () => {
+	const prefix = `repos/${REPOSITORY}`;
+
+	it("is the recorded repository, named by the script and not by the file", () => {
+		expect(record.repository).toBe(REPOSITORY);
+		expect(() => checkRecord({ ...clone(record), repository: "someone/else" })).toThrow(
+			/is not cloudhal-dev\/podbay/,
+		);
+	});
+
+	it.each([
+		["a step up", "/../../users/someone"],
+		["a step up inside a known one", "/environments/../actions/secrets"],
+		["a scheme and a host", "https://evil.test/x"],
+		["a host", "//evil.test/x"],
+		["a query of its own", "/environments?per_page=1"],
+		["an endpoint not on the list", "/actions/secrets"],
+		["a known one without its slash", "environments"],
+	])("refuses a setting that names %s", (_what, path) => {
+		const changed = clone(record);
+		const first = changed.settings[0];
+		if (first === undefined) throw new Error("the record has a setting");
+		first.path = path;
+		expect(() => checkRecord(changed)).toThrow(/is not an endpoint of ENDPOINTS/);
+	});
+
+	it("is rebuilt from the script's constants, and nothing else is asked", () => {
+		for (const endpoint of ENDPOINTS)
+			expect(apiPath(`${prefix}${endpoint}`)).toBe(`${prefix}${endpoint}`);
+		expect(apiPath(`${prefix}/rulesets?per_page=100`)).toBe(`${prefix}/rulesets?per_page=100`);
+		expect(apiPath(`${prefix}/rulesets/27536582`)).toBe(`${prefix}/rulesets/27536582`);
+		for (const path of [
+			"repos/someone/else",
+			`${prefix}/../../user`,
+			`${prefix}/rulesets/0`,
+			`${prefix}/rulesets/1/history`,
+			`${prefix}/rulesets/1?x=1`,
+			`${prefix}/actions/secrets`,
+			`https://evil.test/${prefix}`,
+			`${prefix}/environments/other`,
+		]) {
+			expect(() => apiPath(path), path).toThrow(/is not a path this script asks/);
+		}
 	});
 });
 

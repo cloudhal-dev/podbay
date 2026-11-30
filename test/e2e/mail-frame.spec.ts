@@ -297,7 +297,10 @@ test("a link opens outside the app, in a window that knows nothing of it", async
 
 	for (const id of ["plain", "top"]) {
 		const popup = await follow(id);
-		await popup.waitForLoadState("domcontentloaded");
+		// The window is at the link's address once its navigation is committed. A load state is not
+		// asked: the page there is the fixture's picture, and Firefox reports no DOMContentLoaded
+		// for a picture's document (seen in CI on 2026-11-30: commit, load, networkidle, and that).
+		await popup.waitForURL((url) => url.origin === "https://canary.test", { waitUntil: "commit" });
 		expect(new URL(popup.url()).origin, id).toBe("https://canary.test");
 		// The new window has no handle on the app, and it is an ordinary window, not a sandboxed one.
 		expect(await popup.evaluate(() => window.opener === null), id).toBe(true);

@@ -55,6 +55,60 @@ export interface Answer {
 /** Asks the API one GET, by a path such as `repos/owner/name/rulesets`. */
 export type Api = (path: string) => Promise<Answer>;
 
+/**
+ * The repository the record is of. The record must name it, and every request names it from
+ * here, never from the file. A move of the repository changes it here and in the record.
+ */
+export const REPOSITORY = "cloudhal-dev/podbay";
+/**
+ * Every endpoint a setting may be read from, after `repos/{REPOSITORY}`. A setting naming any
+ * other is refused before anything is asked, and a request is built from this list, never from
+ * the text of the file: what the record says chooses an entry here and nothing more.
+ */
+export const ENDPOINTS = [
+	"",
+	"/private-vulnerability-reporting",
+	"/environments",
+	"/environments/release",
+	"/environments/release/deployment-branch-policies",
+	"/vulnerability-alerts",
+	"/automated-security-fixes",
+	"/code-scanning/default-setup",
+	"/actions/permissions",
+	"/actions/permissions/selected-actions",
+	"/actions/permissions/workflow",
+	"/actions/permissions/fork-pr-contributor-approval",
+	"/actions/permissions/artifact-and-log-retention",
+	"/immutable-releases",
+	"/actions/runners",
+] as const;
+const PREFIX = `repos/${REPOSITORY}`;
+const ESCAPED_PREFIX = PREFIX.replace(/[.*+?^$()|[\]{}\\/]/g, "\\$&");
+const RULESET_PATH = new RegExp(`^${ESCAPED_PREFIX}\\/rulesets\\/([1-9]\\d{0,15})$`);
+
+/** The endpoint of `ENDPOINTS` a setting names, or an error: nothing else is ever asked. */
+export function endpointOf(path: string): (typeof ENDPOINTS)[number] {
+	const found = ENDPOINTS.find((one) => one === path);
+	if (found === undefined) {
+		throw new Error(`.github/repository.json: "${path}" is not an endpoint of ENDPOINTS`);
+	}
+	return found;
+}
+
+/**
+ * The path a reader asks, rebuilt from constants: `repos/{REPOSITORY}` and an entry of
+ * `ENDPOINTS`, the list of rulesets, or one ruleset by its number. Anything else (another
+ * repository, `..`, a scheme or a host, a query of its own) is refused before a request is made.
+ */
+export function apiPath(path: string): string {
+	for (const endpoint of ENDPOINTS)
+		if (path === `${PREFIX}${endpoint}`) return `${PREFIX}${endpoint}`;
+	if (path === `${PREFIX}/rulesets?per_page=100`) return `${PREFIX}/rulesets?per_page=100`;
+	const ruleset = RULESET_PATH.exec(path);
+	if (ruleset !== null) return `${PREFIX}/rulesets/${Number(ruleset[1])}`;
+	throw new Error(`repo-settings: "${path}" is not a path this script asks`);
+}
+
 type Json = { [key: string]: unknown };
 const isObject = (value: unknown): value is Json =>
 	typeof value === "object" && value !== null && !Array.isArray(value);
@@ -235,7 +289,7 @@ export async function compareSettings(
 	const answers = new Map<string, Answer>();
 	for (const setting of record.settings) {
 		if (reader === "token" && setting.reader !== "token") continue;
-		const path = `repos/${record.repository}${setting.path}`;
+		const path = `${PREFIX}${endpointOf(setting.path)}`;
 		let answer = answers.get(path);
 		if (answer === undefined) {
 			answer = await api(path);
@@ -297,20 +351,7 @@ export function readRecord(root: URL): { record: SettingsRecord; rulesets: Json[
 	const record = JSON.parse(
 		readFileSync(new URL(".github/repository.json", root), "utf8"),
 	) as SettingsRecord;
-	if (typeof record.repository !== "string" || !/^[\w.-]+\/[\w.-]+$/.test(record.repository)) {
-		throw new Error(".github/repository.json: repository is not owner/name");
-	}
-	for (const setting of record.settings) {
-		if (setting.reader !== "token" && setting.reader !== "maintainer") {
-			throw new Error(`.github/repository.json: ${setting.field} has no reader`);
-		}
-		if (setting.path !== "" && !/^(\/[\w.-]+)+$/.test(setting.path)) {
-			throw new Error(`.github/repository.json: ${setting.path} is not a path`);
-		}
-		if (setting.field.startsWith("@") && VIEWS[setting.field] === undefined) {
-			throw new Error(`.github/repository.json: ${setting.field} is no view`);
-		}
-	}
+	checkRecord(record);
 	const dir = new URL(".github/rulesets/", root);
 	const rulesets = readdirSync(dir)
 		.filter((name) => name.endsWith(".json"))
@@ -319,10 +360,30 @@ export function readRecord(root: URL): { record: SettingsRecord; rulesets: Json[
 	return { record, rulesets };
 }
 
+/**
+ * Refuses a record that is not of the expected form: another repository than `REPOSITORY`, a
+ * setting without a reader, an endpoint not in `ENDPOINTS` (so no `..`, scheme, host or query
+ * reaches a request), or a view that does not exist.
+ */
+export function checkRecord(record: SettingsRecord): void {
+	if (record.repository !== REPOSITORY) {
+		throw new Error(`.github/repository.json: repository is not ${REPOSITORY}`);
+	}
+	for (const setting of record.settings) {
+		if (setting.reader !== "token" && setting.reader !== "maintainer") {
+			throw new Error(`.github/repository.json: ${setting.field} has no reader`);
+		}
+		endpointOf(setting.path);
+		if (setting.field.startsWith("@") && VIEWS[setting.field] === undefined) {
+			throw new Error(`.github/repository.json: ${setting.field} is no view`);
+		}
+	}
+}
+
 /** The workflow's reader: the run's token, by HTTPS, GET only. */
 function tokenApi(token: string): Api {
 	return async (path) => {
-		const res = await fetch(`https://api.github.com/${path}`, {
+		const res = await fetch(`https://api.github.com/${apiPath(path)}`, {
 			headers: {
 				accept: "application/vnd.github+json",
 				authorization: `Bearer ${token}`,
@@ -338,7 +399,7 @@ function tokenApi(token: string): Api {
 /** The maintainer's reader: their own `gh` login, `gh api` (a GET), with the status read. */
 function ghApi(): Api {
 	return async (path) => {
-		const run = spawnSync("gh", ["api", "--include", "--method", "GET", path], {
+		const run = spawnSync("gh", ["api", "--include", "--method", "GET", apiPath(path)], {
 			encoding: "utf8",
 			maxBuffer: 16 * 1024 * 1024,
 		});
@@ -374,7 +435,7 @@ export function repositoryGate(
 	return {
 		compare: false,
 		code: 1,
-		message: `repo-settings: the record is of ${recorded}, this run of ${running}, which is not a fork: renamed or moved? Change "repository" in .github/repository.json with the move`,
+		message: `repo-settings: the record is of ${recorded}, this run of ${running}, which is not a fork: renamed or moved? Change REPOSITORY in scripts/repo-settings.ts and "repository" in .github/repository.json with the move`,
 	};
 }
 
