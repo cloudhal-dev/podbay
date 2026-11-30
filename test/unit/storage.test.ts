@@ -8,13 +8,20 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+	answersFull,
 	FULL_REASON,
 	isFullError,
+	NO_ROOM,
 	REMEMBERED_FULL,
 	stateOf,
 	takesAddedData,
 	takesNewMail,
 } from "../../modules/mail/shared/storage.ts";
+import {
+	guarded,
+	REMEMBERED_FOR_MS,
+	remembersFull,
+} from "../../modules/mail/worker/durableObject/room.ts";
 import {
 	ASSUMED_STORAGE_LIMIT,
 	limitOf,
@@ -113,5 +120,60 @@ describe("the instance's limit (ADR-0027, decisions 4 and 5)", () => {
 		expect(ASSUMED_STORAGE_LIMIT).toBe(GB);
 		expect(limitOf("10000000000")).toEqual({ limit: STORAGE_LIMITS.paid, assumed: false });
 		expect(limitOf("1000000000")).toEqual({ limit: GB, assumed: false });
+	});
+});
+
+describe("what the mailbox object remembers of a full error (ADR-0040, decision 4)", () => {
+	const fullError = () => Promise.reject(new Error("database or disk is full: SQLITE_FULL"));
+	const state = () => ({}) as DurableObjectState;
+
+	it("is remembered when a method that writes meets it, and never when a read does", async () => {
+		const reader = state();
+		await expect(guarded(reader, "getEmails", fullError, () => false)).rejects.toThrow();
+		expect(remembersFull(reader, Date.now())).toBe(false);
+		const writer = state();
+		await expect(guarded(writer, "moveEmail", fullError, () => false)).rejects.toThrow();
+		expect(remembersFull(writer, Date.now())).toBe(true);
+		// Then a write is refused without being tried, and a read is not.
+		let tried = false;
+		const write = async () => {
+			tried = true;
+		};
+		await expect(guarded(writer, "saveDraft", write, () => false)).rejects.toThrow(REMEMBERED_FULL);
+		expect(tried).toBe(false);
+		await expect(guarded(writer, "getEmails", write, () => false)).resolves.toBeUndefined();
+	});
+
+	it("is forgotten by a delete for good that removed rows, and not by one that removed nothing", async () => {
+		const ctx = state();
+		await expect(guarded(ctx, "moveEmail", fullError, () => false)).rejects.toThrow();
+		await guarded(
+			ctx,
+			"deleteEmail",
+			async () => null,
+			() => false,
+		);
+		expect(remembersFull(ctx, Date.now())).toBe(true);
+		await guarded(
+			ctx,
+			"deleteEmail",
+			async () => [],
+			() => true,
+		);
+		expect(remembersFull(ctx, Date.now())).toBe(false);
+	});
+
+	it("is forgotten after a minute", async () => {
+		const ctx = state();
+		await expect(guarded(ctx, "moveEmail", fullError, () => false)).rejects.toThrow();
+		expect(remembersFull(ctx, Date.now() + REMEMBERED_FOR_MS - 1)).toBe(true);
+		expect(remembersFull(ctx, Date.now() + REMEMBERED_FOR_MS + 1)).toBe(false);
+	});
+
+	it("is not what the refusal of a write at 98 percent is: that one is answered as full and not remembered", () => {
+		expect(isFullError(new Error(NO_ROOM))).toBe(false);
+		expect(answersFull(new Error(NO_ROOM))).toBe(true);
+		expect(answersFull(new Error(REMEMBERED_FULL))).toBe(true);
+		expect(answersFull(new Error("D1_ERROR: the index is away"))).toBe(false);
 	});
 });

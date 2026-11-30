@@ -337,12 +337,15 @@ export class MailboxDO extends DurableObject<Env> {
 	/**
 	 * Step c: the arrival's row, with the time it rings again if nothing files it. The alarm is
 	 * set for that time, so an arrival whose handler stopped before step d is not forgotten.
-	 * Before it, the mailbox's size is weighed against the instance's `limit`: from 95 percent,
+	 * Before it, the mailbox's size, with what the arrivals not filed yet will add, is weighed
+	 * against the instance's `limit`: from 95 percent,
 	 * or while the object remembers a full error, nothing is written and `full` is answered, so
 	 * the Worker refuses the message (ADR-0027, decision 7; ADR-0040, decision 6).
 	 */
 	async beginArrival(arrival: Parameters<typeof originals.beginArrival>[1], limit: number) {
-		if (!takesNewMail(room.roomOf(this.ctx, Date.now()), limit)) return "full" as const;
+		if (room.handedLimit(limit) && !takesNewMail(room.arrivalRoomOf(this.ctx, Date.now()), limit)) {
+			return "full" as const;
+		}
 		originals.beginArrival(this.ctx.storage, arrival, Date.now());
 		await alarm.set(this.ctx.storage, Date.now());
 		return "begun" as const;
@@ -419,7 +422,9 @@ export class MailboxDO extends DurableObject<Env> {
 
 	// ── Drafts and their files (ADR-0011, ./drafts) ────────────────
 
-	async saveDraft(id: string, fields: drafts.DraftFields) {
+	/** Weighed against the instance's `limit` first (ADR-0027, decision 7; `./room`). */
+	async saveDraft(id: string, fields: drafts.DraftFields, limit: number) {
+		room.weighAddedData(this.ctx, limit);
 		return drafts.saveDraft(this.ctx.storage, id, fields, Date.now());
 	}
 	async declareFile(draftId: string, file: Parameters<typeof drafts.declareFile>[2]) {
@@ -752,7 +757,17 @@ export class MailboxDO extends DurableObject<Env> {
 		return keys;
 	}
 
-	async createEmail(folder: string, email: EmailData, attachments: AttachmentData[]) {
+	/**
+	 * Stores a message the mailbox's people, its assistant or a program wrote, weighed against
+	 * the instance's `limit` first (ADR-0027, decision 7; `./room`).
+	 */
+	async createEmail(
+		folder: string,
+		email: EmailData,
+		attachments: AttachmentData[],
+		limit: number,
+	) {
+		room.weighAddedData(this.ctx, limit);
 		storing.createEmail(this.ctx.storage, this.db, folder, email, attachments);
 	}
 }

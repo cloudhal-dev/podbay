@@ -19,7 +19,7 @@
 import { errorFields, log } from "@podbay/platform/log";
 import type { Context, MiddlewareHandler } from "hono";
 import { Hono } from "hono";
-import { isFullError } from "../../shared/storage";
+import { answersFull } from "../../shared/storage";
 import type { MailboxDO } from "../durableObject/index";
 import { MAILBOX_FULL, roomForAddedData, storageOf } from "../lib/room";
 
@@ -47,6 +47,38 @@ export const ADDS_DATA: readonly (readonly ["POST" | "PUT", string])[] = [
 ];
 
 /**
+ * Every other route of one mailbox that writes (`POST` or `PUT`), and why it is not weighed.
+ * `test/workerd/full-mailbox.test.ts` holds that each such route of the route table is in
+ * `ADDS_DATA` or here, so a writing route added later is placed on purpose. A draft and a
+ * message stored by the mailbox's assistant or a program's key are weighed in the mailbox object
+ * itself (`createEmail`, `saveDraft`), whatever route or tool asked.
+ */
+export const NOT_WEIGHED: Readonly<Record<string, string>> = {
+	[`PUT ${M}`]: "the mailbox's settings are in the index, not in its database",
+	[`POST ${M}/members`]: "memberships are in the index",
+	[`PUT ${M}/members/:userId`]: "memberships are in the index",
+	[`POST ${M}/manager-changes/seen`]: "a mark kept in the index",
+	[`PUT ${M}/drafts/:draftId/attachments/:attachmentId`]:
+		"the bytes go to the bucket; the file's row was weighed when it was declared",
+	[`PUT ${M}/emails/:id`]: "a read or star mark: a small change",
+	[`POST ${M}/emails/:id/move`]: "a move",
+	[`POST ${M}/emails/:emailId/snooze`]: "a small change of a message's row",
+	[`POST ${M}/emails/:emailId/unsnooze`]: "a small change of a message's row",
+	[`POST ${M}/emails/:emailId/mute`]: "a small change of a conversation",
+	[`POST ${M}/emails/:emailId/unmute`]: "a small change of a conversation",
+	[`POST ${M}/emails/:id/unsend`]: "takes a message back into Drafts",
+	[`POST ${M}/emails/:id/reschedule`]: "a new time for a waiting message",
+	[`POST ${M}/emails/:emailId/attachments/:attachmentId/download`]: "a read",
+	[`POST ${M}/emails/:id/original/download`]: "a read",
+	[`POST ${M}/threads/:threadId/read`]: "a read mark",
+	[`POST ${M}/folders/:folderId/empty`]: "deleting for good, which is never refused",
+	[`POST ${M}/bulk`]: "a deed on many conversations: moves and marks",
+	[`POST ${M}/bulk/:deedId/run`]: "a step of a deed",
+	[`POST ${M}/bulk/:deedId/undo`]: "a deed taken back",
+	[`PUT ${M}/labels/:labelId`]: "a label renamed or recoloured",
+};
+
+/**
  * What these routes take from the guard: the mailbox's storage, and nothing of the session. So
  * the file needs nothing of the shell's `workers/auth/` (ADR-0018, step 2.5).
  */
@@ -66,7 +98,7 @@ export const roomFor: MiddlewareHandler<Guarded> = async (c, next) => {
  * failure of the server, logged and answered as the framework would.
  */
 export function fullAnswer(error: Error, c: Context): Response {
-	if (isFullError(error)) return c.json(MAILBOX_FULL, 409);
+	if (answersFull(error)) return c.json(MAILBOX_FULL, 409);
 	// What the framework answers by itself (an exception that carries its own response).
 	if ("getResponse" in error && typeof error.getResponse === "function") {
 		return error.getResponse() as Response;

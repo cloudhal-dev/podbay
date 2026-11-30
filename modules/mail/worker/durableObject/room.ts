@@ -21,7 +21,14 @@
  * `DELETE` (ADR-0040, decision 2); and every other, which writes, and is refused while the
  * object remembers. A method written tomorrow is in the last group until it is placed.
  */
-import { isFullError, REMEMBERED_FULL, type Room } from "../../shared/storage";
+import {
+	isFullError,
+	NO_ROOM,
+	REMEMBERED_FULL,
+	type Room,
+	takesAddedData,
+} from "../../shared/storage";
+import { MAX_ROW_BYTES } from "./originals";
 
 /** How long the object remembers a full error without a delete for good (ADR-0040, decision 4). */
 export const REMEMBERED_FOR_MS = 60_000;
@@ -102,27 +109,71 @@ export function roomOf(ctx: DurableObjectState, now: number): Room {
 	return { used: ctx.storage.sql.databaseSize, full: remembersFull(ctx, now) };
 }
 
+/**
+ * What the arrivals that were begun and not filed yet will add when they are (a review of
+ * ADR-0027 on 2026-11-30): each counts its size, bounded by the largest row a message can make,
+ * since a larger one is filed with its original alone. So mail that arrives faster than it is
+ * filed cannot carry a mailbox from below 95 percent past its limit.
+ */
+export function waitingWeight(sql: SqlStorage): number {
+	const row = [
+		...sql.exec(`SELECT COALESCE(SUM(MIN(raw_size, ?1)), 0) AS n FROM arrivals`, MAX_ROW_BYTES),
+	][0];
+	return Number(row?.n ?? 0);
+}
+
+/** The room an arrival is weighed by: the size, and what waits to be filed. */
+export function arrivalRoomOf(ctx: DurableObjectState, now: number): Room {
+	const room = roomOf(ctx, now);
+	return { ...room, used: room.used + waitingWeight(ctx.storage.sql) };
+}
+
 /** The refusal of a method the object does not try while it remembers being full. */
 export function rememberedRefusal(): Error {
 	return new Error(REMEMBERED_FULL);
 }
 
 /**
+ * Every write of a draft or of a message stored by the mailbox's own people, its assistant or a
+ * program's key is weighed here (ADR-0027, decision 7): from 98 percent of the instance's `limit`,
+ * or while the object remembers being full, it is refused with `NO_ROOM`, which is answered as
+ * `MAILBOX_FULL` and is not remembered as a full error.
+ */
+export function weighAddedData(ctx: DurableObjectState, limit: number): void {
+	if (!handedLimit(limit)) return;
+	if (!takesAddedData(roomOf(ctx, Date.now()), limit)) throw new Error(NO_ROOM);
+}
+
+/**
+ * Whether a caller handed a limit. A Worker of a version before ADR-0027 that reaches an object
+ * of this one hands none (whether a deployment can pair them is not verified); its call is then
+ * not weighed, as it was not before, rather than every arrival of it answered `full`, which that
+ * Worker would not read and would store the bytes of a message with no row. The platform's own
+ * full error still stands. Every caller of this version hands one; the types require it.
+ */
+export function handedLimit(limit: unknown): limit is number {
+	return typeof limit === "number" && limit > 0;
+}
+
+/**
  * Around one call of a method: refused before it runs while the object remembers being full and
- * it would write; a full error it meets is remembered; a delete for good that succeeded forgets.
+ * it would write; a full error a method that writes meets is remembered (a read cannot fill the
+ * database); a delete for good that removed rows forgets (`changed` says whether the call
+ * changed a row), and one that found nothing to delete forgets nothing.
  */
 export async function guarded<T>(
 	ctx: DurableObjectState,
 	method: string,
 	run: () => Promise<T>,
+	changed: () => boolean,
 ): Promise<T> {
 	if (refusedWhileFull(method) && remembersFull(ctx, Date.now())) throw rememberedRefusal();
 	try {
 		const answer = await run();
-		if (DELETING.includes(method)) forgetFull(ctx);
+		if (DELETING.includes(method) && changed()) forgetFull(ctx);
 		return answer;
 	} catch (error) {
-		if (isFullError(error)) rememberFull(ctx, Date.now());
+		if (isFullError(error) && !READING.includes(method)) rememberFull(ctx, Date.now());
 		throw error;
 	}
 }

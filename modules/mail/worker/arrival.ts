@@ -36,7 +36,7 @@ import type { MailEnv as Env } from "./env";
 import { ensureOwnAddress, mailboxOfAddress, noteArrived } from "./lib/addresses";
 import { type MailboxName, mailboxStub } from "./lib/mailbox-rpc";
 import { platformStatement } from "./lib/original";
-import { storageLimit } from "./lib/room";
+import { readStorageLimit } from "./lib/room";
 import { newRawKey } from "./lib/storage-keys";
 
 /** The envelope sender is the sender's text: it is kept as text, and not much of it. */
@@ -118,7 +118,8 @@ export async function receiveEmail(
 	// reason, and the handler does not throw. Any other failure is not a full mailbox: the
 	// handler throws, as before, and the message is never refused for good on a guess
 	// (ADR-0027, decisions 7 to 9; ADR-0040, decisions 7 and 8).
-	const { limit } = await storageLimit(env.DB);
+	// Read without a fallback: a failure here throws, before anything is written (see above).
+	const { limit } = await readStorageLimit(env.DB);
 	let begun: "begun" | "full";
 	try {
 		begun = await stub.beginArrival(

@@ -24,16 +24,27 @@ import {
 } from "../../shared/storage";
 
 /**
- * The instance's limit. When it cannot be read it is the assumed one, the smaller: a mailbox is
- * then warned and refused early, never let past its real limit by a failed read.
+ * The instance's limit, or a thrown error when it cannot be read. The arrival of mail reads it
+ * so: a refusal of mail is permanent, so a failed read makes the handler throw, and the sending
+ * server tries again later, rather than a mailbox on the Paid plan being weighed against 1 GB
+ * (a review of ADR-0027 on 2026-11-30).
+ */
+export async function readStorageLimit(db: D1Database): Promise<StorageLimitSetting> {
+	const row = await db
+		.prepare(`select "value" from "instance_settings" where "key" = ?1`)
+		.bind(STORAGE_LIMIT_KEY)
+		.first<{ value: string }>();
+	return limitOf(row?.value);
+}
+
+/**
+ * The instance's limit for a route. When it cannot be read it is the assumed one, the smaller:
+ * a mailbox is then warned and refused early, never let past its real limit by a failed read,
+ * and a person's refused write can be tried again.
  */
 export async function storageLimit(db: D1Database): Promise<StorageLimitSetting> {
 	try {
-		const row = await db
-			.prepare(`select "value" from "instance_settings" where "key" = ?1`)
-			.bind(STORAGE_LIMIT_KEY)
-			.first<{ value: string }>();
-		return limitOf(row?.value);
+		return await readStorageLimit(db);
 	} catch (error) {
 		log.error("storage.limit_unread", errorFields(error));
 		return limitOf(undefined);

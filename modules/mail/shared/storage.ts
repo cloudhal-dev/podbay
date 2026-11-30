@@ -106,3 +106,21 @@ export function isFullError(error: unknown): boolean {
  * it apart as well.
  */
 export const REMEMBERED_FULL = `${STORAGE_CODES.full}: the mailbox remembers ${FULL_ERROR_MARK}`;
+
+/**
+ * The message of the error the mailbox object answers a write that adds data with, from 98
+ * percent (ADR-0027, decision 7). It is not the full error: the database did not refuse anything,
+ * so nothing is remembered for it. It begins with the code, as the remembered refusal does.
+ */
+export const NO_ROOM = `${STORAGE_CODES.full}: no room for a write that adds data`;
+
+/**
+ * Whether an error is answered as `MAILBOX_FULL`: the full error (the platform's or the one the
+ * mailbox remembers), or the mailbox's refusal of a write that adds data.
+ */
+export function answersFull(error: unknown): boolean {
+	return (
+		isFullError(error) ||
+		(error instanceof Error && error.message.startsWith(`${STORAGE_CODES.full}:`))
+	);
+}

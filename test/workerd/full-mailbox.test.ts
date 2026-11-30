@@ -21,7 +21,7 @@ import type { MailboxStorage } from "../../modules/mail/shared/storage.ts";
 import { STORAGE_METHODS } from "../../modules/mail/worker/agent/tools.ts";
 import { MailboxDO } from "../../modules/mail/worker/durableObject/index.ts";
 import { DELETING, READING } from "../../modules/mail/worker/durableObject/room.ts";
-import { ADDS_DATA } from "../../modules/mail/worker/routes/storage.ts";
+import { ADDS_DATA, NOT_WEIGHED } from "../../modules/mail/worker/routes/storage.ts";
 import { NOT_FRESH_CODE } from "../../packages/contract/fresh-proof.ts";
 import { STORAGE_LIMITS } from "../../packages/contract/storage-limit.ts";
 import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
@@ -105,6 +105,36 @@ const mailCounter = async (address: string) =>
 const inBucket = async (address: string, id: string) =>
 	(await bucket.head(`test-full/raw/${address}/${id}`)) !== null;
 const storageOf = async (who: string, address: string) => as(who).fetch(`${path(address)}/storage`);
+
+/**
+ * The environment of the handler with an index that cannot answer the instance's limit, as when
+ * D1 is away for that one read; every other read of it answers.
+ */
+function limitUnreadable(): Record<string, unknown> {
+	const db = (env as unknown as { DB: D1Database }).DB;
+	const bound = <T extends object>(target: T, name: string | symbol) => {
+		const value: unknown = Reflect.get(target, name, target);
+		return typeof value === "function" ? value.bind(target) : value;
+	};
+	const failing = new Proxy(db, {
+		get(target, name) {
+			if (name !== "prepare") return bound(target, name);
+			return (query: string) => {
+				const statement = target.prepare(query);
+				return new Proxy(statement, {
+					get(inner, key) {
+						if (key !== "bind") return bound(inner, key);
+						return (...values: unknown[]) =>
+							values[0] === "mailbox_storage_limit"
+								? { first: () => Promise.reject(new Error("D1_ERROR: the index is away")) }
+								: inner.bind(...values);
+					},
+				});
+			};
+		},
+	});
+	return { ...(env as unknown as Record<string, unknown>), DB: failing };
+}
 
 let logged: string[] = [];
 beforeAll(async () => {
@@ -248,6 +278,69 @@ describe("B1: new mail at a full mailbox (ADR-0027, decisions 7 to 9; ADR-0040, 
 		expect(await count(address)).toBe(0);
 	});
 
+	it("counts the arrivals begun and not filed yet: at 94 percent, two large ones waiting refuse the next", async () => {
+		const { address } = await mailbox();
+		await sizeAt(address, 94);
+		// Two arrivals of the largest size, begun and never filed: each weighs a row's worth.
+		await inMailbox((sql) => {
+			for (const id of ["waiting-1", "waiting-2"]) {
+				sql.exec(
+					`INSERT INTO arrivals (id, raw_key, raw_size, envelope_from, started_at, attempts, ring_at)
+					 VALUES (?1, ?2, ?3, 'ada@sender.test', ?4, 0, ?4)`,
+					id,
+					`test-full/raw/${address}/${id}`,
+					25 * 1024 * 1024,
+					new Date().toISOString(),
+				);
+			}
+		}, address);
+		expect((await deliver(message(address, "Behind two"), { to: address })).rejections).toEqual([
+			"Mailbox full",
+		]);
+		await inMailbox((sql) => sql.exec(`DELETE FROM arrivals`), address);
+		expect((await deliver(message(address, "Alone"), { to: address })).rejections).toEqual([]);
+	});
+
+	it("is not refused when the instance's limit cannot be read: the handler throws and nothing is stored", async () => {
+		const { address } = await mailbox();
+		await setLimit(STORAGE_LIMITS.paid);
+		try {
+			// Twice the Free plan's limit: weighed against 1 GB by a fallback, it would be refused for good.
+			await seamOf(address, { size: 2 * GB });
+			const result = await deliver(message(address, "Limit unread"), {
+				to: address,
+				env: limitUnreadable(),
+			});
+			expect(result.rejections).toEqual([]);
+			expect(result.threw).not.toBeNull();
+			expect(await rows(`SELECT id FROM arrivals`, address)).toEqual([]);
+			expect(await count(address)).toBe(0);
+			// Read again, the same message is taken.
+			expect((await deliver(message(address, "Limit read"), { to: address })).rejections).toEqual(
+				[],
+			);
+		} finally {
+			await clearLimit();
+		}
+	});
+
+	it("is not weighed when a Worker of an earlier version hands no limit: the row is written as before", async () => {
+		const { address } = await mailbox();
+		await sizeAt(address, 99);
+		const stub = await objectAt(address);
+		const old = stub as unknown as { beginArrival(arrival: unknown): Promise<unknown> };
+		await old.beginArrival({
+			id: "from-an-older-worker",
+			raw_key: `test-full/raw/${address}/older`,
+			raw_size: 10,
+			envelope_from: "ada@sender.test",
+		});
+		expect(await rows(`SELECT id FROM arrivals`, address)).toEqual([
+			{ id: "from-an-older-worker" },
+		]);
+		await inMailbox((sql) => sql.exec(`DELETE FROM arrivals`), address);
+	});
+
 	it("is refused without a write tried while the mailbox remembers a full error (ADR-0040, decision 4)", async () => {
 		const { address } = await mailbox();
 		await sizeAt(address, 10);
@@ -382,6 +475,48 @@ describe("B4 (S13): a person at a full mailbox (ADR-0040, decisions 2 to 6)", ()
 		expect(await mailCounter(address)).toBe(counter);
 		await stub.mailChanged();
 		expect(await mailCounter(address)).toBe(counter + 1);
+	});
+
+	it("at 98 percent a draft written by the mailbox's assistant or a program is refused too, whatever asked", async () => {
+		const { address } = await mailbox();
+		await sizeAt(address, 98);
+		const stub = await objectAt(address);
+		const draft = {
+			id: "by-a-program",
+			subject: "Written by a program",
+			sender: address,
+			recipient: "to@elsewhere.test",
+			date: new Date().toISOString(),
+			body: "x",
+		};
+		await expect(stub.createEmail("draft", draft, [], GB)).rejects.toThrow(/^MAILBOX_FULL:/);
+		await expect(
+			stub.saveDraft(
+				"by-a-program",
+				{ ...draft, cc: null, bcc: null, recipient_names: null, thread_id: null },
+				GB,
+			),
+		).rejects.toThrow(/^MAILBOX_FULL:/);
+		expect(await count(address)).toBe(0);
+		// The refusal is not the full error: nothing is remembered, and below 98 percent it is taken.
+		await sizeAt(address, 50);
+		await expect(stub.createEmail("draft", draft, [], GB)).resolves.toBeUndefined();
+	});
+
+	it("a delete for good that found nothing to delete does not make the mailbox forget a full error", async () => {
+		const { address, base } = await mailbox();
+		await seed(address, [{ id: "kept-1", place: "inbox" }]);
+		await sizeAt(address, 10);
+		await fill(address);
+		expect(
+			(await as("owner").post(`${base}/emails/kept-1/move`, { folderId: "trash" })).status,
+		).toBe(409);
+		await seamOf(address, { failWith: null });
+		const stub = await objectAt(address);
+		expect(await stub.deleteEmail("no-such-message")).toBeNull();
+		expect((await json<MailboxStorage>(await storageOf("reader", address))).state).toBe("full");
+		expect(await stub.deleteEmail("kept-1")).not.toBeNull();
+		expect((await json<MailboxStorage>(await storageOf("reader", address))).state).toBe("ok");
 	});
 
 	it("at 100 percent: moving to Trash, a read mark and a draft answer MAILBOX_FULL and change nothing", async () => {
@@ -571,6 +706,23 @@ describe("the lists these controls rest on", () => {
 				ROUTE_TABLE.some((entry) => entry.method === method && entry.path === route),
 				`${method} ${route}`,
 			).toBe(true);
+		}
+	});
+
+	it("every route of one mailbox that writes is weighed or named as not weighed, with why", () => {
+		const writing = ROUTE_TABLE.filter(
+			(route) =>
+				(route.method === "POST" || route.method === "PUT") &&
+				route.path.startsWith("/api/v1/mailboxes/:mailboxId"),
+		).map((route) => `${route.method} ${route.path}`);
+		const weighed = ADDS_DATA.map(([method, route]) => `${method} ${route}`);
+		for (const route of writing) {
+			const placed = weighed.includes(route) || route in NOT_WEIGHED;
+			expect(placed, `${route} is weighed or named in NOT_WEIGHED`).toBe(true);
+		}
+		for (const route of Object.keys(NOT_WEIGHED)) {
+			expect(weighed, route).not.toContain(route);
+			expect(writing, `${route} is a route of the table`).toContain(route);
 		}
 	});
 

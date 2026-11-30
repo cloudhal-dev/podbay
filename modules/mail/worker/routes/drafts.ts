@@ -30,6 +30,7 @@ import { type Declared, type FileRow, fileKey } from "../durableObject/drafts";
 import { addressesOf } from "../lib/addresses";
 import { storageFilename } from "../lib/filenames";
 import { NAME_REFUSED, NAMES_NOT_RECIPIENTS } from "../lib/outgoing";
+import { storageLimit } from "../lib/room";
 import { RecipientNamesSchema } from "../lib/schemas";
 import { newFileKey } from "../lib/storage-keys";
 
@@ -146,6 +147,7 @@ drafts.post(`${M}/drafts`, async (c) => {
 			thread_id: body.thread_id || body.in_reply_to || id,
 		},
 		[],
+		(await storageLimit(c.env.DB)).limit,
 	);
 	return c.json(
 		{ id, status: "draft", subject: body.subject || "", recipient: body.to || "", date: now },
@@ -160,10 +162,14 @@ drafts.put(`${M}/drafts/:draftId`, async (c) => {
 	if (body instanceof Response) return body;
 	const id = c.req.param("draftId");
 	const now = new Date().toISOString();
-	const saved = await c.var.mailboxStub.saveDraft(id, {
-		...fields(body, now),
-		thread_id: body.thread_id || null,
-	});
+	const saved = await c.var.mailboxStub.saveDraft(
+		id,
+		{
+			...fields(body, now),
+			thread_id: body.thread_id || null,
+		},
+		(await storageLimit(c.env.DB)).limit,
+	);
 	if (saved === null) return c.json(NOT_A_DRAFT, 404);
 	// Files that were declared long ago and never arrived went with this save (#144).
 	if (saved.swept.length > 0) await c.env.BUCKET.delete(saved.swept);

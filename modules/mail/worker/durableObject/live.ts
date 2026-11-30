@@ -176,7 +176,12 @@ export function watch<T extends object>(
 			try {
 				// While the object remembers being full, a method that would write is not tried, and a
 				// full error a method meets is remembered (ADR-0040, decision 4; `./room`).
-				answer = await room.guarded(ctx, name, async () => method.apply(this, args));
+				answer = await room.guarded(
+					ctx,
+					name,
+					async () => method.apply(this, args),
+					() => changes(ctx.storage.sql) !== before,
+				);
 				return answer;
 			} finally {
 				try {
