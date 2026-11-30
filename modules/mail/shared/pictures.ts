@@ -134,28 +134,30 @@ const NAMED_REFERENCES: Record<string, string> = {
 };
 
 /**
- * A source as a browser reads its scheme: character references decoded, and every ASCII space,
- * tab, line break and control character taken out (a browser drops them inside an address).
- * A reference this does not know is left as it is, and then reads as no scheme Podbay takes.
+ * Whether a value holds a numeric character reference. The app never writes one in a source, and
+ * a browser reads forms of them (leading zeros, no semicolon) that a check would have to copy
+ * exactly: a source with one is refused whole, whatever it decodes to.
+ */
+const NUMERIC_REFERENCE = "&#";
+
+/** The named character references of a value decoded; one this does not know is left as it is. */
+function decodeNamed(value: string): string {
+	return value.replace(/&([a-z]+);?/gi, (whole: string, name: string) => {
+		return NAMED_REFERENCES[name.toLowerCase()] ?? whole;
+	});
+}
+
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the controls are what is taken out
+const SPACES_AND_CONTROLS = /[\u0000-\x20\u007f]/g;
+
+/**
+ * A source as a browser reads its scheme: named character references decoded, and every ASCII
+ * space, tab, line break and control character taken out (a browser drops them inside an
+ * address). A reference this does not know is left as it is, and then reads as no scheme Podbay
+ * takes.
  */
 function plainSource(value: string): string {
-	const decoded = value.replace(
-		/&(#[0-9]{1,7}|#x[0-9a-f]{1,6}|[a-z]+);?/gi,
-		(whole: string, name: string) => {
-			const lower = name.toLowerCase();
-			if (lower.startsWith("#")) {
-				const code = lower.startsWith("#x")
-					? Number.parseInt(lower.slice(2), 16)
-					: Number(lower.slice(1));
-				return Number.isInteger(code) && code > 0 && code <= 0x10ffff
-					? String.fromCodePoint(code)
-					: whole;
-			}
-			return NAMED_REFERENCES[lower] ?? whole;
-		},
-	);
-	// biome-ignore lint/suspicious/noControlCharactersInRegex: the controls are what is taken out
-	return decoded.replace(/[\u0000- \u007f]/g, "").toLowerCase();
+	return decodeNamed(value).replace(SPACES_AND_CONTROLS, "").toLowerCase();
 }
 
 /** What a source in the text is: one Podbay leaves as it is, or one it refuses (decision 9). */
@@ -173,6 +175,7 @@ export type SourceVerdict =
  * left as it is: the app never puts one in, and a signature's are not decided by ADR-0044.
  */
 export function sourceVerdict(value: string, parts: ReadonlySet<string>): SourceVerdict {
+	if (value.includes(NUMERIC_REFERENCE)) return { is: "refused" };
 	const plain = plainSource(value);
 	if (plain.startsWith("data:") || plain.startsWith("blob:")) return { is: "refused" };
 	const colon = plain.indexOf(":");
@@ -187,9 +190,13 @@ export function sourceVerdict(value: string, parts: ReadonlySet<string>): Source
 /**
  * The addresses of a `srcset`, read as a browser reads them: an address runs to the next space
  * (a `data:` address holds commas of its own), and its descriptors to the next comma outside
- * brackets.
+ * brackets. It is read after its named references are decoded, as a browser decodes the attribute
+ * before it reads it; a value with a numeric reference is given back whole, for `sourceVerdict`
+ * to refuse.
  */
-export function srcsetSources(value: string): string[] {
+export function srcsetSources(raw: string): string[] {
+	if (raw.includes(NUMERIC_REFERENCE)) return [raw];
+	const value = decodeNamed(raw);
 	const found: string[] = [];
 	const space = (char: string | undefined) => char !== undefined && /\s/.test(char);
 	let at = 0;
@@ -212,6 +219,24 @@ export function srcsetSources(value: string): string[] {
 			}
 		}
 		if (address !== "") found.push(address);
+	}
+	return found;
+}
+
+/**
+ * The addresses a piece of CSS loads (a `style` attribute, or the text of a `<style>`): each
+ * `url(…)`, or `null` when the CSS is refused whole. CSS has escapes of its own (`\64 ata:`) and
+ * other ways to name an address (`image-set("…")`, `@import "…"`), so CSS that holds a backslash,
+ * a numeric character reference, or `data:` or `blob:` anywhere (comments and spaces taken out,
+ * in any case) is refused; the app writes none of these.
+ */
+export function styleSources(css: string): string[] | null {
+	if (css.includes("\\") || css.includes(NUMERIC_REFERENCE)) return null;
+	const plain = plainSource(decodeNamed(css).replace(/\/\*[\s\S]*?\*\//g, ""));
+	if (plain.includes("data:") || plain.includes("blob:")) return null;
+	const found: string[] = [];
+	for (const match of css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/gi)) {
+		found.push(match[1] ?? match[2] ?? match[3] ?? "");
 	}
 	return found;
 }

@@ -37,11 +37,13 @@ const REMOTE = /^\s*https?:\/\//i;
  * it is `<img src="cid:…" alt="…">`, and only so: a picture with any other source is not taken
  * when markup is put in, so a draft never holds a `data:` or a `blob:` address, and a remote one
  * never reaches the text by a paste. The one exception is a remote picture in a signature's
- * block, which ADR-0044 does not decide: it stays as a signature put it.
+ * block, which ADR-0044 does not decide: its markup stays as a signature put it, so it leaves as
+ * before, but the editor never loads it. A draft's body comes from other members and programs
+ * too, and the signature's mark is only markup: the editor shows such a picture's text.
  *
  * It sits in a line like a character: the arrow keys select it, Delete and Backspace remove it.
  * What the editor draws is the bytes the window holds for its content id (`PictureShelf`); until
- * they are there, the browser shows its text.
+ * they are there, and for any picture that is not `cid:`, the browser shows its text.
  */
 export const PictureNode = Node.create<{ support: PictureSupport | null }>({
 	name: "picture",
@@ -91,8 +93,8 @@ export const PictureNode = Node.create<{ support: PictureSupport | null }>({
 			const source = String(node.attrs.src ?? "");
 			const id = cidOf(source);
 			let stop: (() => void) | null = null;
-			if (id === null) picture.src = source;
-			else if (shelf !== null) {
+			// Only bytes the window holds are drawn: a picture that is not cid: gets no address here.
+			if (id !== null && shelf !== null) {
 				stop = shelf.watch(id, (url) => {
 					if (url === null) picture.removeAttribute("src");
 					else picture.src = url;

@@ -2882,7 +2882,7 @@
 				"docs/adr/0044-a-picture-in-the-text-of-a-message.md",
 				"modules/mail/worker/lib/picture-sources.ts"
 			],
-			"note": "Whether `getAttribute` gives a value with its character references decoded is not said on the page. The rule for one value (`sourceVerdict`) decodes them itself and refuses a scheme it cannot read plainly, so the check holds either way; test/workerd/inline-pictures.test.ts sends a `data:` source written with references."
+			"note": "Whether `getAttribute` gives a value with its character references decoded is not said on the page. Seen in the local runtime on 2026-11-30 and pinned in test/workerd/inline-pictures.test.ts: it gives the value as written, `a&amp;b.png` for `src=\"a&amp;b.png\"` and `&#100;ata:x` for `src=\"&#100;ata:x\"`, references not decoded. The check holds either way: it decodes named references itself and refuses any value with a numeric one (`sourceVerdict`, after the security review of 2026-11-30)."
 		}
 	]
 }

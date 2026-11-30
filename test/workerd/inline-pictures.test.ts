@@ -22,6 +22,7 @@ import {
 	MAX_ATTACHMENTS,
 	MAX_ATTACHMENTS_BYTES,
 } from "../../modules/mail/shared/sending-limits.ts";
+import { sourcesOf } from "../../modules/mail/worker/lib/picture-sources.ts";
 import {
 	Browser,
 	createMailbox,
@@ -376,6 +377,47 @@ describe("the sources of the text, at a draft's save (decision 9)", () => {
 			'<p><img src="cid:0123456789abcdef0123456789abcdef@podbay.invalid"></p>',
 		],
 		["data: on another element", '<p><video src="data:video/mp4;base64,AAAA"></video></p>'],
+		// The security review of 2026-11-30: forms a browser reads that a check could miss.
+		[
+			"data: with zeros before its hex reference",
+			'<img src="&#x0000064;ata:image/png;base64,AAAA">',
+		],
+		["data: with zeros before its reference", '<img src="&#00000100;ata:image/png;base64,AAAA">'],
+		[
+			"data: in a srcset written with a reference",
+			'<img src="x.png" srcset="x.png 1x, &#x64;ata:image/png;base64,AAAA 2x">',
+		],
+		["data: as a video's poster", '<video poster="data:image/png;base64,AAAA"></video>'],
+		[
+			"data: as a background",
+			'<table background="data:image/png;base64,AAAA"><tr><td>x</td></tr></table>',
+		],
+		[
+			"data: as an SVG image's href",
+			'<svg><image href="data:image/png;base64,AAAA"></image></svg>',
+		],
+		[
+			"data: as an SVG image's xlink:href",
+			'<svg><image xlink:href="data:image/png;base64,AAAA"></image></svg>',
+		],
+		[
+			"data: in an SVG feImage",
+			'<svg><filter><feImage href="data:image/png;base64,AAAA"/></filter></svg>',
+		],
+		["data: in an SVG use", '<svg><use href="data:image/svg+xml;base64,AAAA#x"/></svg>'],
+		["data: in a style attribute", '<p style="background:url(data:image/png;base64,AAAA)">x</p>'],
+		[
+			"a CSS escape in a style attribute",
+			'<p style="background:url(\\64 ata:image/png;base64,AAAA)">x</p>',
+		],
+		[
+			"data: in a style sheet",
+			"<style>p{background:url('data:image/png;base64,AAAA')}</style><p>x</p>",
+		],
+		[
+			"a cid: of no picture in a style attribute",
+			'<p style="background:url(cid:0123456789abcdef0123456789abcdef@podbay.invalid)">x</p>',
+		],
 	])("%s is refused with PICTURE_SOURCE, and nothing is saved", async (_, html) => {
 		const id = await draft("<p>before</p>");
 		const saved = await save(id, html);
@@ -397,6 +439,22 @@ describe("the sources of the text, at a draft's save (decision 9)", () => {
 		const refused = await save(other, `<p><img src="cid:${file.content_id}"></p>`);
 		expect(refused.status).toBe(400);
 		expect(await code(refused)).toBe("PICTURE_SOURCE");
+	});
+
+	it("HTMLRewriter gives an attribute as it is written, its character references not decoded (ledger: runtime.html_rewriter)", async () => {
+		// Pinned so that a change of the runtime is seen: the check decodes named references
+		// itself and refuses numeric ones, which holds either way.
+		expect(await sourcesOf('<img src="a&amp;b.png"><img src="&#100;ata:x">')).toEqual([
+			"a&amp;b.png",
+			"&#100;ata:x",
+		]);
+	});
+
+	it("an ordinary text style and a remote background are saved", async () => {
+		const id = await draft();
+		const html =
+			'<div data-text-style="" style="font-family: Georgia, serif; font-size: 16px; color: #1f2937"><p style="background-image:url(https://example.com/a.png)">x</p></div>';
+		expect((await save(id, html)).status).toBe(200);
 	});
 
 	it("a remote picture is left as it is (a signature's are not decided by ADR-0044)", async () => {

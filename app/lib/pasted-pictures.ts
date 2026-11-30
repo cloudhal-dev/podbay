@@ -15,6 +15,7 @@
  * `srcset` is taken off everything, and so is every other element that would load something.
  */
 import { cidOf } from "./picture-shelf";
+import { SIGNATURE_MARK } from "./signatures";
 
 /** Why something pasted was left out of the text. */
 export type PasteLeft = "remote" | "unreadable";
@@ -63,6 +64,10 @@ export function cleanPastedHtml(
 	const left: PasteLeft[] = [];
 	for (const element of [...doc.querySelectorAll(LOADERS)]) element.remove();
 	for (const element of [...doc.querySelectorAll("[srcset]")]) element.removeAttribute("srcset");
+	// A signature's mark is the app's to put, never a paste's: pasted markup carries none.
+	for (const element of [...doc.querySelectorAll(`[${SIGNATURE_MARK}]`)]) {
+		element.removeAttribute(SIGNATURE_MARK);
+	}
 	for (const picture of [...doc.querySelectorAll("img")]) {
 		const source = picture.getAttribute("src") ?? "";
 		const own = cidOf(source);

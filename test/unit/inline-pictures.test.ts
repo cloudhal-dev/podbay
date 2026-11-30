@@ -39,6 +39,7 @@ import {
 	pictureTextOf,
 	sourceVerdict,
 	srcsetSources,
+	styleSources,
 } from "../../modules/mail/shared/pictures.ts";
 
 const bytes = (...parts: (number[] | string)[]): Uint8Array =>
@@ -146,6 +147,15 @@ describe("a source of the text (decision 9)", () => {
 		"blob:https://podbay.cloudhal.dev/8d1e",
 		"BLOB:null/1",
 		"&unknown;ata:x",
+		// Numeric references in forms a browser reads: leading zeros, no semicolon, anywhere.
+		"&#x0000064;ata:image/png;base64,AAAA",
+		"&#00000100;ata:image/png;base64,AAAA",
+		"&#100ata:image/png;base64,AAAA",
+		"&#X64;ata:x",
+		"logo.png?size=&#49;",
+		// After a scheme too: the app never writes one, so none is read.
+		"https://example.com/logo.png?v=&#49;",
+		`cid:${ID}&#32;`,
 	])("%j is refused", (source) => {
 		expect(sourceVerdict(source, PARTS)).toEqual({ is: "refused" });
 	});
@@ -165,6 +175,39 @@ describe("a source of the text (decision 9)", () => {
 	it("a remote or relative address is left as it is (a signature's are not decided)", () => {
 		expect(sourceVerdict("https://example.com/logo.png", PARTS)).toEqual({ is: "kept" });
 		expect(sourceVerdict("logo.png", PARTS)).toEqual({ is: "kept" });
+	});
+
+	it("a srcset is read after its named references are decoded, and one with a numeric reference is refused whole", () => {
+		expect(srcsetSources("data&colon;image/png;base64&comma;AAAA 2x")).toEqual([
+			"data:image/png;base64&comma;AAAA",
+		]);
+		for (const source of srcsetSources("data&colon;image/png;base64,AAAA 2x")) {
+			expect(sourceVerdict(source, PARTS)).toEqual({ is: "refused" });
+		}
+		const whole = srcsetSources("x.png 1x, &#x0000064;ata:image/png;base64,AAAA 2x");
+		expect(whole).toEqual(["x.png 1x, &#x0000064;ata:image/png;base64,AAAA 2x"]);
+		expect(sourceVerdict(whole[0] as string, PARTS)).toEqual({ is: "refused" });
+	});
+
+	it("CSS gives its url(…) addresses, and is refused whole for data:, blob:, an escape or a reference", () => {
+		expect(styleSources(`background: url(cid:${ID}) no-repeat`)).toEqual([`cid:${ID}`]);
+		expect(styleSources("background-image: url( 'https://example.com/a.png' )")).toEqual([
+			"https://example.com/a.png",
+		]);
+		expect(styleSources("font-family: Georgia, serif; color: #333")).toEqual([]);
+		for (const css of [
+			"background: url(data:image/png;base64,AAAA)",
+			'background: url("DATA:image/png;base64,AAAA")',
+			"background: url(da/**/ta:image/png;base64,AAAA)",
+			"background: url(\\64 ata:image/png;base64,AAAA)",
+			'background-image: image-set("data:image/png;base64,AAAA" 1x)',
+			'@import "data:text/css,x";',
+			"background: url(blob:https://podbay.test/1)",
+			"background: url(&#100;ata:x)",
+			"background: url(data&colon;x)",
+		]) {
+			expect(styleSources(css), css).toBeNull();
+		}
 	});
 
 	it("every address of a srcset is read", () => {
@@ -270,6 +313,12 @@ describe("pasted markup is cleaned before the editor parses it (decisions 12 and
 		expect(cleaned.html).not.toContain("srcset");
 	});
 
+	it("pasted markup carries no signature's mark: the mark is the app's to put", () => {
+		const cleaned = cleanPastedHtml('<div data-signature=""><p>Not mine</p></div>', () => false);
+		expect(cleaned.html).toContain("Not mine");
+		expect(cleaned.html).not.toContain("data-signature");
+	});
+
 	it("data: that is not base64 cannot be read, and is said", () => {
 		expect(fileOfDataAddress("data:image/svg+xml,<svg onload=alert(1)>")).toBeNull();
 		expect(cleanPastedHtml('<img src="data:image/svg+xml,<svg/>">', () => false).left).toEqual([
@@ -341,11 +390,18 @@ describe("the editor of a message keeps only cid: (decision 14)", () => {
 		expect(html).toContain("abcd");
 	});
 
-	it("a signature's remote picture stays as the signature put it (ADR-0044 leaves those)", () => {
-		const html = open(
+	it("a signature's remote picture stays in the markup as the signature put it, and is never loaded", () => {
+		// A draft's body can come from another member or a program, with the signature's mark.
+		const now = open(
 			'<p>Hi</p><div data-signature=""><p><img src="https://example.com/logo.png" alt="logo"></p></div>',
-		).getHTML();
-		expect(html).toContain('src="https://example.com/logo.png"');
+		);
+		expect(now.getHTML()).toContain('src="https://example.com/logo.png"');
+		// What the editor shows has no address: the browser shows the picture's text.
+		// (ProseMirror puts an empty image of its own after a picture that ends a line.)
+		const shown = now.view.dom.querySelector("img:not(.ProseMirror-separator)");
+		expect(shown).not.toBeNull();
+		expect(shown?.hasAttribute("src")).toBe(false);
+		expect(shown?.getAttribute("alt")).toBe("logo");
 	});
 
 	it("a picture's text is held to 250 characters of plain text", () => {
