@@ -13,9 +13,9 @@ import {
 	isFresh,
 	REFUSED_AUTH_PATHS,
 	SECOND_STEP_VERIFY_PATHS,
-} from "../../workers/auth/fresh.ts";
-import { authOptions } from "../../workers/auth/options.ts";
-import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
+} from "../../packages/auth/fresh.ts";
+import { authOptions } from "../../packages/auth/options.ts";
+import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 
 describe("isFresh", () => {
 	const now = Date.parse("2026-11-17T12:00:00Z");
@@ -92,11 +92,11 @@ describe("the routes that need fresh proof", () => {
 		// Every way of reading it: a property, an index, `get`, and taking it apart from `c.var`.
 		const read =
 			/\bvar\s*(?:\.\s*fresh\b|\[\s*["'`]fresh["'`]\s*\])|\bget\(\s*["'`]fresh["'`]\s*\)|\{[^}]*\bfresh\b[^}]*\}\s*=\s*\w+\.var\b/g;
-		const readers = ["workers", "modules/mail/worker"]
+		const readers = ["workers", "packages/auth", "modules/mail/worker"]
 			.flatMap((root) =>
 				readdirSync(root, { recursive: true, encoding: "utf8" }).map((name) => `${root}/${name}`),
 			)
-			.filter((file) => file.endsWith(".ts") && file !== "workers/auth/middleware.ts")
+			.filter((file) => file.endsWith(".ts") && file !== "packages/auth/middleware.ts")
 			.flatMap((file) => [...readFileSync(file, "utf8").matchAll(read)].map(() => file));
 		// One read, in the handler of the one route marked sensitive.
 		expect(readers).toEqual(["modules/mail/worker/routes/mailboxes.ts"]);

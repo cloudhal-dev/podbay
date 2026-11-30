@@ -9,7 +9,7 @@
  */
 import { SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { SECOND_STEP_REQUIRED } from "../../workers/auth/second-step.ts";
+import { SECOND_STEP_REQUIRED } from "../../packages/auth/second-step.ts";
 import {
 	Browser,
 	createMailbox,

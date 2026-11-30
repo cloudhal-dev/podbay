@@ -11,8 +11,8 @@ import type { Context } from "hono";
  */
 import { Hono } from "hono";
 import { z } from "zod";
-import type { ApiContext } from "../../../../workers/auth/middleware";
 import { cleanLabelName, isLabelId, labelColor } from "../../shared/labels";
+import type { MailContext } from "../context";
 import { WAITS } from "../lib/outgoing";
 
 const M = "/api/v1/mailboxes/:mailboxId";
@@ -32,12 +32,12 @@ const REFUSALS = {
 	not_found: [{ error: "No such label or message.", code: "NOT_FOUND" }, 404],
 } as const;
 
-function refuse(c: Context<ApiContext>, why: keyof typeof REFUSALS) {
+function refuse(c: Context<MailContext>, why: keyof typeof REFUSALS) {
 	const [body, status] = REFUSALS[why];
 	return c.json(body, status);
 }
 
-export const labels = new Hono<ApiContext>();
+export const labels = new Hono<MailContext>();
 
 labels.get(`${M}/labels`, async (c) => c.json(await c.var.mailboxStub.getLabels()));
 

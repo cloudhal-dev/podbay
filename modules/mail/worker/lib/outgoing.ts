@@ -18,11 +18,11 @@
  */
 import type { Context } from "hono";
 import type { z } from "zod";
-import type { ApiContext } from "../../../../workers/auth/middleware";
 import { Folders } from "../../shared/folders";
 import { checkedNames, namesColumn, RECIPIENT_NAME_CODE } from "../../shared/recipient-names";
 import { MAIL_CODES } from "../../shared/refusals";
 import { SEND_CODES, type SendAnswer, whenToLeave } from "../../shared/sending";
+import type { MailContext } from "../context";
 import { type FileRow, fileKey } from "../durableObject/drafts";
 import { CAP_WORDS } from "../durableObject/sending";
 import { addressesOf } from "./addresses";
@@ -31,7 +31,7 @@ import { fits, headerList } from "./outgoing-message";
 import { namedPictures, PICTURE_SOURCE_REFUSED, pictureIdsOf } from "./picture-sources";
 import { SendEmailRequestSchema } from "./schemas";
 
-type C = Context<ApiContext>;
+type C = Context<MailContext>;
 
 export interface Threading {
 	/** The message this one answers, as its Message-ID without brackets. */

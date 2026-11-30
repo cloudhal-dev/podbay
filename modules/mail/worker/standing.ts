@@ -6,8 +6,8 @@
  * rules hold at the time of leaving, not of pressing: the mailbox is asked for again, and so
  * is the right of the person who sent it, by the same `authorize` every route is decided by.
  */
-import { type Action, authorize } from "../../../workers/auth/authorize";
-import { instanceRoleOf, mailboxAccess, mailboxExists } from "../../../workers/auth/store";
+import { type Action, authorize } from "@podbay/auth/authorize";
+import { instanceRoleOf, mailboxAccess, mailboxExists } from "@podbay/auth/store";
 
 export type Standing =
 	/** The mailbox is not in the index: it is going or gone, and nothing leaves. */
@@ -60,4 +60,4 @@ export async function standingOf(
  * The audit log, for what the mailbox's alarm does by itself and no route does: an export that
  * finished, failed or expired (ADR-0032, decision 14). The same writer the routes use.
  */
-export { writeAudit } from "../../../workers/auth/store";
+export { writeAudit } from "@podbay/auth/store";

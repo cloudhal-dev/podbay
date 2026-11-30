@@ -8,8 +8,8 @@
  *   end, the authenticator app and passkeys are removed, keys for programs are revoked.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { tokenHash } from "../../workers/auth/people.ts";
-import { redeemRecovery } from "../../workers/auth/recovery.ts";
+import { tokenHash } from "../../packages/auth/people.ts";
+import { redeemRecovery } from "../../packages/auth/recovery.ts";
 import {
 	AUTH,
 	ageSessions,

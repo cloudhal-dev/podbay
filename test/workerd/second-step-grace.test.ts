@@ -9,7 +9,7 @@
  */
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { GRACE_DAYS } from "../../workers/auth/second-step.ts";
+import { GRACE_DAYS } from "../../packages/auth/second-step.ts";
 import {
 	Browser,
 	createMailbox,

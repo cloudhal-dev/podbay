@@ -41,7 +41,7 @@ const NOT_SNOOZED = {
 
 /**
  * What these routes take from the guard: the mailbox's storage, and nothing of the session. So
- * the file needs nothing of the shell's `workers/auth/` (ADR-0018, step 2.5).
+ * the file needs nothing of sign-in and access (`@podbay/auth`).
  */
 type Guarded = { Variables: { mailboxStub: DurableObjectStub<MailboxDO> } };
 

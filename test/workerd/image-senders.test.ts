@@ -19,7 +19,7 @@ import {
 	IMAGE_SENDER_LIMIT,
 	type ImageSendersAnswer,
 } from "../../modules/mail/shared/image-senders.ts";
-import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
+import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import { json, mime, objectAt, request } from "./helpers.ts";
 import {
 	as,

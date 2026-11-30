@@ -15,8 +15,8 @@
  */
 import { log } from "@podbay/platform/log";
 import { Hono } from "hono";
-import type { ApiContext } from "../../../../workers/auth/middleware";
 import { EmptyRequestSchema } from "../../shared/emptying";
+import type { MailContext } from "../context";
 import { EMPTIABLE, type EmptyScope } from "../durableObject/emptying";
 import { deleteObjects, tellDeleted } from "../lib/messages";
 
@@ -32,7 +32,7 @@ const INVALID = { error: "Invalid request", code: "INVALID" } as const;
  */
 export const LINE_BATCHES = 4;
 
-export const places = new Hono<ApiContext>();
+export const places = new Hono<MailContext>();
 
 places.post(`${M}/folders/:folderId/empty`, async (c) => {
 	const place = c.req.param("folderId");

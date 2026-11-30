@@ -4,12 +4,12 @@
 // Modified by the Podbay contributors.
 
 import type { Context } from "hono";
-import type { ApiContext } from "../../../../workers/auth/middleware";
+import type { MailContext } from "../context";
 import { buildReferencesChain, resolveOriginalEmail } from "../lib/email-helpers";
 import { sendRequest, takeMessage } from "../lib/outgoing";
 import type { EmailFull } from "../lib/schemas";
 
-type AppContext = Context<ApiContext>;
+type AppContext = Context<MailContext>;
 
 /** An answer joins the conversation of the message it answers. */
 export async function handleReplyEmail(c: AppContext) {

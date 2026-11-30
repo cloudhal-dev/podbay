@@ -14,13 +14,13 @@ import { errorFields, log } from "@podbay/platform/log";
  * request travels on, and the object keeps neither a session nor a role.
  */
 import { Hono } from "hono";
-import type { ApiContext } from "../../../../workers/auth/middleware";
+import type { MailContext } from "../context";
 import type { MailboxDO } from "../durableObject/index";
 import { liveRequest } from "../durableObject/live";
 import type { MailEnv as Env } from "../env";
 import { type MailboxName, mailboxStub } from "../lib/mailbox-rpc";
 
-export const live = new Hono<ApiContext>();
+export const live = new Hono<MailContext>();
 
 live.get("/api/v1/mailboxes/:mailboxId/live", (c) =>
 	c.var.mailboxStub.fetch(liveRequest(c.var.user.id, Date.now())),

@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { parseMembershipDetail } from "@podbay/auth/people";
 import { parseStorageLimit } from "@podbay/contract/storage-limit";
 /**
  * Reading the instance's audit log (#11), for whoever manages the instance.
@@ -25,7 +26,6 @@ import {
 	type AuditTarget,
 	isAuditKind,
 } from "../../shared/audit";
-import { parseMembershipDetail } from "./people";
 
 /** What the `target` column of each kind holds. */
 const TARGET_OF: Record<AuditKind, AuditTarget["kind"] | null> = {

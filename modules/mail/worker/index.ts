@@ -12,6 +12,8 @@
  */
 export { EmailAgent } from "./agent";
 export { receiveEmail } from "./arrival";
+// What the guard is handed to reach a member's mailbox (ADR-0018: the guard imports no module).
+export { enterMailbox, type MailVariables } from "./context";
 export { MailboxDO } from "./durableObject";
 // A notice of the instance leaves by the one call of the service (ADR-0042, decision 13).
 export { leaveNotice, type Notice, type NoticeLeft } from "./durableObject/leaving";

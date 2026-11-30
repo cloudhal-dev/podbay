@@ -4,8 +4,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { MCP_TOOLS } from "../../modules/mail/shared/mcp-tools.ts";
-import { MAILBOX_ROLES } from "../../workers/auth/authorize.ts";
-import { KEY_ACCESS, KEY_PREFIX, keyAllows, newKeyToken } from "../../workers/auth/keys.ts";
+import { MAILBOX_ROLES } from "../../packages/auth/authorize.ts";
+import { KEY_ACCESS, KEY_PREFIX, keyAllows, newKeyToken } from "../../packages/auth/keys.ts";
 
 describe("keyAllows", () => {
 	it("lets every key read, whatever its access and its owner's role", () => {

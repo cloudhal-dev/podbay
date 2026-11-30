@@ -6,9 +6,8 @@ import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { noticeAddress } from "../../modules/mail/worker/lib/notice-sender.ts";
-import { LEAVING, NOTICE_CALLER, senderProblems } from "../../scripts/checks/sender.ts";
-import { REFUSED_AUTH_PATHS } from "../../workers/auth/fresh.ts";
-import { NOTICE_WORDS, noticeLanguage, noticeWords } from "../../workers/auth/notice-words.ts";
+import { REFUSED_AUTH_PATHS } from "../../packages/auth/fresh.ts";
+import { NOTICE_WORDS, noticeLanguage, noticeWords } from "../../packages/auth/notice-words.ts";
 import {
 	instanceDomains,
 	isInside,
@@ -23,7 +22,8 @@ import {
 	RECIPIENT_CODES,
 	RESET_MINUTES,
 	typedCode,
-} from "../../workers/auth/reset.ts";
+} from "../../packages/auth/reset.ts";
+import { LEAVING, NOTICE_CALLER, senderProblems } from "../../scripts/checks/sender.ts";
 
 describe("the numbers of the record", () => {
 	it("are written out", () => {

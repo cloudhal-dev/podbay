@@ -16,13 +16,13 @@ import type { LimitGroup } from "./public-limits";
  * asking answers the same whatever is asked).
  *
  * `fresh` marks a sensitive change: the caller must have signed in within the last few minutes
- * (workers/auth/fresh.ts). Better Auth's own sensitive endpoints are held to the same rule in
- * workers/auth/options.ts.
+ * (packages/auth/fresh.ts). Better Auth's own sensitive endpoints are held to the same rule in
+ * packages/auth/options.ts.
  *
  * `upgrade` marks a route that opens a WebSocket (ADR-0013). A handshake is a GET that carries
  * the session cookie from any page of the same site, and what it opens stays open, so the
  * guard is stricter for it than for a read: the request must be an upgrade, it must name the
- * app's own origin, and its session is read from the database (workers/auth/middleware.ts).
+ * app's own origin, and its session is read from the database (packages/auth/middleware.ts).
  *
  * `sensitive` marks a route where only some requests are a sensitive change, so the route itself
  * decides whether fresh proof is needed, by the flag the guard sets. Its session is read from the database,
@@ -30,7 +30,7 @@ import type { LimitGroup } from "./public-limits";
  * session is as fresh as when the copy was made.
  *
  * `limit` names the group a public route is counted in, per client address, before it does any
- * work (workers/auth/public-limits.ts). Every public route has one but Better Auth's, which
+ * work (packages/auth/public-limits.ts). Every public route has one but Better Auth's, which
  * limits its own endpoints.
  *
  * `form` marks a route the app's own page posts a form to, so that the browser writes the answer
@@ -38,7 +38,7 @@ import type { LimitGroup } from "./public-limits";
  * a browser sends such a post with `Origin: null`, so for these routes alone the guard
  * also takes the browser's own word that the post is a top-level navigation from this origin:
  * `Sec-Fetch-Site: same-origin`, `Sec-Fetch-Mode: navigate` and `Sec-Fetch-Dest: document`,
- * which no page can set, with `Origin: null` exactly (workers/auth/middleware.ts,
+ * which no page can set, with `Origin: null` exactly (packages/auth/middleware.ts,
  * `formFromThisOrigin`). Any other origin, and
  * a frame with an opaque origin, is refused as before.
  */
@@ -133,7 +133,7 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "POST", path: "/api/v1/invitations", right: "instance.manage", fresh: true },
 	{ method: "DELETE", path: "/api/v1/invitations/:invitationId", right: "instance.manage" },
 	// The instance's audit log (#11): read only, a projection of each row with no secret and no
-	// word of mail (workers/auth/audit.ts).
+	// word of mail (workers/lib/audit.ts).
 	{ method: "GET", path: "/api/v1/audit", right: "instance.manage" },
 	// The instance's figures (ADR-0019, decision 1): counts from the accounts database, and the
 	// audit log's entries about the instance by kind and day. No mail, and nothing by mailbox.
@@ -171,7 +171,7 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	// How full the mailbox is (ADR-0027, decision 10): its size and the instance's limit. Every
 	// member, as its figures; someone who manages the instance and is not a member is told nothing.
 	{ method: "GET", path: `${M}/storage`, right: "mailbox.read" },
-	// Members: a mailbox owner, and whoever manages the instance (workers/auth/authorize.ts).
+	// Members: a mailbox owner, and whoever manages the instance (packages/auth/authorize.ts).
 	{ method: "GET", path: `${M}/members`, right: "mailbox.members.read" },
 	{ method: "GET", path: `${M}/members/history`, right: "mailbox.members.manage" },
 	{ method: "POST", path: `${M}/members`, right: "mailbox.members.manage", fresh: true },

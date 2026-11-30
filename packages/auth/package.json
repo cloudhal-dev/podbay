@@ -1,0 +1,37 @@
+{
+	"name": "@podbay/auth",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Sign-in, authorize, the guard and the route table, with no module's code in them: the guard is handed what it needs of a module by the shell that composes them (ADR-0018, decision 2). Also the index of instance roles, mailboxes and memberships it decides on, program keys, invitations, recovery and the place an instance was set up in",
+	"license": "Apache-2.0",
+	"type": "module",
+	"exports": {
+		"./authorize": "./authorize.ts",
+		"./fresh": "./fresh.ts",
+		"./instance": "./instance.ts",
+		"./keys": "./keys.ts",
+		"./manager-changes": "./manager-changes.ts",
+		"./middleware": "./middleware.ts",
+		"./notice-words": "./notice-words.ts",
+		"./options": "./options.ts",
+		"./path-param": "./path-param.ts",
+		"./people": "./people.ts",
+		"./place": "./place.ts",
+		"./public-limits": "./public-limits.ts",
+		"./recovery": "./recovery.ts",
+		"./reset": "./reset.ts",
+		"./route-table": "./route-table.ts",
+		"./second-step": "./second-step.ts",
+		"./secrets": "./secrets.ts",
+		"./store": "./store.ts",
+		"./used-codes": "./used-codes.ts"
+	},
+	"dependencies": {
+		"@better-auth/passkey": "catalog:",
+		"@podbay/contract": "workspace:*",
+		"@podbay/platform": "workspace:*",
+		"better-auth": "catalog:",
+		"hono": "catalog:",
+		"zod": "catalog:"
+	}
+}

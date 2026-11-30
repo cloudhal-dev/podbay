@@ -16,7 +16,6 @@ import { log } from "@podbay/platform/log";
  */
 import { Hono } from "hono";
 import { z } from "zod";
-import type { ApiContext } from "../../../../workers/auth/middleware";
 import {
 	AUTHENTICATION_SHOWN,
 	NO_ORIGINAL_CODE,
@@ -24,6 +23,7 @@ import {
 	ORIGINAL_SHOWN_BYTES,
 	originalFileName,
 } from "../../shared/original";
+import type { MailContext } from "../context";
 import { originalAnswer } from "../lib/original";
 
 const M = "/api/v1/mailboxes/:mailboxId";
@@ -41,7 +41,7 @@ const MISSING = {
 	code: ORIGINAL_MISSING_CODE,
 };
 
-export const original = new Hono<ApiContext>();
+export const original = new Hono<MailContext>();
 
 original.get(`${M}/emails/:id/original`, async (c) => {
 	const id = c.req.param("id");

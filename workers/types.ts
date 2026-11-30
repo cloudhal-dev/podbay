@@ -5,6 +5,6 @@
 
 /**
  * The Worker's bindings and variables, as generated from `wrangler.jsonc`. Secrets are not part
- * of this type: read them with `secret()` from `workers/lib/secrets.ts`.
+ * of this type: read them with `secret()` from `packages/auth/secrets.ts`.
  */
 export type Env = Cloudflare.Env;

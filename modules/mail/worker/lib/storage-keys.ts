@@ -17,7 +17,7 @@
  * the shape a file had before, for a row stored then, until the mailbox's alarm has moved it.
  */
 
-/** A mailbox's id in the index: `mbx_` and a lower-case UUID (`workers/auth/store.ts`). */
+/** A mailbox's id in the index: `mbx_` and a lower-case UUID (`packages/auth/store.ts`). */
 export const MAILBOX_ID = /^mbx_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const ID = "mbx_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";

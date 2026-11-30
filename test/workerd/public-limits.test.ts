@@ -16,14 +16,14 @@
  */
 import { applyD1Migrations, createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { createInvitation } from "../../workers/auth/people.ts";
+import { createInvitation } from "../../packages/auth/people.ts";
 import {
 	LIMIT_FAILED_EVENT,
 	LIMITED,
 	limitKey,
 	PUBLIC_LIMITS,
-} from "../../workers/auth/public-limits.ts";
-import { createRecovery } from "../../workers/auth/recovery.ts";
+} from "../../packages/auth/public-limits.ts";
+import { createRecovery } from "../../packages/auth/recovery.ts";
 import { app } from "../../workers/index.ts";
 import { Browser, ORIGIN, PASSWORD, request, seedUser, testEnv } from "./helpers.ts";
 

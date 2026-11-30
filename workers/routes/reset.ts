@@ -1,28 +1,11 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-/**
- * A recovery address outside Podbay and a link mailed there to choose a new password (ADR-0042).
- *
- * The person's own address: `PUT` and `DELETE /api/v1/me/recovery-address` (fresh proof) and
- * `POST /api/v1/me/recovery-address/proof`. No id is in a path: the session says whose it is, and
- * no other route reads or sets it.
- *
- * The reset: `POST /api/reset/request`, `/api/reset/check` and `/api/reset/use`, public, in the
- * limit group `reset`. Asking answers 202 with one body whatever is asked, before anything is
- * looked up; the lookup and the mail run after the answer (`ctx.waitUntil`). The token travels in
- * the link's fragment, which no browser sends to a server, and in a body: never in a path.
- */
-import { leaveNotice, noticeSender } from "@podbay/mail/worker";
-import { errorFields, log } from "@podbay/platform/log";
-import { Hono } from "hono";
-import { z } from "zod";
-import { languageChoiceOf } from "../auth/choices";
-import { AuthNotConfigured, authFor } from "../auth/instance";
-import type { ApiContext } from "../auth/middleware";
-import { noticeLanguage, noticeWords } from "../auth/notice-words";
-import { MIN_PASSWORD_LENGTH } from "../auth/options";
-import { LIMITED } from "../auth/public-limits";
+import { AuthNotConfigured, authFor } from "@podbay/auth/instance";
+import type { ApiContext } from "@podbay/auth/middleware";
+import { noticeLanguage, noticeWords } from "@podbay/auth/notice-words";
+import { MIN_PASSWORD_LENGTH } from "@podbay/auth/options";
+import { LIMITED } from "@podbay/auth/public-limits";
 import {
 	AddressSchema,
 	instanceDomains,
@@ -45,8 +28,25 @@ import {
 	setRecoveryAddress,
 	tokenHash,
 	typedCode,
-} from "../auth/reset";
-import { secret } from "../lib/secrets";
+} from "@podbay/auth/reset";
+import { secret } from "@podbay/auth/secrets";
+/**
+ * A recovery address outside Podbay and a link mailed there to choose a new password (ADR-0042).
+ *
+ * The person's own address: `PUT` and `DELETE /api/v1/me/recovery-address` (fresh proof) and
+ * `POST /api/v1/me/recovery-address/proof`. No id is in a path: the session says whose it is, and
+ * no other route reads or sets it.
+ *
+ * The reset: `POST /api/reset/request`, `/api/reset/check` and `/api/reset/use`, public, in the
+ * limit group `reset`. Asking answers 202 with one body whatever is asked, before anything is
+ * looked up; the lookup and the mail run after the answer (`ctx.waitUntil`). The token travels in
+ * the link's fragment, which no browser sends to a server, and in a body: never in a path.
+ */
+import { leaveNotice, noticeSender } from "@podbay/mail/worker";
+import { errorFields, log } from "@podbay/platform/log";
+import { Hono } from "hono";
+import { z } from "zod";
+import { languageChoiceOf } from "../lib/choices";
 import type { Env } from "../types";
 
 /** The one answer of asking for a reset, whatever is asked (decision 9). */
@@ -72,7 +72,7 @@ const UseBody = z.object({
 const AddressBody = z.object({ address: AddressSchema });
 const ProofBody = z.object({ code: z.string().max(32) });
 
-export const reset = new Hono<ApiContext>();
+export const reset = new Hono<ApiContext<Env>>();
 
 /** The language of a person's mail: their choice, English when they left it to their device. */
 async function languageOf(db: D1Database, userId: string) {

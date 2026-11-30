@@ -15,8 +15,8 @@
  */
 import { applyD1Migrations } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
+import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import { MAX_CHOICES_BYTES } from "../../shared/choices.ts";
-import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
 import { Browser, createMailbox, json, request, seedUser, setupOwner, testEnv } from "./helpers.ts";
 
 const PATH = "/api/v1/me/choices";

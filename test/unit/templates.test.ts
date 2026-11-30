@@ -203,6 +203,6 @@ describe("the table", () => {
 			}
 		};
 		for (const dir of ["app", "workers", "shared", "packages", "modules"]) walk(dir);
-		expect(named).toEqual([join("workers", "auth", "templates.ts")]);
+		expect(named).toEqual([join("workers", "lib", "templates.ts")]);
 	});
 });

@@ -56,9 +56,9 @@ Known defects that stand in the way are in [status](status.md), section 3: conve
 [ADR-0018](adr/0018-one-workspace-one-worker-many-modules.md), accepted on 2026-11-19, makes the repository a pnpm workspace of apps, modules and shared packages, with every module in the one Worker and nothing an installed instance depends on renamed. It builds no module and moves no phase. The move is several small pull requests, in this order:
 
 1. The checks that pin versions and read licences read every package of the workspace. **Done**: on 2026-11-19 (`e5220bc`), with the exceptions kept in the root `package.json` ([status](status.md), the pins row); on 2026-11-20 the messages check came to refuse what it cannot read.
-2. The shared packages, one at a time, out of `shared/`.
-3. Mail into `modules/mail`, its Worker side and its app side each in its own change.
-4. The shell into `apps/podbay`.
+2. The shared packages, one at a time, out of `shared/`. **Partly done**: `@podbay/platform` (the log), `@podbay/contract` and `@podbay/i18n` exist; sign-in and access are `@podbay/auth` since 2026-11-30 ([#219](https://github.com/cloudhal-dev/podbay/issues/219)), whose guard is handed what it needs of mail by the shell, and mail takes it by its name, with no debt left. Still to come: what is left in `shared/` ([#220](https://github.com/cloudhal-dev/podbay/issues/220)) and `@podbay/ui` ([#221](https://github.com/cloudhal-dev/podbay/issues/221)).
+3. Mail into `modules/mail`, its Worker side and its app side each in its own change. **The Worker side and the shared code are done** (step 3.1); the app side is [#222](https://github.com/cloudhal-dev/podbay/issues/222).
+4. The shell into `apps/podbay` ([#223](https://github.com/cloudhal-dev/podbay/issues/223)).
 
 The file moves begin after the work on the screens' controls ([#84](https://github.com/cloudhal-dev/podbay/issues/84), [#82](https://github.com/cloudhal-dev/podbay/issues/82), [#83](https://github.com/cloudhal-dev/podbay/issues/83)) has merged.
 

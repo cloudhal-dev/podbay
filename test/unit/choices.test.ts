@@ -338,19 +338,24 @@ describe("where the schema is loaded", () => {
 	it("gives nobody but the person's own two routes a way to the stored choices", () => {
 		// The table is named in its migration, in the store that reads and merges it, and nowhere
 		// else in the Worker: not in the list of people, not in a tool of the assistant or MCP.
-		// Mail's Worker side is read too: its code moved out of workers/ (ADR-0018, step 3.1).
-		const naming = [...sources("workers"), ...sources("modules/mail/worker")].filter((file) =>
-			/user_choices|auth\/choices|shared\/choices/.test(readFileSync(file, "utf8")),
+		// Mail's Worker side is read too: its code moved out of workers/ (ADR-0018, step 3.1), and
+		// so is sign-in and access, a package since step 2.5.
+		const naming = [
+			...sources("workers"),
+			...sources("packages/auth"),
+			...sources("modules/mail/worker"),
+		].filter((file) =>
+			/user_choices|lib\/choices|shared\/choices/.test(readFileSync(file, "utf8")),
 		);
 		expect(naming.sort()).toEqual([
-			"workers/auth/choices.ts",
+			"workers/lib/choices.ts",
 			"workers/routes/choices.ts",
 			// The language of the instance's own mail to the person, and nothing else of the
 			// choices (`languageChoiceOf`; ADR-0042, decision 14).
 			"workers/routes/reset.ts",
 		]);
 		expect(readFileSync("workers/routes/reset.ts", "utf8")).toMatch(
-			/import \{ languageChoiceOf \} from "\.\.\/auth\/choices";/,
+			/import \{ languageChoiceOf \} from "\.\.\/lib\/choices";/,
 		);
 	});
 });

@@ -19,8 +19,8 @@
  * Neither route calls the sending service, and no tool of the assistant or MCP reaches them.
  */
 import { Hono } from "hono";
-import type { ApiContext } from "../../../../workers/auth/middleware";
 import { SEND_CODES, whenToLeave } from "../../shared/sending";
+import type { MailContext } from "../context";
 import { RescheduleRequestSchema } from "../lib/schemas";
 
 const M = "/api/v1/mailboxes/:mailboxId";
@@ -31,7 +31,7 @@ const STARTED = {
 } as const;
 const NOT_WAITING = { error: "No such waiting message.", code: "NOT_FOUND" } as const;
 
-export const sending = new Hono<ApiContext>();
+export const sending = new Hono<MailContext>();
 
 sending.post(`${M}/emails/:id/unsend`, async (c) => {
 	const id = c.req.param("id");

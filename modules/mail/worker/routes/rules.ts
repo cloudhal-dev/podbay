@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { writeAudit } from "@podbay/auth/store";
 /**
  * The rules of a mailbox for its incoming mail (ADR-0008, decisions 7, 8 and 12).
  *
@@ -16,7 +17,7 @@
  *
  * Seeing them needs `mailbox.read`. Changing them needs `mailbox.manage`: in a shared mailbox
  * a rule decides where everyone's mail goes. The automatic reply makes the mailbox send, so
- * saving it also needs fresh proof (`workers/auth/route-table.ts`). Every change is on the
+ * saving it also needs fresh proof (`packages/auth/route-table.ts`). Every change is on the
  * record with who, which mailbox and how many, never with a word of a rule or an address.
  *
  * The guard has already checked the right and picked the mailbox, so what a request names
@@ -25,8 +26,6 @@
  * rules does not know. No tool of the assistant or of MCP calls any of this.
  */
 import { Hono } from "hono";
-import type { ApiContext } from "../../../../workers/auth/middleware";
-import { writeAudit } from "../../../../workers/auth/store";
 import {
 	IMAGE_SENDER_CODES,
 	IMAGE_SENDER_LIMIT,
@@ -40,6 +39,7 @@ import {
 	parseRules,
 	parseSender,
 } from "../../shared/rules-schema";
+import type { MailContext } from "../context";
 import { bodyWithin } from "../lib/body";
 import { AUTO_REPLY_RIGHT, standingOf } from "../standing";
 
@@ -68,7 +68,7 @@ async function bodyOf(request: Request): Promise<unknown> {
 	}
 }
 
-export const rules = new Hono<ApiContext>();
+export const rules = new Hono<MailContext>();
 
 rules.get(`${M}/rules`, async (c) => c.json(await c.var.mailboxStub.getRules()));
 

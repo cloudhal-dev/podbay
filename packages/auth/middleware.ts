@@ -1,8 +1,6 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import { mailboxAddressFor } from "@podbay/mail/shared";
-import { ensureOwnAddress, type MailboxDO, mailboxStub } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
 /**
  * The guard in front of every API route (rules S1, S2 and S11).
@@ -23,16 +21,19 @@ import { errorFields, log } from "@podbay/platform/log";
  *    session is read from the database too: the flag `fresh` it is given is never the cookie's.
  * 8. A route with a `limit` (the public ones but Better Auth's) is counted per client address
  *    before it does any work, and refused with one answer once its group's limit is reached
- *    (workers/auth/public-limits.ts).
+ *    (`public-limits.ts`).
  * 9. A route that reaches a mailbox's storage or makes a mailbox is refused, with one answer,
  *    while the configured place disagrees with the one the instance was set up in (ADR-0029,
  *    decision 2). The mailbox's object is then reached from its row in the index by mail's one
  *    function (`mailboxStub`), never from the request.
+ *
+ * This package imports no module (ADR-0018, decision 2), so what the guard needs of mail is
+ * handed to it by the shell that composes them (`guardWith`, in `workers/index.ts`): how an
+ * address in a path is read (mail's `mailboxAddressFor`, hard rule 4) and what a member's
+ * request is given to reach the mailbox's storage (mail's `enterMailbox`).
  */
+import type { Context, Next } from "hono";
 import { createMiddleware } from "hono/factory";
-import { PLACE_MISMATCH, placeState } from "../lib/place";
-import { secret } from "../lib/secrets";
-import type { Env } from "../types";
 import {
 	type Action,
 	type Actor,
@@ -45,6 +46,7 @@ import { isFresh, NOT_FRESH } from "./fresh";
 import { AuthNotConfigured, authFor } from "./instance";
 import { MIN_SECRET_LENGTH } from "./options";
 import { pathParam } from "./path-param";
+import { PLACE_MISMATCH, placeState } from "./place";
 import { count, LIMITED } from "./public-limits";
 import { entryFor, reachesMail, rightFor } from "./route-table";
 import {
@@ -55,6 +57,7 @@ import {
 	secondStepFacts,
 	secondStepState,
 } from "./second-step";
+import { secret } from "./secrets";
 import { type MailboxAccess, type MailboxRow, mailboxAccess, mailboxFor } from "./store";
 
 export interface SessionUser {
@@ -63,30 +66,61 @@ export interface SessionUser {
 	readonly email: string;
 }
 
-export type ApiContext = {
-	Bindings: Env;
-	Variables: {
-		user: SessionUser;
-		instanceRole: InstanceRole;
-		/**
-		 * Whether the session signed in recently enough for a sensitive change. For a route that is
-		 * sensitive only for some requests, marked `sensitive` in the table so that this is read from
-		 * the database; routes marked `fresh` never run without it.
-		 */
-		fresh: boolean;
-		/**
-		 * Set on mailbox routes: the mailbox from the index. On the member routes the caller may be
-		 * someone who manages the instance and has no membership, so this carries no role.
-		 */
-		mailboxRow: MailboxRow;
-		/** The caller's membership, or null (member routes only; every other route has one). */
-		mailboxRole: MailboxRole | null;
-		/** Set on mailbox routes when the caller is a member: the mailbox with their role. */
-		mailbox: MailboxAccess;
-		/** The mailbox's storage. Set only when the caller is a member (rule S2). */
-		mailboxStub: DurableObjectStub<MailboxDO>;
-	};
+/** What the guard reads of the Worker it runs in: the index, and the place it was set up in. */
+export interface GuardEnv {
+	readonly DB: D1Database;
+	readonly DATA_PLACE?: string;
+}
+
+/**
+ * A request's context behind the guard. `Bindings` is the environment of whoever mounts the
+ * route (the shell's generated one, or a module's own view of it); `Extra` is what a module
+ * sets on a request of its own (mail: the mailbox's storage), so this package names nothing of
+ * it.
+ */
+export type ApiContext<Bindings extends object = GuardEnv, Extra extends object = object> = {
+	Bindings: Bindings;
+	Variables: ApiVariables & Extra;
 };
+
+/** What the guard sets on every request it lets through. */
+export type ApiVariables = {
+	user: SessionUser;
+	instanceRole: InstanceRole;
+	/**
+	 * Whether the session signed in recently enough for a sensitive change. For a route that is
+	 * sensitive only for some requests, marked `sensitive` in the table so that this is read from
+	 * the database; routes marked `fresh` never run without it.
+	 */
+	fresh: boolean;
+	/**
+	 * Set on mailbox routes: the mailbox from the index. On the member routes the caller may be
+	 * someone who manages the instance and has no membership, so this carries no role.
+	 */
+	mailboxRow: MailboxRow;
+	/** The caller's membership, or null (member routes only; every other route has one). */
+	mailboxRole: MailboxRole | null;
+	/** Set on mailbox routes when the caller is a member: the mailbox with their role. */
+	mailbox: MailboxAccess;
+};
+
+/**
+ * What the guard takes from the modules behind it, handed in by the shell that composes them
+ * (ADR-0018, decision 1): a package imports no module.
+ */
+export interface GuardParts<Bindings extends GuardEnv, Extra extends object> {
+	/**
+	 * The address a route's `:mailboxId` names, as the index keys it, or null when it is none
+	 * (mail's `mailboxAddressFor`: a name from a request goes through it, hard rule 4).
+	 */
+	readonly mailboxAddress: (raw: string) => string | null;
+	/**
+	 * A member's mailbox was found in the index: give the request what reaches its storage, from
+	 * the row and never from the request (rule S2; mail's `enterMailbox`). Called only when the
+	 * caller is a member, before the decision on the route's right.
+	 */
+	readonly enterMailbox: (c: Context<ApiContext<Bindings, Extra>>, row: MailboxRow) => void;
+}
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -155,7 +189,7 @@ interface SessionActor {
  * The signed-in person, their instance role and the state of their second step, or null. Never
  * throws for a missing session.
  */
-export async function sessionActor(env: Env, request: Request): Promise<SessionActor | null> {
+export async function sessionActor(env: GuardEnv, request: Request): Promise<SessionActor | null> {
 	const session = await authFor(env, request).api.getSession({ headers: request.headers });
 	if (session === null) return null;
 	const facts = await secondStepFacts(env.DB, session.user.id);
@@ -172,12 +206,13 @@ export async function sessionActor(env: Env, request: Request): Promise<SessionA
  * connection). `unauthorized` means there is no session; `held`, that the person must set up the
  * authenticator app first (ADR-0041, decision 8), asked before the mailbox is looked up. When it
  * is `allow`, `mailbox` is the caller's mailbox from the index, which its objects are reached
- * from (ADR-0029).
+ * from (ADR-0029). `address` is the one the path names, read by mail's `mailboxAddressFor`
+ * (hard rule 4), or null when it names none.
  */
 export async function mailboxDecision(
-	env: Env,
+	env: GuardEnv,
 	request: Request,
-	rawAddress: string,
+	address: string | null,
 	right: Action,
 ): Promise<
 	| { readonly decision: "allow"; readonly mailbox: MailboxAccess }
@@ -195,7 +230,6 @@ export async function mailboxDecision(
 		log.info(SECOND_STEP_EVENT, { user: actor.user.id, route: "/agents/*" });
 		return { decision: "held" };
 	}
-	const address = mailboxAddressFor(rawAddress);
 	const access = address === null ? null : await mailboxAccess(env.DB, actor.user.id, address);
 	const decision = authorize(
 		{ userId: actor.user.id, instanceRole: actor.instanceRole, mailboxRole: access?.role ?? null },
@@ -206,7 +240,25 @@ export async function mailboxDecision(
 		: { decision: decision === "allow" ? "not_found" : decision };
 }
 
-export const guard = createMiddleware<ApiContext>(async (c, next) => {
+/**
+ * The guard, made with what it takes from the modules behind it. The shell makes it once and
+ * mounts it in front of every API route (`workers/index.ts`).
+ */
+export function guardWith<Bindings extends GuardEnv, Extra extends object>(
+	parts: GuardParts<Bindings, Extra>,
+) {
+	return createMiddleware<ApiContext<Bindings, Extra>>((c, next) => guard(parts, c, next));
+}
+
+/** The guard's steps, in the order this file's first comment gives them. */
+async function guard<Bindings extends GuardEnv, Extra extends object>(
+	parts: GuardParts<Bindings, Extra>,
+	c: Context<ApiContext<Bindings, Extra>>,
+	next: Next,
+) {
+	// What the guard sets is its own, and named here; what a module adds (`Extra`) is set by the
+	// module's own part.
+	const own = c as unknown as Context<ApiContext<Bindings>>;
 	const method = c.req.method;
 	const pattern = matchedPattern(method, c.req.matchedRoutes);
 	const entry = pattern === undefined ? undefined : entryFor(method, pattern);
@@ -282,10 +334,10 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 	const facts = await secondStepFacts(c.env.DB, user.id);
 	if (facts === null) return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401);
 	const instanceRole = facts.role;
-	c.set("user", user);
-	c.set("instanceRole", instanceRole);
+	own.set("user", user);
+	own.set("instanceRole", instanceRole);
 	const fresh = isFresh(session.session.createdAt);
-	c.set("fresh", fresh);
+	own.set("fresh", fresh);
 
 	// An owner or administrator without the authenticator app reaches only the way to set it up,
 	// and in their grace no sensitive change (ADR-0041, decisions 6 and 7). Asked before a mailbox
@@ -306,33 +358,16 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 		// The address from the URL is only ever a lookup key in the index. The Durable Object is
 		// named from the row stored there (ADR-0029), never from the request.
 		const rawMailbox = pathParam(pattern, new URL(c.req.url).pathname, "mailboxId");
-		const address = rawMailbox === undefined ? null : mailboxAddressFor(rawMailbox);
+		const address = rawMailbox === undefined ? null : parts.mailboxAddress(rawMailbox);
 		const found = address === null ? null : await mailboxFor(c.env.DB, user.id, address);
 		if (found === null) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 		actor = { ...actor, mailboxRole: found.role };
-		c.set("mailboxRow", found.row);
-		c.set("mailboxRole", found.role);
+		own.set("mailboxRow", found.row);
+		own.set("mailboxRole", found.role);
 		// Without a membership there is no storage to reach, whatever the route.
 		if (found.role !== null) {
-			c.set("mailbox", { ...found.row, role: found.role });
-			const stub = mailboxStub(c.env, found.row);
-			c.set("mailboxStub", stub);
-			// The object is told which mailbox it is, after the answer: one that has known since it was
-			// made answers from one read and changes nothing. An object made before ADR-0029 learns its
-			// id here, so its old files can be moved under it (decision 12), and one whose identity
-			// could not be written when it was made gets it now (decision 5). Nothing waits for it.
-			c.executionCtx.waitUntil(
-				stub
-					.identify(found.row.id, found.row.address)
-					.catch((error: unknown) => log.error("mailbox.identify_failed", errorFields(error))),
-			);
-			// Its own address is a row of the index's addresses (ADR-0036, decision 2); one whose
-			// row is missing gets it again here, and one that has it is left as it is.
-			c.executionCtx.waitUntil(
-				ensureOwnAddress(c.env.DB, found.row).catch((error: unknown) =>
-					log.error("mailbox.own_address_failed", errorFields(error)),
-				),
-			);
+			own.set("mailbox", { ...found.row, role: found.role });
+			parts.enterMailbox(c, found.row);
 		}
 	}
 
@@ -341,4 +376,4 @@ export const guard = createMiddleware<ApiContext>(async (c, next) => {
 	if (decision === "forbidden") return c.json({ error: "Forbidden", code: "FORBIDDEN" }, 403);
 	if (entry?.fresh === true && !fresh) return c.json(NOT_FRESH, 403);
 	return next();
-});
+}

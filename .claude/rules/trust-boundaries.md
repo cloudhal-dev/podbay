@@ -1,6 +1,7 @@
 ---
 paths:
-  - "workers/auth/**"
+  - "packages/auth/**"
+  - "workers/lib/**"
   - "workers/routes/**"
   - "workers/index.ts"
   - "modules/mail/worker/index.ts"
@@ -10,19 +11,18 @@ paths:
   - "modules/mail/worker/agent/**"
   - "workers/app.ts"
   - "modules/mail/worker/router.ts"
+  - "modules/mail/worker/context.ts"
   - "modules/mail/worker/arrival.ts"
   - "modules/mail/worker/lib/original.ts"
   - "modules/mail/worker/lib/messages.ts"
   - "modules/mail/worker/lib/storage-keys.ts"
   - "modules/mail/worker/lib/mailbox-rpc.ts"
-  - "workers/lib/place.ts"
   - "modules/mail/worker/lib/outgoing.ts"
   - "modules/mail/worker/lib/outgoing-message.ts"
   - "modules/mail/worker/lib/tools.ts"
   - "modules/mail/worker/email-sender.ts"
   - "modules/mail/shared/inbound.ts"
   - "modules/mail/worker/lib/filenames.ts"
-  - "workers/lib/secrets.ts"
   - "modules/mail/worker/durableObject/**"
   - "app/lib/mail-html.ts"
   - "app/lib/attachments.ts"
@@ -56,5 +56,5 @@ paths:
 Load the `podbay-security` skill before you edit, and find the boundary in its section 1.
 
 - A change here ships a regression test that fails without the control (hard rule 7).
-- A new route goes into `workers/auth/route-table.ts` with its right; a sensitive one is marked `fresh`, and one that opens a WebSocket is marked `upgrade`.
+- A new route goes into `packages/auth/route-table.ts` with its right; a sensitive one is marked `fresh`, and one that opens a WebSocket is marked `upgrade`.
 - Update section 2 of the skill and `docs/status.md` in the same change.

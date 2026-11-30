@@ -1,6 +1,18 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { AuthNotConfigured, authFor } from "@podbay/auth/instance";
+import type { ApiContext } from "@podbay/auth/middleware";
+import { MIN_PASSWORD_LENGTH } from "@podbay/auth/options";
+import {
+	createRecovery,
+	mayIssueRecovery,
+	pendingRecovery,
+	personByEmail,
+	personById,
+	redeemRecovery,
+} from "@podbay/auth/recovery";
+import { sameSecret, secret } from "@podbay/auth/secrets";
 import { errorFields, log } from "@podbay/platform/log";
 /**
  * Recovery links: issued by an owner or an administrator for another person, or by the operator
@@ -9,18 +21,7 @@ import { errorFields, log } from "@podbay/platform/log";
  */
 import { Hono } from "hono";
 import { z } from "zod";
-import { AuthNotConfigured, authFor } from "../auth/instance";
-import type { ApiContext } from "../auth/middleware";
-import { MIN_PASSWORD_LENGTH } from "../auth/options";
-import {
-	createRecovery,
-	mayIssueRecovery,
-	pendingRecovery,
-	personByEmail,
-	personById,
-	redeemRecovery,
-} from "../auth/recovery";
-import { sameSecret, secret } from "../lib/secrets";
+import type { Env } from "../types";
 
 const UseBody = z.object({ password: z.string().min(MIN_PASSWORD_LENGTH).max(256) });
 const OperatorBody = z.object({
@@ -34,7 +35,7 @@ const NO_RECOVERY = {
 	code: "RECOVERY_GONE",
 } as const;
 
-export const recovery = new Hono<ApiContext>();
+export const recovery = new Hono<ApiContext<Env>>();
 
 function linkFor(requestUrl: string, token: string): string {
 	return `${new URL(requestUrl).origin}/recover/${token}`;

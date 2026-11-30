@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { writeAudit } from "@podbay/auth/store";
 import { log } from "@podbay/platform/log";
 /**
  * One request acts on many conversations (ADR-0014).
@@ -17,8 +18,6 @@ import { log } from "@podbay/platform/log";
  */
 import type { Context } from "hono";
 import { Hono } from "hono";
-import type { ApiContext } from "../../../../workers/auth/middleware";
-import { writeAudit } from "../../../../workers/auth/store";
 import {
 	BulkRequestSchema,
 	changesSomething,
@@ -27,11 +26,12 @@ import {
 	namesSomething,
 } from "../../shared/bulk";
 import { isLabelId } from "../../shared/labels";
+import type { MailContext } from "../context";
 import type { DeedNotice, DeedRefusal } from "../durableObject/deed-steps";
 import { WAITS } from "../lib/outgoing";
 
 const M = "/api/v1/mailboxes/:mailboxId";
-type C = Context<ApiContext>;
+type C = Context<MailContext>;
 
 const INVALID = { error: "Invalid request.", code: "INVALID" } as const;
 const REFUSED = {
@@ -72,7 +72,7 @@ async function recordDeed(c: C, action: string, deed: string, notice: DeedNotice
 	});
 }
 
-export const bulk = new Hono<ApiContext>();
+export const bulk = new Hono<MailContext>();
 
 bulk.post(`${M}/bulk`, async (c) => {
 	const parsed = BulkRequestSchema.safeParse(await c.req.json().catch(() => null));

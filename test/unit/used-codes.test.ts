@@ -1,5 +1,5 @@
 /**
- * Tier 0: the key of a used authenticator code's claim (workers/auth/used-codes.ts, issue #59).
+ * Tier 0: the key of a used authenticator code's claim (packages/auth/used-codes.ts, issue #59).
  *
  * The key is an HMAC under the instance secret, which signs other things too. What it signs
  * starts with a fixed label of this use, so a value made here can never be one made elsewhere
@@ -7,7 +7,7 @@
  */
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { claimKey, USED_CODE_LABEL, USED_CODE_PREFIX } from "../../workers/auth/used-codes.ts";
+import { claimKey, USED_CODE_LABEL, USED_CODE_PREFIX } from "../../packages/auth/used-codes.ts";
 
 const SECRET = "s".repeat(32);
 const hmac = (message: string) => createHmac("sha256", SECRET).update(message).digest("hex");

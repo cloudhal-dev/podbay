@@ -2,9 +2,9 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { betterAuth } from "better-auth";
-import { secret } from "../lib/secrets";
 import { authOptions, MIN_SECRET_LENGTH } from "./options";
 import { endGrace, secondStepOf } from "./second-step";
+import { secret } from "./secrets";
 
 export type Auth = ReturnType<typeof betterAuth>;
 

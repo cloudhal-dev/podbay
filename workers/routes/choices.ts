@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import type { ApiContext } from "@podbay/auth/middleware";
 import { bodyWithin } from "@podbay/mail/worker";
 /**
  * The signed-in person's own choices (ADR-0012): `GET` and `PUT /api/v1/me/choices`.
@@ -14,8 +15,8 @@ import { bodyWithin } from "@podbay/mail/worker";
 import { Hono } from "hono";
 import { MAX_CHOICES_BYTES } from "../../shared/choices";
 import { parseChange } from "../../shared/choices-schema";
-import { choicesOf, mergeChoices } from "../auth/choices";
-import type { ApiContext } from "../auth/middleware";
+import { choicesOf, mergeChoices } from "../lib/choices";
+import type { Env } from "../types";
 
 const TOO_LARGE = { error: "The request is too large.", code: "TOO_LARGE" } as const;
 const INVALID = { error: "Invalid request.", code: "INVALID" } as const;
@@ -35,7 +36,7 @@ async function bodyOf(request: Request): Promise<unknown> {
 	}
 }
 
-export const choices = new Hono<ApiContext>();
+export const choices = new Hono<ApiContext<Env>>();
 
 choices.get("/api/v1/me/choices", async (c) => c.json(await choicesOf(c.env.DB, c.var.user.id)));
 

@@ -20,7 +20,7 @@ import {
 	applyMigrations,
 	mailboxMigrations,
 } from "../../modules/mail/worker/durableObject/migrations.ts";
-import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
+import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import { json, mime } from "./helpers.ts";
 import {
 	as,

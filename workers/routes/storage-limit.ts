@@ -1,6 +1,8 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import type { ApiContext } from "@podbay/auth/middleware";
+import { auditStatement } from "@podbay/auth/store";
 /**
  * The limit of a mailbox's size, the instance's own setting (ADR-0027, decision 4):
  * `GET` and `PUT /api/v1/instance/storage-limit`, for whoever manages the instance
@@ -19,8 +21,7 @@ import {
 import { bodyWithin, storageLimit } from "@podbay/mail/worker";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { ApiContext } from "../auth/middleware";
-import { auditStatement } from "../auth/store";
+import type { Env } from "../types";
 
 const PATH = "/api/v1/instance/storage-limit";
 
@@ -45,7 +46,7 @@ const LimitBodySchema = z
 		z.object({ limit: z.number().refine((value) => parseStorageLimit(value) !== null) }).strict(),
 	);
 
-export const storageLimitRoutes = new Hono<ApiContext>();
+export const storageLimitRoutes = new Hono<ApiContext<Env>>();
 
 storageLimitRoutes.get(PATH, async (c) => {
 	const answer: StorageLimitSetting = await storageLimit(c.env.DB);

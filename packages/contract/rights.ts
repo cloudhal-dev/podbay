@@ -3,7 +3,7 @@
 
 /**
  * The roles and rights of the instance, which belong to no module (ADR-0018, decision 2). A
- * module's own roles and rights are its own: mail's are in `workers/auth/authorize.ts`, which
+ * module's own roles and rights are its own: mail's are in `packages/auth/authorize.ts`, which
  * decides with both.
  */
 

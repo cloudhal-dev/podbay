@@ -1,6 +1,6 @@
 /** The text a membership change is recorded with, and reading it back for the mailbox's owners. */
 import { describe, expect, it } from "vitest";
-import { membershipDetail, parseMembershipDetail } from "../../workers/auth/people.ts";
+import { membershipDetail, parseMembershipDetail } from "../../packages/auth/people.ts";
 
 describe("the record of a membership change", () => {
 	it("says whose membership, which role and in which capacity, and reads back the same", () => {

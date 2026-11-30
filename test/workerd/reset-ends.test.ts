@@ -10,7 +10,7 @@
  */
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leaveNotice } from "../../modules/mail/worker/durableObject/leaving.ts";
-import { tokenHash } from "../../workers/auth/people.ts";
+import { tokenHash } from "../../packages/auth/people.ts";
 import {
 	Browser,
 	createMailbox,

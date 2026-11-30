@@ -17,7 +17,7 @@
  * bucket and the queues are where the deployer made them, which the Worker cannot read.
  */
 import { type Place, parsePlace } from "@podbay/contract/place";
-import { ownerExists } from "../auth/store";
+import { ownerExists } from "./store";
 
 /** The key of the place in `instance_settings`. */
 export const DATA_PLACE_KEY = "data_place";

@@ -20,7 +20,6 @@
 import type { Context } from "hono";
 import { Hono } from "hono";
 import { z } from "zod";
-import type { ApiContext } from "../../../../workers/auth/middleware";
 import { isAddressOf } from "../../shared/addresses";
 import { attachmentRisk } from "../../shared/attachment-risk";
 import { Folders } from "../../shared/folders";
@@ -38,6 +37,7 @@ import {
 	MAX_FILE_TYPE_CHARS,
 	MAX_FILENAME_BYTES,
 } from "../../shared/sending-limits";
+import type { MailContext } from "../context";
 import { type Declared, type FileRow, fileKey } from "../durableObject/drafts";
 import { addressesOf } from "../lib/addresses";
 import { storageFilename } from "../lib/filenames";
@@ -48,7 +48,7 @@ import { RecipientNamesSchema } from "../lib/schemas";
 import { newFileKey } from "../lib/storage-keys";
 
 const M = "/api/v1/mailboxes/:mailboxId";
-type C = Context<ApiContext>;
+type C = Context<MailContext>;
 
 const DraftBody = z.object({
 	to: z.string().optional(),
@@ -144,7 +144,7 @@ async function keepPicture(c: C, file: FileRow): Promise<string | null> {
 	return kind;
 }
 
-export const drafts = new Hono<ApiContext>();
+export const drafts = new Hono<MailContext>();
 
 /**
  * A draft's body, with its names held to its recipients and to the rules of a name, and its

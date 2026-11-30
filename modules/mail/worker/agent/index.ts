@@ -4,6 +4,7 @@
 // Modified by the Podbay contributors.
 
 import { AIChatAgent, type OnChatMessageOptions } from "@cloudflare/ai-chat";
+import { mailboxSettings } from "@podbay/auth/store";
 import type { Language } from "@podbay/i18n";
 import { errorFields, log } from "@podbay/platform/log";
 import { createAI } from "agents/models/ai-sdk";
@@ -17,7 +18,6 @@ import {
 	type UIMessage,
 } from "ai";
 import { z } from "zod";
-import { mailboxSettings } from "../../../../workers/auth/store";
 import { workerLinePart } from "../../shared/assistant-lines";
 import type { AgentEnv as Env } from "../env";
 import { mailboxOfObject } from "../lib/mailbox-rpc";

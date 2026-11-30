@@ -16,7 +16,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { saveOnTop } from "../../app/lib/mailbox-settings.ts";
 import type { MailboxSettings } from "../../app/types/index.ts";
 import type { Signature } from "../../modules/mail/shared/signatures.ts";
-import { updateMailboxSettings } from "../../workers/auth/store.ts";
+import { updateMailboxSettings } from "../../packages/auth/store.ts";
 import {
 	Browser,
 	createMailbox,

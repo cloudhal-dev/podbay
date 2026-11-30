@@ -1,6 +1,14 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { AuthNotConfigured, authFor } from "@podbay/auth/instance";
+import type { ApiContext } from "@podbay/auth/middleware";
+import { MIN_PASSWORD_LENGTH } from "@podbay/auth/options";
+import { placeAnswer, placeState } from "@podbay/auth/place";
+import { recoveryOf } from "@podbay/auth/reset";
+import { secondStepAnswer, secondStepState } from "@podbay/auth/second-step";
+import { sameSecret, secret } from "@podbay/auth/secrets";
+import { claimFirstOwner, mailboxesOf, ownerExists } from "@podbay/auth/store";
 import { parsePlace } from "@podbay/contract/place";
 import { MAILBOX_SCHEMA, noticeSender } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
@@ -10,14 +18,7 @@ import { z } from "zod";
 // The version is fixed when the Worker is built: the bundler takes this one field of the
 // manifest into the code, and nothing is read at runtime.
 import { version } from "../../package.json";
-import { AuthNotConfigured, authFor } from "../auth/instance";
-import type { ApiContext } from "../auth/middleware";
-import { MIN_PASSWORD_LENGTH } from "../auth/options";
-import { recoveryOf } from "../auth/reset";
-import { secondStepAnswer, secondStepState } from "../auth/second-step";
-import { claimFirstOwner, mailboxesOf, ownerExists } from "../auth/store";
-import { placeAnswer, placeState } from "../lib/place";
-import { sameSecret, secret } from "../lib/secrets";
+import type { Env } from "../types";
 
 const OwnerBody = z.object({
 	token: z.string().min(1).max(512),
@@ -26,7 +27,7 @@ const OwnerBody = z.object({
 	password: z.string().min(MIN_PASSWORD_LENGTH).max(256),
 });
 
-export const account = new Hono<ApiContext>();
+export const account = new Hono<ApiContext<Env>>();
 
 /**
  * The last D1 migration applied to this instance, by its file name, or `null` before the first.

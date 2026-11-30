@@ -196,7 +196,7 @@ describe("the D1 migrations, run", () => {
 		const tables = schemaOf(db)
 			.filter((row) => (row as { type: string }).type === "table")
 			.map((row) => (row as { name: string }).name);
-		// The tables the index's code reads (workers/auth/, the routes, mail's count of what left).
+		// The tables the index's code reads (packages/auth/, the routes, mail's count of what left).
 		for (const table of ["user", "session", "account", "instance_roles", "mailboxes", "audit"]) {
 			expect(tables, table).toContain(table);
 		}
