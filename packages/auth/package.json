@@ -28,6 +28,8 @@
 	},
 	"dependencies": {
 		"@better-auth/passkey": "catalog:",
+		"@podbay/contract": "workspace:*",
+		"@podbay/platform": "workspace:*",
 		"better-auth": "catalog:",
 		"hono": "catalog:",
 		"zod": "catalog:"

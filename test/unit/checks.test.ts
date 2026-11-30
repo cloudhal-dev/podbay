@@ -212,6 +212,15 @@ describe("what a package or a module may import, from its own path and manifest"
 		expect(manifestNameProblems([["modules/mail", undefined]])).toHaveLength(1);
 	});
 
+	it("keeps sign-in and access out of the UI, by the package's name and by a path into it", () => {
+		expect(imports("app/lib/a.ts", "@podbay/auth/options")).not.toEqual([]);
+		expect(imports("app/lib/a.ts", "../../packages/auth/store")).not.toEqual([]);
+		expect(imports("modules/mail/app/a.tsx", "@podbay/auth/middleware")).not.toEqual([]);
+		// The Worker's side takes it; the UI takes the packages that are not the Worker's alone.
+		expect(imports("workers/routes/a.ts", "@podbay/auth/store")).toEqual([]);
+		expect(imports("app/lib/a.ts", "@podbay/i18n/dates")).toEqual([]);
+	});
+
 	it("lets a module take sign-in and access only by the package's name, and never the shell by path", () => {
 		// Sign-in and access are the package `@podbay/auth` (ADR-0018, step 2.5): taken by its name.
 		expect(imports("modules/mail/worker/routes/a.ts", "@podbay/auth/middleware")).toEqual([]);

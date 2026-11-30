@@ -3,7 +3,9 @@
  *
  * - Worker-reachable code (`workers/`, `shared/`, `packages/`, a module's `worker/` and
  *   `shared/`) imports no Node-only module;
- * - the UI (`app/`) never imports Worker code, and the Worker never imports the UI;
+ * - the UI (`app/` and a module's `app/`) never imports Worker code, nor a package only the
+ *   Worker runs (`WORKER_ONLY_PACKAGES`: `@podbay/auth`), by name or by path, and the Worker
+ *   never imports the UI;
  * - nothing shipped imports from `scripts/` or `test/`;
  * - the app's code takes its words from `~/i18n`, which hands the app's catalogs to the runtime,
  *   and never from the runtime by its own name, which would read words before they are handed in.
@@ -75,6 +77,15 @@ export function importSpecs(source: string): string[] {
 		[...code.matchAll(pattern)].map((match) => match[1] ?? ""),
 	);
 }
+/**
+ * The packages that are the Worker's alone, which the UI never imports, by name or by path
+ * (rule D5). Sign-in and access (`@podbay/auth`) holds the session, the guard and the index's
+ * store; a package added later that only the Worker may run is named here.
+ */
+export const WORKER_ONLY_PACKAGES: readonly string[] = ["auth"];
+const WORKER_ONLY_NAME = new RegExp(`^@podbay/(${WORKER_ONLY_PACKAGES.join("|")})(/|$)`);
+const WORKER_ONLY_PATH = new RegExp(`(^|/)packages/(${WORKER_ONLY_PACKAGES.join("|")})(/|$)`);
+
 /** The message runtime itself, by its name or its path, but not its dates. */
 const RUNTIME = /^(@podbay\/i18n|.*\bpackages\/i18n)(\/index(\.ts)?)?$/;
 
@@ -297,6 +308,9 @@ export function importProblems(file: string, source: string, world: World = repo
 		}
 		if (ui && /(^|\/)workers\//.test(spec))
 			problems.push(`${file}: the UI imports Worker code (${spec})`);
+		if (ui && (WORKER_ONLY_NAME.test(spec) || WORKER_ONLY_PATH.test(spec))) {
+			problems.push(`${file}: the UI imports a package only the Worker runs (${spec})`);
+		}
 		if (worker && (spec.startsWith("~/") || /(^|\/)app\//.test(spec))) {
 			problems.push(`${file}: the Worker imports UI code (${spec})`);
 		}
