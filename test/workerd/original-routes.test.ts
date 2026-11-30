@@ -165,8 +165,9 @@ describe("showing the original", () => {
 		const day = arrived.slice(0, 10).replaceAll("-", "");
 		expect(day).toMatch(/^\d{8}$/);
 		expect(disposition).toBe(`attachment; filename="message-${day}-${id.slice(0, 8)}.eml"`);
-		// Nothing of the subject or the sender is in the name.
-		expect(disposition).not.toMatch(/shown|ada|sender/i);
+		// Nothing of the subject or the sender is in the name. The id is random hexadecimal and
+		// can spell "ada" by chance, so the words are looked for in the name without it.
+		expect(disposition.replace(id.slice(0, 8), "")).not.toMatch(/shown|ada|sender/i);
 		const bytes = new Uint8Array(await res.arrayBuffer());
 		expect(bytes).toEqual(new TextEncoder().encode(raw));
 		expect(res.headers.get("content-length")).toBe(String(bytes.length));
