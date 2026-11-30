@@ -14,6 +14,7 @@ import {
 	setLiveConnected,
 } from "~/lib/live";
 import { queryKeys } from "~/queries/keys";
+import { refreshStorage } from "~/queries/storage";
 
 /** The key of the notifier's look at the top of the inbox. Only new mail makes it look again. */
 export const newMailKey = (mailboxId: string) => ["new-mail", mailboxId] as const;
@@ -39,6 +40,8 @@ export function refetchMoved(client: QueryClient, mailboxId: string, kinds: Live
 	}
 	// A notification of the device is raised from this and from nothing else.
 	if (kinds.includes("delivery")) invalidate(newMailKey(mailboxId));
+	// How full the mailbox is: read again when mail arrived or went, at most once a minute.
+	if (kinds.includes("delivery") || kinds.includes("mail")) refreshStorage(client, mailboxId);
 }
 
 /**

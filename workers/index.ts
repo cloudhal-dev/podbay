@@ -18,6 +18,7 @@ import { figures } from "./routes/figures";
 import { people } from "./routes/people";
 import { recovery } from "./routes/recovery";
 import { reset } from "./routes/reset";
+import { storageLimitRoutes } from "./routes/storage-limit";
 import { templates } from "./routes/templates";
 
 const app = new Hono<ApiContext>();
@@ -31,6 +32,7 @@ app.route("/", figures);
 app.route("/", people);
 app.route("/", recovery);
 app.route("/", reset);
+app.route("/", storageLimitRoutes);
 app.route("/", templates);
 app.route("/", mail);
 

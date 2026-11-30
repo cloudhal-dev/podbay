@@ -29,6 +29,7 @@ import {
 	textToHtml,
 } from "./email-helpers";
 import { deleteMessage } from "./messages";
+import { storageLimit } from "./room";
 import type { EmailFull } from "./schemas";
 
 // ── Type casts for DO methods not on the base stub type ────────────
@@ -253,6 +254,7 @@ export async function toolDraftReply(
 			thread_id: threadId,
 		},
 		[],
+		(await storageLimit(env.DB)).limit,
 	);
 
 	return {
@@ -335,6 +337,7 @@ export async function toolDraftEmail(
 			thread_id: resolvedThreadId,
 		},
 		[],
+		(await storageLimit(env.DB)).limit,
 	);
 
 	return {
@@ -396,19 +399,23 @@ export async function toolUpdateDraft(
 
 	// The draft keeps its id: it is saved in place (ADR-0011, decision 1).
 	const recipient = (params.to ?? oldDraft.recipient).toLowerCase();
-	const saved = await stub.saveDraft(params.draftId, {
-		subject: params.subject ?? oldDraft.subject,
-		recipient,
-		cc: oldDraft.cc ?? null,
-		bcc: oldDraft.bcc ?? null,
-		// A tool gives no name (ADR-0024, decision 11). A name a person gave stays with its own
-		// address while that address is still a recipient, and goes with it otherwise.
-		recipient_names: namesColumn(
-			storedNames(oldDraft.recipient_names, [recipient, oldDraft.cc, oldDraft.bcc]),
-		),
-		date: new Date().toISOString(),
-		body: verifiedBody,
-	});
+	const saved = await stub.saveDraft(
+		params.draftId,
+		{
+			subject: params.subject ?? oldDraft.subject,
+			recipient,
+			cc: oldDraft.cc ?? null,
+			bcc: oldDraft.bcc ?? null,
+			// A tool gives no name (ADR-0024, decision 11). A name a person gave stays with its own
+			// address while that address is still a recipient, and goes with it otherwise.
+			recipient_names: namesColumn(
+				storedNames(oldDraft.recipient_names, [recipient, oldDraft.cc, oldDraft.bcc]),
+			),
+			date: new Date().toISOString(),
+			body: verifiedBody,
+		},
+		(await storageLimit(env.DB)).limit,
+	);
 	if (!saved) return { error: "Draft not found" };
 
 	return {

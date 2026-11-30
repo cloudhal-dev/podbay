@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { parseStorageLimit } from "@podbay/contract/storage-limit";
 /**
  * Reading the instance's audit log (#11), for whoever manages the instance.
  *
@@ -46,6 +47,7 @@ const TARGET_OF: Record<AuditKind, AuditTarget["kind"] | null> = {
 	"recovery_address.removed": "person",
 	"reset.sent": "person",
 	"reset.used": "person",
+	"instance.storage_limit_changed": null,
 	"mailbox.known_addresses_forgotten": "mailbox",
 	"mailbox.rules_changed": "mailbox",
 	"mailbox.sender_blocked": "mailbox",
@@ -208,6 +210,10 @@ export function projectDetail(
 				...(typeof enabled === "boolean" ? { enabled } : {}),
 				...(typeof knownOnly === "boolean" ? { knownOnly } : {}),
 			};
+		}
+		case "instance.storage_limit_changed": {
+			const limit = parseStorageLimit(field(json(detail), "limit"));
+			return limit === null ? {} : { storageLimit: limit };
 		}
 		case "mailbox.bulk":
 		case "mailbox.bulk_undone": {

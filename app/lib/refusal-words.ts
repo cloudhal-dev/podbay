@@ -112,6 +112,10 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 	NOT_BLOCKED: m("This sender is not blocked."),
 	IMAGE_SENDERS_LIMIT: m("A mailbox shows images always for at most {images} senders."),
 	NOT_AN_IMAGE_SENDER: m("Images from this sender are not always shown."),
+	// A mailbox that fills up (ADR-0027, ADR-0040).
+	MAILBOX_FULL: m(
+		"This mailbox is full. Delete messages for good, or empty Trash and Spam, to make room.",
+	),
 	AUTO_REPLY_EMPTY: m("An automatic reply that is on needs a message."),
 	NO_ORIGINAL: m("This message has no original."),
 	ORIGINAL_MISSING: m("The original of this message is no longer in storage."),

@@ -5,6 +5,7 @@ import { Button, Sidebar, Tooltip, useSidebar } from "@cloudflare/kumo";
 import {
 	ArrowLeftIcon,
 	EnvelopeSimpleIcon,
+	GearSixIcon,
 	type Icon,
 	ListMagnifyingGlassIcon,
 	ShieldCheckIcon,
@@ -39,6 +40,11 @@ export const ADMIN_GROUPS: readonly { label?: string; parts: readonly AdminPart[
 	{
 		label: m("Security"),
 		parts: [{ to: "/admin/audit", label: m("Audit log"), icon: ListMagnifyingGlassIcon }],
+	},
+	{
+		label: m("Instance"),
+		// The limit of a mailbox's size (ADR-0027, decision 4).
+		parts: [{ to: "/admin/settings", label: m("Settings"), icon: GearSixIcon }],
 	},
 ];
 

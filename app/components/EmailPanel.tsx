@@ -31,10 +31,12 @@ import { type ListPaging, useSteps } from "~/hooks/useSteps";
 import { useUIStore } from "~/hooks/useUIStore";
 import { plural, t } from "~/i18n";
 import { heldUntilAnswered } from "~/lib/held-images";
+import { offersDeleteForever, offersTrash } from "~/lib/storage";
 import { unsubscribeFor } from "~/lib/unsubscribe";
 import { htmlToPlainText, splitEmailList, toEmailListValue } from "~/lib/utils";
 import { useDeleteEmail, useEmail, useThreadReplies } from "~/queries/emails";
 import { useMailbox } from "~/queries/mailboxes";
+import { useMailboxStorage } from "~/queries/storage";
 import api, { refusalWords } from "~/services/api";
 import type { Email, Mailbox } from "~/types";
 
@@ -98,6 +100,7 @@ export default function EmailPanel({
 		[askedThread.data, answered],
 	);
 	const deleteEmailMut = useDeleteEmail();
+	const { data: storage } = useMailboxStorage(mailboxId);
 	const sending = useSending(mailboxId);
 	const { data: currentMailbox } = useMailbox(mailboxId) as {
 		data?: Mailbox;
@@ -299,6 +302,30 @@ export default function EmailPanel({
 		}
 	};
 
+	/** Deletes one message for good, from any place, after asking (ADR-0040, decision 5). */
+	const deleteForever = async (target: Email) => {
+		if (!mailboxId) return;
+		const sure = await confirm({
+			title: t("Delete this message forever?"),
+			body: t(
+				"The message will be deleted for good, with every file in it. This cannot be undone.",
+			),
+			action: t("Delete forever"),
+			destructive: true,
+		});
+		if (!sure) return;
+		try {
+			await deleteEmailMut.mutateAsync({ mailboxId, id: target.id });
+			toastManager.add({ title: t("Message deleted forever") });
+			if (target.id === emailId) closePanel();
+		} catch (error) {
+			toastManager.add({
+				title: refusalWords(error, t("The message could not be deleted")),
+				variant: "error",
+			});
+		}
+	};
+
 	const handleDeleteDraft = async (draftMsg?: Email) => {
 		const target = draftMsg || email;
 		if (!mailboxId) return;
@@ -428,6 +455,10 @@ export default function EmailPanel({
 		onReplyAll: () => startCompose({ mode: "reply-all", originalEmail: msg }, "inline"),
 		onForward: () => startCompose({ mode: "forward", originalEmail: msg }, "inline"),
 		onDelete: () => void actions.remove([msg], "message").then(afterLeaving(msg)),
+		// While the mailbox refuses new mail or is full, a message is deleted for good from any
+		// place, and moving to Trash is not offered when full (ADR-0040, decision 5).
+		onDeleteForever: offersDeleteForever(storage) ? () => void deleteForever(msg) : undefined,
+		trashOffered: offersTrash(storage),
 		onMarkUnread: () => {
 			actions.setRead([msg], false, "message");
 			closePanel();

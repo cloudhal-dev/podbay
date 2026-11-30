@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { STORAGE_LIMITS } from "@podbay/contract/storage-limit";
 import type { AuditKind, AuditPerson, AuditRow } from "shared/audit";
 import { m, plural, t } from "~/i18n";
 
@@ -28,6 +29,7 @@ export const KIND_LABEL: Record<AuditKind, string> = {
 	"recovery_address.removed": m("Recovery address removed"),
 	"reset.sent": m("Link to choose a password mailed"),
 	"reset.used": m("New password chosen by a mailed link"),
+	"instance.storage_limit_changed": m("Size of a mailbox changed"),
 	"mailbox.known_addresses_forgotten": m("Known addresses forgotten"),
 	"mailbox.rules_changed": m("Filters changed"),
 	"mailbox.sender_blocked": m("Sender blocked"),
@@ -135,6 +137,10 @@ export function auditSentence(row: AuditRow): string {
 			return t("{person} chose a new password with a link mailed to their recovery address", {
 				person: own,
 			});
+		case "instance.storage_limit_changed":
+			return detail.storageLimit === STORAGE_LIMITS.paid
+				? t("{by} set the size of a mailbox to the Workers Paid plan's, 10 GB", { by })
+				: t("{by} set the size of a mailbox to the Workers Free plan's, 1 GB", { by });
 		case "mailbox.known_addresses_forgotten":
 			return t("{by} made {mailbox} forget the addresses it has written to", { by, mailbox });
 		case "mailbox.rules_changed":

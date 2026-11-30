@@ -8,6 +8,7 @@ import { pointsOf, totalOf } from "~/lib/figures";
 import { queryKeys } from "~/queries/keys";
 import api from "~/services/api";
 import { LazyDailyChart } from "../charts";
+import StorageMeter from "../StorageMeter";
 import Tile from "./Tile";
 
 /**
@@ -54,6 +55,14 @@ export default function MailboxFigures({ mailboxId }: { mailboxId: string }) {
 				/>
 				<Tile label={t("Not sent")} value={figures.data?.notSent} detail={t("Now, drafts again")} />
 			</Grid>
+			{figures.data && (
+				// How full the mailbox is joins its figures (ADR-0027, decision 10).
+				<LayerCard>
+					<LayerCard.Primary>
+						<StorageMeter mailboxId={mailboxId} storage={figures.data.storage} detailed />
+					</LayerCard.Primary>
+				</LayerCard>
+			)}
 			{figures.data && (
 				<LayerCard>
 					<LayerCard.Secondary>

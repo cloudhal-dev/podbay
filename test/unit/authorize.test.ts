@@ -152,12 +152,17 @@ describe("route table", () => {
 			"GET /api/v1/audit instance.manage",
 			// ADR-0019: the instance's figures, for whoever manages it.
 			"GET /api/v1/instance/figures instance.manage",
+			// The limit of a mailbox's size, the instance's setting (ADR-0027, decision 4).
+			"GET /api/v1/instance/storage-limit instance.manage",
+			"PUT /api/v1/instance/storage-limit instance.manage fresh",
 			"GET /api/v1/mailboxes/:mailboxId mailbox.read",
 			"PUT /api/v1/mailboxes/:mailboxId mailbox.manage sensitive",
 			"DELETE /api/v1/mailboxes/:mailboxId mailbox.manage fresh",
 			"GET /api/v1/mailboxes/:mailboxId/live mailbox.read upgrade",
 			// ADR-0019: a mailbox's own figures, for its members.
 			"GET /api/v1/mailboxes/:mailboxId/figures mailbox.read",
+			// How full the mailbox is, to its members (ADR-0027, decision 10).
+			"GET /api/v1/mailboxes/:mailboxId/storage mailbox.read",
 			"GET /api/v1/mailboxes/:mailboxId/members mailbox.members.read",
 			"GET /api/v1/mailboxes/:mailboxId/members/history mailbox.members.manage",
 			"POST /api/v1/mailboxes/:mailboxId/members mailbox.members.manage fresh",

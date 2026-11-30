@@ -36,6 +36,8 @@ import {
 	type LiveState,
 	liveMessage,
 } from "../../shared/live";
+import { isFullError } from "../../shared/storage";
+import * as room from "./room";
 
 /** What a connection keeps through the object's sleep. Neither a session nor a role. */
 interface Held {
@@ -138,6 +140,12 @@ export const ABOUT: Readonly<
 	// The addresses a mailbox has written to are asked for while typing and kept nowhere.
 	forgetAddress: NOTHING,
 	forgetAddresses: NOTHING,
+	// A delete for good writes nothing but `DELETE` in its call, so no counter moves in its turn:
+	// the Worker moves it by a second call once the delete has answered (ADR-0040, decision 3).
+	deleteEmail: NOTHING,
+	emptyBatch: NOTHING,
+	// The second call: it moves the `mail` counter itself.
+	mailChanged: NOTHING,
 	// The mailbox is gone, and its connections with it.
 	purge: NOTHING,
 	// Which mailbox this is (ADR-0029): a row no read of mail shows.
@@ -166,7 +174,14 @@ export function watch<T extends object>(
 			const before = changes(ctx.storage.sql);
 			let answer: unknown;
 			try {
-				answer = await method.apply(this, args);
+				// While the object remembers being full, a method that would write is not tried, and a
+				// full error a method meets is remembered (ADR-0040, decision 4; `./room`).
+				answer = await room.guarded(
+					ctx,
+					name,
+					async () => method.apply(this, args),
+					() => changes(ctx.storage.sql) !== before,
+				);
 				return answer;
 			} finally {
 				try {
@@ -178,7 +193,9 @@ export function watch<T extends object>(
 						tell(ctx, Date.now());
 					}
 				} catch (error) {
-					// The signal never fails the change it is about; the app's slow looking finds it.
+					// The signal never fails the change it is about; the app's slow looking finds it. A
+					// counter the database had no room for is remembered as a full error.
+					if (isFullError(error)) room.rememberFull(ctx, Date.now());
 					log.error("live.signal_failed", errorFields(error));
 				}
 			}

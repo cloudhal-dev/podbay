@@ -34,6 +34,8 @@ export const AUDIT_KINDS = [
 	"recovery_address.removed",
 	"reset.sent",
 	"reset.used",
+	// The instance's setting of a mailbox's limit (ADR-0027, decision 4).
+	"instance.storage_limit_changed",
 	// Mail: what a mailbox's owners and members did to it as a whole.
 	"mailbox.known_addresses_forgotten",
 	"mailbox.rules_changed",
@@ -111,6 +113,8 @@ export interface AuditDetail {
 	readonly address?: string;
 	/** `mailbox.address_added`: the address was another mailbox's before (ADR-0036, question 3). */
 	readonly wasAnothers?: boolean;
+	/** `instance.storage_limit_changed`: the limit chosen, in bytes (ADR-0027, decision 4). */
+	readonly storageLimit?: number;
 }
 
 export interface AuditRow {

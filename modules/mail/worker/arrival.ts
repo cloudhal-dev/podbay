@@ -10,6 +10,8 @@ import { errorFields, log } from "@podbay/platform/log";
  *
  *   a  the mailbox is picked by the envelope recipient; an unknown one is rejected;
  *   b  a declared size that is not between 1 byte and 25 MiB is refused; nothing is read;
+ *      a mailbox that is refusing new mail (from 95 percent of the instance's limit, or full)
+ *      refuses it at step c, before its row, with the reason "Mailbox full" (ADR-0027);
  *   c  a row for the arrival is written in the mailbox: id, key, size, envelope sender, time,
  *      the platform's statement, and the time it rings again if nothing files it;
  *   d  the bytes are stored under that key, all of them, exactly as they came;
@@ -29,10 +31,12 @@ import { errorFields, log } from "@podbay/platform/log";
  */
 import { type InboundEnvelope, routeInbound } from "../shared/inbound";
 import { MAX_ORIGINAL_BYTES } from "../shared/original";
+import { FULL_REASON, isFullError } from "../shared/storage";
 import type { MailEnv as Env } from "./env";
 import { ensureOwnAddress, mailboxOfAddress, noteArrived } from "./lib/addresses";
 import { type MailboxName, mailboxStub } from "./lib/mailbox-rpc";
 import { platformStatement } from "./lib/original";
+import { readStorageLimit } from "./lib/room";
 import { newRawKey } from "./lib/storage-keys";
 
 /** The envelope sender is the sender's text: it is kept as text, and not much of it. */
@@ -109,16 +113,37 @@ export async function receiveEmail(
 
 	// c. The row first: the object below is never in the bucket without it. What the platform
 	// said about the message is kept with it: only this handler is handed it (ADR-0015).
-	await stub.beginArrival({
-		id,
-		raw_key: rawKey,
-		raw_size: size,
-		envelope_from: String(event.from ?? "").slice(0, MAX_ENVELOPE_FROM),
-		auth_results: platformStatement(event.headers),
-		// The address it came to, as routing read it: the mailbox's own or an alias, lower case
-		// and without its tag (ADR-0036, decision 5). Never a header.
-		delivered_to: decision.address,
-	});
+	// A mailbox from 95 percent of the instance's limit writes nothing and says it is full, and
+	// so does a database that refuses the row as full: the message is refused with one fixed
+	// reason, and the handler does not throw. Any other failure is not a full mailbox: the
+	// handler throws, as before, and the message is never refused for good on a guess
+	// (ADR-0027, decisions 7 to 9; ADR-0040, decisions 7 and 8).
+	// Read without a fallback: a failure here throws, before anything is written (see above).
+	const { limit } = await readStorageLimit(env.DB);
+	let begun: "begun" | "full";
+	try {
+		begun = await stub.beginArrival(
+			{
+				id,
+				raw_key: rawKey,
+				raw_size: size,
+				envelope_from: String(event.from ?? "").slice(0, MAX_ENVELOPE_FROM),
+				auth_results: platformStatement(event.headers),
+				// The address it came to, as routing read it: the mailbox's own or an alias, lower case
+				// and without its tag (ADR-0036, decision 5). Never a header.
+				delivered_to: decision.address,
+			},
+			limit,
+		);
+	} catch (error) {
+		if (!isFullError(error)) throw error;
+		begun = "full";
+	}
+	if (begun === "full") {
+		log.warn("inbound.mailbox_full", { mailbox: mailbox.id });
+		event.setReject(FULL_REASON);
+		return;
+	}
 
 	// d. The bytes, exactly as they came: nothing added, removed or decoded, and no metadata.
 	try {

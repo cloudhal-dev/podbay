@@ -36,6 +36,7 @@ import { handleForwardEmail, handleReplyEmail } from "./routes/reply-forward";
 import { rules } from "./routes/rules";
 import { sending } from "./routes/sending";
 import { snooze } from "./routes/snooze";
+import { fullAnswer, storage } from "./routes/storage";
 
 type AppContext = Context<ApiContext>;
 
@@ -71,6 +72,10 @@ const app = new Hono<ApiContext>();
 
 // Mail's routes. The shell mounts them behind its guard (workers/index.ts), which decides access
 // for every one of them; nothing here checks access again.
+// How full the mailbox is (ADR-0027): first, so a write that adds data is weighed before any
+// route of mail's runs. A full error from the mailbox, wherever it is met, is `MAILBOX_FULL`.
+app.route("/", storage);
+app.onError(fullAnswer);
 app.route("/", mailboxes);
 app.route("/", addresses);
 app.route("/", keys);

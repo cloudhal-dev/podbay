@@ -220,12 +220,16 @@ describe("the environment the tools run with", () => {
 		expect(await real.getImageSenders?.()).toMatchObject([{ sender: "asker@elsewhere.test" }]);
 		expect(await real.removeImageSender?.("asker@elsewhere.test")).toBe(true);
 		expect(await real.getAutoReply?.()).toMatchObject({ reply: { isEnabled: true } });
-		await real.beginArrival?.({
-			id: "by-the-handler",
-			raw_key: "raw/by-the-handler",
-			raw_size: 1,
-			envelope_from: "asker@elsewhere.test",
-		});
+		// The handler hands the instance's limit with it (ADR-0027): here the Free plan's.
+		await real.beginArrival?.(
+			{
+				id: "by-the-handler",
+				raw_key: "raw/by-the-handler",
+				raw_size: 1,
+				envelope_from: "asker@elsewhere.test",
+			},
+			1_000_000_000,
+		);
 		expect(
 			await real.fileArrival?.("by-the-handler", {
 				kind: "parsed",

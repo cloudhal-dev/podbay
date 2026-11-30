@@ -19,6 +19,7 @@ import { Folders } from "../../shared/folders";
 import type { MailEnv as Env } from "../env";
 import { isPromptInjectionText, verifyDraft } from "../lib/ai";
 import { getMailboxStub, stripHtmlToText, textToHtml } from "../lib/email-helpers";
+import { storageLimit } from "../lib/room";
 import type { EmailFull, EmailMetadata } from "../lib/schemas";
 import { asData, DATA_CLOSE, DATA_OPEN } from "./prompt";
 import { createAgentTools, DRAFT_TOOL_NAMES, isSavedDraft } from "./tools";
@@ -222,6 +223,7 @@ export async function runAutoDraft(
 					thread_id: event.threadId,
 				},
 				[],
+				(await storageLimit(env.DB)).limit,
 			);
 			draftSaved = true;
 		}

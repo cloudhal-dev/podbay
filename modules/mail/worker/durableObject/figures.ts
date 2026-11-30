@@ -18,7 +18,7 @@
  * subject, name or id leaves here.
  */
 import { lastDays, windowOf } from "@podbay/contract/days";
-import type { MailboxDay, MailboxFigures } from "../../shared/figures";
+import type { MailboxCounts, MailboxDay } from "../../shared/figures";
 import { AUTO_REPLY } from "../../shared/rules";
 import { placeMarks } from "./submissions";
 
@@ -30,7 +30,7 @@ import { placeMarks } from "./submissions";
 const AUTOMATIC_MARK = JSON.stringify({ key: AUTO_REPLY.header.toLowerCase() }).slice(1, -1);
 
 /** The mailbox's figures as of `now`, in milliseconds. */
-export function figuresOf(sql: SqlStorage, now: number): MailboxFigures {
+export function figuresOf(sql: SqlStorage, now: number): MailboxCounts {
 	const days = lastDays(now);
 	const { from, until } = windowOf(days);
 	const byDay = new Map<string, { arrived: number; sent: number; automatic: number }>(

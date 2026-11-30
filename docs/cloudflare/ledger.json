@@ -197,12 +197,16 @@
 		{
 			"id": "runtime.email.message.setReject",
 			"kind": "runtime",
-			"relies": "`message.setReject(reason)` refuses the message with a permanent SMTP error. Podbay calls it for an unknown recipient and for a declared size it does not accept.",
+			"relies": "`message.setReject(reason)` refuses the message with a permanent SMTP error. Podbay calls it for an unknown recipient, for a declared size it does not accept, and for a mailbox that is refusing new mail or whose database refused the arrival's row as full (ADR-0027, decisions 7 to 9).",
 			"source": "https://developers.cloudflare.com/email-service/api/route-emails/email-handler/",
 			"pageUpdated": "2026-11-17",
 			"verifiedAt": "2026-11-17",
 			"evidence": "Reject emails with a permanent SMTP error:",
-			"code": ["modules/mail/worker/arrival.ts", "modules/mail/shared/inbound.ts"]
+			"code": [
+				"modules/mail/worker/arrival.ts",
+				"modules/mail/shared/inbound.ts",
+				"modules/mail/shared/storage.ts"
+			]
 		},
 		{
 			"id": "runtime.email.authentication_results",
@@ -599,7 +603,7 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-17",
 			"evidence": "10 GB on Workers Paid, or 1 GB on the Free plan",
-			"code": ["docs/architecture.md"],
+			"code": ["docs/architecture.md", "packages/contract/storage-limit.ts"],
 			"note": "10 GB holds on Workers Paid only. On the Free plan one Durable Object stores 1 GB and the account 5 GB in total."
 		},
 		{
@@ -2617,7 +2621,12 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-30",
 			"evidence": "write operations (such as `INSERT`, `UPDATE`, or calls to the `put()` and `sql.exec()` storage APIs) will fail with the following error:",
-			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"code": [
+				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
+				"modules/mail/worker/durableObject/room.ts",
+				"modules/mail/worker/arrival.ts",
+				"test/workerd/full-helpers.ts"
+			],
 			"note": "The error the page then shows is `database or disk is full: SQLITE_FULL`. The same answer gives the limit as \"10 GB on Workers Paid, or 1 GB on the Free plan\", while the page's table gives \"Storage per Durable Object\" as 10 GB with a footnote that Free accounts have 5 GB in all; Podbay builds for the smaller (ADR-0027, decision 4)."
 		},
 		{
@@ -2628,8 +2637,14 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Read operations (such as `SELECT` queries, `get()`, and `list()` calls) will continue to work, and `DELETE` operations will also succeed so that you can remove data to free up space.",
-			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
-			"note": "The page does not say whether the size the object reads (`databaseSize`) goes down after a delete; ADR-0040, decision 6, tries it first."
+			"code": [
+				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
+				"modules/mail/worker/durableObject/deleting.ts",
+				"modules/mail/worker/durableObject/emptying.ts",
+				"modules/mail/worker/durableObject/room.ts",
+				"test/unit/deleting-for-good.test.ts"
+			],
+			"note": "The page does not say whether the size the object reads (`databaseSize`) goes down after a delete; ADR-0040, decision 6, tries it first: in the local runtime (workerd 1.20261123.1, on 2026-11-30) it goes down, 237,568 bytes empty, 7,319,552 with 200 messages, 237,568 again after they were deleted for good (`test/workerd/full-mailbox.test.ts`); not yet seen on Cloudflare's network. Nor does it say whether a `DELETE` that fires a trigger writing to a full-text index (the mailbox's `search_forget`, ADR-0031) counts as a delete: the index's own tables are written by such a delete, inside SQLite."
 		},
 		{
 			"id": "runtime.durable_objects.sqlite_full.match",
@@ -2639,7 +2654,10 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-30",
 			"evidence": "if (e.message.includes(\"SQLITE_FULL\")) {",
-			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"code": [
+				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
+				"modules/mail/shared/storage.ts"
+			],
 			"note": "The sample catches the error inside the object. Whether the text reaches a Worker that called the object over RPC is not said: needs verification (ADR-0040, decision 10)."
 		},
 		{
@@ -2650,7 +2668,12 @@
 			"pageUpdated": null,
 			"verifiedAt": "2026-11-30",
 			"evidence": "// The transaction was auto-rolledback, re-enabling the auto commit mode, so we should fail",
-			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"code": [
+				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
+				"modules/mail/worker/durableObject/live.ts",
+				"modules/mail/worker/durableObject/room.ts",
+				"modules/mail/worker/lib/messages.ts"
+			],
 			"note": "The comment is in `SqliteDatabase::handleCriticalError`, for `SQLITE_FULL`, `SQLITE_IOERR`, `SQLITE_NOMEM` and `SQLITE_INTERRUPT`. In the same commit `src/workerd/io/actor-sqlite.c++` answers such an error in `ActorSqlite::onCriticalError` by breaking the output gate (`broken.outputGateBroken`). No documentation page says this; SQLite's own page says that after SQLITE_FULL a transaction may or may not be rolled back. What the caller then sees is not known."
 		},
 		{
@@ -2663,9 +2686,10 @@
 			"evidence": "The current SQLite database size in bytes.",
 			"code": [
 				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
-				"docs/adr/0027-a-mailbox-that-fills-up.md"
+				"docs/adr/0027-a-mailbox-that-fills-up.md",
+				"modules/mail/worker/durableObject/room.ts"
 			],
-			"note": "The page does not say whether the size goes down after a `DELETE`, nor whether reading it costs anything."
+			"note": "The page does not say whether the size goes down after a `DELETE`, nor whether reading it costs anything. The runtime types installed with the pinned toolchain (`wrangler types`, workerd 1.20261123.1, read on 2026-11-30) declare it on `SqlStorage` as `get databaseSize(): number;`. Podbay reads it at every arrival, every write that adds data and every `GET …/storage`, and keeps no copy: if a reading is found to cost something, ADR-0027's decision 6 keeps the last one for 60 seconds."
 		},
 		{
 			"id": "runtime.durable_objects.sql.pragmas",
@@ -2688,7 +2712,9 @@
 			"evidence": "Durable Objects both bills and measures storage based on a gigabyte (1 GB = 1,000,000,000 bytes) and not a gibibyte (GiB).",
 			"code": [
 				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
-				"docs/adr/0027-a-mailbox-that-fills-up.md"
+				"docs/adr/0027-a-mailbox-that-fills-up.md",
+				"packages/contract/storage-limit.ts",
+				"app/lib/storage.ts"
 			],
 			"note": "The sentence is a footnote of the account's storage on the page's table; the page uses the same unit for the limit of each object."
 		},
@@ -2700,7 +2726,11 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-30",
 			"evidence": "| Rows written <sup>1,2,3,4</sup> | 100,000 / day | First 50 million / month included + $1.00 / million rows |",
-			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"code": [
+				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
+				"app/admin/SettingsPage.tsx",
+				"app/hooks/useEmptyPlace.ts"
+			],
 			"note": "The page does not say whether the 100,000 are the account's or each object's; the account's is the narrower reading. The Workers pricing page (updated 2026-11-18) gives the same figure for D1, a separate row."
 		},
 		{
@@ -2711,7 +2741,11 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-30",
 			"evidence": "If you exceed any one of the free tier limits, further operations of that type will fail with an error.",
-			"code": ["docs/adr/0040-a-full-mailbox-what-the-platform-allows.md"],
+			"code": [
+				"docs/adr/0040-a-full-mailbox-what-the-platform-allows.md",
+				"modules/mail/worker/arrival.ts",
+				"app/admin/SettingsPage.tsx"
+			],
 			"note": "The same page: \"Daily free limits reset at 00:00 UTC.\" It does not give the error's text: needs verification."
 		},
 		{

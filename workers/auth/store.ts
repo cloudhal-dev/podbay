@@ -68,7 +68,11 @@ function toRow(raw: Omit<RawMailbox, "role">): MailboxRow {
 	};
 }
 
-function auditStatement(db: D1Database, entry: AuditEntry, now: string): D1PreparedStatement {
+export function auditStatement(
+	db: D1Database,
+	entry: AuditEntry,
+	now: string,
+): D1PreparedStatement {
 	return db
 		.prepare(
 			`insert into "audit" ("id", "at", "actor_user_id", "action", "target", "detail") values (?1, ?2, ?3, ?4, ?5, ?6)`,
