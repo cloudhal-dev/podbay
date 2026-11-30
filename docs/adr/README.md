@@ -43,3 +43,8 @@ Decisions are immutable once accepted. A later ADR supersedes an earlier one; th
 | [0037](0037-delivery-bounce-and-complaint-events.md) | What happened to a sent message is read from the sending service's events, matched by its id, kept for each recipient | Proposed, 2026-11-30 |
 | [0038](0038-one-message-written-at-a-time.md) | One message is written at a time, and the others wait in Drafts, one press away | Proposed, 2026-11-30 |
 | [0039](0039-swiping-a-line-on-a-phone.md) | On a phone a line can be swiped to archive or delete it, as the person chose, with the button's Undo | Proposed, 2026-11-30 |
+| [0040](0040-a-full-mailbox-what-the-platform-allows.md) | A full mailbox, as far as the platform allows: only deleting for good is promised at 100 percent (amends ADR-0027, decisions 3, 7, 9 and 11) | Proposed, 2026-11-30 |
+| [0041](0041-a-second-step-is-required.md) | Owners and administrators must have a second step, and until they do they can only set one up | Proposed, 2026-11-30 |
+| [0042](0042-a-recovery-address-outside-podbay.md) | A person may prove an address outside Podbay, and a link to choose a new password is mailed there | Proposed, 2026-11-30 |
+| [0043](0043-a-default-text-style-for-new-messages.md) | A person chooses the font, size and colour their new messages start in, from short fixed lists | Proposed, 2026-11-30 |
+| [0044](0044-a-picture-in-the-text-of-a-message.md) | A picture put into the text of a message leaves as a part of the message that the text points to | Proposed, 2026-11-30 |
