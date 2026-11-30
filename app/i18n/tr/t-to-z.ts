@@ -50,6 +50,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"The conversation with the assistant will be removed. Your mail is not touched.":
 		"Asistanla olan sohbet kaldırılır. Postalarınıza dokunulmaz.",
 	"The defaults could not be saved": "Varsayılanlar kaydedilemedi",
+	"The draft could not be opened.": "Taslak açılamadı.",
 	"The draft will be deleted. This cannot be undone.": "Taslak silinir. Bu işlem geri alınamaz.",
 	"The end must be after the beginning.": "Bitiş, başlangıçtan sonra olmalı.",
 	"The file could not be added. Try again.": "Dosya eklenemedi. Yeniden deneyin.",
@@ -185,6 +186,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"This document can contain macros, which are programs that run when it is opened.":
 		"Bu belge, açıldığında çalışan programlar olan makrolar içerebilir.",
 	"This does not look like an address": "Bu bir adrese benzemiyor",
+	"This draft is no longer in Drafts.": "Bu taslak artık Taslaklar'da değil.",
 	"This file can do harm": "Bu dosya zarar verebilir",
 	"This file is already attached.": "Bu dosya zaten ekli.",
 	"This folder is empty.": "Bu klasör boş.",
