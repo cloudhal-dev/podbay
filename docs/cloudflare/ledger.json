@@ -2644,7 +2644,7 @@
 				"modules/mail/worker/durableObject/room.ts",
 				"test/unit/deleting-for-good.test.ts"
 			],
-			"note": "The page does not say whether the size the object reads (`databaseSize`) goes down after a delete; ADR-0040, decision 6, tries it first (`test/workerd/full-mailbox.test.ts`, in the local runtime only). Nor does it say whether a `DELETE` that fires a trigger writing to a full-text index (the mailbox's `search_forget`, ADR-0031) counts as a delete: the index's own tables are written by such a delete, inside SQLite."
+			"note": "The page does not say whether the size the object reads (`databaseSize`) goes down after a delete; ADR-0040, decision 6, tries it first: in the local runtime (workerd 1.20261123.1, on 2026-11-30) it goes down, 237,568 bytes empty, 7,319,552 with 200 messages, 237,568 again after they were deleted for good (`test/workerd/full-mailbox.test.ts`); not yet seen on Cloudflare's network. Nor does it say whether a `DELETE` that fires a trigger writing to a full-text index (the mailbox's `search_forget`, ADR-0031) counts as a delete: the index's own tables are written by such a delete, inside SQLite."
 		},
 		{
 			"id": "runtime.durable_objects.sqlite_full.match",
