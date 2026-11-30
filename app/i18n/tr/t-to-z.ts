@@ -557,12 +557,15 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Bunu gönderen kişi artık bu posta kutusundan gönderemiyor ya da hesabı o zamandan beri kurtarıldı.",
 	"The address this message is from is no longer the address of this mailbox.":
 		"Bu iletinin gönderen adresi artık bu posta kutusunun adresi değil.",
+	"The mark could not be taken off.": "İşaret kaldırılamadı.",
 	"The message could not leave within a day of its time.":
 		"İleti, zamanından sonraki bir gün içinde gidemedi.",
 	"The sending service gave no answer, so the message may have been sent. Check with the recipient before you send it again.":
 		"Gönderim hizmeti yanıt vermedi; ileti gönderilmiş olabilir. Yeniden göndermeden önce alıcıya sorun.",
 	"The message could not be delivered. The sending service does not say whether another recipient got it.":
 		"İleti teslim edilemedi. Gönderim hizmeti, başka bir alıcının iletiyi alıp almadığını söylemiyor.",
+	"The message could not be reported.": "İleti bildirilemedi.",
+	"The phishing mark is taken off.": "Kimlik avı işareti kaldırıldı.",
 	"This instance has sent as much mail as it may today.":
 		"Bu kurulum bugün gönderebileceği kadar posta gönderdi.",
 	"The sending service refused the message.": "Gönderim hizmeti iletiyi reddetti.",
@@ -579,9 +582,20 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	// Snooze and mute (ADR-0010)
 	"The time is in this device's time zone. Until then the conversation waits in Snoozed.":
 		"Saat, bu cihazın saat dilimindedir. O zamana kadar yazışma Ertelenenler'de bekler.",
+	"This message was reported as phishing. Its links may lead to a page that asks for a password or a payment, and its pictures tell the sender that you opened it. They stay on only while this message is open here.":
+		"Bu ileti kimlik avı olarak bildirildi. Bağlantıları parola ya da ödeme isteyen bir sayfaya götürebilir, görselleri de iletiyi açtığınızı gönderene bildirir. Yalnızca bu ileti burada açık kaldığı sürece açık kalırlar.",
 	Tomorrow: "Yarın",
+	"Turn on links and pictures": "Bağlantıları ve görselleri aç",
+	"Turn on links and pictures?": "Bağlantılar ve görseller açılsın mı?",
+	"Turn them on": "Onları aç",
 	Unmute: "Sesi aç",
 	Unsnooze: "Ertelemeyi kaldır",
+	"You turned its links and pictures on for now.":
+		"Bağlantılarını ve görsellerini şimdilik açtınız.",
+	"{by} reported a message in {mailbox} as phishing":
+		"{by}, {mailbox} posta kutusunda bir iletiyi kimlik avı olarak bildirdi",
+	"{by} took the phishing mark off a message in {mailbox}":
+		"{by}, {mailbox} posta kutusunda bir iletinin kimlik avı işaretini kaldırdı",
 	"{count} conversations back in the Inbox": "{count} yazışma Gelen Kutusu'na geri döndü",
 	"{count} conversations muted": "{count} yazışma sessize alındı",
 	"{count} conversations snoozed until {time}": "{count} yazışma şu zamana kadar ertelendi: {time}",

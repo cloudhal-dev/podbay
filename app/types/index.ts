@@ -146,6 +146,11 @@ export interface Email {
 	sender_name?: string | null;
 	/** On a conversation's line: each participant's address, in lower case, to its sender's name. */
 	sender_names?: Record<string, string>;
+	/**
+	 * The message was reported as phishing, and when (ADR-0034); on a line, a message of the
+	 * conversation in that place was. Who reported it is never answered.
+	 */
+	phishing?: { at: string } | null;
 	snippet?: string | null;
 	// Thread aggregate fields (only present in threaded list view)
 	thread_count?: number;

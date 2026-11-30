@@ -9,6 +9,7 @@ import {
 	EnvelopeOpenIcon,
 	EnvelopeSimpleIcon,
 	PaperclipIcon,
+	ShieldWarningIcon,
 	StarIcon,
 	TrashIcon,
 	TrayIcon,
@@ -489,6 +490,17 @@ export default function MessageList({
 														className="shrink-0 text-kumo-subtle"
 													>
 														<BellSlashIcon size={13} aria-hidden="true" />
+													</span>
+												)}
+												{/* Reported as phishing: every member sees it, wherever it is (ADR-0034). */}
+												{email.phishing && (
+													<span
+														role="img"
+														aria-label={t("Reported as phishing")}
+														title={t("Reported as phishing")}
+														className="shrink-0 text-kumo-danger"
+													>
+														<ShieldWarningIcon size={13} weight="fill" aria-hidden="true" />
 													</span>
 												)}
 												{email.has_draft && (

@@ -67,6 +67,9 @@ export const WRITES: Record<string, LiveKind[]> = {
 	snooze: ["mail"],
 	unmute: ["mail"],
 	unsnooze: ["mail"],
+	// Reporting phishing (ADR-0034, decision 9): a mark every member sees, and a move to Spam.
+	clearPhishing: ["mail"],
+	reportPhishing: ["mail"],
 	// Mail, when lines were ticked; nothing, when a filter was only counted
 	bulk: ["mail"],
 	// Arrival

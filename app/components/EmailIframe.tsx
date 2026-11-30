@@ -23,6 +23,13 @@ interface EmailIframeProps {
 	onAlwaysShow?: () => void;
 	/** On a message whose images are shown that way, for whoever may change the list. */
 	onStopShowing?: () => void;
+	/**
+	 * A message reported as phishing (ADR-0034, decisions 5 and 6): `off` until the reader turned
+	 * links and pictures on for it, then `on`. Off, the frame has no link and loads nothing, and
+	 * neither "Show images" nor "Always show images from this sender" is offered; on, both are
+	 * on for this document. The warning above the message is the caller's.
+	 */
+	reported?: "off" | "on";
 }
 
 /**
@@ -41,6 +48,7 @@ export default function EmailIframe({
 	shownForSender = false,
 	onAlwaysShow,
 	onStopShowing,
+	reported,
 }: EmailIframeProps) {
 	const iframeRef = useRef<HTMLIFrameElement>(null);
 	const [height, setHeight] = useState(autoSize ? 100 : 0);
@@ -59,7 +67,10 @@ export default function EmailIframe({
 	const reports = useRef<{ document: string } & FrameReports>({ document: "", counts: new Map() });
 	// Asked for per message: a new body starts with remote content hidden again.
 	const [allowedFor, setAllowedFor] = useState<string | null>(null);
-	const allowRemote = shownForSender || allowedFor === body;
+	// A reported message decides by itself: off until the reader turned both on (ADR-0034).
+	const allowRemote =
+		reported === undefined ? shownForSender || allowedFor === body : reported === "on";
+	const links = reported !== "off";
 
 	const handleMessage = useCallback(
 		(event: MessageEvent) => {
@@ -89,18 +100,21 @@ export default function EmailIframe({
 	}, [handleMessage]);
 
 	const sanitized = useMemo(
-		() => sanitizeMailHtml(body, { allowRemote, purify: DOMPurify as unknown as Purifier }),
-		[body, allowRemote],
+		() => sanitizeMailHtml(body, { allowRemote, links, purify: DOMPurify as unknown as Purifier }),
+		[body, allowRemote, links],
 	);
 	// Shown for its sender: whether the message has remote content at all, to say so above it. The
 	// renderer counts what it holds back, so it is asked once more, holding everything back.
 	const remoteOfSender = useMemo(
 		() =>
-			shownForSender
-				? sanitizeMailHtml(body, { allowRemote: false, purify: DOMPurify as unknown as Purifier })
-						.blockedRemote
+			shownForSender && reported === undefined
+				? sanitizeMailHtml(body, {
+						allowRemote: false,
+						links,
+						purify: DOMPurify as unknown as Purifier,
+					}).blockedRemote
 				: 0,
-		[body, shownForSender],
+		[body, shownForSender, reported, links],
 	);
 
 	// One document per body. It is given to the frame once, as an attribute, and every document
@@ -123,7 +137,7 @@ export default function EmailIframe({
 
 	return (
 		<>
-			{sanitized.blockedRemote > 0 && (
+			{sanitized.blockedRemote > 0 && reported === undefined && (
 				<div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2 mb-2 rounded-md bg-kumo-tint text-xs text-kumo-strong">
 					<span>{t("Remote images are hidden to protect your privacy.")}</span>
 					<div className="flex flex-wrap items-center gap-2">

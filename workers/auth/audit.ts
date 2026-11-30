@@ -53,6 +53,8 @@ const TARGET_OF: Record<AuditKind, AuditTarget["kind"] | null> = {
 	"mailbox.auto_reply_changed": "mailbox",
 	"mailbox.image_sender_added": "mailbox",
 	"mailbox.image_sender_removed": "mailbox",
+	"mailbox.phishing_reported": "mailbox",
+	"mailbox.phishing_cleared": "mailbox",
 	"mailbox.bulk": "mailbox",
 	"mailbox.bulk_undone": "mailbox",
 };

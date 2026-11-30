@@ -30,6 +30,7 @@ import * as live from "./live";
 import { applyMigrations, mailboxMigrations } from "./migrations";
 import * as mute from "./mute";
 import * as originals from "./originals";
+import * as phishing from "./phishing";
 import * as ringing from "./ringing";
 import * as rules from "./rules";
 import { countSearchResults, searchEmails } from "./search";
@@ -509,6 +510,17 @@ export class MailboxDO extends DurableObject<Env> {
 		return mute.unmute(this.ctx.storage, emailId);
 	}
 
+	// ── Reporting phishing (ADR-0034, ./phishing): no tool's, and nothing leaves ──
+
+	/** Marks a received message as reported by a person, and moves it to Spam. */
+	async reportPhishing(emailId: string, by: string) {
+		return phishing.report(this.ctx.storage, emailId, by, Date.now());
+	}
+	/** Takes the mark off and moves nothing. */
+	async clearPhishing(emailId: string) {
+		return phishing.clear(this.ctx.storage.sql, emailId);
+	}
+
 	// ── Known addresses (ADR-0012, ./known) ────────────────────────
 	// A mailbox learns an address in one place: where a message has left (`./leaving`).
 
@@ -566,11 +578,12 @@ export class MailboxDO extends DurableObject<Env> {
 	/**
 	 * The same rows, each with the labels its conversation carries, whether it carries files
 	 * (#114), what a message says about its way out (ADR-0016), whether its conversation is muted
-	 * and when it comes back from Snoozed (ADR-0010), and its sender's name (ADR-0033).
+	 * and when it comes back from Snoozed (ADR-0010), its sender's name (ADR-0033) and whether it
+	 * was reported as phishing, without who reported it (ADR-0034).
 	 */
 	#shown<T extends object>(list: T[]) {
 		const { sql } = this.ctx.storage;
-		const marked = withSenderNames(sql, list);
+		const marked = phishing.withPhishing(sql, withSenderNames(sql, list));
 		return snooze.withQuiet(
 			sql,
 			files.withFiles(sql, submissions.withSubmissions(sql, labels.withLabels(sql, marked))),

@@ -538,10 +538,10 @@ describe("a tool gets nothing of the original (ADR-0015, decision 21)", () => {
 			state.storage.sql.exec(
 				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body, thread_id,
 						raw_headers, raw_key, raw_size, unparsed, auth_results,
-						sender_name)
+						sender_name, phishing_reported_at, phishing_reported_by)
 					 VALUES ('with-original', 'inbox', 'Kept whole', 'ada@sender.test', ?1, ?2, 'Parsed text',
 						'thread-original', '[]', ?3, ?4, NULL, ?5,
-						'Ada Planted Name')`,
+						'Ada Planted Name', '2026-11-30T10:00:00.000Z', 'reporter-person-id')`,
 				TEAM,
 				new Date().toISOString(),
 				KEY,
@@ -632,9 +632,12 @@ describe("a tool gets nothing of the original (ADR-0015, decision 21)", () => {
 				"authentication",
 				"mx.cloudflare.net",
 				"THE-ORIGINAL-BYTES",
-				// A sender's name (ADR-0033, decision 10) is not among the named fields.
+				// A sender's name (ADR-0033, decision 10) and the phishing mark (ADR-0034, decision
+				// 11) are not among the named fields, so neither reaches a tool.
 				"sender_name",
 				"Ada Planted Name",
+				"phishing",
+				"reporter-person-id",
 			]) {
 				expect(answer.text, kept).not.toContain(kept);
 			}

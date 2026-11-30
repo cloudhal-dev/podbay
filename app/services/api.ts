@@ -377,6 +377,17 @@ const api = {
 		post<{ status: "unmuted"; messages: number }>(
 			`/api/v1/mailboxes/${mailboxId}/emails/${id}/unmute`,
 		),
+	/**
+	 * Reports a received message as phishing (ADR-0034): the mailbox marks it for everyone in it
+	 * and moves it to Spam. Nothing is sent anywhere.
+	 */
+	reportPhishing: (mailboxId: string, id: string) =>
+		post<{ status: "reported"; marked: boolean; moved: boolean }>(
+			`/api/v1/mailboxes/${mailboxId}/emails/${id}/phishing`,
+		),
+	/** Takes the mark off, an owner's; the message stays where it is. */
+	clearPhishing: (mailboxId: string, id: string) =>
+		del<void>(`/api/v1/mailboxes/${mailboxId}/emails/${id}/phishing`),
 	moveEmail: (mailboxId: string, id: string, folderId: string) =>
 		post<void>(`/api/v1/mailboxes/${mailboxId}/emails/${id}/move`, { folderId }),
 	getThread: (mailboxId: string, threadId: string, opts?: { signal?: AbortSignal }) =>

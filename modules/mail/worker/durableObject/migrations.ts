@@ -505,6 +505,16 @@ export const mailboxMigrations: Migration[] = [
 		name: "27_sender_name",
 		sql: `ALTER TABLE emails ADD COLUMN sender_name TEXT;`,
 	},
+	{
+		// ADR-0034: a message reported as phishing carries the mark on its row: when, and the id of
+		// the person who reported it, which only the audit log reads. The mark follows the message
+		// wherever it is moved and goes with its row. Nothing is rewritten: nothing is reported.
+		name: "28_phishing_mark",
+		sql: `
+			ALTER TABLE emails ADD COLUMN phishing_reported_at TEXT;
+			ALTER TABLE emails ADD COLUMN phishing_reported_by TEXT;
+		`,
+	},
 ];
 
 /**

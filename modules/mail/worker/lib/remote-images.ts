@@ -20,8 +20,13 @@ export async function withRemoteImages<T>(stub: ListReader, messages: readonly T
 	const list = (await stub.getImageSenders()).map((one) => one.sender);
 	return messages.map((message) => {
 		if (typeof message !== "object" || message === null) return message;
-		const { sender, folder_id } = message as { sender?: unknown; folder_id?: unknown };
-		return imagesShownFor(list, sender, folder_id)
+		const { sender, folder_id, phishing } = message as {
+			sender?: unknown;
+			folder_id?: unknown;
+			phishing?: unknown;
+		};
+		// A message reported as phishing never shows them by itself (ADR-0034, decision 6).
+		return imagesShownFor(list, sender, folder_id, phishing)
 			? { ...message, remote_images: REMOTE_IMAGES_BY_SENDER }
 			: message;
 	});

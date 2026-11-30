@@ -8,9 +8,10 @@
  * its own:
  *
  * 1. `sanitizeMailHtml` removes script, forms, frames, embedded objects and event handlers,
- *    takes remote resources out unless the reader asked for them, and takes out every resource
- *    address that is neither embedded data nor remote: a relative address would resolve against
- *    the app itself. It takes out the ways a message is known to move by itself, which the sizing
+ *    takes remote resources out unless the reader asked for them, takes every link out of a
+ *    message reported as phishing until the reader insists (`links: false`, ADR-0034), and
+ *    takes out every resource address that is neither embedded data nor remote: a relative
+ *    address would resolve against the app itself. It takes out the ways a message is known to move by itself, which the sizing
  *    script would take for a message at rest (see `readStyle`). It also folds the quoted text at
  *    the end of a reply away behind one line.
  * 2. `mailDocument` wraps the result in a document whose content policy allows no script except
@@ -72,6 +73,17 @@ const SANITIZE_CONFIG = {
 	ADD_ATTR: ["target"],
 	FORCE_BODY: true,
 };
+
+/**
+ * A message reported as phishing is shown without links (ADR-0034, decision 5): an image map's
+ * areas go with the rest, and every element loses what would make it one.
+ */
+const WITHOUT_LINKS_CONFIG = {
+	...SANITIZE_CONFIG,
+	FORBID_TAGS: [...SANITIZE_CONFIG.FORBID_TAGS, "area"],
+};
+/** What makes an element a link, or makes a link open somewhere. */
+const LINK_ATTRIBUTES = ["href", "xlink:href", "target", "rel"];
 
 /** What an address parser drops wherever it stands in an address. */
 const DROPPED_IN_ADDRESS = /[\t\n\r]/g;
@@ -331,16 +343,22 @@ function readStyle(node: Element, allowRemote: boolean): number {
 
 /**
  * Sanitise a message body. With `allowRemote` false, every attribute that would load a remote
- * resource is removed and counted, so the reader can be told and can choose to load them.
+ * resource is removed and counted, so the reader can be told and can choose to load them. With
+ * `links` false (a message reported as phishing, ADR-0034), no element of the result is a link:
+ * every element loses `href`, `xlink:href`, `target` and `rel` and keeps its text, and an image
+ * map's `<area>` is taken out; nothing in the frame can be followed.
  */
 export function sanitizeMailHtml(
 	body: string,
-	options: { readonly allowRemote: boolean; readonly purify: Purifier },
+	options: { readonly allowRemote: boolean; readonly links: boolean; readonly purify: Purifier },
 ): SanitizedMail {
 	let blockedRemote = 0;
-	const { purify, allowRemote } = options;
+	const { purify, allowRemote, links } = options;
 	purify.addHook("afterSanitizeAttributes", (node) => {
-		if (node.tagName === "A") {
+		if (!links) {
+			for (const attribute of LINK_ATTRIBUTES) node.removeAttribute(attribute);
+			node.removeAttributeNS("http://www.w3.org/1999/xlink", "href");
+		} else if (node.tagName === "A") {
 			// A link opens outside the frame and tells the destination nothing about the reader.
 			node.setAttribute("target", "_blank");
 			node.setAttribute("rel", "noopener noreferrer nofollow");
@@ -362,7 +380,10 @@ export function sanitizeMailHtml(
 		if (isTrailingQuote(node)) foldQuote(node);
 	});
 	try {
-		return { html: purify.sanitize(body, SANITIZE_CONFIG), blockedRemote };
+		return {
+			html: purify.sanitize(body, links ? SANITIZE_CONFIG : WITHOUT_LINKS_CONFIG),
+			blockedRemote,
+		};
 	} finally {
 		purify.removeHook("afterSanitizeAttributes");
 	}

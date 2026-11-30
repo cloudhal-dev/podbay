@@ -396,6 +396,17 @@ describe("what is told", () => {
 		await step("a conversation that is muted already", [], () => quietly("mute"));
 		await step("a conversation unmuted", ["mail"], () => quietly("unmute"));
 		await step("a conversation that is not muted", [], () => quietly("unmute"));
+		// ── Reporting phishing (ADR-0034, decision 9): every open tab sees the mark ──
+		await step("a message reported as phishing", ["mail"], () =>
+			ok(owner.post(`${base}/emails/${snoozed}/phishing`)),
+		);
+		await step("a message already marked, already in Spam", [], () =>
+			ok(owner.post(`${base}/emails/${snoozed}/phishing`)),
+		);
+		await step("the mark taken off", ["mail"], () => ok(del(`/emails/${snoozed}/phishing`), 204));
+		await step("a message with no mark to take off", [], () =>
+			ok(del(`/emails/${snoozed}/phishing`), 204),
+		);
 		await step("a draft discarded", ["mail"], async () => {
 			const made = await ok(
 				owner.post(`${base}/drafts`, { subject: `${MARK} gone`, body: MARK }),

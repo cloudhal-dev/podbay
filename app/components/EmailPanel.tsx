@@ -23,6 +23,7 @@ import { ROOM_FOR_WRITING } from "~/components/WriteButton";
 import { useConversationActions } from "~/hooks/useConversationActions";
 import { useDisplay } from "~/hooks/useDisplay";
 import { useOpenConversation } from "~/hooks/useOpenConversation";
+import { usePhishing } from "~/hooks/usePhishing";
 import { useSenderRules } from "~/hooks/useSenderRules";
 import { useSending } from "~/hooks/useSending";
 import { useShortcuts } from "~/hooks/useShortcuts";
@@ -84,6 +85,10 @@ export default function EmailPanel({
 		data?: Mailbox;
 	};
 	const senderRules = useSenderRules(mailboxId, currentMailbox);
+	// A message reported as phishing leaves for Spam: off the screen, unless Spam is on it (ADR-0034).
+	const phishing = usePhishing(mailboxId, currentMailbox, (msg) => {
+		if (msg.folder_id !== Folders.SPAM && place !== Folders.SPAM) afterLeaving(msg)(true);
+	});
 	const { closePanel, startCompose } = useUIStore();
 	const toastManager = useKumoToastManager();
 	const confirm = useConfirm();
@@ -427,6 +432,8 @@ export default function EmailPanel({
 		onUnsubscribe: leaveList(msg),
 		// Blocking the sender and filtering mail like this change the mailbox's rules (ADR-0008).
 		...senderRules.actionsFor(msg),
+		// Reporting phishing, and taking the mark off (ADR-0034).
+		...phishing.actionsFor(msg),
 	});
 	const allExpanded = allMessages.every((msg) => expandedMessages.has(msg.id));
 	// With five messages or more, the ones between the first and the last two that are folded
@@ -459,6 +466,8 @@ export default function EmailPanel({
 				onEditDraft={() => handleEditDraft()}
 				onArchive={() => away(actions.archive([email]))}
 				onSpam={() => away(actions.reportSpam([email]))}
+				// For the message open last, as its own menu offers it (ADR-0034, decision 1).
+				onReportPhishing={phishing.actionsFor(lastReceivedMessage ?? email).onReportPhishing}
 				onNotSpam={() => away(actions.notSpam([email]))}
 				onDelete={() => void actions.remove([email]).then(away)}
 				onMarkUnread={() => {
@@ -615,6 +624,7 @@ export default function EmailPanel({
 				}}
 			/>
 			{senderRules.dialog}
+			{phishing.dialog}
 			<EmailPanelDialogs
 				sourceViewEmail={sourceViewEmail}
 				mailboxEmail={currentMailbox?.email}

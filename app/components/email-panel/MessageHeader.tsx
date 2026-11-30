@@ -17,6 +17,7 @@ import {
 	PencilSimpleIcon,
 	PrinterIcon,
 	ProhibitIcon,
+	ShieldWarningIcon,
 	StarIcon,
 	TrashIcon,
 	WarningOctagonIcon,
@@ -65,6 +66,13 @@ export interface MessageActions {
 	onAlwaysShowImages?: () => void;
 	/** Only for an owner, on a message whose images are shown that way: the sender comes off the list. */
 	onStopShowingImages?: () => void;
+	/**
+	 * Only for whoever may change mail, on a message that arrived and is not marked (ADR-0034):
+	 * asks, then marks it for everyone and moves it to Spam.
+	 */
+	onReportPhishing?: () => void;
+	/** Only for an owner, on a message that is marked: offered on its warning, not in the menu. */
+	onNotPhishing?: () => void;
 }
 
 interface MessageHeaderProps {
@@ -315,6 +323,11 @@ export default function MessageHeader({
 								{actions.onSpam && (
 									<DropdownMenu.Item icon={WarningOctagonIcon} onClick={actions.onSpam}>
 										{t("Report spam")}
+									</DropdownMenu.Item>
+								)}
+								{actions.onReportPhishing && (
+									<DropdownMenu.Item icon={ShieldWarningIcon} onClick={actions.onReportPhishing}>
+										{t("Report phishing")}
 									</DropdownMenu.Item>
 								)}
 								{actions.onBlockSender && (

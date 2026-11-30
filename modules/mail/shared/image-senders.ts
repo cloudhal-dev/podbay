@@ -12,6 +12,8 @@
  * - **Never in Spam** (decision 5): a message in Spam shows no remote image, whatever the list
  *   says. Mail from a blocked sender is filed there, so a sender both blocked and listed shows
  *   nothing.
+ * - **Never for a message reported as phishing** (ADR-0034, decision 6): wherever it is, its
+ *   remote images load only when the reader turns links and pictures on for it in the app.
  * - **The mailbox decides** (decision 6): `imagesShownFor` is the one function that says whether
  *   a message's remote images are shown, and the Worker puts its answer on the message as
  *   `remote_images: "sender"`. The app allows remote content from the start only when the field
@@ -63,10 +65,18 @@ export function imageSenderOf(raw: unknown): string | null {
 
 /**
  * Whether the remote images of a message are shown without being asked (decisions 3, 5 and 6):
- * its place is not Spam, its sender is one whole address, and that address is on the list,
- * exactly. Never a domain, never a part of an address, never a name beside it.
+ * its place is not Spam, it was not reported as phishing (`reported`, the `phishing` field of
+ * its answer: anything but `null` or `undefined` is a mark, ADR-0034), its sender is one whole
+ * address, and that address is on the list, exactly. Never a domain, never a part of an address,
+ * never a name beside it.
  */
-export function imagesShownFor(list: readonly string[], sender: unknown, place: unknown): boolean {
+export function imagesShownFor(
+	list: readonly string[],
+	sender: unknown,
+	place: unknown,
+	reported: unknown,
+): boolean {
+	if (reported !== null && reported !== undefined) return false;
 	if (place === Folders.SPAM || typeof place !== "string") return false;
 	if (typeof sender !== "string") return false;
 	const address = fold(sender.trim());

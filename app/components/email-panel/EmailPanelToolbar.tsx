@@ -21,6 +21,7 @@ import {
 	PaperPlaneTiltIcon,
 	PencilSimpleIcon,
 	PrinterIcon,
+	ShieldWarningIcon,
 	StarIcon,
 	TrashIcon,
 	TrayIcon,
@@ -58,6 +59,8 @@ interface EmailPanelToolbarProps {
 	onEditDraft: () => void;
 	onArchive: () => void;
 	onSpam: () => void;
+	/** Reports the message open last as phishing (ADR-0034); left out where it is not offered. */
+	onReportPhishing?: () => void;
 	onNotSpam: () => void;
 	onDelete: () => void;
 	onMarkUnread: () => void;
@@ -104,6 +107,7 @@ export default function EmailPanelToolbar({
 	onEditDraft,
 	onArchive,
 	onSpam,
+	onReportPhishing,
 	onNotSpam,
 	onDelete,
 	onMarkUnread,
@@ -345,6 +349,11 @@ export default function EmailPanelToolbar({
 								onClick={muted ? onUnmute : onMute}
 							>
 								{muted ? t("Unmute") : t("Mute")}
+							</DropdownMenu.Item>
+						)}
+						{onReportPhishing && (
+							<DropdownMenu.Item icon={ShieldWarningIcon} onClick={onReportPhishing}>
+								{t("Report phishing")}
 							</DropdownMenu.Item>
 						)}
 						<DropdownMenu.Separator />

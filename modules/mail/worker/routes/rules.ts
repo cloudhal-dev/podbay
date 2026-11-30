@@ -11,6 +11,8 @@
  * - `GET …/auto-reply` answers the automatic reply; `PUT` saves it.
  * - `GET …/image-senders` answers the addresses whose remote images are shown (ADR-0021);
  *   `POST` puts one on the list and `DELETE` takes it off, named in the body, one whole address.
+ * - `POST …/emails/:emailId/phishing` reports a message as phishing (ADR-0034); `DELETE` takes
+ *   the mark off. They are here, beside blocking, because a report offers the block.
  *
  * Seeing them needs `mailbox.read`. Changing them needs `mailbox.manage`: in a shared mailbox
  * a rule decides where everyone's mail goes. The automatic reply makes the mailbox send, so
@@ -30,6 +32,7 @@ import {
 	IMAGE_SENDER_LIMIT,
 	type ImageSendersAnswer,
 } from "../../shared/image-senders";
+import { MAIL_CODES } from "../../shared/refusals";
 import { type AutoReplyAnswer, RULE_CODES, RULE_LIMITS } from "../../shared/rules";
 import {
 	parseAutoReply,
@@ -241,5 +244,46 @@ rules.delete(`${M}/image-senders`, async (c) => {
 		action: "mailbox.image_sender_removed",
 		target: c.var.mailbox.address,
 	});
+	return c.body(null, 204);
+});
+
+// ── Reporting phishing (ADR-0034, decisions 2, 7, 10 and 11) ──
+// `POST …/emails/:emailId/phishing` marks a received message for everyone in the mailbox and
+// moves it to Spam: `mailbox.write`, as moving to Spam is. `DELETE` takes the mark off and moves
+// nothing: `mailbox.manage`, so a sender who was fooled cannot clear it for the others. Neither
+// takes a body, blocks anyone or sends anything: the offer to block is the app's, and calls the
+// route above. The record names the mailbox and the person, never an address, a subject or the
+// message's id. No tool of the assistant or of MCP reaches either (`agent/tools.ts`).
+
+const NOT_FOUND = { error: "Email not found", code: "NOT_FOUND" } as const;
+const NOT_RECEIVED = {
+	error: "Only a message that arrived can be reported.",
+	code: MAIL_CODES.notATarget,
+} as const;
+
+rules.post(`${M}/emails/:emailId/phishing`, async (c) => {
+	const done = await c.var.mailboxStub.reportPhishing(c.req.param("emailId"), c.var.user.id);
+	if (done === "not_found") return c.json(NOT_FOUND, 404);
+	if (done === "not_received") return c.json(NOT_RECEIVED, 409);
+	if (done.marked) {
+		await writeAudit(c.env.DB, {
+			actorUserId: c.var.user.id,
+			action: "mailbox.phishing_reported",
+			target: c.var.mailbox.address,
+		});
+	}
+	return c.json({ status: "reported", marked: done.marked, moved: done.moved });
+});
+
+rules.delete(`${M}/emails/:emailId/phishing`, async (c) => {
+	const done = await c.var.mailboxStub.clearPhishing(c.req.param("emailId"));
+	if (done === "not_found") return c.json(NOT_FOUND, 404);
+	if (done) {
+		await writeAudit(c.env.DB, {
+			actorUserId: c.var.user.id,
+			action: "mailbox.phishing_cleared",
+			target: c.var.mailbox.address,
+		});
+	}
 	return c.body(null, 204);
 });

@@ -342,7 +342,16 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Nothing is waiting to be sent": "Gönderilmeyi bekleyen ileti yok",
 	// Snooze and mute (ADR-0010)
 	"Next week": "Gelecek hafta",
+	"Not phishing": "Kimlik avı değil",
 	"Nothing is snoozed": "Ertelenen bir şey yok",
+	"Phishing is mail that pretends to come from someone you trust, to make you open a link, sign in or pay.":
+		"Kimlik avı, bir bağlantıyı açmanız, oturum açmanız ya da ödeme yapmanız için güvendiğiniz birinden geliyormuş gibi görünen postadır.",
+	"Phishing mark taken off": "Kimlik avı işareti kaldırıldı",
+	"Report phishing": "Kimlik avı bildir",
+	"Report this message as phishing?": "Bu ileti kimlik avı olarak bildirilsin mi?",
+	"Reported as phishing": "Kimlik avı olarak bildirildi",
+	"Reported as phishing and moved to Spam.": "Kimlik avı olarak bildirildi ve Spam'e taşındı.",
+	"Reported as phishing on {date}": "{date} tarihinde kimlik avı olarak bildirildi",
 	"place|Snoozed": "Ertelenenler",
 	Snooze: "Ertele",
 	"Snooze until": "Ne zamana kadar ertelensin",
