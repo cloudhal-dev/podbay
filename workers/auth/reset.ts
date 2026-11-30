@@ -12,9 +12,9 @@
  * - **The reset** (decisions 9 to 11): asked with the sign-in address, answered the same way
  *   whatever is asked, before anything is looked up; what follows runs after the answer. A link is
  *   256 random bits, only its digest kept, thirty minutes, once, a newer one ending the older.
- *   Using it sets the password and ends every session of the person, in one batch whose later
- *   statements run only if the first marked the link used. The second step, the passkeys, the
- *   keys and a recovery link that waits stay.
+ *   Using it is decided by one statement that takes the link only while it is usable; the request
+ *   whose statement changed it then sets the password and ends every session of the person. The
+ *   second step, the passkeys, the keys and a recovery link that waits stay.
  * - **The caps** (question 5): at most three mails of each kind for an account in a day and ten
  *   of each kind for the instance in an hour, counted from these rows by the statement that
  *   writes the new one; each mail also takes a place in the instance's own count when it leaves
@@ -410,11 +410,12 @@ export async function pendingReset(
 }
 
 /**
- * Uses a reset: one batch. The first statement marks it used only while it is usable, and every
- * later one runs only if that one did, so a link works once even for two requests at once. The
- * password is set, every session of the person ends, and an audit row is written; the second
- * step, the passkeys, the keys and any recovery link stay (question 2). Returns whether this call
- * used it.
+ * Uses a reset. It is taken by one statement that changes it only while it is usable, and whether
+ * that statement changed a row decides: of two requests at once, in whatever isolate, one takes it
+ * and the other is told it is gone, whatever the clock says. Only the request that took it then
+ * sets the password, ends every session of the person and writes an audit row, in one batch; the
+ * second step, the passkeys, the keys and any recovery link stay (question 2). Returns whether
+ * this call used it.
  */
 export async function redeemReset(
 	db: D1Database,
@@ -426,29 +427,28 @@ export async function redeemReset(
 	},
 ): Promise<boolean> {
 	const at = new Date(input.now).toISOString();
-	const used = `exists (select 1 from "resets" where "id" = ?1 and "used_at" = ?2)`;
-	const [marked, password] = await db.batch([
+	const taken = await db
+		.prepare(
+			`update "resets" set "used_at" = ?2
+			 where "id" = ?1 and "used_at" is null and "revoked_at" is null and "expires_at" > ?2`,
+		)
+		.bind(input.id, at)
+		.run();
+	if ((taken.meta.changes ?? 0) !== 1) return false;
+	const [password] = await db.batch([
 		db
 			.prepare(
-				`update "resets" set "used_at" = ?2
-				 where "id" = ?1 and "used_at" is null and "revoked_at" is null and "expires_at" > ?2`,
+				`update "account" set "password" = ?3, "updatedAt" = ?2
+				 where "userId" = ?1 and "providerId" = 'credential'`,
 			)
-			.bind(input.id, at),
-		db
-			.prepare(
-				`update "account" set "password" = ?4, "updatedAt" = ?2
-				 where "userId" = ?3 and "providerId" = 'credential' and ${used}`,
-			)
-			.bind(input.id, at, input.userId, input.passwordHash),
-		db
-			.prepare(`delete from "session" where "userId" = ?3 and ${used}`)
-			.bind(input.id, at, input.userId),
+			.bind(input.userId, at, input.passwordHash),
+		db.prepare(`delete from "session" where "userId" = ?1`).bind(input.userId),
 		db
 			.prepare(
 				`insert into "audit" ("id", "at", "actor_user_id", "action", "target")
-				 select ?4, ?2, ?3, 'reset.used', ?3 where ${used}`,
+				 values (?3, ?2, ?1, 'reset.used', ?1)`,
 			)
-			.bind(input.id, at, input.userId, crypto.randomUUID()),
+			.bind(input.userId, at, crypto.randomUUID()),
 	]);
-	return (marked?.meta.changes ?? 0) === 1 && (password?.meta.changes ?? 0) === 1;
+	return (password?.meta.changes ?? 0) === 1;
 }

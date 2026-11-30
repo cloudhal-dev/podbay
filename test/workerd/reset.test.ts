@@ -23,9 +23,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import worker from "../../workers/app.ts";
 import { tokenHash } from "../../workers/auth/people.ts";
 import { LIMITED } from "../../workers/auth/public-limits.ts";
+import { redeemReset } from "../../workers/auth/reset.ts";
 import {
-	ageSessions,
 	AUTH,
+	ageSessions,
 	Browser,
 	createMailbox,
 	enableApp,
@@ -327,6 +328,40 @@ describe("the link", () => {
 		expect(await count(`select count(*) as "n" from "audit" where "action" = 'reset.used'`)).toBe(
 			1,
 		);
+	});
+
+	it("is taken by one of two uses in the same millisecond, and only that one sets the password", async () => {
+		const token = await resetFor("dee@example.com");
+		const row = await testEnv.DB.prepare(
+			`select "id", "user_id" from "resets" where "token_hash" = ?1`,
+		)
+			.bind(await tokenHash(token))
+			.first<{ id: string; user_id: string }>();
+		const now = Date.now();
+		const results = await Promise.all(
+			["hash-of-the-first", "hash-of-the-second"].map((passwordHash) =>
+				redeemReset(testEnv.DB, {
+					id: row?.id ?? "",
+					userId: row?.user_id ?? "",
+					passwordHash,
+					now,
+				}),
+			),
+		);
+		expect(results.filter(Boolean)).toHaveLength(1);
+		const winner = results[0] ? "hash-of-the-first" : "hash-of-the-second";
+		const stored = await testEnv.DB.prepare(
+			`select "password" from "account" where "userId" = ?1 and "providerId" = 'credential'`,
+		)
+			.bind(row?.user_id)
+			.first<{ password: string }>();
+		expect(stored?.password).toBe(winner);
+		expect(
+			await count(
+				`select count(*) as "n" from "audit" where "action" = 'reset.used' and "at" = ?1`,
+				new Date(now).toISOString(),
+			),
+		).toBe(1);
 	});
 
 	it("does not use itself up on a password that is too short", async () => {

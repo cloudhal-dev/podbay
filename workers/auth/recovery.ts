@@ -115,43 +115,53 @@ export async function pendingRecovery(
 }
 
 /**
- * Use a recovery link: one batch. The first statement only matches a link that is still usable,
- * and every later statement only runs if that one matched, so a link cannot be used twice even
- * by two requests at once. Returns whether this call used the link.
+ * Use a recovery link. It is taken by one statement that changes it only while it is usable, and
+ * whether that statement changed a row decides: of two requests at once, in whatever isolate, one
+ * takes it and the other is told it is gone, whatever the clock says. Only the request that took
+ * it then sets the password and takes the account back to it alone, in one batch. Returns whether
+ * this call used the link.
  */
 export async function redeemRecovery(
 	db: D1Database,
-	input: { readonly id: string; readonly userId: string; readonly passwordHash: string },
+	input: {
+		readonly id: string;
+		readonly userId: string;
+		readonly passwordHash: string;
+		readonly now?: number;
+	},
 ): Promise<boolean> {
-	const now = new Date().toISOString();
-	// True only inside the batch that marked this link used at this instant.
-	const used = `exists (select 1 from "recoveries" where "id" = ?1 and "used_at" = ?2)`;
-	const guarded = (sql: string, ...extra: string[]) =>
-		db.prepare(`${sql} and ${used}`).bind(input.id, now, input.userId, ...extra);
-	const [marked, password] = await db.batch([
+	const now = new Date(input.now ?? Date.now()).toISOString();
+	const taken = await db
+		.prepare(
+			`update "recoveries" set "used_at" = ?2
+			 where "id" = ?1 and "used_at" is null and "revoked_at" is null and "expires_at" > ?2`,
+		)
+		.bind(input.id, now)
+		.run();
+	if ((taken.meta.changes ?? 0) !== 1) return false;
+	const [password] = await db.batch([
 		db
 			.prepare(
-				`update "recoveries" set "used_at" = ?2
-				 where "id" = ?1 and "used_at" is null and "revoked_at" is null and "expires_at" > ?2`,
+				`update "account" set "password" = ?3, "updatedAt" = ?2 where "userId" = ?1 and "providerId" = 'credential'`,
 			)
-			.bind(input.id, now),
-		guarded(
-			`update "account" set "password" = ?4, "updatedAt" = ?2 where "userId" = ?3 and "providerId" = 'credential'`,
-			input.passwordHash,
-		),
-		guarded(`delete from "session" where "userId" = ?3`),
-		guarded(`delete from "twoFactor" where "userId" = ?3`),
-		guarded(`delete from "passkey" where "userId" = ?3`),
-		guarded(`update "user" set "twoFactorEnabled" = 0, "updatedAt" = ?2 where "id" = ?3`),
-		guarded(
-			`update "api_keys" set "revoked_at" = ?2 where "user_id" = ?3 and "revoked_at" is null`,
-		),
+			.bind(input.userId, now, input.passwordHash),
+		db.prepare(`delete from "session" where "userId" = ?1`).bind(input.userId),
+		db.prepare(`delete from "twoFactor" where "userId" = ?1`).bind(input.userId),
+		db.prepare(`delete from "passkey" where "userId" = ?1`).bind(input.userId),
+		db
+			.prepare(`update "user" set "twoFactorEnabled" = 0, "updatedAt" = ?2 where "id" = ?1`)
+			.bind(input.userId, now),
+		db
+			.prepare(
+				`update "api_keys" set "revoked_at" = ?2 where "user_id" = ?1 and "revoked_at" is null`,
+			)
+			.bind(input.userId, now),
 		db
 			.prepare(
 				`insert into "audit" ("id", "at", "actor_user_id", "action", "target")
-				 select ?4, ?2, ?3, 'recovery.used', ?3 where ${used}`,
+				 values (?3, ?2, ?1, 'recovery.used', ?1)`,
 			)
-			.bind(input.id, now, input.userId, crypto.randomUUID()),
+			.bind(input.userId, now, crypto.randomUUID()),
 	]);
-	return (marked?.meta.changes ?? 0) === 1 && (password?.meta.changes ?? 0) === 1;
+	return (password?.meta.changes ?? 0) === 1;
 }
