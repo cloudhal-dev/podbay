@@ -1,0 +1,383 @@
+// @vitest-environment jsdom
+// Copyright 2026 Cloudhal and the Podbay contributors
+// Licensed under the Apache 2.0 license found in the LICENSE file.
+
+/**
+ * Tier 0: a picture put into the text of a message (ADR-0044; boundaries B2 and B6).
+ *
+ * - its kind is read from its first bytes, by the rule the app and the Worker share, and a
+ *   declared type plays no part: a file that says PNG and is an SVG or a page is no picture;
+ * - a source of the text is never `data:` or `blob:`, however it is written, and a `cid:` names
+ *   a picture of the message;
+ * - pasted markup reaches the editor without a remote picture (said), with a `data:` one turned
+ *   into a file to upload, and the editor keeps only `cid:` (a draft never holds `blob:`);
+ * - a picture's text starts as its file's name and is plain text of at most 250 characters, and
+ *   the text part of a message shows it in brackets.
+ *
+ * The routes are tested in the Workers runtime (test/workerd/inline-pictures.test.ts), and the
+ * writing window in a browser (test/e2e/inline-pictures.spec.ts).
+ */
+import { Editor } from "@tiptap/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { messageExtensions } from "../../app/components/editor/extensions.ts";
+import type { PictureSupport } from "../../app/components/editor/picture-node.ts";
+import { cleanPastedHtml, fileOfDataAddress } from "../../app/lib/pasted-pictures.ts";
+import { cidOf, PictureShelf } from "../../app/lib/picture-shelf.ts";
+import { isShowableImage } from "../../modules/mail/shared/attachment-risk.ts";
+import { htmlToText, sentTextOf } from "../../modules/mail/shared/html-text.ts";
+import {
+	INLINE_PICTURE_TYPES,
+	inlinePictureKind,
+	isPodbayContentId,
+	MAX_PICTURE_BYTES,
+	MAX_PICTURE_TEXT_CHARS,
+	MAX_PICTURES_BYTES,
+	newContentId,
+	PICTURE_SIGNATURES,
+	pictureFilename,
+	pictureText,
+	pictureTextOf,
+	sourceVerdict,
+	srcsetSources,
+} from "../../modules/mail/shared/pictures.ts";
+
+const bytes = (...parts: (number[] | string)[]): Uint8Array =>
+	new Uint8Array(
+		parts.flatMap((part) =>
+			typeof part === "string" ? [...part].map((c) => c.charCodeAt(0)) : part,
+		),
+	);
+const pad = (head: Uint8Array) => {
+	const out = new Uint8Array(32);
+	out.set(head);
+	return out;
+};
+const PNG = pad(bytes([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], [0, 0, 0, 13], "IHDR"));
+const JPEG = pad(bytes([0xff, 0xd8, 0xff, 0xe0], [0, 16], "JFIF"));
+const GIF = pad(bytes("GIF89a"));
+const WEBP = pad(bytes("RIFF", [24, 0, 0, 0], "WEBPVP8 "));
+const AVIF = pad(bytes([0, 0, 0, 28], "ftyp", "avif", [0, 0, 0, 0], "avifmif1miaf"));
+const BMP = pad(bytes("BM", [32, 0, 0, 0]));
+const SVG = pad(bytes('<svg xmlns="http://www.w3.org/'));
+const HTML = pad(bytes("<!doctype html><script>alert(1)"));
+
+const ID = "0123456789abcdef0123456789abcdef@podbay.invalid";
+const OTHER = "fedcba9876543210fedcba9876543210@podbay.invalid";
+const PARTS = new Set([ID]);
+
+describe("the kind of a picture in the text is read from its first bytes (decision 7)", () => {
+	it.each([
+		["image/png", PNG],
+		["image/jpeg", JPEG],
+		["image/gif", GIF],
+		["image/webp", WEBP],
+	])("bytes that begin as a %s does are that kind", (type, content) => {
+		expect(inlinePictureKind(content)).toBe(type);
+		// Only the first 16 bytes are read by the Worker: they are enough.
+		expect(inlinePictureKind(content.slice(0, 16))).toBe(type);
+	});
+
+	it("only PNG, JPEG, GIF and WebP go into the text (question 1); AVIF and BMP are drawn, not sent so", () => {
+		expect([...INLINE_PICTURE_TYPES].sort()).toEqual([
+			"image/gif",
+			"image/jpeg",
+			"image/png",
+			"image/webp",
+		]);
+		expect(inlinePictureKind(AVIF)).toBeNull();
+		expect(inlinePictureKind(BMP)).toBeNull();
+	});
+
+	it("a file that says it is a PNG and is an SVG, a page or nothing is no picture", () => {
+		// The rule reads bytes and nothing else: no declared type reaches it.
+		expect(inlinePictureKind(SVG)).toBeNull();
+		expect(inlinePictureKind(HTML)).toBeNull();
+		expect(inlinePictureKind(new Uint8Array(0))).toBeNull();
+		expect(inlinePictureKind(PNG.slice(0, 7))).toBeNull();
+	});
+
+	it("the one rule's kinds are the kinds the reader shows, never SVG", () => {
+		expect(Object.keys(PICTURE_SIGNATURES).sort()).toEqual(
+			Object.keys(PICTURE_SIGNATURES)
+				.filter((type) => isShowableImage(type))
+				.sort(),
+		);
+		expect(Object.keys(PICTURE_SIGNATURES)).not.toContain("image/svg+xml");
+		for (const type of INLINE_PICTURE_TYPES) expect(PICTURE_SIGNATURES[type]).toBeDefined();
+	});
+
+	it("a picture is 2 MiB at most, and the pictures of a message 8 MiB (question 2)", () => {
+		expect(MAX_PICTURE_BYTES).toBe(2 * 1024 * 1024);
+		expect(MAX_PICTURES_BYTES).toBe(8 * 1024 * 1024);
+	});
+});
+
+describe("a content id is 128 random bits at podbay.invalid (decision 6)", () => {
+	it("is made of the random bytes and nothing else", () => {
+		const made = newContentId((into) => into.fill(0xab));
+		expect(made).toBe(`${"ab".repeat(16)}@podbay.invalid`);
+		expect(isPodbayContentId(made)).toBe(true);
+		expect(isPodbayContentId(newContentId((into) => crypto.getRandomValues(into)))).toBe(true);
+	});
+
+	it("two are not the same", () => {
+		const one = newContentId((into) => crypto.getRandomValues(into));
+		const two = newContentId((into) => crypto.getRandomValues(into));
+		expect(one).not.toBe(two);
+	});
+
+	it.each(["logo", "x@podbay.invalid", `${"ab".repeat(16)}@example.com`, `<${ID}>`])(
+		"%j is not one Podbay made",
+		(value) => expect(isPodbayContentId(value)).toBe(false),
+	);
+});
+
+describe("a source of the text (decision 9)", () => {
+	it.each([
+		"data:image/png;base64,iVBORw0KGgo=",
+		"DATA:image/png;base64,AAAA",
+		"  data:image/png;base64,AAAA",
+		"da\nta:image/png;base64,AAAA",
+		"da\tta:text/html,<script>",
+		"&#100;ata:image/png;base64,AAAA",
+		"&#x64;&#x61;&#x74;&#x61;:image/png;base64,AAAA",
+		"data&colon;image/png;base64,AAAA",
+		"data&#58image/png;base64,AAAA",
+		"blob:https://podbay.cloudhal.dev/8d1e",
+		"BLOB:null/1",
+		"&unknown;ata:x",
+	])("%j is refused", (source) => {
+		expect(sourceVerdict(source, PARTS)).toEqual({ is: "refused" });
+	});
+
+	it("a cid: of the message's own picture names it, with or without angle brackets", () => {
+		expect(sourceVerdict(`cid:${ID}`, PARTS)).toEqual({ is: "picture", id: ID });
+		expect(sourceVerdict(`CID:<${ID}>`, PARTS)).toEqual({ is: "picture", id: ID });
+		expect(sourceVerdict(` cid:${ID.toUpperCase()}`, PARTS)).toEqual({ is: "picture", id: ID });
+	});
+
+	it("a cid: that names no picture of the message is refused", () => {
+		expect(sourceVerdict(`cid:${OTHER}`, PARTS)).toEqual({ is: "refused" });
+		expect(sourceVerdict("cid:", PARTS)).toEqual({ is: "refused" });
+		expect(sourceVerdict(`cid:${ID}`, new Set())).toEqual({ is: "refused" });
+	});
+
+	it("a remote or relative address is left as it is (a signature's are not decided)", () => {
+		expect(sourceVerdict("https://example.com/logo.png", PARTS)).toEqual({ is: "kept" });
+		expect(sourceVerdict("logo.png", PARTS)).toEqual({ is: "kept" });
+	});
+
+	it("every address of a srcset is read", () => {
+		expect(srcsetSources(`cid:${ID} 1x, data:image/png;base64,AAAA 2x`)).toEqual([
+			`cid:${ID}`,
+			"data:image/png;base64,AAAA",
+		]);
+		expect(srcsetSources("  ")).toEqual([]);
+	});
+});
+
+describe("the text for people who do not see a picture (question 4, decision 15)", () => {
+	it("starts as the file's name without its extension", () => {
+		expect(pictureTextOf("Harbour at dawn.jpg")).toBe("Harbour at dawn");
+		expect(pictureTextOf("archive.tar.png")).toBe("archive.tar");
+		expect(pictureTextOf("plain")).toBe("plain");
+	});
+
+	it("is none for a picture without a name, and the app says Picture", () => {
+		expect(pictureTextOf("")).toBeNull();
+		expect(pictureTextOf(null)).toBeNull();
+		expect(pictureTextOf("   .png")).toBe(".png");
+	});
+
+	it("is plain text on one line, without marks that change how text reads, 250 characters at most", () => {
+		expect(pictureText("a\nb\tc\u0000d")).toBe("a b c d");
+		expect(pictureText("left\u202eright\u200b")).toBe("leftright");
+		expect([...(pictureText("x".repeat(400)) ?? "")].length).toBe(MAX_PICTURE_TEXT_CHARS);
+		expect(pictureText("  ")).toBeNull();
+	});
+
+	it("a pasted picture without a name is stored under the app's word and its kind", () => {
+		expect(pictureFilename(null, "image/png", "Picture")).toBe("Picture.png");
+		expect(pictureFilename("", "image/jpeg", "Resim")).toBe("Resim.jpg");
+		expect(pictureFilename("holiday.webp", "image/webp", "Picture")).toBe("holiday.webp");
+	});
+});
+
+describe("the text part shows a picture as its text in brackets (decision 11)", () => {
+	it("writes each picture's text in brackets where it stands", () => {
+		const html = `<p>Look:</p><p><img src="cid:${ID}" alt="Harbour at dawn"></p><p>Nice?</p>`;
+		expect(sentTextOf(html)).toBe("Look:\n\n[Harbour at dawn]\n\nNice?");
+	});
+
+	it("a text that holds > or a quote stays whole, and character references are read once", () => {
+		expect(sentTextOf(`<img src="cid:${ID}" alt="a > b &amp; c"> after`)).toBe("[a > b & c] after");
+		expect(sentTextOf(`<img alt='it"s' src="cid:${ID}">`)).toBe('[it"s]');
+	});
+
+	it("a picture without a text is nothing, and other text forms are unchanged", () => {
+		expect(sentTextOf(`<p>one<img src="cid:${ID}">two</p>`)).toBe("one two");
+		expect(htmlToText(`<p>one<img src="cid:${ID}" alt="x">two</p>`)).toBe("one two");
+	});
+});
+
+describe("pasted markup is cleaned before the editor parses it (decisions 12 and 13)", () => {
+	const PNG_DATA = `data:image/png;base64,${btoa(String.fromCharCode(...PNG))}`;
+
+	it("a remote picture is left out and said; nothing of it remains", () => {
+		const cleaned = cleanPastedHtml(
+			'<p>Hi <img src="https://tracker.example/p.gif" alt="x"> there</p>',
+			() => false,
+		);
+		expect(cleaned.html).not.toContain("tracker.example");
+		expect(cleaned.html).not.toContain("<img");
+		expect(cleaned.left).toEqual(["remote"]);
+		expect(cleaned.files).toEqual([]);
+	});
+
+	it("a picture written as data: becomes a file to upload, and leaves the markup", async () => {
+		const cleaned = cleanPastedHtml(`<p>a</p><img src="${PNG_DATA}"><p>b</p>`, () => false);
+		expect(cleaned.html).not.toContain("data:");
+		expect(cleaned.left).toEqual([]);
+		expect(cleaned.files).toHaveLength(1);
+		const file = cleaned.files[0] as File;
+		// Its kind is decided by its bytes when it is uploaded, never by the type it named.
+		expect(file.type).toBe("");
+		expect(inlinePictureKind(new Uint8Array(await file.arrayBuffer()))).toBe("image/png");
+	});
+
+	it("a picture of this draft stays; one of another message and a blob: are left out", () => {
+		const cleaned = cleanPastedHtml(
+			`<img src="cid:${ID}" alt="mine"><img src="cid:${OTHER}"><img src="blob:x/1">`,
+			(id) => id === ID,
+		);
+		expect(cleaned.html).toContain(`cid:${ID}`);
+		expect(cleaned.html).not.toContain(OTHER);
+		expect(cleaned.html).not.toContain("blob:");
+		expect(cleaned.left).toEqual(["unreadable", "remote"]);
+	});
+
+	it("srcset and every element that loads by itself are taken out", () => {
+		const cleaned = cleanPastedHtml(
+			`<img src="cid:${ID}" srcset="https://x.example/a.png 2x"><picture><source srcset="https://x.example/b.png"></picture><video src="https://x.example/v.mp4"></video>`,
+			() => true,
+		);
+		expect(cleaned.html).not.toContain("x.example");
+		expect(cleaned.html).not.toContain("srcset");
+	});
+
+	it("data: that is not base64 cannot be read, and is said", () => {
+		expect(fileOfDataAddress("data:image/svg+xml,<svg onload=alert(1)>")).toBeNull();
+		expect(cleanPastedHtml('<img src="data:image/svg+xml,<svg/>">', () => false).left).toEqual([
+			"unreadable",
+		]);
+	});
+});
+
+describe("the editor of a message keeps only cid: (decision 14)", () => {
+	let editor: Editor | null = null;
+	let support: PictureSupport;
+	let added: File[][];
+	let left: string[][];
+	const urls: string[] = [];
+	const made = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
+
+	beforeEach(() => {
+		added = [];
+		left = [];
+		// jsdom has no object addresses: the shelf is given made-up ones that are never fetched.
+		let count = 0;
+		URL.createObjectURL = () => {
+			count += 1;
+			const url = `blob:podbay.test/${count}`;
+			urls.push(url);
+			return url;
+		};
+		URL.revokeObjectURL = () => {};
+		support = {
+			shelf: new PictureShelf(),
+			isOwn: (id) => id === ID,
+			addPictures: (files) => {
+				added.push([...files]);
+			},
+			leftOut: (reasons) => {
+				left.push([...reasons]);
+			},
+			attach: () => {},
+		};
+	});
+	afterEach(() => {
+		editor?.destroy();
+		editor = null;
+		URL.createObjectURL = made.create;
+		URL.revokeObjectURL = made.revoke;
+	});
+
+	const open = (html: string) => {
+		editor = new Editor({ extensions: messageExtensions(support), content: html });
+		return editor;
+	};
+
+	it("a cid: picture stays with its text, and is drawn from the bytes the window holds", () => {
+		support.shelf.put(ID, new Blob([PNG], { type: "image/png" }));
+		const now = open(`<p>a<img src="cid:${ID}" alt="Harbour">b</p>`);
+		const html = now.getHTML();
+		expect(html).toContain(`src="cid:${ID}"`);
+		expect(html).toContain('alt="Harbour"');
+		// What is saved holds cid: only, though the editor draws an object address.
+		expect(html).not.toContain("blob:");
+		expect(now.view.dom.querySelector("img")?.getAttribute("src")).toBe(urls.at(-1));
+	});
+
+	it("data:, blob: and a remote picture do not stay in the text", () => {
+		const html = open(
+			'<p>a<img src="data:image/png;base64,AAAA">b<img src="blob:x/1">c<img src="https://example.com/t.gif">d</p>',
+		).getHTML();
+		expect(html).not.toContain("<img");
+		expect(html).toContain("abcd");
+	});
+
+	it("a signature's remote picture stays as the signature put it (ADR-0044 leaves those)", () => {
+		const html = open(
+			'<p>Hi</p><div data-signature=""><p><img src="https://example.com/logo.png" alt="logo"></p></div>',
+		).getHTML();
+		expect(html).toContain('src="https://example.com/logo.png"');
+	});
+
+	it("a picture's text is held to 250 characters of plain text", () => {
+		const html = open(`<p><img src="cid:${ID}" alt="${"y".repeat(300)}"></p>`).getHTML();
+		expect(html).toContain(`alt="${"y".repeat(250)}"`);
+		expect(html).not.toContain("y".repeat(251));
+	});
+
+	it("pasted markup goes through the cleaning: a remote picture is said, a data: one uploaded", () => {
+		const now = open("<p>x</p>");
+		let pasted = "";
+		const PNG_DATA = `data:image/png;base64,${btoa(String.fromCharCode(...PNG))}`;
+		now.view.someProp("transformPastedHTML", (transform) => {
+			pasted = transform(
+				`<p>a<img src="https://example.com/t.gif">b<img src="${PNG_DATA}"></p>`,
+				now.view,
+			);
+		});
+		expect(pasted).not.toContain("example.com");
+		expect(pasted).not.toContain("data:");
+		expect(left).toEqual([["remote"]]);
+		expect(added).toHaveLength(1);
+	});
+
+	it("the editor of a signature keeps markup's pictures as before: no picture support there", () => {
+		editor = new Editor({
+			extensions: messageExtensions(),
+			content: '<p><img src="https://example.com/logo.png"></p>',
+		});
+		expect(editor.getHTML()).toContain("https://example.com/logo.png");
+	});
+});
+
+describe("the shelf of bytes", () => {
+	it("cidOf reads a cid: source as the content id, and nothing else", () => {
+		expect(cidOf(`cid:<${ID.toUpperCase()}>`)).toBe(ID);
+		expect(cidOf("https://example.com/a.png")).toBeNull();
+		expect(cidOf("cid:")).toBeNull();
+	});
+});

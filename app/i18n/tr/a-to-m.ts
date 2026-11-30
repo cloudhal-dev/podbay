@@ -739,4 +739,16 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Message deleted forever": "İleti kalıcı olarak silindi",
 	"How full this mailbox is, for everyone who uses it.":
 		"Bu posta kutusunun ne kadar dolu olduğu, onu kullanan herkes için.",
+	// Pictures in the text of a message (ADR-0044)
+	"A picture": "Bir resim",
+	"A picture from the web was left out: only pictures you paste or choose go in.":
+		"Web'den gelen bir resim eklenmedi: yalnızca yapıştırdığınız ya da seçtiğiniz resimler eklenir.",
+	"A picture in the text can be 2 MB, and the pictures of a message 8 MB together.":
+		"Metindeki bir resim en çok 2 MB, bir iletinin resimleri birlikte en çok 8 MB olabilir.",
+	"A picture in the text is not one of this message's pictures. Remove it and try again.":
+		"Metindeki bir resim bu iletinin resimlerinden biri değil. Kaldırıp yeniden deneyin.",
+	"A picture that could not be read was left out.": "Okunamayan bir resim eklenmedi.",
+	"Attach it instead": "Bunun yerine dosya olarak ekle",
+	Describe: "Açıkla",
+	"Describe the picture": "Resmi açıklayın",
 };

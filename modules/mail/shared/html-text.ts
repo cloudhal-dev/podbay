@@ -72,11 +72,35 @@ const BLOCK_ELEMENTS = new Set([
 	"img",
 ]);
 
+/** Index of the `>` that ends the tag starting at `from`, outside any quoted value; -1 for none. */
+function quotedTagEnd(html: string, from: number): number {
+	let quote: string | null = null;
+	for (let at = from + 1; at < html.length; at++) {
+		const char = html[at];
+		if (quote !== null) {
+			if (char === quote) quote = null;
+		} else if (char === '"' || char === "'") quote = char;
+		else if (char === ">") return at;
+	}
+	return -1;
+}
+
+/** The `alt` of a tag's text (`<img …>`), or "". */
+function altOf(tag: string): string {
+	const found = /\salt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i.exec(tag);
+	return (found?.[1] ?? found?.[2] ?? found?.[3] ?? "").replace(/\s+/g, " ").trim();
+}
+
 /**
  * `keepLineBreaks` turns block boundaries into newlines (for quoting a message in a reply);
- * without it all whitespace collapses to single spaces (for a one-line snippet).
+ * without it all whitespace collapses to single spaces (for a one-line snippet). `pictures`
+ * writes a picture as its text in brackets (`[Harbour at dawn]`), for the text part of a message
+ * that leaves (ADR-0044, decision 11); a picture without a text stays nothing.
  */
-export function htmlToText(html: string, options: { keepLineBreaks?: boolean } = {}): string {
+export function htmlToText(
+	html: string,
+	options: { keepLineBreaks?: boolean; pictures?: boolean } = {},
+): string {
 	// A paragraph ends with a blank line, a line break or another block with a newline.
 	const separator = (name: string, closing: boolean): string => {
 		if (!BLOCK_ELEMENTS.has(name)) return "";
@@ -110,7 +134,9 @@ export function htmlToText(html: string, options: { keepLineBreaks?: boolean } =
 			i = lt + 1;
 			continue;
 		}
-		const gt = html.indexOf(">", lt);
+		// A picture's text may hold ">": its tag is read to the end that stands outside quotes.
+		const picture = options.pictures === true && !closing && name === "img";
+		const gt = picture ? quotedTagEnd(html, lt) : html.indexOf(">", lt);
 		if (gt === -1) break;
 		if (!closing && RAW_TEXT_ELEMENTS.includes(name)) {
 			lower ??= html.toLowerCase();
@@ -121,6 +147,10 @@ export function htmlToText(html: string, options: { keepLineBreaks?: boolean } =
 			continue;
 		}
 		out += separator(name, closing);
+		if (picture) {
+			const text = altOf(html.slice(lt, gt));
+			if (text !== "") out += `[${text}] `;
+		}
 		i = gt + 1;
 	}
 	if (!options.keepLineBreaks) return out.replace(/\s+/g, " ").trim();
@@ -164,6 +194,14 @@ export function decodeEntities(text: string): string {
  */
 export function plainTextOf(html: string): string {
 	return decodeEntities(htmlToText(html, { keepLineBreaks: true }));
+}
+
+/**
+ * The text part of a message that leaves (ADR-0016; ADR-0044, decision 11): its text form, with
+ * each picture of its text written as the picture's text in brackets.
+ */
+export function sentTextOf(html: string): string {
+	return decodeEntities(htmlToText(html, { keepLineBreaks: true, pictures: true }));
 }
 
 /**

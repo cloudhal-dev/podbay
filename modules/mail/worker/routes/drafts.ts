@@ -11,6 +11,11 @@
  *
  * The guard has already checked the right (`mailbox.write`) and picked the mailbox, so an id
  * here only ever looks a row up in the database of the mailbox in the address.
+ *
+ * A picture in the text (ADR-0044) is a file of the draft declared with `inline: true`: the
+ * Worker makes its content id, reads its kind from its first bytes when they have arrived, and
+ * gives the row that kind as its type. A save holds the text to the draft's own pictures: no
+ * `data:` or `blob:` source, and no `cid:` that names none of them (`lib/picture-sources.ts`).
  */
 import type { Context } from "hono";
 import { Hono } from "hono";
@@ -19,6 +24,13 @@ import type { ApiContext } from "../../../../workers/auth/middleware";
 import { isAddressOf } from "../../shared/addresses";
 import { attachmentRisk } from "../../shared/attachment-risk";
 import { Folders } from "../../shared/folders";
+import {
+	INLINE_PICTURE_TYPES,
+	inlinePictureKind,
+	newContentId,
+	PICTURE_CODES,
+	PICTURE_HEAD_BYTES,
+} from "../../shared/pictures";
 import { checkedNames, namesColumn } from "../../shared/recipient-names";
 import { MAIL_CODES } from "../../shared/refusals";
 import {
@@ -31,6 +43,7 @@ import { addressesOf } from "../lib/addresses";
 import { storageFilename } from "../lib/filenames";
 import { NAME_REFUSED, NAMES_NOT_RECIPIENTS } from "../lib/outgoing";
 import { storageLimit } from "../lib/room";
+import { namedPictures, PICTURE_SOURCE_REFUSED, pictureIdsOf } from "../lib/picture-sources";
 import { RecipientNamesSchema } from "../lib/schemas";
 import { newFileKey } from "../lib/storage-keys";
 
@@ -55,11 +68,15 @@ const DeclareBody = z.object({
 	filename: z.string().min(1),
 	type: z.string().min(1).max(MAX_FILE_TYPE_CHARS),
 	size: z.number().int().min(1),
+	/** A picture in the text (ADR-0044, decision 6): its declared type is not read. */
+	inline: z.boolean().optional(),
 });
 const CopyBody = z.object({
 	emailId: z.string().max(128),
 	attachmentIds: z.array(z.string().max(128)).min(1).max(MAX_COPIED_AT_ONCE),
 	acknowledged: z.boolean().optional(),
+	/** The earlier message's pictures in its text, for an answer or a forward (decision 17). */
+	inline: z.boolean().optional(),
 });
 
 const NOT_A_DRAFT = { error: "No such draft.", code: "NOT_FOUND" } as const;
@@ -75,6 +92,18 @@ const REFUSED = {
 		{ error: "A draft holds as many files as a message can carry.", code: "DRAFT_TOO_MANY_FILES" },
 		409,
 	],
+	picture_too_large: [
+		{
+			error:
+				"A picture in the text is at most 2 MiB, and the pictures of a message 8 MiB together.",
+			code: PICTURE_CODES.tooLarge,
+		},
+		413,
+	],
+} as const;
+const NOT_A_PICTURE = {
+	error: "A picture in the text is a PNG, a JPEG, a GIF or a WebP picture, by its bytes.",
+	code: PICTURE_CODES.kind,
 } as const;
 
 const bytes = (text: string): number => new TextEncoder().encode(text).length;
@@ -83,15 +112,46 @@ const shown = (file: FileRow) => ({
 	filename: file.filename,
 	type: file.mimetype,
 	size: file.size,
+	// A picture in the text: the content id its `<img src="cid:…">` names (ADR-0044, decision 6).
+	...(file.content_id !== null ? { content_id: file.content_id } : {}),
 });
+
+/** A new content id: 128 random bits, nothing of the request (ADR-0044, decision 6). */
+const contentId = () => newContentId((random) => crypto.getRandomValues(random));
+
+/**
+ * The kind of a picture's stored bytes, read from their beginning (ADR-0044, decision 7), or
+ * `null` when they are of none a picture in the text may be, or are not there.
+ */
+async function storedKind(bucket: R2Bucket, key: string, size: number): Promise<string | null> {
+	const head = await bucket.get(key, {
+		range: { offset: 0, length: Math.min(size, PICTURE_HEAD_BYTES) },
+	});
+	if (head === null) return null;
+	return inlinePictureKind(new Uint8Array(await head.arrayBuffer()));
+}
+
+/**
+ * Keeps a picture whose bytes have arrived: reads their kind and marks the row stored with it
+ * as its type (decision 7). Bytes of no such kind are removed with their row, and `null` says so.
+ */
+async function keepPicture(c: C, file: FileRow): Promise<string | null> {
+	const kind = await storedKind(c.env.BUCKET, fileKey(file), file.size);
+	if (kind === null) {
+		const keys = await c.var.mailboxStub.removeFile(file.email_id, file.id);
+		await c.env.BUCKET.delete(keys ?? [fileKey(file)]);
+	}
+	return kind;
+}
 
 export const drafts = new Hono<ApiContext>();
 
 /**
- * A draft's body, with its names held to its recipients and to the rules of a name, or the
- * answer that refuses it whole: nothing of a draft with a wrong name is stored.
+ * A draft's body, with its names held to its recipients and to the rules of a name, and its
+ * sources to the draft's own pictures (`pictures`, their content ids; ADR-0044, decision 9), or
+ * the answer that refuses it whole: nothing of a draft with a wrong name or source is stored.
  */
-async function draftBody(c: C): Promise<Draft | Response> {
+async function draftBody(c: C, pictures: readonly string[]): Promise<Draft | Response> {
 	const parsed = DraftBody.safeParse(await c.req.json().catch(() => null));
 	// A body that is not one, a name too long to read among them, is refused before it is read.
 	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
@@ -111,6 +171,9 @@ async function draftBody(c: C): Promise<Draft | Response> {
 				400,
 			);
 		}
+	}
+	if ((await namedPictures(body.body, pictures)) === null) {
+		return c.json(PICTURE_SOURCE_REFUSED, 400);
 	}
 	return {
 		...body,
@@ -134,7 +197,8 @@ function fields(body: Draft, now: string) {
 }
 
 drafts.post(`${M}/drafts`, async (c) => {
-	const body = await draftBody(c);
+	// A draft being made has no picture yet: its text names none.
+	const body = await draftBody(c, []);
 	if (body instanceof Response) return body;
 	const id = crypto.randomUUID();
 	const now = new Date().toISOString();
@@ -158,9 +222,15 @@ drafts.post(`${M}/drafts`, async (c) => {
 // Saving again saves over the same draft. Only a draft is saved over: an id of a message
 // anywhere else does not name one.
 drafts.put(`${M}/drafts/:draftId`, async (c) => {
-	const body = await draftBody(c);
-	if (body instanceof Response) return body;
 	const id = c.req.param("draftId");
+	// The pictures its text may name are the draft's own, whose bytes have arrived.
+	const held = (await c.var.mailboxStub.getEmail(id)) as {
+		folder_id: string;
+		attachments: FileRow[];
+	} | null;
+	if (held === null || held.folder_id !== Folders.DRAFT) return c.json(NOT_A_DRAFT, 404);
+	const body = await draftBody(c, pictureIdsOf(held.attachments));
+	if (body instanceof Response) return body;
 	const now = new Date().toISOString();
 	const saved = await c.var.mailboxStub.saveDraft(
 		id,
@@ -185,7 +255,14 @@ drafts.put(`${M}/drafts/:draftId`, async (c) => {
 /** What a refused declaration answers, or the declared file. */
 async function declare(
 	c: C,
-	file: { filename: string; mimetype: string; size: number; stored?: boolean },
+	file: {
+		filename: string;
+		mimetype: string;
+		size: number;
+		stored?: boolean;
+		/** A picture in the text: the content id made for it here. */
+		content_id?: string;
+	},
 ): Promise<Declared> {
 	const declared = await c.var.mailboxStub.declareFile(c.req.param("draftId") ?? "", {
 		id: crypto.randomUUID(),
@@ -208,6 +285,8 @@ drafts.post(`${M}/drafts/:draftId/attachments`, async (c) => {
 		filename: storageFilename(body.data.filename),
 		mimetype: body.data.type,
 		size: body.data.size,
+		// A picture in the text gets its content id here, from nothing of the request.
+		...(body.data.inline === true ? { content_id: contentId() } : {}),
 	});
 	if ("refused" in declared) {
 		if (declared.refused === "not_found") return c.json(NOT_A_DRAFT, 404);
@@ -239,10 +318,17 @@ drafts.put(`${M}/drafts/:draftId/attachments/:attachmentId`, async (c) => {
 		await c.env.BUCKET.delete(fileKey(file));
 		return c.json({ error: "The file is not the size that was declared.", code: "BAD_FILE" }, 400);
 	}
-	if (!(await c.var.mailboxStub.markStored(draftId, file.id))) {
+	// A picture in the text is of the kind its first bytes say, or it is not kept (decision 7).
+	let kind: string | undefined;
+	if (file.disposition === "inline") {
+		const read = await keepPicture(c, file);
+		if (read === null) return c.json(NOT_A_PICTURE, 415);
+		kind = read;
+	}
+	if (!(await c.var.mailboxStub.markStored(draftId, file.id, kind))) {
 		return c.json({ error: "This file is already stored.", code: "FILE_STORED" }, 409);
 	}
-	return c.json(shown(file));
+	return c.json(shown(kind === undefined ? file : { ...file, mimetype: kind }));
 });
 
 drafts.delete(`${M}/drafts/:draftId/attachments/:attachmentId`, async (c) => {
@@ -255,21 +341,50 @@ drafts.delete(`${M}/drafts/:draftId/attachments/:attachmentId`, async (c) => {
 	return c.body(null, 204);
 });
 
+/** Why a file of another message was not copied into a draft. */
+type LeftReason = "risk" | "size" | "count" | "missing" | "kind" | "spam";
+
+/**
+ * Whether a file of another message is a picture of its text that an answer or a forward may
+ * carry (ADR-0044, decision 17): marked `inline` with a content id, declared of a kind a picture
+ * in the text may be. Its bytes are read again once they are copied.
+ */
+const isTextPicture = (source: FileRow): boolean =>
+	source.disposition === "inline" &&
+	typeof source.content_id === "string" &&
+	source.content_id !== "" &&
+	INLINE_PICTURE_TYPES.includes((source.mimetype ?? "").split(";")[0]?.trim().toLowerCase() ?? "");
+
 // A forward carries the files of the message it forwards: they are copied inside the account,
 // and the bytes never reach the browser. A file that can do harm is copied only when the
-// person agreed, as for a download.
+// person agreed, as for a download. With `inline`, an answer or a forward carries the pictures
+// of the earlier message's text (ADR-0044, decision 17): each gets a new content id and is held
+// to the limits of a picture, its kind is read again from its bytes, and none comes from Spam.
 drafts.post(`${M}/drafts/:draftId/attachments/copy`, async (c) => {
 	const body = CopyBody.safeParse(await c.req.json().catch(() => null));
 	if (!body.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	const { emailId, attachmentIds, acknowledged } = body.data;
+	const inline = body.data.inline === true;
 	const stub = c.var.mailboxStub;
 
 	const copied: ReturnType<typeof shown>[] = [];
-	const left: { id: string; reason: "risk" | "size" | "count" | "missing" }[] = [];
-	for (const id of [...new Set(attachmentIds)]) {
+	const left: { id: string; reason: LeftReason }[] = [];
+	const ids = [...new Set(attachmentIds)];
+	if (inline) {
+		// A stranger's mail in Spam gives an answer nothing of its own (question 3).
+		const from = (await stub.getEmail(emailId)) as { folder_id: string } | null;
+		if (from === null || from.folder_id === Folders.SPAM) {
+			return c.json({ copied, left: ids.map((id) => ({ id, reason: "spam" as const })) });
+		}
+	}
+	for (const id of ids) {
 		const source = (await stub.getAttachment(id)) as FileRow | null;
 		if (source === null || source.email_id !== emailId) {
 			left.push({ id, reason: "missing" });
+			continue;
+		}
+		if (inline && !isTextPicture(source)) {
+			left.push({ id, reason: "kind" });
 			continue;
 		}
 		if (attachmentRisk(source) !== null && acknowledged !== true) {
@@ -281,6 +396,7 @@ drafts.post(`${M}/drafts/:draftId/attachments/copy`, async (c) => {
 			filename: source.filename,
 			mimetype: source.mimetype,
 			size: source.size,
+			...(inline ? { content_id: contentId() } : {}),
 		});
 		if ("refused" in declared) {
 			if (declared.refused === "not_found") return c.json(NOT_A_DRAFT, 404);
@@ -294,8 +410,18 @@ drafts.post(`${M}/drafts/:draftId/attachments/copy`, async (c) => {
 			continue;
 		}
 		await c.env.BUCKET.put(fileKey(declared.file), object.body);
-		await stub.markStored(declared.file.email_id, declared.file.id);
-		copied.push(shown(declared.file));
+		// A copied picture is checked again by its bytes, as an uploaded one is (decision 17).
+		let kind: string | undefined;
+		if (inline) {
+			const read = await keepPicture(c, declared.file);
+			if (read === null) {
+				left.push({ id, reason: "kind" });
+				continue;
+			}
+			kind = read;
+		}
+		await stub.markStored(declared.file.email_id, declared.file.id, kind);
+		copied.push(shown(kind === undefined ? declared.file : { ...declared.file, mimetype: kind }));
 	}
 	return c.json({ copied, left });
 });

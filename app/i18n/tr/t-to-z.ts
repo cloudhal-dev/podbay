@@ -722,4 +722,16 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"{rows} satır ve saklanan {count} dosya kaldırıldı.",
 	"{rows} rows and {count} stored files were removed.":
 		"{rows} satır ve saklanan {count} dosya kaldırıldı.",
+	// Pictures in the text of a message (ADR-0044)
+	"Text for the picture": "Resmin metni",
+	"{name} could not be put into the text. Try again.": "{name} metne eklenemedi. Yeniden deneyin.",
+	"{name} was left out: a picture in the text can be 2 MB at most.":
+		"{name} eklenmedi: metindeki bir resim en çok 2 MB olabilir.",
+	"{name} was left out: only a PNG, JPEG, GIF or WebP picture goes into the text.":
+		"{name} eklenmedi: metne yalnızca PNG, JPEG, GIF ya da WebP resmi eklenir.",
+	"{name} was left out: the message carries no more files.":
+		"{name} eklenmedi: ileti daha fazla dosya taşıyamaz.",
+	"{name} was left out: the pictures in the text can be 8 MB together.":
+		"{name} eklenmedi: metindeki resimler birlikte en çok 8 MB olabilir.",
+	"{name} was not carried over into the text.": "{name} metne aktarılamadı.",
 };

@@ -992,14 +992,15 @@
 		{
 			"id": "runtime.r2.get.range",
 			"kind": "runtime",
-			"relies": "`bucket.get(key, { range: { offset, length } })` returns only that part of the object, and `size` is still the size of the whole. Showing an original reads its first 256 KiB this way, so the Worker never holds more.",
+			"relies": "`bucket.get(key, { range: { offset, length } })` returns only that part of the object, and `size` is still the size of the whole. Showing an original reads its first 256 KiB this way, so the Worker never holds more. The kind of a picture in the text is read from its first 16 bytes this way (ADR-0044, decision 7).",
 			"source": "https://developers.cloudflare.com/r2/api/workers/workers-api-reference/",
 			"pageUpdated": "2026-11-04",
 			"verifiedAt": "2026-11-17",
 			"evidence": "`R2GetOptions` accepts a `range` parameter, which can be used to restrict the data returned in `body`.",
 			"code": [
 				"modules/mail/worker/routes/original.ts",
-				"modules/mail/worker/durableObject/export-steps.ts"
+				"modules/mail/worker/durableObject/export-steps.ts",
+				"modules/mail/worker/routes/drafts.ts"
 			],
 			"note": "That `size` stays the size of the whole object is not said on the page; it is asserted in test/workerd/original-routes.test.ts against the local bucket."
 		},
@@ -2855,26 +2856,33 @@
 		{
 			"id": "runtime.send_email.inline_parts",
 			"kind": "runtime",
-			"relies": "A picture in a message's text is an attachment with `disposition: \"inline\"` and a `contentId`, which the HTML names as `cid:` (ADR-0044, proposed).",
+			"relies": "A picture in a message's text is an attachment with `disposition: \"inline\"` and a `contentId`, which the HTML names as `cid:` (ADR-0044, built on 2026-11-30). Podbay hands each picture its own content id, `<32 hex digits>@podbay.invalid`, without angle brackets, as the example writes one.",
 			"source": "https://developers.cloudflare.com/email-service/examples/email-sending/email-attachments/",
 			"pageUpdated": "2026-10-30",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Embed images directly in email content using Content-ID references:",
 			"code": [
 				"docs/adr/0044-a-picture-in-the-text-of-a-message.md",
-				"modules/mail/worker/email-sender.ts"
+				"modules/mail/worker/email-sender.ts",
+				"modules/mail/worker/durableObject/leaving.ts",
+				"modules/mail/worker/routes/drafts.ts",
+				"modules/mail/shared/pictures.ts"
 			],
-			"note": "The example writes `<img src=\"cid:company-logo\">` with a part `disposition: \"inline\", contentId: \"company-logo\"`; the Workers API page (2026-11-24) has `contentId?: string; // For inline attachments`. Read on 2026-11-30, neither page says how the service arranges the parts (one `multipart/related` part or not), how it writes the `Content-ID` field, or whether it checks that a `cid:` names a part: that needs verification on Cloudflare's network before ADR-0044 is built."
+			"note": "The example writes `<img src=\"cid:company-logo\">` with a part `disposition: \"inline\", contentId: \"company-logo\"`; the Workers API page (2026-11-24) has `contentId?: string; // For inline attachments`. Read on 2026-11-30, neither page says how the service arranges the parts (one `multipart/related` part or not), how it writes the `Content-ID` field, or whether it checks that a `cid:` names a part. Still unverified: it needs verification on Cloudflare's network before ADR-0044 is called done (its Consequences). Podbay does not rely on the service's own check: the Worker refuses a `cid:` that names no part of the message (decision 9), and the tests hold what the send binding is handed, not what the service makes of it."
 		},
 		{
 			"id": "runtime.html_rewriter",
 			"kind": "runtime",
-			"relies": "`HTMLRewriter` parses HTML in the Worker; the send routes would read every `<img>` source of a message's HTML with it (ADR-0044, proposed).",
+			"relies": "`HTMLRewriter` parses HTML in the Worker; a draft's save and the send routes read every `src` and `srcset` of a message's HTML with it (ADR-0044, decision 9).",
 			"source": "https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/",
 			"pageUpdated": "2026-04-23",
 			"verifiedAt": "2026-11-30",
 			"evidence": "The `HTMLRewriter` class allows developers to build comprehensive and expressive HTML parsers inside of a Cloudflare Workers application.",
-			"code": ["docs/adr/0044-a-picture-in-the-text-of-a-message.md"]
+			"code": [
+				"docs/adr/0044-a-picture-in-the-text-of-a-message.md",
+				"modules/mail/worker/lib/picture-sources.ts"
+			],
+			"note": "Whether `getAttribute` gives a value with its character references decoded is not said on the page. The rule for one value (`sourceVerdict`) decodes them itself and refuses a scheme it cannot read plainly, so the check holds either way; test/workerd/inline-pictures.test.ts sends a `data:` source written with references."
 		}
 	]
 }

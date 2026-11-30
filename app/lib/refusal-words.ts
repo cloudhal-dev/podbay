@@ -100,6 +100,13 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 	LENGTH_REQUIRED: m("The file could not be added. Try again."),
 	DRAFT_FILES_TOO_LARGE: m("The files of a draft are too large to send together."),
 	DRAFT_TOO_MANY_FILES: m("A draft holds as many files as a message can carry."),
+	PICTURE_KIND: m("Only a PNG, JPEG, GIF or WebP picture can go into the text."),
+	PICTURE_TOO_LARGE: m(
+		"A picture in the text can be 2 MB, and the pictures of a message 8 MB together.",
+	),
+	PICTURE_SOURCE: m(
+		"A picture in the text is not one of this message's pictures. Remove it and try again.",
+	),
 	SCHEDULED: m("This message is waiting to be sent. Take it back before changing it."),
 	SEND_STARTED: m("The message has already gone."),
 	SEND_AT_TOO_FAR: m("A message can be sent later by a year at most."),

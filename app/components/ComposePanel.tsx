@@ -8,6 +8,7 @@ import { FileIcon, FloppyDiskIcon, PaperclipIcon, TrashIcon, XIcon } from "@phos
 import type { Editor } from "@tiptap/react";
 import { type DragEvent, type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import type { ComposeForm } from "~/hooks/useComposeForm";
+import type { PictureLeftReason } from "~/hooks/useDraftPictures";
 import { useDisplay } from "~/hooks/useDisplay";
 import { m, t } from "~/i18n";
 import { reasonWords } from "~/lib/sending-words";
@@ -25,7 +26,24 @@ const LEFT_BEHIND = {
 	size: m("{name} was not carried over: it is too large to send with the rest."),
 	count: m("{name} was not carried over: a message carries no more files."),
 	missing: m("{name} could not be carried over."),
+	kind: m("{name} could not be carried over."),
+	spam: m("{name} could not be carried over."),
 } as const;
+
+/**
+ * Why a picture did not go into the text (ADR-0044, decision 13): one line each, under the text.
+ * A picture pasted without a name is "A picture".
+ */
+const PICTURE_LEFT: Readonly<Record<PictureLeftReason, string>> = {
+	kind: m("{name} was left out: only a PNG, JPEG, GIF or WebP picture goes into the text."),
+	size: m("{name} was left out: a picture in the text can be 2 MB at most."),
+	total: m("{name} was left out: the pictures in the text can be 8 MB together."),
+	room: m("{name} was left out: the message carries no more files."),
+	failed: m("{name} could not be put into the text. Try again."),
+	carried: m("{name} was not carried over into the text."),
+	remote: m("A picture from the web was left out: only pictures you paste or choose go in."),
+	unreadable: m("A picture that could not be read was left out."),
+};
 
 const FIELD =
 	"min-w-0 flex-1 border-0 bg-transparent py-2 text-sm text-kumo-default outline-none placeholder:text-kumo-subtle";
@@ -53,9 +71,12 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 	const editor = useRef<Editor | null>(null);
 	const confirm = useConfirm();
 
-	/** Files dropped anywhere on the message are attached to it. */
+	/**
+	 * Files dropped anywhere on the message are attached to it, but on its text: the editor took
+	 * those as pictures (ADR-0044, decision 12) and said so by preventing the default.
+	 */
 	function onDrop(event: DragEvent<HTMLFormElement>) {
-		if (event.dataTransfer.files.length === 0) return;
+		if (event.nativeEvent.defaultPrevented || event.dataTransfer.files.length === 0) return;
 		event.preventDefault();
 		form.addFiles(event.dataTransfer.files);
 	}
@@ -197,8 +218,41 @@ export default function ComposePanel({ form }: { form: ComposeForm }) {
 					onChange={form.setBody}
 					focusOnLoad={startsInText}
 					editorRef={editor}
+					pictures={form.pictures.support}
 				/>
 			</div>
+
+			{form.pictures.left.length > 0 && (
+				<ul
+					aria-label={t("Pictures that were left out")}
+					className="m-0 shrink-0 list-none space-y-0.5 border-t border-kumo-line px-3 pt-2 text-xs text-kumo-warning"
+				>
+					{form.pictures.left.map((left) => (
+						<li key={left.key} className="flex flex-wrap items-center gap-x-2">
+							<span>{t(PICTURE_LEFT[left.reason], { name: left.name ?? t("A picture") })}</span>
+							{left.file !== null && (
+								<Button
+									variant="ghost"
+									size="xs"
+									onClick={() => form.pictures.attachInstead(left)}
+									className="-my-0.5 -ml-1.5 text-kumo-default underline"
+								>
+									{t("Attach it instead")}
+								</Button>
+							)}
+							<Button
+								variant="ghost"
+								shape="square"
+								size="xs"
+								onClick={() => form.pictures.dismiss(left.key)}
+								aria-label={t("Dismiss")}
+								icon={<XIcon size={12} />}
+								className="-my-0.5 text-kumo-subtle"
+							/>
+						</li>
+					))}
+				</ul>
+			)}
 
 			{form.leftBehind.length > 0 && (
 				<ul

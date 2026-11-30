@@ -10,6 +10,7 @@ import TextAlign from "@tiptap/extension-text-align";
 import { FontFamily, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import Underline from "@tiptap/extension-underline";
 import StarterKit from "@tiptap/starter-kit";
+import { PictureNode, type PictureSupport } from "./picture-node";
 import { SignatureNode } from "./signature-node";
 import { TextStyleNode } from "./text-style-node";
 
@@ -47,8 +48,13 @@ export const TableFontFamily = FontFamily.extend({
 /**
  * What the editor of a message is made of, in one list, so a test builds the same editor the
  * writing window has (`test/unit/text-style-editor.test.ts`).
+ *
+ * With `pictures`, the editor of a message being written takes a picture in its text only as a
+ * picture of the draft (`PictureNode`, ADR-0044), and takes pictures pasted and dropped on it.
+ * Without, it keeps pictures as markup gives them: the signature's editor in Settings, whose
+ * pictures ADR-0044 does not decide.
  */
-export function messageExtensions() {
+export function messageExtensions(pictures?: PictureSupport) {
 	return [
 		// The block of a text style holds the whole message: no line is added after it, where what
 		// is written would leave the style (ADR-0043, decision 7).
@@ -56,7 +62,7 @@ export function messageExtensions() {
 		Underline,
 		TextAlign.configure({ types: ["heading", "paragraph"] }),
 		LinkExtension.configure({ openOnClick: false }),
-		TiptapImage,
+		pictures === undefined ? TiptapImage : PictureNode.configure({ support: pictures }),
 		TextStyle,
 		FontSize,
 		TableFontFamily,

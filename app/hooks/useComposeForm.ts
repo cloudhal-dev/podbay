@@ -213,8 +213,9 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	const draftId = useRef<string | null>(null);
 	/** Gives the draft's id, saving one first when there is none yet. Set below, once saving exists. */
 	const ensureDraft = useRef<() => Promise<string | null>>(async () => null);
-	/** The files of the message. They are the draft's: uploaded once, kept in every browser. */
-	const draftFiles = useDraftFiles(mailboxId, () => ensureDraft.current(), setError);
+	/** The files of the message and the pictures of its text: the draft's, kept in every browser. */
+	const text = { setBody, touch: () => touch() };
+	const draftFiles = useDraftFiles(mailboxId, () => ensureDraft.current(), setError, text);
 	/** A save that is on its way, so that sending or discarding waits for it. */
 	const pendingSave = useRef<Promise<boolean> | null>(null);
 	/** Counts what the person did, so a save does not call something saved that came after it. */
@@ -345,7 +346,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		draftId.current = editing?.id ?? null;
 		setSavedAt(null);
 		setTouched(false);
-		draftFiles.reset(editing?.attachments ?? []);
+		draftFiles.reset(editing?.attachments ?? [], editing?.id ?? null);
 		setTo(initialFields.to);
 		setCc(initialFields.cc);
 		setBcc(initialFields.bcc);
@@ -372,16 +373,14 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		if (mailboxId && editing && editing.attachments === undefined) {
 			void api.getEmail(mailboxId, editing.id).then((whole) => {
 				if (lastInitializedOptionsRef.current === composeOptions) {
-					draftFiles.reset(whole.attachments ?? []);
+					draftFiles.reset(whole.attachments ?? [], editing.id);
 				}
 			});
 		}
-		// A forward carries the files of the message it forwards. They are copied inside the
-		// account; one that can do harm when opened is left behind and named.
+		// A forward carries the files of its message, an answer and a forward the pictures of its text
+		// (ADR-0044), copied inside the account; a file that can do harm is left behind and named.
 		const original = composeOptions.originalEmail;
-		if (composeOptions.mode === "forward" && original && !editing) {
-			void draftFiles.carry(original.id, original.attachments ?? []);
-		}
+		if (original && !editing) draftFiles.carryFrom(original, composeOptions.mode);
 	}, [composeOptions, ownAddresses, blocks, mailboxId, kept]);
 
 	// A message belongs to the mailbox it is written in. The session lives above the mailbox's
@@ -750,6 +749,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		handleSend,
 		knownAddresses,
 		files: draftFiles.files,
+		pictures: draftFiles.pictures,
 		leftBehind: draftFiles.leftBehind,
 		uploading: draftFiles.uploading,
 		addFiles: (added: Iterable<File>) => void draftFiles.addFiles(added),

@@ -4,8 +4,9 @@
 import { MAX_ATTACHMENTS, MAX_ATTACHMENTS_BYTES, MAX_COPIED_AT_ONCE } from "@podbay/mail/shared";
 import { useRef, useState } from "react";
 import { t } from "~/i18n";
+import { type PictureLeft, useDraftPictures } from "~/hooks/useDraftPictures";
 import api, { type DraftFileLeft, type DraftFileShown, refusalWords, Said } from "~/services/api";
-import type { Attachment } from "~/types";
+import type { Attachment, Email } from "~/types";
 
 /** A file of the message being written. It belongs to the draft once its bytes are stored. */
 export interface DraftFile {
@@ -36,6 +37,9 @@ interface Removal {
 	finish: (stayed: string | null) => void;
 }
 
+/** No text to put a picture in: a window that never takes one. */
+const NO_TEXT = { setBody: () => {}, touch: () => {} };
+
 const stored = (file: DraftFileShown): DraftFile => ({
 	key: file.id,
 	id: file.id,
@@ -51,13 +55,28 @@ const stored = (file: DraftFileShown): DraftFile => ({
  * forward's files are copied inside the account and never pass through this browser.
  *
  * `ensureDraft` gives the id of the draft, saving one first when there is none yet.
+ *
+ * The pictures in the text are files of the draft too (ADR-0044, decision 8): they are kept by
+ * `useDraftPictures`, here, and counted with the files against what a message carries. `text`
+ * is how a picture reaches the text when no editor is there, and how its arrival is saved.
  */
 export function useDraftFiles(
 	mailboxId: string | undefined,
 	ensureDraft: () => Promise<string | null>,
 	setError: (message: string | null) => void,
+	text: {
+		setBody: (change: (written: string) => string) => void;
+		touch: () => void;
+	} = NO_TEXT,
 ) {
 	const [files, setFiles] = useState<DraftFile[]>([]);
+	const pictures = useDraftPictures(
+		mailboxId,
+		ensureDraft,
+		() => ({ count: files.length, bytes: files.reduce((sum, file) => sum + file.size, 0) }),
+		text.setBody,
+		text.touch,
+	);
 	const [leftBehind, setLeftBehind] = useState<LeftBehind[]>([]);
 	/** Changes when the window starts another message, so late answers are not shown in it. */
 	const writing = useRef(0);
@@ -125,8 +144,9 @@ export function useDraftFiles(
 				: now.map((file) => (file.key === key ? { ...file, ...change } : file)),
 		);
 
-	/** Starts over for another message, with the files its draft already holds. */
-	const reset = (held: readonly Attachment[] = []) => {
+	/** Starts over for another message, with the files and pictures its draft `draftId` holds. */
+	const reset = (held: readonly Attachment[] = [], draftId: string | null = null) => {
+		pictures.reset(held, draftId);
 		writing.current += 1;
 		removed.current = new Set();
 		setLeftBehind([]);
@@ -145,11 +165,12 @@ export function useDraftFiles(
 	const addFiles = async (added: Iterable<File>) => {
 		const list = [...added];
 		if (!mailboxId || list.length === 0) return;
-		if (files.length + list.length > MAX_ATTACHMENTS) {
+		// The pictures in the text are files of the message too (ADR-0044, decision 8).
+		if (files.length + pictures.count() + list.length > MAX_ATTACHMENTS) {
 			setError(t("A message carries {count} files at most.", { count: MAX_ATTACHMENTS }));
 			return;
 		}
-		const total = [...files, ...list].reduce((sum, file) => sum + file.size, 0);
+		const total = [...files, ...list].reduce((sum, file) => sum + file.size, pictures.bytes());
 		if (total > MAX_ATTACHMENTS_BYTES) {
 			setError(
 				t("Attached files can be {limit} MB together. These would be {size} MB.", {
@@ -338,15 +359,43 @@ export function useDraftFiles(
 		}
 	};
 
+	/**
+	 * What an answer or a forward carries of the message it answers: a forward its files, and
+	 * both the pictures of its text (ADR-0044, question 3), after the quoted text.
+	 */
+	const carryFrom = (
+		original: Pick<Email, "id" | "body" | "folder_id" | "attachments">,
+		mode: string | undefined,
+	) => {
+		if (mode === "forward") void carry(original.id, original.attachments ?? []);
+		if (mode === "forward" || mode === "reply" || mode === "reply-all") {
+			void pictures.carry(original);
+		}
+	};
+
+	/** Attaches a picture that could not go into the text as a file, as the person asked. */
+	const attachInstead = (left: PictureLeft) => {
+		pictures.dismiss(left.key);
+		if (left.file !== null) void addFiles([left.file]);
+	};
+
 	return {
 		files,
 		leftBehind,
 		/** Whether bytes are still on their way: a message is not sent before they arrived. */
-		uploading: files.some((file) => file.uploading !== null),
+		uploading: files.some((file) => file.uploading !== null) || pictures.uploading,
 		settled,
 		reset,
 		addFiles,
 		removeFile,
 		carry,
+		carryFrom,
+		/** The pictures in the text: what the editor is given, and what was left out. */
+		pictures: {
+			support: pictures.support,
+			left: pictures.left,
+			dismiss: pictures.dismiss,
+			attachInstead,
+		},
 	};
 }

@@ -5,9 +5,11 @@
 
 import { Input, LayerDialog } from "@cloudflare/kumo";
 import { type Editor, EditorContent, useEditor } from "@tiptap/react";
-import { type FormEvent, type RefObject, useEffect, useState } from "react";
+import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
 import { t } from "~/i18n";
 import { messageExtensions } from "./editor/extensions";
+import PictureTools from "./editor/PictureTools";
+import type { PictureSupport } from "./editor/picture-node";
 import { pressBelowText, takePressToText } from "./editor/press";
 import Toolbar from "./editor/Toolbar";
 
@@ -18,6 +20,8 @@ interface RichTextEditorProps {
 	focusOnLoad?: boolean;
 	/** Given the editor, so a menu outside it can put text in at the cursor (ADR-0025). */
 	editorRef?: RefObject<Editor | null>;
+	/** A message being written takes pictures in its text (ADR-0044); a signature does not. */
+	pictures?: PictureSupport;
 }
 
 export default function RichTextEditor({
@@ -25,14 +29,16 @@ export default function RichTextEditor({
 	onChange,
 	focusOnLoad = true,
 	editorRef,
+	pictures,
 }: RichTextEditorProps) {
+	const picker = useRef<HTMLInputElement | null>(null);
 	const editor = useEditor({
-		extensions: messageExtensions(),
+		extensions: messageExtensions(pictures),
 		content: value,
 		editorProps: {
 			attributes: {
 				class:
-					"prose prose-sm max-w-none focus:outline-none min-h-[180px] p-3 text-sm [&_blockquote]:border-l-2 [&_blockquote]:border-kumo-line [&_blockquote]:pl-3 [&_blockquote]:text-kumo-subtle [&_blockquote]:bg-kumo-tint [&_blockquote]:py-1 [&_blockquote]:my-2 [&_blockquote]:text-xs [&_blockquote]:rounded-r-sm",
+					"prose prose-sm max-w-none focus:outline-none min-h-[180px] p-3 text-sm [&_blockquote]:border-l-2 [&_blockquote]:border-kumo-line [&_blockquote]:pl-3 [&_blockquote]:text-kumo-subtle [&_blockquote]:bg-kumo-tint [&_blockquote]:py-1 [&_blockquote]:my-2 [&_blockquote]:text-xs [&_blockquote]:rounded-r-sm [&_img.ProseMirror-selectednode]:ring-2 [&_img.ProseMirror-selectednode]:ring-kumo-brand",
 			},
 		},
 		onUpdate: ({ editor }) => {
@@ -62,6 +68,13 @@ export default function RichTextEditor({
 		};
 	}, [editor, editorRef]);
 
+	// The window puts the pictures it uploaded or carried into this editor while it is there.
+	useEffect(() => {
+		if (!pictures || !editor) return;
+		pictures.attach(editor);
+		return () => pictures.attach(null);
+	}, [editor, pictures]);
+
 	/** The address being edited in the link dialog; `null` while the dialog is closed. */
 	const [linkAddress, setLinkAddress] = useState<string | null>(null);
 
@@ -84,7 +97,9 @@ export default function RichTextEditor({
 			<Toolbar
 				editor={editor}
 				onLink={() => setLinkAddress(editor.getAttributes("link").href ?? "")}
+				onPicture={pictures ? () => picker.current?.click() : undefined}
 			/>
+			{pictures && <PictureTools editor={editor} pictures={pictures} picker={picker} />}
 
 			{/* Editor content. The text is shorter than its panel: a press anywhere in the panel
 			    below it puts the cursor at the end of the text, as a press on the text itself would

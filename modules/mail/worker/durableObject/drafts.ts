@@ -12,6 +12,7 @@
  */
 
 import { Folders } from "../../shared/folders";
+import { MAX_PICTURE_BYTES, MAX_PICTURES_BYTES } from "../../shared/pictures";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENTS_BYTES } from "../../shared/sending-limits";
 import { legacyFileKey } from "../lib/storage-keys";
 import { indexWritten } from "./search-index";
@@ -182,12 +183,20 @@ export function saveDraft(
 
 export type Declared =
 	| { file: FileRow; swept: string[] }
-	| { refused: "not_found" | "too_large" | "too_many" };
+	| { refused: "not_found" | "too_large" | "too_many" | "picture_too_large" };
+
+/** The type a picture in the text has until its bytes said which kind it is (ADR-0044). */
+export const UNCHECKED_PICTURE_TYPE = "application/octet-stream";
 
 /**
  * Declares a file of a draft: checks the limits before a byte travels and writes the row. The
  * files of a draft are held to what a message being sent may carry, so a draft can always be
  * sent as it stands. Unfinished files older than an hour are removed first.
+ *
+ * A picture in the text (`content_id` given, ADR-0044, decisions 6 to 8) is a file like any
+ * other, counted in the same 32 files and 18 MiB, and within them held to its own limits: 2 MiB
+ * for one, 8 MiB for the pictures of the draft. Its row is `inline` with the content id the route
+ * made, and its type says nothing until its bytes are read (`markStored`).
  */
 export function declareFile(
 	storage: Storage,
@@ -196,6 +205,8 @@ export function declareFile(
 		stored?: boolean;
 		/** Made by the route with `newFileKey` (ADR-0029): the row is written with its key. */
 		storage_key: string;
+		/** Made by the route with `newContentId` for a picture in the text; nothing for a file. */
+		content_id?: string;
 	},
 	now: number,
 ): Declared {
@@ -203,7 +214,16 @@ export function declareFile(
 	return storage.transactionSync((): Declared => {
 		if (!isDraft(sql, draftId)) return { refused: "not_found" };
 		const { held, swept } = sweepUnfinished(sql, draftId, now);
+		const picture = typeof file.content_id === "string";
 
+		if (picture) {
+			const pictures = held
+				.filter((one) => one.disposition === "inline")
+				.reduce((sum, one) => sum + one.size, 0);
+			if (file.size > MAX_PICTURE_BYTES || pictures + file.size > MAX_PICTURES_BYTES) {
+				return { refused: "picture_too_large" };
+			}
+		}
 		if (held.length >= MAX_ATTACHMENTS) return { refused: "too_many" };
 		const total = held.reduce((sum, one) => sum + one.size, 0);
 		if (file.size > MAX_ATTACHMENTS_BYTES || total + file.size > MAX_ATTACHMENTS_BYTES) {
@@ -213,22 +233,24 @@ export function declareFile(
 			id: file.id,
 			email_id: draftId,
 			filename: file.filename,
-			mimetype: file.mimetype,
+			mimetype: picture ? UNCHECKED_PICTURE_TYPE : file.mimetype,
 			size: file.size,
-			content_id: null,
-			disposition: "attachment",
+			content_id: picture ? (file.content_id ?? null) : null,
+			disposition: picture ? "inline" : "attachment",
 			uploading_since: new Date(now).toISOString(),
 			storage_key: file.storage_key,
 			storage_key_next: null,
 		};
 		sql.exec(
 			`INSERT INTO attachments (id, email_id, filename, mimetype, size, content_id, disposition, uploading_since, storage_key)
-			 VALUES (?1, ?2, ?3, ?4, ?5, NULL, 'attachment', ?6, ?7)`,
+			 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
 			row.id,
 			row.email_id,
 			row.filename,
 			row.mimetype,
 			row.size,
+			row.content_id,
+			row.disposition,
 			row.uploading_since,
 			row.storage_key,
 		);
@@ -246,14 +268,24 @@ export function draftFile(storage: Storage, draftId: string, fileId: string): Fi
 	return row ?? null;
 }
 
-/** Marks a declared file as stored. False when it was stored already, or is not there. */
-export function markStored(storage: Storage, draftId: string, fileId: string): boolean {
+/**
+ * Marks a declared file as stored. False when it was stored already, or is not there. `type` is
+ * the kind a picture's bytes were read to be (ADR-0044, decision 7): its row's type from then on.
+ */
+export function markStored(
+	storage: Storage,
+	draftId: string,
+	fileId: string,
+	type?: string,
+): boolean {
 	const { sql } = storage;
 	if (!isDraft(sql, draftId)) return false;
 	const changed = sql.exec(
-		`UPDATE attachments SET uploading_since = NULL WHERE id = ?1 AND email_id = ?2 AND uploading_since IS NOT NULL`,
+		`UPDATE attachments SET uploading_since = NULL, mimetype = COALESCE(?3, mimetype)
+		 WHERE id = ?1 AND email_id = ?2 AND uploading_since IS NOT NULL`,
 		fileId,
 		draftId,
+		type ?? null,
 	);
 	return changed.rowsWritten > 0;
 }
@@ -275,6 +307,21 @@ export function dropUnfinished(sql: SqlStorage, id: string): string[] {
 	return drop(
 		sql,
 		filesOf(sql, id).filter((one) => one.uploading_since !== null),
+	);
+}
+
+/**
+ * Removes the pictures in the text of a message being sent that its text no longer names
+ * (ADR-0044, decision 10): kept while it was a draft, so Undo could bring one back, and neither
+ * sent nor kept now. `named` are the content ids the text names. Gives the keys of their bytes.
+ */
+export function dropUnnamed(sql: SqlStorage, id: string, named: readonly string[]): string[] {
+	const kept = new Set(named.map((one) => one.toLowerCase()));
+	return drop(
+		sql,
+		filesOf(sql, id).filter(
+			(one) => one.disposition === "inline" && !kept.has((one.content_id ?? "").toLowerCase()),
+		),
 	);
 }
 
