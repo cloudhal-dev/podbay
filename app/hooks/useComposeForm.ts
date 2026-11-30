@@ -4,7 +4,13 @@
 // Modified by the Podbay contributors.
 
 import { useKumoToastManager } from "@cloudflare/kumo";
-import { Folders, MAX_RECIPIENTS } from "@podbay/mail/shared";
+import {
+	Folders,
+	MAX_RECIPIENTS,
+	namesFor,
+	type RecipientNames,
+	storedNames,
+} from "@podbay/mail/shared";
 import { useRouter } from "@tanstack/react-router";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useDisplay } from "~/hooks/useDisplay";
@@ -205,6 +211,11 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	const [to, setTo] = useState("");
 	const [cc, setCc] = useState("");
 	const [bcc, setBcc] = useState("");
+	/**
+	 * The names the person gave recipients (ADR-0024), by address in lower case. Only a name typed
+	 * or chosen from the completion is here: an answer and a forward start with none.
+	 */
+	const [names, setNames] = useState<RecipientNames>({});
 	const [showCcBcc, setShowCcBcc] = useState(false);
 	const [subject, setSubject] = useState("");
 	const [body, setBody] = useState("");
@@ -336,6 +347,16 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		setTo(initialFields.to);
 		setCc(initialFields.cc);
 		setBcc(initialFields.bcc);
+		// A draft keeps the names it was saved with; nothing else starts with one.
+		setNames(
+			editing
+				? storedNames(editing.recipient_names, [
+						initialFields.to,
+						initialFields.cc,
+						initialFields.bcc,
+					])
+				: {},
+		);
 		setShowCcBcc(initialFields.showCcBcc);
 		setSubject(initialFields.subject);
 		setBody(initialFields.body);
@@ -391,6 +412,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 				body,
 				in_reply_to: writing.originalEmail?.id || writing.draftEmail?.in_reply_to || undefined,
 				thread_id: writing.originalEmail?.thread_id || writing.draftEmail?.thread_id || undefined,
+				recipient_names: namesFor(names, [to, cc, bcc]),
 			};
 			const save = (id: string | undefined) =>
 				saveDraftMutation.mutateAsync({ mailboxId: box, draft, id });
@@ -453,7 +475,7 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		if (!isComposing || !touched || isSending) return;
 		const timer = setTimeout(() => void saveOnce(true), AUTOSAVE_AFTER_MS);
 		return () => clearTimeout(timer);
-	}, [isComposing, touched, isSending, to, cc, bcc, subject, body]);
+	}, [isComposing, touched, isSending, to, cc, bcc, names, subject, body]);
 
 	/** Closing keeps what was written: it is saved as a draft first, and stays open if that fails. */
 	const saveAndClose = async () => {
@@ -488,6 +510,16 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	const touch = () => {
 		version.current += 1;
 		setTouched(true);
+	};
+
+	/** The person gave a recipient a name, or took it off with `null`. */
+	const nameRecipient = (address: string, name: string | null) => {
+		const key = address.toLowerCase();
+		setNames((before) => {
+			const { [key]: _old, ...rest } = before;
+			return name === null ? rest : { ...rest, [key]: name };
+		});
+		touch();
 	};
 
 	/**
@@ -582,6 +614,8 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 			subject,
 			html: body,
 			text: htmlToPlainText(body),
+			// Beside the recipients: the names of the addresses that are still on the message.
+			recipient_names: namesFor(names, [toRecipients, ccRecipients, bccRecipients]),
 		};
 		const mode = composeOptions.mode;
 		const originalId = composeOptions.originalEmail?.id || composeOptions.draftEmail?.in_reply_to;
@@ -629,6 +663,8 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		setCc,
 		bcc,
 		setBcc,
+		names,
+		nameRecipient,
 		showCcBcc,
 		setShowCcBcc,
 		subject,

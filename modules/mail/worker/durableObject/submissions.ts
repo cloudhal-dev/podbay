@@ -152,7 +152,8 @@ export function take(storage: Storage, message: ToTake, now: number): Taken {
 			sql.exec(
 				`UPDATE emails SET folder_id = ?1, subject = ?2, sender = ?3, recipient = ?4, cc = ?5, bcc = ?6,
 					date = ?7, body = ?8, in_reply_to = ?9, email_references = ?10,
-					thread_id = COALESCE(?11, thread_id, id), message_id = ?12, raw_headers = ?13, read = 1
+					thread_id = COALESCE(?11, thread_id, id), message_id = ?12, raw_headers = ?13, read = 1,
+					recipient_names = ?15
 				 WHERE id = ?14`,
 				Folders.SCHEDULED,
 				fields.subject,
@@ -168,12 +169,13 @@ export function take(storage: Storage, message: ToTake, now: number): Taken {
 				fields.message_id,
 				fields.raw_headers,
 				id,
+				fields.recipient_names,
 			);
 		} else {
 			sql.exec(
 				`INSERT INTO emails (id, folder_id, subject, sender, recipient, cc, bcc, date, read, starred,
-					body, in_reply_to, email_references, thread_id, message_id, raw_headers)
-				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1, 0, ?9, ?10, ?11, ?12, ?13, ?14)`,
+					body, in_reply_to, email_references, thread_id, message_id, raw_headers, recipient_names)
+				 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 1, 0, ?9, ?10, ?11, ?12, ?13, ?14, ?15)`,
 				id,
 				Folders.SCHEDULED,
 				fields.subject,
@@ -188,6 +190,7 @@ export function take(storage: Storage, message: ToTake, now: number): Taken {
 				fields.thread_id ?? fields.in_reply_to ?? id,
 				fields.message_id,
 				fields.raw_headers,
+				fields.recipient_names,
 			);
 		}
 		const sendAt = iso(message.sendAt);

@@ -8,7 +8,7 @@
  * module turns it into pieces of plain text and marks, and the one component that draws them
  * puts each into a text node. Nothing here makes markup, a link or an address to load.
  */
-import type { Authentication } from "@podbay/mail/shared";
+import { type Authentication, changesHowTextReads, isControl } from "@podbay/mail/shared";
 import { t } from "../i18n/index";
 
 /** A run of the original as it is drawn: plain text, or a mark that stands for characters. */
@@ -23,20 +23,14 @@ export type OriginalPiece =
 
 /**
  * Whether a character is drawn as a mark and never as itself: a control character (a tab and
- * a line feed aside), a character that changes the direction of text, a separator that would
- * break the line, or a character that takes no room at all. Each of them makes a line read
- * otherwise than its bytes stand.
+ * a line feed aside), or a character that changes how a line reads (a mark of direction, a
+ * separator that would break the line, or a character that takes no room at all), the set a
+ * recipient's name refuses too (`@podbay/mail/shared`, ADR-0024). Each of them makes a line
+ * read otherwise than its bytes stand.
  */
 function isMarked(code: number): boolean {
 	if (code === 0x09 || code === 0x0a) return false;
-	if (code < 0x20 || (code >= 0x7f && code <= 0x9f)) return true;
-	if (code === 0x061c || code === 0x00ad || code === 0xfeff) return true;
-	// Zero-width characters and the marks, embeddings and overrides of direction.
-	if (code >= 0x200b && code <= 0x200f) return true;
-	// Line and paragraph separators, and more embeddings and overrides.
-	if (code >= 0x2028 && code <= 0x202e) return true;
-	// The word joiner, invisible operators, isolates and the deprecated format characters.
-	return code >= 0x2060 && code <= 0x206f;
+	return isControl(code) || changesHowTextReads(code);
 }
 
 const label = (code: number): string => `U+${code.toString(16).toUpperCase().padStart(4, "0")}`;

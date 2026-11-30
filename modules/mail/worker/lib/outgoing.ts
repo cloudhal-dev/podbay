@@ -20,6 +20,7 @@ import type { Context } from "hono";
 import type { z } from "zod";
 import type { ApiContext } from "../../../../workers/auth/middleware";
 import { Folders } from "../../shared/folders";
+import { checkedNames, namesColumn, RECIPIENT_NAME_CODE } from "../../shared/recipient-names";
 import { MAIL_CODES } from "../../shared/refusals";
 import { SEND_CODES, type SendAnswer, whenToLeave } from "../../shared/sending";
 import { type FileRow, fileKey } from "../durableObject/drafts";
@@ -52,19 +53,42 @@ export const WAITS = {
 
 const NO_DRAFT = { error: "No such draft.", code: "NOT_FOUND" } as const;
 
+/** What a route answers a recipient's name it does not take (ADR-0024, decision 5). */
+export const NAME_REFUSED = {
+	error:
+		"A recipient's name is 1 to 120 characters and holds no line break, no mark that changes how text reads, and none of @ < > \" \\ , ;",
+	code: RECIPIENT_NAME_CODE,
+} as const;
+
+/** What a route answers a map of names that names someone who is not a recipient, or too many. */
+export const NAMES_NOT_RECIPIENTS = {
+	error: "Names can be given only to the recipients of the message.",
+	code: "INVALID",
+} as const;
+
 /**
  * The body of a send, held to the schema of the three send routes (rule D2). A body that is
- * not one is answered 400 with the first thing that is wrong with it.
+ * not one is answered 400 with the first thing that is wrong with it. The names it gives are
+ * held to its recipients and to the rules of a name, and kept trimmed (ADR-0024); a body with
+ * one that is wrong is refused whole, before anything is stored.
  */
 export async function sendRequest(
 	c: C,
 ): Promise<z.infer<typeof SendEmailRequestSchema> | Response> {
 	const parsed = SendEmailRequestSchema.safeParse(await c.req.json().catch(() => null));
-	if (parsed.success) return parsed.data;
-	return c.json(
-		{ error: parsed.error.issues[0]?.message ?? "Invalid request.", code: "INVALID" },
-		400,
-	);
+	if (!parsed.success) {
+		return c.json(
+			{ error: parsed.error.issues[0]?.message ?? "Invalid request.", code: "INVALID" },
+			400,
+		);
+	}
+	const { to, cc, bcc, recipient_names } = parsed.data;
+	const names = checkedNames(recipient_names, [to, cc, bcc]);
+	if ("refused" in names) {
+		return c.json(names.refused === "name" ? NAME_REFUSED : NAMES_NOT_RECIPIENTS, 400);
+	}
+	// Like its recipients, a message's names are the request's, also when it is sent from a draft.
+	return { ...parsed.data, recipient_names: names.names ?? undefined };
 }
 
 /**
@@ -159,6 +183,8 @@ export async function takeMessage(
 			recipient: toStr,
 			cc: joined(cc),
 			bcc: joined(bcc),
+			// Beside the recipients, never among them: nothing reads it to decide where it goes.
+			recipient_names: namesColumn(body.recipient_names ?? null),
 			date,
 			body: html,
 			in_reply_to: threading.inReplyTo,

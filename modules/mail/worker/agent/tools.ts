@@ -239,7 +239,9 @@ export function createAgentTools(callerEnv: Env, mailboxId: string): Record<Agen
 		draft_email: tool({
 			description:
 				"Draft a new email (not a reply) and save it to the Drafts folder. This does NOT send — it saves a draft for the operator to review. Use this for composing new outbound emails. Write the body as plain text — no HTML tags.",
-			inputSchema: z.object({
+			// Strict: a draft tool takes no field beyond these, and a name for a recipient least of
+			// all (ADR-0024, decision 11). A call with another field is refused, not cut short.
+			inputSchema: z.strictObject({
 				to: z.email().describe("Recipient email address"),
 				subject: z.string().describe("Subject line"),
 				body: z
@@ -253,7 +255,7 @@ export function createAgentTools(callerEnv: Env, mailboxId: string): Record<Agen
 		draft_reply: tool({
 			description:
 				"Draft a reply to an existing email and save it to the Drafts folder. This does NOT send — it saves a draft for the operator to review and send from the UI. Write the body as plain text — no HTML tags.",
-			inputSchema: z.object({
+			inputSchema: z.strictObject({
 				originalEmailId: z.string().describe("The ID of the email being replied to"),
 				to: z.email().describe("Recipient email address"),
 				subject: z.string().describe("Subject line (usually 'Re: ...')"),

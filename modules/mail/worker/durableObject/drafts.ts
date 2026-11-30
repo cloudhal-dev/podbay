@@ -28,6 +28,11 @@ export interface DraftFields {
 	recipient: string;
 	cc: string | null;
 	bcc: string | null;
+	/**
+	 * The names a person gave its recipients (ADR-0024), as JSON, or `null`. The route has held
+	 * them to the recipients and to the rules of a name; nothing reads them to decide anything.
+	 */
+	recipient_names: string | null;
 	body: string;
 	date: string;
 	in_reply_to?: string | null;
@@ -125,7 +130,8 @@ export function saveDraft(
 		if (!isDraft(sql, id)) return null;
 		sql.exec(
 			`UPDATE emails SET subject = ?1, recipient = ?2, cc = ?3, bcc = ?4, body = ?5, date = ?6,
-				in_reply_to = COALESCE(?7, in_reply_to), thread_id = COALESCE(?8, thread_id)
+				in_reply_to = COALESCE(?7, in_reply_to), thread_id = COALESCE(?8, thread_id),
+				recipient_names = ?11
 			 WHERE id = ?9 AND folder_id = ?10`,
 			fields.subject,
 			fields.recipient,
@@ -137,6 +143,7 @@ export function saveDraft(
 			fields.thread_id ?? null,
 			id,
 			Folders.DRAFT,
+			fields.recipient_names,
 		);
 		return { swept: sweepUnfinished(sql, id, now).swept };
 	});

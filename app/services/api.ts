@@ -192,6 +192,8 @@ export interface DraftToSave {
 	body: string;
 	in_reply_to?: string;
 	thread_id?: string;
+	/** The names the person gave recipients: an address in lower case to its name (ADR-0024). */
+	recipient_names?: Record<string, string>;
 }
 
 /** A file of a draft, as the Worker shows it once it is declared or copied. */

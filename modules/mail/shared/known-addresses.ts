@@ -13,7 +13,7 @@ export const KNOWN_LIMITS = {
 	addresses: 5000,
 	/** Characters in an address. A longer one is not recorded. */
 	address: 254,
-	/** Characters in a name, once the sending bodies carry one for a recipient (decision 16). */
+	/** Characters in a name a person gave a recipient (decision 16; ADR-0024, decision 5). */
 	name: 120,
 	/** Characters of what is typed that the completion takes. */
 	typed: 64,

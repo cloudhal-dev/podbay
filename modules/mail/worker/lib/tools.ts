@@ -17,6 +17,7 @@
 
 import { Folders } from "../../shared/folders";
 import { isLabelId } from "../../shared/labels";
+import { namesColumn, storedNames } from "../../shared/recipient-names";
 import { snoozeRefusal } from "../../shared/snooze";
 import type { MailEnv as Env } from "../env";
 import { verifyDraft } from "./ai";
@@ -394,11 +395,17 @@ export async function toolUpdateDraft(
 	}
 
 	// The draft keeps its id: it is saved in place (ADR-0011, decision 1).
+	const recipient = (params.to ?? oldDraft.recipient).toLowerCase();
 	const saved = await stub.saveDraft(params.draftId, {
 		subject: params.subject ?? oldDraft.subject,
-		recipient: (params.to ?? oldDraft.recipient).toLowerCase(),
+		recipient,
 		cc: oldDraft.cc ?? null,
 		bcc: oldDraft.bcc ?? null,
+		// A tool gives no name (ADR-0024, decision 11). A name a person gave stays with its own
+		// address while that address is still a recipient, and goes with it otherwise.
+		recipient_names: namesColumn(
+			storedNames(oldDraft.recipient_names, [recipient, oldDraft.cc, oldDraft.bcc]),
+		),
 		date: new Date().toISOString(),
 		body: verifiedBody,
 	});

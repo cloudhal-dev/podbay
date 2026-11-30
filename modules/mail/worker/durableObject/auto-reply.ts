@@ -296,6 +296,8 @@ export function consider(
 				recipient: owed.to,
 				cc: null,
 				bcc: null,
+				// The reply goes to an address a stranger gave, and gives it no name (ADR-0024).
+				recipient_names: null,
 				date,
 				// The reply is the person's own words. Nothing of the message that arrived is read here.
 				body: held.reply.htmlBody ?? textToHtml(held.reply.textBody ?? ""),

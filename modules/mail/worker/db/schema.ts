@@ -51,6 +51,12 @@ export const emails = sqliteTable("emails", {
 	snoozed_from: text("snoozed_from"),
 	/** The mark of a muted conversation, on each of its messages (ADR-0010, decision 6). */
 	muted: integer("muted").notNull().default(0),
+	/**
+	 * The names a person gave its recipients (ADR-0024): JSON, a map from an address of To, Cc
+	 * or Bcc in lower case to a name. Only a draft's save and the send routes write it; mail
+	 * that arrives never has one, and nothing reads it to decide where a message goes.
+	 */
+	recipient_names: text("recipient_names"),
 });
 
 export const attachments = sqliteTable("attachments", {

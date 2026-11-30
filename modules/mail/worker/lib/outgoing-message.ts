@@ -10,9 +10,10 @@
  * Pure functions: no binding and no storage.
  */
 import { plainTextOf } from "../../shared/html-text";
+import { storedNames } from "../../shared/recipient-names";
 import { AUTO_REPLY } from "../../shared/rules";
 import { MAX_ATTACHMENTS, MAX_MESSAGE_BYTES, MAX_RECIPIENTS } from "../../shared/sending-limits";
-import type { SendEmailParams } from "../email-sender";
+import type { Addressee, SendEmailParams } from "../email-sender";
 import { buildThreadingHeaders } from "./email-helpers";
 
 /** The key of the field that marks an automatic reply, as a stored header list has it. */
@@ -68,6 +69,8 @@ export interface StoredMessage {
 	recipient: string | null;
 	cc: string | null;
 	bcc: string | null;
+	/** The names a person gave its recipients, as JSON (ADR-0024); absent on an older row. */
+	recipient_names?: string | null;
 	body: string | null;
 	in_reply_to: string | null;
 	email_references: string | null;
@@ -124,11 +127,25 @@ export function isAutomatic(message: Pick<StoredMessage, "raw_headers">): boolea
 	return headerOf(message.raw_headers, AUTOMATIC) !== null;
 }
 
-/** What the service is given for a stored message, without its files. */
-export function fromStored(message: StoredMessage): SendEmailParams & { to: string[] } {
+/** The address an addressee is sent to, with or without its name. */
+export const addressOf = (one: Addressee): string => (typeof one === "string" ? one : one.email);
+
+/**
+ * What the service is given for a stored message, without its files. Its recipients are read
+ * from To, Cc and Bcc alone; a name the row keeps for one of them (ADR-0024, decision 6) goes
+ * beside that address and nowhere else, and an address without one is the plain string.
+ */
+export function fromStored(
+	message: StoredMessage,
+): SendEmailParams & { to: Addressee[]; cc?: Addressee[]; bcc?: Addressee[] } {
 	const html = message.body ?? "";
-	const cc = addresses(message.cc);
-	const bcc = addresses(message.bcc);
+	const names = storedNames(message.recipient_names, [message.recipient, message.cc, message.bcc]);
+	const named = (address: string): Addressee => {
+		const name = names[address.toLowerCase()];
+		return name === undefined ? address : { email: address, name };
+	};
+	const cc = addresses(message.cc).map(named);
+	const bcc = addresses(message.bcc).map(named);
 	const headers: Record<string, string> = {
 		...(message.in_reply_to
 			? buildThreadingHeaders(message.in_reply_to, referencesOf(message.email_references))
@@ -137,7 +154,7 @@ export function fromStored(message: StoredMessage): SendEmailParams & { to: stri
 		...(isAutomatic(message) ? { [AUTO_REPLY.header]: AUTO_REPLY.headerValue } : {}),
 	};
 	return {
-		to: addresses(message.recipient),
+		to: addresses(message.recipient).map(named),
 		...(cc.length > 0 ? { cc } : {}),
 		...(bcc.length > 0 ? { bcc } : {}),
 		from: fromOf(message),
@@ -159,7 +176,8 @@ export function fits(
 	message: Pick<SendEmailParams, "to" | "cc" | "bcc" | "html" | "text">,
 	files: readonly { size: number }[],
 ): boolean {
-	const count = (field: string | string[] | undefined) =>
+	// Addresses are counted, named or not: a name is never a recipient (ADR-0024).
+	const count = (field: Addressee | Addressee[] | undefined) =>
 		field === undefined ? 0 : Array.isArray(field) ? field.length : 1;
 	const recipients = count(message.to) + count(message.cc) + count(message.bcc);
 	if (recipients === 0 || recipients > MAX_RECIPIENTS) return false;

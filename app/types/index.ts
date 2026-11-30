@@ -104,6 +104,11 @@ export interface Email {
 	recipient: string;
 	cc?: string;
 	bcc?: string;
+	/**
+	 * The names a person gave the recipients of a draft or of mail sent from here, as JSON: an
+	 * address in lower case to its name (ADR-0024). Mail that arrives has none.
+	 */
+	recipient_names?: string | null;
 	date: string;
 	read: boolean;
 	starred: boolean;

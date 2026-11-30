@@ -11,14 +11,20 @@
  * See: https://developers.cloudflare.com/email-service/api/send-emails/workers-api/
  */
 
+/**
+ * An address as the service takes it: the address alone, or with a name. The service wants
+ * both fields of the object, so an address without a name is always the plain string.
+ */
+export type Addressee = string | { email: string; name: string };
+
 export interface SendEmailParams {
-	to: string | string[];
+	to: Addressee | Addressee[];
 	from: string | { email: string; name: string };
 	subject: string;
 	html?: string;
 	text?: string;
-	cc?: string | string[];
-	bcc?: string | string[];
+	cc?: Addressee | Addressee[];
+	bcc?: Addressee | Addressee[];
 	replyTo?: string | { email: string; name: string };
 	attachments?: {
 		content: string; // base64 encoded

@@ -24,6 +24,8 @@ export interface EmailMetadata {
 	recipient: string;
 	cc?: string | null;
 	bcc?: string | null;
+	/** The names a person gave its recipients, as JSON (ADR-0024). */
+	recipient_names?: string | null;
 	date: string;
 	read: boolean;
 	starred: boolean;
@@ -84,6 +86,12 @@ export const SendEmailRequestSchema = z
 		in_reply_to: z.string().optional(),
 		references: z.array(z.string()).optional(),
 		thread_id: z.string().optional(),
+		/**
+		 * The names a person gave recipients (ADR-0024, decision 4): an address of To, Cc or Bcc,
+		 * in lower case, to its name. It never decides where the message goes; `sendRequest`
+		 * holds it to the recipients and each name to the rules of `recipientName`.
+		 */
+		recipient_names: z.record(z.string(), z.string()).optional(),
 	})
 	.refine((data) => data.html || data.text, {
 		message: "Either 'html' or 'text' must be provided",

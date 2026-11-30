@@ -1,7 +1,12 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import { IMAGE_SENDER_LIMIT, LABEL_LIMITS, RULE_LIMITS } from "@podbay/mail/shared";
+import {
+	IMAGE_SENDER_LIMIT,
+	LABEL_LIMITS,
+	RECIPIENT_NAME_LIMITS,
+	RULE_LIMITS,
+} from "@podbay/mail/shared";
 import type { RefusalCode } from "shared/refusals";
 import { m, t } from "~/i18n";
 
@@ -91,6 +96,9 @@ export const REFUSAL_WORDS: Readonly<Record<RefusalCode, string>> = {
 		"This attachment can do harm when opened. It is downloaded only when you ask for it.",
 	),
 	STALE: m("The settings were changed in the meantime. Try again."),
+	RECIPIENT_NAME: m(
+		"A recipient's name has at most {characters} characters, with no line breaks, no invisible marks and none of @ < > \" \\ , ;",
+	),
 };
 
 /**
@@ -109,6 +117,7 @@ const VALUES = {
 	filters: RULE_LIMITS.rules,
 	blocked: RULE_LIMITS.blocked,
 	images: IMAGE_SENDER_LIMIT,
+	characters: RECIPIENT_NAME_LIMITS.name,
 };
 
 /** What the app says when nothing more is known. */

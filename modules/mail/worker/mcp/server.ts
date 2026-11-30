@@ -181,7 +181,9 @@ export function buildMcpServer(callerEnv: Env, caller: KeyCaller): McpServer {
 		"draft_reply",
 		{
 			description: `Save a reply as a draft. ${DRAFT_NOTE}`,
-			inputSchema: z.object({
+			// Strict: a draft tool takes no field beyond these, and a name for a recipient least of
+			// all (ADR-0024, decision 11). A call with another field is refused, not cut short.
+			inputSchema: z.strictObject({
 				mailboxId,
 				originalEmailId: z.string().max(128).describe("The id of the email being replied to"),
 				to: z.string().email().max(254),
@@ -207,7 +209,7 @@ export function buildMcpServer(callerEnv: Env, caller: KeyCaller): McpServer {
 		"create_draft",
 		{
 			description: `Save a new message as a draft. ${DRAFT_NOTE}`,
-			inputSchema: z.object({
+			inputSchema: z.strictObject({
 				mailboxId,
 				to: z.string().email().max(254),
 				subject: z.string().max(998),
@@ -231,7 +233,7 @@ export function buildMcpServer(callerEnv: Env, caller: KeyCaller): McpServer {
 		"update_draft",
 		{
 			description: `Change a saved draft. ${DRAFT_NOTE}`,
-			inputSchema: z.object({
+			inputSchema: z.strictObject({
 				mailboxId,
 				draftId: z.string().max(128),
 				to: z.string().email().max(254).optional(),

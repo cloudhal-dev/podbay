@@ -12,6 +12,7 @@ import { NEEDS_ACKNOWLEDGEMENT_CODE } from "./attachment-risk.ts";
 import { IMAGE_SENDER_CODES } from "./image-senders.ts";
 import { SETTINGS_STALE } from "./mailbox-settings.ts";
 import { NO_ORIGINAL_CODE, ORIGINAL_MISSING_CODE } from "./original.ts";
+import { RECIPIENT_NAME_CODE } from "./recipient-names.ts";
 import { RULE_CODES } from "./rules.ts";
 import { SEND_CODES } from "./sending.ts";
 import { SNOOZE_CODES } from "./snooze.ts";
@@ -66,6 +67,7 @@ export const MAIL_REFUSALS = [
 		ORIGINAL_MISSING_CODE,
 		NEEDS_ACKNOWLEDGEMENT_CODE,
 		SETTINGS_STALE,
+		RECIPIENT_NAME_CODE,
 	]),
 ];
 export type MailRefusal = (typeof MAIL_REFUSALS)[number];

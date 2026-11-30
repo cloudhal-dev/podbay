@@ -31,7 +31,13 @@ import { type SendEmailParams, sendEmail } from "../email-sender";
 import type { MailEnv as Env } from "../env";
 import { givePlace, instanceFreeAt, takePlace } from "../instance-sends";
 import { SenderValidationError, validateSender } from "../lib/email-helpers";
-import { fits, fromStored, isAutomatic, type StoredMessage } from "../lib/outgoing-message";
+import {
+	addressOf,
+	fits,
+	fromStored,
+	isAutomatic,
+	type StoredMessage,
+} from "../lib/outgoing-message";
 import { AUTO_REPLY_RIGHT, type Standing, standingOf } from "../standing";
 import * as autoReply from "./auto-reply";
 import { type FileRow, fileKey, storedFiles } from "./drafts";
@@ -84,7 +90,7 @@ function base64(bytes: Uint8Array): string {
 function storedMessage(sql: SqlStorage, id: string): StoredMessage | null {
 	const row = [
 		...sql.exec(
-			`SELECT subject, sender, recipient, cc, bcc, body, in_reply_to, email_references, raw_headers
+			`SELECT subject, sender, recipient, cc, bcc, recipient_names, body, in_reply_to, email_references, raw_headers
 			 FROM emails WHERE id = ?1`,
 			id,
 		),
@@ -176,7 +182,7 @@ async function leaveOne(
 	if (stored === null) return "skipped";
 	const message = fromStored(stored);
 	try {
-		validateSender(message.to, message.from, address);
+		validateSender(message.to.map(addressOf), message.from, address);
 	} catch (error) {
 		if (error instanceof SenderValidationError) return failed("sender");
 		throw error;
@@ -237,6 +243,7 @@ async function leaveOne(
 					recipient: stored.recipient ?? "",
 					cc: stored.cc,
 					bcc: stored.bcc,
+					recipient_names: stored.recipient_names ?? null,
 				},
 				clock(),
 			);

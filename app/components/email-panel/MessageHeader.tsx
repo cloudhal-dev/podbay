@@ -22,6 +22,7 @@ import {
 	WarningOctagonIcon,
 } from "@phosphor-icons/react";
 import { formatDetailDate } from "@podbay/i18n/dates";
+import { storedNames } from "@podbay/mail/shared";
 import { useState } from "react";
 import IconButton from "~/components/IconButton";
 import { useDisplay } from "~/hooks/useDisplay";
@@ -87,6 +88,21 @@ function Detail({ name, value }: { name: string; value?: string | null }) {
 			<dd className="m-0 break-words text-kumo-default">{value}</dd>
 		</>
 	);
+}
+
+/**
+ * A list of recipients with the names a person gave them when the message was written here
+ * (ADR-0024, decision 9): "Name <address>", and the address alone where it has none. Mail that
+ * arrives has no names.
+ */
+function withNames(field: string | null | undefined, email: Email): string {
+	const names = storedNames(email.recipient_names, [email.recipient, email.cc, email.bcc]);
+	return splitEmailList(field)
+		.map((address) => {
+			const name = names[address.toLowerCase()];
+			return name === undefined ? address : `${name} <${address}>`;
+		})
+		.join(", ");
 }
 
 /**
@@ -223,9 +239,9 @@ export default function MessageHeader({
 				{detailsOpen && (
 					<dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 rounded-lg border border-kumo-line p-3 text-xs">
 						<Detail name={t("From")} value={email.sender} />
-						<Detail name={t("To")} value={email.recipient} />
-						<Detail name={t("Cc")} value={email.cc} />
-						<Detail name={t("Bcc")} value={email.bcc} />
+						<Detail name={t("To")} value={withNames(email.recipient, email)} />
+						<Detail name={t("Cc")} value={withNames(email.cc, email)} />
+						<Detail name={t("Bcc")} value={withNames(email.bcc, email)} />
 						<Detail name={t("Date")} value={new Date(email.date).toLocaleString(dateLanguage())} />
 						<Detail name={t("Subject")} value={email.subject || t("(no subject)")} />
 					</dl>

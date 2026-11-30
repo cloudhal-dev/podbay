@@ -421,6 +421,15 @@ export const mailboxMigrations: Migration[] = [
 		name: "21_deeds_stepped",
 		sql: `ALTER TABLE deeds ADD COLUMN stepped_at TEXT;`,
 	},
+	{
+		// ADR-0024: a recipient's name travels beside the address. `recipient_names` is the map
+		// from an address of To, Cc or Bcc, in lower case, to the name a person gave it, as JSON
+		// text, written by a draft's save and the send routes and read when the message leaves.
+		// It never decides where a message goes. Mail that arrives never has one. Nothing is
+		// rewritten: no message has a name.
+		name: "22_recipient_names",
+		sql: `ALTER TABLE emails ADD COLUMN recipient_names TEXT;`,
+	},
 ];
 
 /**
