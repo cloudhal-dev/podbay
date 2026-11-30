@@ -242,7 +242,10 @@ app.get("/api/v1/mailboxes/:mailboxId/search", async (c: AppContext) => {
 		order,
 	});
 	const totalCount = await stub.countSearchResults(searchOpts);
-	return c.json({ emails, totalCount });
+	// How many messages the index has not reached yet: they are found the old way meanwhile, and
+	// the app says that older mail is still being prepared for search (ADR-0031, decision 11).
+	const indexing = await c.var.mailboxStub.searchIndexing();
+	return c.json({ emails, totalCount, indexing });
 });
 
 // -- Attachments ----------------------------------------------------

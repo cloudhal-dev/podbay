@@ -28,6 +28,7 @@ import { Folders } from "../../shared/folders";
 import { retryAfterMs, SENDING, type Submission, type SubmissionState } from "../../shared/sending";
 import { isAutomatic } from "../lib/outgoing-message";
 import { dropUnfinished, type SentFields } from "./drafts";
+import { indexWritten } from "./search-index";
 import { type CapFull, capFull, capsFreeAt, logSend, type SendKind, unlogSend } from "./sending";
 
 interface Storage {
@@ -193,6 +194,8 @@ export function take(storage: Storage, message: ToTake, now: number): Taken {
 				fields.recipient_names,
 			);
 		}
+		// The message that waits is found by what it says (ADR-0031, decision 5).
+		indexWritten(sql, id);
 		const sendAt = iso(message.sendAt);
 		// A draft that failed before has a row: this send replaces it.
 		sql.exec(

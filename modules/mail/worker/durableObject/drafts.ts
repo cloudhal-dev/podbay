@@ -14,6 +14,7 @@
 import { Folders } from "../../shared/folders";
 import { MAX_ATTACHMENTS, MAX_ATTACHMENTS_BYTES } from "../../shared/sending-limits";
 import { legacyFileKey } from "../lib/storage-keys";
+import { indexWritten } from "./search-index";
 
 interface Storage {
 	sql: SqlStorage;
@@ -173,6 +174,8 @@ export function saveDraft(
 			Folders.DRAFT,
 			fields.recipient_names,
 		);
+		// A draft is found by what it says now (ADR-0031, decision 5; Q3: at every save).
+		indexWritten(sql, id);
 		return { swept: sweepUnfinished(sql, id, now).swept };
 	});
 }

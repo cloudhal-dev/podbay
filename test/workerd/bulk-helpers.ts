@@ -9,6 +9,7 @@ import { newFileKey } from "../../modules/mail/worker/lib/storage-keys.ts";
 import {
 	Browser,
 	createMailbox,
+	indexStraight,
 	json,
 	mailboxName,
 	migrate,
@@ -108,6 +109,7 @@ async function seed(address: string, list: Seed[]) {
 				one.thread ?? one.id,
 			);
 		});
+		indexStraight(sql);
 	});
 }
 

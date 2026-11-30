@@ -450,6 +450,30 @@ export const mailboxMigrations: Migration[] = [
 			CREATE INDEX idx_attachments_unmoved ON attachments(storage_key) WHERE storage_key IS NULL;
 		`,
 	},
+	{
+		// ADR-0031: a mailbox searches its mail through a full-text index in its own database.
+		// `search` keeps the words of each message and not its text (contentless-delete), in four
+		// columns, folded by Podbay before they are written (`shared/search-text.ts`); `search_rows`
+		// gives each message the number the index needs. `search_forget` removes both whenever a
+		// message's row is deleted, by any path. Only the tables are made here, so a wake stays as
+		// small as before: mail that is already here is indexed by the mailbox's alarm.
+		name: "24_search",
+		sql: `
+			CREATE VIRTUAL TABLE search USING fts5(
+				subject, sender, recipients, text,
+				content = '', contentless_delete = 1,
+				tokenize = 'unicode61 remove_diacritics 2'
+			);
+			CREATE TABLE search_rows (
+				n INTEGER PRIMARY KEY,
+				email_id TEXT NOT NULL UNIQUE
+			);
+			CREATE TRIGGER search_forget AFTER DELETE ON emails BEGIN
+				DELETE FROM search WHERE rowid IN (SELECT n FROM search_rows WHERE email_id = old.id);
+				DELETE FROM search_rows WHERE email_id = old.id;
+			END;
+		`,
+	},
 ];
 
 /**

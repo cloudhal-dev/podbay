@@ -6,19 +6,48 @@
 /**
  * Searching a mailbox: the conditions a search is made of, the list and its count. Moved out
  * of `./index.ts`, which calls these with the mailbox's own database.
+ *
+ * Words are found through the mailbox's full-text index (ADR-0031, `./search-index`): the free
+ * text, `from:`, `to:` and `subject:` become one `MATCH` of quoted strings, given as a bound
+ * value, and each excluded term a condition of its own. No `LIKE` is left in a search, so the
+ * platform's limit on a pattern no longer decides what can be found. Where a search looks (the
+ * place, Spam and Trash left out when none is named, a label, the dates, the marks) is decided
+ * by conditions on the row, as before, so the list, the count, a deed and the tools still agree.
+ *
+ * A message that has no number in the index yet is searched the old way, by `instr` on its
+ * lower-cased columns, which no pattern limit applies to (decision 11), until the alarm has
+ * indexed every message; the caller says whether any is left (`unindexedCount`).
  */
 
 import { type ListOrder, messageOrderSql, type SearchFilterOptions } from "../lib/list-options";
+import {
+	matchOf,
+	operatorMatch,
+	operatorText,
+	type SearchOperator,
+	termsOf,
+} from "../lib/search-terms";
 import { HIDDEN } from "./labels";
+import { unindexedCount } from "./search-index";
+
+/** The columns the old way reads for the free text, and for each operator. */
+const OLD_COLUMNS: Readonly<Record<"free" | SearchOperator, readonly string[]>> = {
+	free: ["subject", "body", "sender", "recipient", "cc", "bcc"],
+	from: ["sender"],
+	to: ["recipient", "cc", "bcc"],
+	subject: ["subject"],
+};
 
 /**
  * Build WHERE conditions and params for search queries.
  * Shared between searchEmails and countSearchResults, and by the deed on everything a search
- * finds (ADR-0014, decision 7: `./deeds`), so the three cannot differ.
+ * finds (ADR-0014, decision 7: `./deeds`), so the three cannot differ. `unindexed` says whether
+ * some message has no number in the index yet; when in doubt it is true, which finds the same.
  */
 export function buildSearchConditions(
 	options: SearchFilterOptions,
 	tableAlias = "",
+	unindexed = true,
 ): { conditions: string[]; params: (string | number)[] } {
 	const {
 		query,
@@ -44,35 +73,73 @@ export function buildSearchConditions(
 		return `?${paramIdx}`;
 	};
 
-	if (query) {
-		const p1 = addParam(`%${query}%`);
-		const p2 = addParam(`%${query}%`);
-		const p3 = addParam(`%${query}%`);
-		const p4 = addParam(`%${query}%`);
+	// ── Words (ADR-0031, decisions 6 to 8) ──
+	/** The messages whose index row matches, by their number. */
+	const matching = (match: string) =>
+		`${prefix}id IN (SELECT r.email_id FROM search_rows r WHERE r.n IN (SELECT rowid FROM search WHERE search MATCH ${match}))`;
+	/** A message that has no number in the index yet. */
+	const notIndexed = `NOT EXISTS (SELECT 1 FROM search_rows r WHERE r.email_id = ${prefix}id)`;
+	/** The old way: the folded text, or the text as typed, in one of these columns. */
+	const holds = (columns: readonly string[], value: { text: string; plain: string }) => {
+		const values = value.plain === value.text ? [value.text] : [value.text, value.plain];
+		const marks = values.map((one) => addParam(one));
+		return `(${marks
+			.flatMap((mark) => columns.map((column) => `instr(lower(${prefix}${column}), ${mark}) > 0`))
+			.join(" OR ")})`;
+	};
+	const found: string[] = [];
+	const foundOld: string[] = [];
+	let nothing = false;
+	const excluded: { match: string; old: { text: string; plain: string } }[] = [];
+	if (query?.trim()) {
+		const terms = termsOf(query);
+		// A search whose free text keeps no term finds nothing (decision 6).
+		if (terms.length === 0) nothing = true;
+		for (const term of terms) {
+			if (term.excluded) excluded.push({ match: matchOf(term), old: term });
+			else {
+				found.push(matchOf(term));
+				foundOld.push(holds(OLD_COLUMNS.free, term));
+			}
+		}
+	}
+	for (const [operator, value] of [
+		["from", from],
+		["to", to],
+		["subject", subject],
+	] as const) {
+		if (!value) continue;
+		const match = operatorMatch(operator, value);
+		const old = operatorText(value);
+		if (match === null || old === null) {
+			nothing = true;
+			continue;
+		}
+		found.push(match);
+		foundOld.push(holds(OLD_COLUMNS[operator], old));
+	}
+	if (nothing) conditions.push("0");
+	else if (found.length > 0) {
+		const indexed = matching(addParam(found.join(" AND ")));
 		conditions.push(
-			`(${prefix}subject LIKE ${p1} OR ${prefix}body LIKE ${p2} OR ${prefix}sender LIKE ${p3} OR ${prefix}recipient LIKE ${p4} OR ${prefix}cc LIKE ${p4} OR ${prefix}bcc LIKE ${p4})`,
+			unindexed ? `(${indexed} OR (${notIndexed} AND ${foundOld.join(" AND ")}))` : indexed,
 		);
 	}
+	for (const term of excluded) {
+		const indexed = matching(addParam(term.match));
+		conditions.push(
+			unindexed
+				? `NOT (${indexed}) AND NOT (${notIndexed} AND ${holds(OLD_COLUMNS.free, term.old)})`
+				: `NOT (${indexed})`,
+		);
+	}
+
 	if (folder) {
 		const p = addParam(folder);
 		conditions.push(
 			`${prefix}folder_id = (SELECT id FROM folders WHERE name = ${p} OR id = ${p} LIMIT 1)`,
 		);
 	} else conditions.push(`${prefix}folder_id NOT IN ${HIDDEN}`);
-	if (from) {
-		const p = addParam(`%${from}%`);
-		conditions.push(`${prefix}sender LIKE ${p}`);
-	}
-	if (to) {
-		const p = addParam(`%${to}%`);
-		conditions.push(
-			`(${prefix}recipient LIKE ${p} OR ${prefix}cc LIKE ${p} OR ${prefix}bcc LIKE ${p})`,
-		);
-	}
-	if (subject) {
-		const p = addParam(`%${subject}%`);
-		conditions.push(`${prefix}subject LIKE ${p}`);
-	}
 	if (date_start) {
 		const p = addParam(date_start);
 		conditions.push(`${prefix}date >= ${p}`);
@@ -118,7 +185,7 @@ export function searchEmails(
 ) {
 	const { page = 1, limit: rawLimit = 25 } = options;
 	const limit = Math.min(Math.max(rawLimit, 1), 100);
-	const { conditions, params } = buildSearchConditions(options, "e");
+	const { conditions, params } = buildSearchConditions(options, "e", unindexedCount(sql) > 0);
 
 	const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 	const offset = (page - 1) * limit;
@@ -150,7 +217,7 @@ export function searchEmails(
 export function countSearchResults(sql: SqlStorage, options: SearchFilterOptions): number {
 	// The same alias as the list: without one, a condition that looks at the message's
 	// conversation from a subquery (is:muted) would read the subquery's own row.
-	const { conditions, params } = buildSearchConditions(options, "e");
+	const { conditions, params } = buildSearchConditions(options, "e", unindexedCount(sql) > 0);
 
 	const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 	const query = `SELECT COUNT(*) as total FROM emails e ${where}`;

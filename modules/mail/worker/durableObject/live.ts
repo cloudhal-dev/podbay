@@ -85,6 +85,14 @@ const MAIL: Kinds = ["mail"];
 const NOTHING: Kinds = [];
 
 /**
+ * What a method answers when every row it changed is one no read of mail shows. The alarm
+ * answers it when it did nothing but index mail from before the search index (ADR-0031): two
+ * hundred messages a run, which would otherwise have every open app read its lists again at
+ * every run.
+ */
+export const UNSEEN = "unseen" as const;
+
+/**
  * What a call that changed a row is about. A method that is not named here is about mail.
  * `test/workerd/live-signal.test.ts` holds this list against the object's methods.
  */
@@ -100,6 +108,8 @@ export const ABOUT: Readonly<Record<string, Kinds | ((answer: unknown) => Kinds)
 		typeof answer === "object" && answer !== null && "more" in answer ? MAIL : NOTHING,
 	// It moves its own counter: the settings are not in this database.
 	settingsSaved: NOTHING,
+	// Mail that left, came back from Snoozed or moved its files; nothing when it only indexed.
+	alarm: (answer) => (answer === UNSEEN ? NOTHING : MAIL),
 	// The rules of a mailbox (ADR-0008) are settings of it: an open settings screen reads them
 	// again. What a rule does to a message is told by the arrival itself.
 	setRules: ["settings"],

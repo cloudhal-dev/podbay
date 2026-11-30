@@ -8,6 +8,7 @@
 import { applyD1Migrations, env, runInDurableObject, SELF } from "cloudflare:test";
 import { expect } from "vitest";
 import type { MailboxDO } from "../../modules/mail/worker/durableObject/index.ts";
+import { indexMessage } from "../../modules/mail/worker/durableObject/search-index.ts";
 import {
 	type MailboxName,
 	mailboxNamed,
@@ -379,4 +380,19 @@ export async function makeOld(address: string): Promise<void> {
 	await testEnv.DB.prepare(`update "mailboxes" set "object_name" = null where "address" = ?1`)
 		.bind(address)
 		.run();
+}
+
+/**
+ * Mail a test puts straight into a mailbox's database gets its row in the search index, as every
+ * message Podbay stores does (ADR-0031, decision 5). Without it the row would be mail from before
+ * the index, which the mailbox's alarm indexes by itself, at a time of its own: a test about the
+ * alarm's times would see that time too. A test about mail from before the index leaves it out.
+ */
+export function indexStraight(sql: SqlStorage): void {
+	const waiting = [
+		...sql.exec(
+			`SELECT id FROM emails e WHERE NOT EXISTS (SELECT 1 FROM search_rows r WHERE r.email_id = e.id)`,
+		),
+	];
+	for (const row of waiting) indexMessage(sql, String(row.id));
 }

@@ -131,6 +131,18 @@ export default function SearchResultsRoute() {
 					})}
 				</div>
 			)}
+			{(searchData?.indexing ?? 0) > 0 && (
+				// The mailbox's index has not reached every message yet (ADR-0031, decision 11): the
+				// results are whole, found the old way for what is not indexed.
+				<p
+					role="status"
+					className="shrink-0 border-b border-kumo-line px-4 py-2 text-xs text-kumo-subtle"
+				>
+					{t(
+						"Older mail is still being prepared for search. It is found all the same, a little more slowly.",
+					)}
+				</p>
+			)}
 			{listed && mailboxId && (
 				<EmptyLabel mailboxId={mailboxId} label={listed} count={searchData?.totalCount ?? 0} />
 			)}

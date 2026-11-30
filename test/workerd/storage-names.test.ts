@@ -42,6 +42,7 @@ import {
 	Browser,
 	createMailbox,
 	inbound,
+	indexStraight,
 	json,
 	mailboxName,
 	makeOld,
@@ -330,14 +331,15 @@ describe("names that say nothing (decisions 3, 4, 10 and 11)", () => {
 		expect(second.id).not.toBe(first.id);
 		expect((await objectAt(second)).id.toString()).not.toBe((await objectAt(first)).id.toString());
 		// Mail written into the old object while it was deleted is not in the new mailbox.
-		await inObject(first, (sql) =>
+		await inObject(first, (sql) => {
 			sql.exec(
 				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body)
 				 VALUES ('late', 'inbox', 'Arrived while deleted', 'ada@sender.test', ?1, ?2, 'x')`,
 				first.address,
 				new Date().toISOString(),
-			),
-		);
+			);
+			indexStraight(sql);
+		});
 		const res = await as("owner").fetch(`${path(second.address)}/emails?folder=inbox`);
 		const text = JSON.stringify(await res.json());
 		expect(text).not.toContain("The old mail");
@@ -404,6 +406,7 @@ async function oldFiles(mailbox: MailboxName, emailId: string, count: number) {
 			mailbox.address,
 			new Date().toISOString(),
 		);
+		indexStraight(sql);
 		for (let n = 0; n < count; n++) {
 			sql.exec(
 				`INSERT INTO attachments (id, email_id, filename, mimetype, size) VALUES (?1, ?2, ?3, 'text/plain', 4)`,

@@ -32,6 +32,7 @@ export const READS = [
 	"messageKeys",
 	"originalOf",
 	"searchEmails",
+	"searchIndexing",
 ];
 /** The connection itself: taking one, ending one. They change no row either. */
 export const HANDLERS = ["closeLive", "fetch", "webSocketClose", "webSocketMessage"];
@@ -91,4 +92,36 @@ export const WRITES: Record<string, LiveKind[]> = {
 	// Which mailbox the object is (ADR-0029), said by the Worker
 	identify: [],
 	purge: [],
+};
+
+/**
+ * A call of each read, with the arguments that find what `live-signal.test.ts` seeds: each must
+ * find it and change no row.
+ */
+export const READ_CALLS: Record<string, unknown[]> = {
+	allKeys: [],
+	batchToEmpty: ["trash", new Date().toISOString()],
+	completeAddress: ["a"],
+	countEmails: [{ folder: "inbox" }],
+	countSearchResults: [{ query: "seed" }],
+	countThreadedEmails: ["inbox"],
+	countToEmpty: ["trash", new Date().toISOString(), { subject: "Seed" }],
+	draftFile: ["seed-draft", "seed-file"],
+	findThreadBySubject: ["Seed"],
+	findThreadOfReferences: [["<seed@sender.test>"], "Seed"],
+	getAttachment: ["seed-file"],
+	getAutoReply: [],
+	getEmail: ["seed-1"],
+	getEmails: [{ folder: "inbox" }],
+	getFolders: [],
+	getImageSenders: [],
+	getLabels: [],
+	getRules: [],
+	getThreadEmails: ["seed-thread"],
+	getThreadedEmails: [{ folder: "inbox" }],
+	holdsFiles: ["seed-draft"],
+	messageKeys: ["seed-1"],
+	originalOf: ["seed-1"],
+	searchEmails: [{ query: "seed" }],
+	searchIndexing: [],
 };

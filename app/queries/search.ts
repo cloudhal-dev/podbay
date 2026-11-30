@@ -15,11 +15,15 @@ import { queryKeys } from "./keys";
 interface SearchResponse {
 	emails: Email[];
 	totalCount: number;
+	/** Messages the mailbox's search index has not reached yet (ADR-0031, decision 11). */
+	indexing?: number;
 }
 
 interface SearchPage {
 	results: Email[];
 	totalCount: number;
+	/** Messages still being prepared for search; they are found all the same. */
+	indexing: number;
 }
 
 /**
@@ -60,10 +64,11 @@ export function searchQuery(
 				return {
 					results: (data as SearchResponse).emails ?? [],
 					totalCount: (data as SearchResponse).totalCount ?? 0,
+					indexing: (data as SearchResponse).indexing ?? 0,
 				};
 			}
 			const arr = Array.isArray(data) ? data : [];
-			return { results: arr, totalCount: arr.length };
+			return { results: arr, totalCount: arr.length, indexing: 0 };
 		},
 	};
 }

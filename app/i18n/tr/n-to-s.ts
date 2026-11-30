@@ -81,6 +81,8 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	Off: "Kapalı",
 	"Off: each message by itself": "Kapalı: her ileti ayrı",
 	Older: "Daha eski",
+	"Older mail is still being prepared for search. It is found all the same, a little more slowly.":
+		"Eski postalar hâlâ arama için hazırlanıyor. Yine de bulunur, biraz daha yavaş.",
 	On: "Açık",
 	"On a touch screen: what a line does when your finger swipes it sideways, either way. Its buttons do the same.":
 		"Dokunmatik ekranda: parmağınız bir satırı yana, iki yönden birine kaydırdığında satırın yaptığı. Satırın düğmeleri de aynısını yapar.",

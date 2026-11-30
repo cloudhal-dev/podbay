@@ -18,6 +18,7 @@ import { Folders } from "../../shared/folders";
 import type { Unparsed } from "../../shared/original";
 import type { MessageFacts, Outcome } from "../../shared/rules";
 import { fileKeys, KEY_COLUMNS } from "./drafts";
+import { indexWritten } from "./search-index";
 import type { AttachmentData, EmailData } from "./shapes";
 
 interface Storage {
@@ -174,6 +175,8 @@ export function fileArrival(
 				outcome?.starred === true ? 1 : 0,
 				outcome?.muted === true ? 1 : 0,
 			);
+			// Its words, in the same transaction, wherever it is filed (ADR-0031, decisions 3 and 5).
+			indexWritten(sql, arrival.id);
 			if (place !== Folders.SPAM && place !== Folders.TRASH) {
 				for (const label of outcome?.labels ?? []) {
 					sql.exec(

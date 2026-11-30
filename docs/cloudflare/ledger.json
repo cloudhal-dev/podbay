@@ -381,12 +381,16 @@
 		{
 			"id": "runtime.durable_objects.fts5",
 			"kind": "runtime",
-			"relies": "SQLite in a Durable Object includes the FTS5 module. The planned mailbox search index is built on it.",
+			"relies": "SQLite in a Durable Object includes the FTS5 module. Each mailbox's search index is built on it (ADR-0031), and a test reads its vocabulary through `fts5vocab`.",
 			"source": "https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/",
 			"pageUpdated": "2026-09-21",
 			"verifiedAt": "2026-11-17",
 			"evidence": "for full-text search (including `fts5vocab`).",
-			"code": ["docs/architecture.md"]
+			"code": [
+				"docs/architecture.md",
+				"modules/mail/worker/durableObject/migrations.ts",
+				"modules/mail/worker/durableObject/search-index.ts"
+			]
 		},
 		{
 			"id": "runtime.ctx.waitUntil",
@@ -624,14 +628,14 @@
 		{
 			"id": "limit.durable_objects.like_pattern",
 			"kind": "limit",
-			"relies": "A `LIKE` pattern is at most 50 bytes. The mailbox search builds `LIKE` patterns from the search text. Completing a known address builds none: what is typed is compared with `substr`, so it may be longer and nothing in it is a wildcard (ADR-0012).",
+			"relies": "A `LIKE` pattern is at most 50 bytes. Nothing in Podbay builds a pattern from what a person types: search goes through the full-text index, and a message not indexed yet is compared with `instr` (ADR-0031); completing a known address compares with `substr`, so what is typed may be longer and nothing in it is a wildcard (ADR-0012).",
 			"source": "https://developers.cloudflare.com/durable-objects/platform/limits/",
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-17",
 			"evidence": "| Maximum characters (bytes) in a `LIKE` or `GLOB` pattern | 50 bytes |",
 			"code": [
-				"modules/mail/worker/durableObject/index.ts",
-				"modules/mail/worker/durableObject/known.ts"
+				"modules/mail/worker/durableObject/known.ts",
+				"modules/mail/worker/durableObject/search.ts"
 			]
 		},
 		{
@@ -2094,7 +2098,11 @@
 			"pageUpdated": "2026-11-26",
 			"verifiedAt": "2026-11-30",
 			"evidence": "// Virtual tables are tables backed by some native-code callbacks. // We don't support these except for:",
-			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"],
+			"code": [
+				"docs/adr/0031-full-text-search-in-the-mailbox.md",
+				"modules/mail/worker/durableObject/migrations.ts",
+				"modules/mail/worker/durableObject/search-index.ts"
+			],
 			"note": "Allowed modules: fts5, fts5vocab, rtree, rtree_i32. Allowed functions include match, highlight, bm25, snippet. The file is the one the SQLite storage API page points to; f8895e6 was the latest commit touching it on 2026-11-30."
 		},
 		{
@@ -2105,8 +2113,11 @@
 			"pageUpdated": "2026-11-26",
 			"verifiedAt": "2026-11-30",
 			"evidence": "case SQLITE_CREATE_TRIGGER: /* Trigger Name    Table Name      */",
-			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"],
-			"note": "Allowed when both the trigger's and the table's names are allowed. To be confirmed by a test."
+			"code": [
+				"docs/adr/0031-full-text-search-in-the-mailbox.md",
+				"modules/mail/worker/durableObject/migrations.ts"
+			],
+			"note": "Allowed when both the trigger's and the table's names are allowed. The migration `24_search` makes `search_forget`; a test in the Workers runtime deletes messages by every path and reads the vocabulary afterwards."
 		},
 		{
 			"id": "runtime.durable_objects.sql.virtual_rows_written",
@@ -2116,7 +2127,10 @@
 			"pageUpdated": "2026-09-21",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Writing data to SQLite virtual tables also counts towards rows written.",
-			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"]
+			"code": [
+				"docs/adr/0031-full-text-search-in-the-mailbox.md",
+				"modules/mail/worker/durableObject/search-index.ts"
+			]
 		},
 		{
 			"id": "runtime.durable_objects.databaseSize",
@@ -2128,7 +2142,8 @@
 			"evidence": "The current SQLite database size in bytes.",
 			"code": [
 				"docs/adr/0027-a-mailbox-that-fills-up.md",
-				"docs/adr/0031-full-text-search-in-the-mailbox.md"
+				"docs/adr/0031-full-text-search-in-the-mailbox.md",
+				"test/workerd/search-index.test.ts"
 			],
 			"note": "Whether reading it costs anything is not stated."
 		},
@@ -2140,7 +2155,11 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-30",
 			"evidence": "| CPU per request | 30 seconds (default) / configurable to 5 minutes of active CPU time |",
-			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"]
+			"code": [
+				"docs/adr/0031-full-text-search-in-the-mailbox.md",
+				"modules/mail/worker/durableObject/search-index.ts",
+				"modules/mail/worker/durableObject/alarm.ts"
+			]
 		},
 		{
 			"id": "runtime.r2.multipart",

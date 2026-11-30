@@ -52,7 +52,7 @@ import {
 	quiet,
 	settled,
 } from "./live-helpers.ts";
-import { HANDLERS, READS, WRITES } from "./live-methods.ts";
+import { HANDLERS, READ_CALLS, READS, WRITES } from "./live-methods.ts";
 import { age, wake, wakeNow } from "./sending-helpers.ts";
 
 /** Words that stand for mail: wherever a test can put content, it puts this. */
@@ -613,33 +613,6 @@ describe("the signal cannot be forgotten", () => {
 
 	describe("a read changes no row", () => {
 		const address = "reads@example.com";
-		const SAMPLE: Record<string, unknown[]> = {
-			allKeys: [],
-			batchToEmpty: ["trash", new Date().toISOString()],
-			completeAddress: ["a"],
-			countEmails: [{ folder: "inbox" }],
-			countSearchResults: [{ query: "seed" }],
-			countThreadedEmails: ["inbox"],
-			countToEmpty: ["trash", new Date().toISOString(), { subject: "Seed" }],
-			draftFile: ["seed-draft", "seed-file"],
-			findThreadBySubject: ["Seed"],
-			findThreadOfReferences: [["<seed@sender.test>"], "Seed"],
-			getAttachment: ["seed-file"],
-			getAutoReply: [],
-			getEmail: ["seed-1"],
-			getEmails: [{ folder: "inbox" }],
-			getFolders: [],
-			getImageSenders: [],
-			getLabels: [],
-			getRules: [],
-			getThreadEmails: ["seed-thread"],
-			getThreadedEmails: [{ folder: "inbox" }],
-			holdsFiles: ["seed-draft"],
-			messageKeys: ["seed-1"],
-			originalOf: ["seed-1"],
-			searchEmails: [{ query: "seed" }],
-		};
-
 		beforeAll(async () => {
 			expect((await createMailbox(as("owner").cookie, address)).status).toBe(201);
 			// Put there directly: seeding is the test's, not a method of the object.
@@ -674,7 +647,7 @@ describe("the signal cannot be forgotten", () => {
 		});
 
 		it("has a call for every read", () => {
-			expect(Object.keys(SAMPLE).sort()).toEqual([...READS].sort());
+			expect(Object.keys(READ_CALLS).sort()).toEqual([...READS].sort());
 		});
 
 		it.each(READS)("%s", async (name) => {
@@ -687,7 +660,7 @@ describe("the signal cannot be forgotten", () => {
 					instance as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>
 				)[name];
 				if (call === undefined) throw new Error(`no method ${name}`);
-				const answer = await call.apply(instance, SAMPLE[name] ?? []);
+				const answer = await call.apply(instance, READ_CALLS[name] ?? []);
 				return { changed: changes() - before, answered: answer !== undefined };
 			});
 			// It found what was seeded, so it did read, and it changed nothing.

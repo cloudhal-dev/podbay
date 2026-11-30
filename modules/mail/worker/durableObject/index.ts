@@ -31,6 +31,7 @@ import * as mute from "./mute";
 import * as originals from "./originals";
 import * as rules from "./rules";
 import { countSearchResults, searchEmails } from "./search";
+import { indexWritten, unindexedCount } from "./search-index";
 import type { AttachmentData, EmailData, GetEmailsOptions } from "./shapes";
 import * as snooze from "./snooze";
 import * as submissions from "./submissions";
@@ -415,10 +416,11 @@ export class MailboxDO extends DurableObject<Env> {
 	}
 	/**
 	 * The alarm: mail whose time has come leaves, and the alarm is set to the next time. It
-	 * catches its own errors (`./alarm`), and like every write it tells the open app.
+	 * catches its own errors (`./alarm`), and like every write it tells the open app, unless all
+	 * it wrote was the search index (`live.UNSEEN`).
 	 */
 	async alarm() {
-		await alarm.wake({ ctx: this.ctx, env: this.env, answerWithinMs: this.answerWithinMs });
+		return alarm.wake({ ctx: this.ctx, env: this.env, answerWithinMs: this.answerWithinMs });
 	}
 
 	// ── Rules for incoming mail (ADR-0008, ./rules, ./auto-reply) ──
@@ -630,6 +632,14 @@ export class MailboxDO extends DurableObject<Env> {
 		return countSearchResults(this.ctx.storage.sql, options);
 	}
 
+	/**
+	 * How many messages the index has not reached yet (ADR-0031, decision 11): the search answer
+	 * says it as `indexing`, and the app that older mail is still being prepared for search.
+	 */
+	async searchIndexing() {
+		return unindexedCount(this.ctx.storage.sql);
+	}
+
 	// ── Threading helpers (raw SQL) ────────────────────────────────
 
 	/** The conversation an incoming message joins by what it says it answers (./threads). */
@@ -712,6 +722,14 @@ export class MailboxDO extends DurableObject<Env> {
 			throw new Error(`createEmail: nothing is stored into "${folderId}".`);
 		}
 
+		// The row, its files and its words in one transaction (ADR-0031, decision 5).
+		this.ctx.storage.transactionSync(() => {
+			this.#insertEmail(folderId, email, attachments);
+			indexWritten(this.ctx.storage.sql, email.id);
+		});
+	}
+
+	#insertEmail(folderId: string, email: EmailData, attachments: AttachmentData[]) {
 		this.db
 			.insert(schema.emails)
 			.values({
