@@ -42,6 +42,7 @@ import {
 	Browser,
 	createMailbox,
 	inbound,
+	indexStraight,
 	json,
 	mailboxName,
 	makeOld,
@@ -53,6 +54,7 @@ import {
 	setupOwner,
 	testEnv,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 import { age, fakeSender, HOUR, letLeave, submissionOf, wakeNow } from "./sending-helpers.ts";
 
 const real = env as unknown as Env;
@@ -87,7 +89,7 @@ async function deliver(to: string, raw: string, place?: string) {
 	const ctx = createExecutionContext();
 	let threw: unknown = null;
 	try {
-		await worker.email(message, place === undefined ? real : placed(place), ctx);
+		await receive(message, place === undefined ? real : placed(place), ctx);
 	} catch (error) {
 		threw = error;
 	}
@@ -330,14 +332,15 @@ describe("names that say nothing (decisions 3, 4, 10 and 11)", () => {
 		expect(second.id).not.toBe(first.id);
 		expect((await objectAt(second)).id.toString()).not.toBe((await objectAt(first)).id.toString());
 		// Mail written into the old object while it was deleted is not in the new mailbox.
-		await inObject(first, (sql) =>
+		await inObject(first, (sql) => {
 			sql.exec(
 				`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, body)
 				 VALUES ('late', 'inbox', 'Arrived while deleted', 'ada@sender.test', ?1, ?2, 'x')`,
 				first.address,
 				new Date().toISOString(),
-			),
-		);
+			);
+			indexStraight(sql);
+		});
 		const res = await as("owner").fetch(`${path(second.address)}/emails?folder=inbox`);
 		const text = JSON.stringify(await res.json());
 		expect(text).not.toContain("The old mail");
@@ -404,6 +407,7 @@ async function oldFiles(mailbox: MailboxName, emailId: string, count: number) {
 			mailbox.address,
 			new Date().toISOString(),
 		);
+		indexStraight(sql);
 		for (let n = 0; n < count; n++) {
 			sql.exec(
 				`INSERT INTO attachments (id, email_id, filename, mimetype, size) VALUES (?1, ?2, ?3, 'text/plain', 4)`,

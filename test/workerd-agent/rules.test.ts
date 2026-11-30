@@ -95,9 +95,14 @@ describe("the environment the tools run with", () => {
 	it("cannot reach the rules of a mailbox, nor file an arrival", async () => {
 		expect([...RULE_METHODS].sort()).toEqual([
 			"addImageSender",
+			"arrivalOf",
+			"arrived",
 			"beginArrival",
 			"blockSender",
+			"claimArrival",
+			"dropArrival",
 			"fileArrival",
+			"filesStored",
 			"getAutoReply",
 			"getImageSenders",
 			"getRules",
@@ -176,6 +181,12 @@ describe("the environment the tools run with", () => {
 					}),
 				],
 				["fileArrival", handle.fileArrival?.("by-a-tool", arrival)],
+				// ADR-0030: what the handler and the queue's consumer do with an arrival.
+				["arrived", handle.arrived?.("by-a-tool")],
+				["arrivalOf", handle.arrivalOf?.("by-a-tool")],
+				["claimArrival", handle.claimArrival?.("by-a-tool")],
+				["dropArrival", handle.dropArrival?.("by-a-tool")],
+				["filesStored", handle.filesStored?.("by-a-tool", ["a-file"])],
 				// ADR-0021, decision 12: the addresses whose remote images are shown.
 				["getImageSenders", handle.getImageSenders?.()],
 				["addImageSender", handle.addImageSender?.("tracker@elsewhere.test", "a-tool")],

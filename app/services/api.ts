@@ -415,6 +415,9 @@ const api = {
 
 	// Folders
 	listFolders: (mailboxId: string) => get<Folder[]>(`/api/v1/mailboxes/${mailboxId}/folders`),
+	// Mail that arrived and is not filed yet (ADR-0030): how much, and since when; nothing of it.
+	waitingArrivals: (mailboxId: string) =>
+		get<{ waiting: number; oldest: string | null }>(`/api/v1/mailboxes/${mailboxId}/arrivals`),
 
 	// Labels (ADR-0007)
 	listLabels: (mailboxId: string) => get<Label[]>(`/api/v1/mailboxes/${mailboxId}/labels`),

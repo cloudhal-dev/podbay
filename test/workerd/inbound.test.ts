@@ -8,15 +8,15 @@
  */
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import worker from "../../workers/app.ts";
 import { createMailbox, inbound, migrate, mime, request, setupOwner, signIn } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 
 let cookie: string;
 
 async function deliver(to: string, raw: string) {
 	const { message, rejections } = inbound(to, raw);
 	const ctx = createExecutionContext();
-	await worker.email(message, env, ctx);
+	await receive(message, env, ctx);
 	await waitOnExecutionContext(ctx);
 	return rejections;
 }

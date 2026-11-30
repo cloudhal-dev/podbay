@@ -33,8 +33,9 @@ import {
 } from "./auto-reply-helpers.ts";
 import { json, mime } from "./helpers.ts";
 import { stoppedAt } from "./original-helpers.ts";
+import { consume, holdQueue } from "./queue-helpers.ts";
 import { as, DESK, deliver, ids, inMailbox, M, rows, stored } from "./rules-helpers.ts";
-import { age, type FakeSender, letLeave, MINUTE } from "./sending-helpers.ts";
+import { age, type FakeSender, letLeave, MINUTE, wakeNow } from "./sending-helpers.ts";
 
 aMailboxThatAnswers();
 let fake: FakeSender;
@@ -564,36 +565,37 @@ describe("it is still the mailbox sending (decision 10)", () => {
 });
 
 describe("an arrival that was left half done", () => {
-	it("is answered once when the next arrival finishes it", async () => {
+	it("is answered once when the alarm rings for it, however often its pointer comes", async () => {
 		await on();
-		// The handler is stopped after the bytes are stored and before the message is filed.
+		// The handler is stopped after the bytes are stored and before the mailbox is told.
 		const left = await deliver(
 			mime({ From: "Ada <ada@sender.test>", To: DESK, Subject: "Left half done" }),
 			{
 				from: "resumed@sender.test",
-				env: stoppedAt("fileArrival") as unknown as Record<string, unknown>,
+				env: stoppedAt("arrived") as unknown as Record<string, unknown>,
 			},
 		);
 		expect(left).toEqual({ rejections: [], threw: null });
 		expect(await stored("Left half done")).toBeUndefined();
-		expect(fake.calls).toEqual([]);
+		expect(sender.fake.calls).toEqual([]);
+		// Its time to ring comes: the mailbox sends its pointer again (ADR-0030, decision 9).
+		const queue = await holdQueue(DESK);
+		queue.take();
 		await inMailbox((sql) =>
-			sql.exec(
-				`UPDATE arrivals SET started_at = ?1`,
-				new Date(Date.now() - 20 * MINUTE).toISOString(),
-			),
+			sql.exec(`UPDATE arrivals SET ring_at = ?1`, new Date(Date.now() - MINUTE).toISOString()),
 		);
-		// The next arrival finishes it: both are answered, each once.
-		await arrives("The next arrival", {}, "next@sender.test");
+		await wakeNow(DESK);
+		const pointers = queue.take();
+		expect(pointers).toHaveLength(1);
+		// The queue delivers at least once: the same pointer twice files one message.
+		await consume(pointers);
+		await consume(pointers);
+		await letLeave(DESK);
 		expect(await stored("Left half done")).toMatchObject({ folder_id: "inbox" });
-		expect(answered().sort()).toEqual(["next@sender.test", "resumed@sender.test"]);
-		// And the one after that finds nothing left to finish, and answers nobody twice.
+		expect(answered()).toEqual(["resumed@sender.test"]);
+		// And the next arrival finds nothing left to finish, and answers nobody twice.
 		await arrives("The one after", {}, "after@sender.test");
-		expect(answered().sort()).toEqual([
-			"after@sender.test",
-			"next@sender.test",
-			"resumed@sender.test",
-		]);
+		expect(answered().sort()).toEqual(["after@sender.test", "resumed@sender.test"]);
 		expect(await rows(`SELECT 1 FROM arrivals`)).toEqual([]);
 	});
 });

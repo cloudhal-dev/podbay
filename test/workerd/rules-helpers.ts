@@ -10,7 +10,7 @@ import {
 	waitOnExecutionContext,
 } from "cloudflare:test";
 import { expect } from "vitest";
-import worker from "../../workers/app.ts";
+import type worker from "../../workers/app.ts";
 import {
 	Browser,
 	createMailbox,
@@ -22,6 +22,7 @@ import {
 	setupOwner,
 	testEnv,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 
 export const DESK = "desk@example.com";
 export const OTHER = "other@example.com";
@@ -90,7 +91,7 @@ export async function deliver(
 	let threw: unknown = null;
 	try {
 		const given = options.env ?? env;
-		await worker.email(message, given as unknown as Parameters<typeof worker.email>[1], ctx);
+		await receive(message, given as unknown as Parameters<typeof worker.email>[1], ctx);
 	} catch (error) {
 		threw = error;
 	}

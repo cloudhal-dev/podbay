@@ -15,8 +15,10 @@
  * - every parser of `PARSERS` exists where it says and calls a schema's `safeParse`;
  * - every MCP tool (`registerTool`) has an `inputSchema` or a handler that takes nothing, and
  *   every tool of the assistant (`tool({`) has an `inputSchema`;
- * - the Worker has no queue: a queue's messages would need a schema and this check a reader for
- *   its consumer, so a `queues` key in `wrangler.jsonc` fails until both exist.
+ * - every queue `wrangler.jsonc` makes the Worker consume is in `QUEUES` (ADR-0030), with the one
+ *   file that reads its messages and the parser each message's body is handed to there, in the
+ *   same expression; the parser calls a schema's `safeParse`; and the Worker's `queue` handler
+ *   reads no body itself.
  *
  * What it does not see (docs/status.md): a body read under a name it does not know (a request
  * that is not typed `Request`, a reader not in `READERS`); that the parser the next line calls
@@ -29,6 +31,7 @@
  */
 import { existsSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
+import { parseJsonc } from "./ledger.ts";
 import { type Check, read, repoFiles } from "./lib.ts";
 
 /** The Worker's own code: the shell's and every module's Worker side. Tests are not here. */
@@ -224,13 +227,95 @@ export function toolProblems(file: string, source: string): string[] {
 	return problems;
 }
 
-/** The Worker consumes no queue until this check reads a consumer's messages. */
-export function queueProblems(wrangler: string): string[] {
-	return /"queues"\s*:/.test(withoutComments(wrangler))
-		? [
-				"wrangler.jsonc has queues: a queue's messages need a schema, and scripts/checks/inputs.ts a reader for its consumer (rule D2)",
-			]
-		: [];
+/**
+ * The queues the Worker consumes, by the name `wrangler.jsonc` gives each (ADR-0030): the one
+ * file that reads their messages, the name a message goes by there, and the parser each body is
+ * handed to, with the file the parser is defined in. A queue's message is read nowhere else.
+ */
+export const QUEUES: Readonly<
+	Record<string, { consumer: string; message: string; parser: string; schema: string }>
+> = {
+	"podbay-inbound": {
+		consumer: "modules/mail/worker/filing.ts",
+		message: "message",
+		parser: "parseArrivalPointer",
+		schema: "modules/mail/worker/lib/inbound-pointer.ts",
+	},
+};
+
+/** The Worker's entry, whose `queue` handler hands the batch on and reads no body. */
+const ENTRY = "workers/app.ts";
+
+/** The names of the queues `wrangler.jsonc` makes this Worker consume. */
+export function consumedQueues(wrangler: string): string[] {
+	const config = parseJsonc(wrangler) as { queues?: { consumers?: { queue?: unknown }[] } };
+	return (config.queues?.consumers ?? []).map((one) => String(one.queue));
+}
+
+/**
+ * Every queue the Worker consumes is in `QUEUES`, and every entry is consumed; each consumer
+ * imports its parser from its schema's file, hands every body of a message to it in the same
+ * expression, and reads one at least; the parser calls a schema's `safeParse`; and the entry's
+ * `queue` handler reads no body itself.
+ */
+export function queueProblems(
+	wrangler: string,
+	sourceOf: (file: string) => string | null,
+): string[] {
+	const problems: string[] = [];
+	const consumed = consumedQueues(wrangler);
+	for (const name of consumed) {
+		if (QUEUES[name] === undefined) {
+			problems.push(
+				`wrangler.jsonc consumes the queue "${name}": its messages need a schema, and QUEUES in scripts/checks/inputs.ts its consumer (rule D2)`,
+			);
+		}
+	}
+	for (const [name, queue] of Object.entries(QUEUES)) {
+		if (!consumed.includes(name)) {
+			problems.push(`QUEUES names "${name}", which wrangler.jsonc does not consume`);
+			continue;
+		}
+		const schema = sourceOf(queue.schema);
+		const at = schema?.search(new RegExp(`\\bfunction\\s+${queue.parser}\\s*\\(`)) ?? -1;
+		const end = schema === null || schema === undefined ? -1 : schema.indexOf("\n}", at);
+		if (schema === null || at === -1) {
+			problems.push(`${queue.parser} is not defined in ${queue.schema}; QUEUES names it there`);
+		} else if (!/\.safeParse\(/.test(schema.slice(at, end === -1 ? undefined : end))) {
+			problems.push(`${queue.schema}: ${queue.parser} does not call a schema's safeParse`);
+		}
+		const source = sourceOf(queue.consumer);
+		if (source === null) {
+			problems.push(`${queue.consumer} is missing: QUEUES names it the consumer of "${name}"`);
+			continue;
+		}
+		const code = withoutComments(source);
+		const fromSchema = new RegExp(
+			`import\\s*\\{[^}]*\\b${queue.parser}\\b[^}]*\\}\\s*from\\s*["'][^"']*${queue.schema
+				.replace(/^.*\//, "")
+				.replace(/\.ts$/, "")}(?:\\.ts)?["']`,
+		);
+		if (!fromSchema.test(code)) {
+			problems.push(`${queue.consumer}: does not import ${queue.parser} from ${queue.schema}`);
+		}
+		const reads = code.match(new RegExp(`\\b${queue.message}\\.body\\b`, "g"))?.length ?? 0;
+		const held =
+			code.match(new RegExp(`\\b${queue.parser}\\(\\s*${queue.message}\\.body\\s*\\)`, "g"))
+				?.length ?? 0;
+		if (reads === 0) {
+			problems.push(`${queue.consumer}: reads no ${queue.message}.body; QUEUES names it there`);
+		} else if (held !== reads) {
+			problems.push(
+				`${queue.consumer}: ${reads - held} of ${reads} reads of ${queue.message}.body are not handed to ${queue.parser} (rule D2)`,
+			);
+		}
+	}
+	const entry = sourceOf(ENTRY);
+	const handler = entry === null ? -1 : withoutComments(entry).search(/\basync\s+queue\s*\(/);
+	if (entry !== null && handler !== -1 && /\.body\b/.test(withoutComments(entry).slice(handler))) {
+		problems.push(`${ENTRY}: the queue handler reads a message's body; only its consumer may`);
+	}
+	return problems;
 }
 
 export const check: Check = {
@@ -246,7 +331,9 @@ export const check: Check = {
 			if (!files.includes(file)) problems.push(`${file} is in ON_PURPOSE and does not exist`);
 		}
 		problems.push(...parserProblems((file) => (existsSync(file) ? read(file) : null)));
-		problems.push(...queueProblems(read("wrangler.jsonc")));
+		problems.push(
+			...queueProblems(read("wrangler.jsonc"), (file) => (existsSync(file) ? read(file) : null)),
+		);
 		return problems;
 	},
 };

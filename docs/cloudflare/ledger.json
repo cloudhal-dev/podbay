@@ -381,22 +381,27 @@
 		{
 			"id": "runtime.durable_objects.fts5",
 			"kind": "runtime",
-			"relies": "SQLite in a Durable Object includes the FTS5 module. The planned mailbox search index is built on it.",
+			"relies": "SQLite in a Durable Object includes the FTS5 module. Each mailbox's search index is built on it (ADR-0031), and a test reads its vocabulary through `fts5vocab`.",
 			"source": "https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/",
 			"pageUpdated": "2026-09-21",
 			"verifiedAt": "2026-11-17",
 			"evidence": "for full-text search (including `fts5vocab`).",
-			"code": ["docs/architecture.md"]
+			"code": [
+				"docs/architecture.md",
+				"modules/mail/worker/durableObject/migrations.ts",
+				"modules/mail/worker/durableObject/search-index.ts"
+			],
+			"note": "Contentless-delete tables (`content=''`, `contentless_delete=1`) were made, written and deleted from in the local runtime on 2026-11-30 (workerd 1.20261123.1); on Cloudflare's network they are not tried yet."
 		},
 		{
 			"id": "runtime.ctx.waitUntil",
 			"kind": "runtime",
-			"relies": "`ctx.waitUntil(promise)` lets work continue after the handler has returned. Podbay wakes the agent and takes up arrivals that were left half done this way. Mail is no longer sent this way: it leaves from the mailbox object's alarm (ADR-0016).",
+			"relies": "`ctx.waitUntil(promise)` lets work continue after the handler has returned. Podbay wakes the agent this way from the inbound queue's consumer, and catches what it rejects, since a rejected `waitUntil` promise fails a consumer's batch. Arrivals left half done are rung for by the mailbox's alarm (ADR-0030), and mail leaves from the alarm too (ADR-0016).",
 			"source": "https://developers.cloudflare.com/workers/runtime-apis/context/",
 			"pageUpdated": "2026-10-12",
 			"verifiedAt": "2026-11-18",
 			"evidence": "`ctx.waitUntil()` extends the lifetime of your Worker, allowing you to perform work without blocking returning a response, and that may continue after a response is returned.",
-			"code": ["modules/mail/worker/arrival.ts"]
+			"code": ["modules/mail/worker/filing.ts"]
 		},
 		{
 			"id": "runtime.access.jwt_header",
@@ -624,14 +629,14 @@
 		{
 			"id": "limit.durable_objects.like_pattern",
 			"kind": "limit",
-			"relies": "A `LIKE` pattern is at most 50 bytes. The mailbox search builds `LIKE` patterns from the search text. Completing a known address builds none: what is typed is compared with `substr`, so it may be longer and nothing in it is a wildcard (ADR-0012).",
+			"relies": "A `LIKE` pattern is at most 50 bytes. Nothing in Podbay builds a pattern from what a person types: search goes through the full-text index, and a message not indexed yet is compared with `instr` (ADR-0031); completing a known address compares with `substr`, so what is typed may be longer and nothing in it is a wildcard (ADR-0012).",
 			"source": "https://developers.cloudflare.com/durable-objects/platform/limits/",
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-17",
 			"evidence": "| Maximum characters (bytes) in a `LIKE` or `GLOB` pattern | 50 bytes |",
 			"code": [
-				"modules/mail/worker/durableObject/index.ts",
-				"modules/mail/worker/durableObject/known.ts"
+				"modules/mail/worker/durableObject/known.ts",
+				"modules/mail/worker/durableObject/search.ts"
 			]
 		},
 		{
@@ -652,7 +657,7 @@
 			"pageUpdated": "2026-10-30",
 			"verifiedAt": "2026-11-17",
 			"evidence": "| Message size | 128 KB <sup>1</sup> |",
-			"code": ["docs/architecture.md"],
+			"code": ["docs/architecture.md", "modules/mail/worker/lib/inbound-pointer.ts"],
 			"note": "The page counts 1 KB as 1000 bytes, and up to about 100 bytes of internal metadata count towards the limit."
 		},
 		{
@@ -727,6 +732,22 @@
 			"evidence": "\"binding\": \"prod_d1_tutorial\", // available in your Worker on env.DB",
 			"code": ["wrangler.jsonc", "workers/auth/store.ts"],
 			"note": "`migrations_dir` on the same binding points at `migrations/` (source: https://developers.cloudflare.com/d1/reference/migrations/, page updated 2026-06-08)."
+		},
+		{
+			"id": "wrangler.queues",
+			"kind": "config",
+			"relies": "`queues.producers` binds the inbound queue as INBOUND for the mailbox object; `queues.consumers` makes this Worker its consumer, with `max_batch_size` 1 and `max_batch_timeout` 0 (ADR-0030, decisions 1 and 3).",
+			"source": "https://developers.cloudflare.com/queues/configuration/configure-queues/",
+			"pageUpdated": "2026-04-21",
+			"verifiedAt": "2026-11-30",
+			"evidence": "To consume messages from one or more queues, set up a binding in your Wrangler file. These options should be used when a Worker wants to receive messages from a queue.",
+			"code": [
+				"wrangler.jsonc",
+				"workers/app.ts",
+				"modules/mail/worker/durableObject/ringing.ts",
+				"modules/mail/worker/env.ts"
+			],
+			"note": "The producer side: \"To produce to a queue, set up a binding in your Wrangler file. These options should be used when a Worker wants to send messages to a queue.\""
 		},
 		{
 			"id": "runtime.d1.batch",
@@ -1895,7 +1916,8 @@
 			"evidence": "You can only set a jurisdiction when you create a queue. You cannot add, change, or remove the jurisdiction later.",
 			"code": [
 				"docs/adr/0029-where-mail-rests-and-how-storage-is-named.md",
-				"docs/adr/0030-inbound-mail-goes-through-a-queue.md"
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"wrangler.jsonc"
 			]
 		},
 		{
@@ -1932,7 +1954,9 @@
 			"evidence": "**Queues provides *at least once* delivery by default** in order to optimize for reliability.",
 			"code": [
 				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
-				"docs/adr/0037-delivery-bounce-and-complaint-events.md"
+				"docs/adr/0037-delivery-bounce-and-complaint-events.md",
+				"modules/mail/worker/filing.ts",
+				"modules/mail/worker/durableObject/originals.ts"
 			]
 		},
 		{
@@ -1943,7 +1967,11 @@
 			"pageUpdated": "2026-04-21",
 			"verifiedAt": "2026-11-30",
 			"evidence": "When a message is failed to be delivered, the default behaviour is to retry delivery three times before marking the delivery as failed.",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"wrangler.jsonc",
+				"modules/mail/worker/filing.ts"
+			]
 		},
 		{
 			"id": "runtime.queues.dlq_or_delete",
@@ -1953,7 +1981,11 @@
 			"pageUpdated": "2026-10-12",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Without a DLQ configured, messages that reach the retry limit are deleted permanently.",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"wrangler.jsonc",
+				"modules/mail/worker/durableObject/ringing.ts"
+			]
 		},
 		{
 			"id": "runtime.queues.ack",
@@ -1963,7 +1995,10 @@
 			"pageUpdated": "2026-04-21",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Messages that are explicitly acknowledged will not be re-delivered, even if your queue consumer fails on a subsequent message and/or fails to return successfully when processing a batch.",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"modules/mail/worker/filing.ts"
+			],
 			"note": "retry() takes delaySeconds; \"Messages can be delayed by up to 24 hours.\""
 		},
 		{
@@ -1974,7 +2009,11 @@
 			"pageUpdated": "2026-07-06",
 			"verifiedAt": "2026-11-30",
 			"evidence": "If the `queue()` function throws, or the promise returned by it or any of the promises passed to `waitUntil()` were rejected, then the entire batch will be considered a failure",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"modules/mail/worker/filing.ts",
+				"workers/app.ts"
+			]
 		},
 		{
 			"id": "runtime.queues.message.attempts",
@@ -1984,7 +2023,10 @@
 			"pageUpdated": "2026-07-06",
 			"verifiedAt": "2026-11-30",
 			"evidence": "The number of times the consumer has attempted to process this message. Starts at 1.",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"modules/mail/worker/filing.ts"
+			]
 		},
 		{
 			"id": "runtime.queues.batching",
@@ -1994,7 +2036,7 @@
 			"pageUpdated": "2026-04-21",
 			"verifiedAt": "2026-11-30",
 			"evidence": "| Maximum Batch Size `max_batch_size` | 10 messages | 1 message | 100 messages |",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md", "wrangler.jsonc"],
 			"note": "\"| Maximum Batch Timeout `max_batch_timeout` | 5 seconds | 0 seconds | 60 seconds |\""
 		},
 		{
@@ -2005,7 +2047,10 @@
 			"pageUpdated": "2026-10-30",
 			"verifiedAt": "2026-11-30",
 			"evidence": "By default, the maximum CPU time per consumer Worker invocation is set to 30 seconds, but can be increased by setting `limits.cpu_ms` in your Wrangler configuration",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"modules/mail/worker/filing.ts"
+			],
 			"note": "Wall time: \"Each consumer invocation has a maximum wall time of 15 minutes.\" Consumers \"share the same per invocation CPU limits as any Workers do\"; the figure on Workers Free needs verification."
 		},
 		{
@@ -2016,7 +2061,10 @@
 			"pageUpdated": "2026-04-21",
 			"verifiedAt": "2026-11-30",
 			"evidence": "A producer can accept messages over HTTP, asynchronously write messages when handling requests, and/or write to a queue from within a Durable Object.",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"modules/mail/worker/durableObject/ringing.ts"
+			]
 		},
 		{
 			"id": "runtime.queues.dashboard_preview",
@@ -2026,7 +2074,11 @@
 			"pageUpdated": "2026-07-06",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Use `\"json\"` to send a JavaScript object that can be JSON-serialized. This content type can be previewed from the Cloudflare dashboard.",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"]
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"modules/mail/worker/lib/inbound-pointer.ts",
+				"modules/mail/worker/durableObject/ringing.ts"
+			]
 		},
 		{
 			"id": "plan.queues.free_operations",
@@ -2036,7 +2088,10 @@
 			"pageUpdated": "2026-10-30",
 			"verifiedAt": "2026-11-30",
 			"evidence": "| Standard operations | 10,000 operations/day included | 1,000,000 operations/month included + $0.40/million operations |",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"modules/mail/worker/durableObject/ringing.ts"
+			],
 			"note": "\"In most cases, it takes 3 operations to deliver a message: 1 write, 1 read, and 1 delete.\" \"Each retry incurs a read operation.\" What send() does when the day's operations are used needs verification."
 		},
 		{
@@ -2047,7 +2102,10 @@
 			"pageUpdated": "2026-10-30",
 			"verifiedAt": "2026-11-30",
 			"evidence": "The following limits apply to both Workers Paid and Workers Free plans except for queue counts and **Message Retention**, which is non-configurable at 24 hours for the Workers Free plan.",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"modules/mail/worker/durableObject/ringing.ts"
+			],
 			"note": "Workers Paid: \"4 days default, configurable up to 14 days\" (pricing page)."
 		},
 		{
@@ -2058,8 +2116,11 @@
 			"pageUpdated": "2026-10-12",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Wrangler runs the same version of Queues as Cloudflare runs globally.",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
-			"note": "Whether the Vite plugin and the test pool run the consumer when the handler sends needs verification."
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"test/workerd/inbound-queue.test.ts"
+			],
+			"note": "Seen on 2026-11-30 in the test pool (@cloudflare/vitest-plugin 1.9.2, workerd 1.20261123.1): what the mailbox object sends to the configured queue is given to the Worker's queue() handler by itself, at once (test/workerd/inbound-queue.test.ts, which fails when it stops). The Vite plugin's development server is not tried."
 		},
 		{
 			"id": "tooling.vitest.queue_batch",
@@ -2069,7 +2130,11 @@
 			"pageUpdated": "2026-11-18",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Gets the acknowledged/retry state of messages in the `MessageBatch`, and waits for all `ExecutionContext#waitUntil()`ed `Promise`s to settle.",
-			"code": ["docs/adr/0030-inbound-mail-goes-through-a-queue.md"],
+			"code": [
+				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
+				"test/workerd/inbound-queue.test.ts",
+				"test/workerd/queue-helpers.ts"
+			],
 			"note": "createMessageBatch and getQueueResult are both in @cloudflare/vitest-plugin 1.9.2's shipped types."
 		},
 		{
@@ -2094,7 +2159,11 @@
 			"pageUpdated": "2026-11-26",
 			"verifiedAt": "2026-11-30",
 			"evidence": "// Virtual tables are tables backed by some native-code callbacks. // We don't support these except for:",
-			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"],
+			"code": [
+				"docs/adr/0031-full-text-search-in-the-mailbox.md",
+				"modules/mail/worker/durableObject/migrations.ts",
+				"modules/mail/worker/durableObject/search-index.ts"
+			],
 			"note": "Allowed modules: fts5, fts5vocab, rtree, rtree_i32. Allowed functions include match, highlight, bm25, snippet. The file is the one the SQLite storage API page points to; f8895e6 was the latest commit touching it on 2026-11-30."
 		},
 		{
@@ -2105,8 +2174,11 @@
 			"pageUpdated": "2026-11-26",
 			"verifiedAt": "2026-11-30",
 			"evidence": "case SQLITE_CREATE_TRIGGER: /* Trigger Name    Table Name      */",
-			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"],
-			"note": "Allowed when both the trigger's and the table's names are allowed. To be confirmed by a test."
+			"code": [
+				"docs/adr/0031-full-text-search-in-the-mailbox.md",
+				"modules/mail/worker/durableObject/migrations.ts"
+			],
+			"note": "Allowed when both the trigger's and the table's names are allowed. Seen in the local runtime on 2026-11-30 (workerd 1.20261123.1): the migration `24_search` makes `search_forget`, and a message deleted for good leaves nothing in the vocabulary (test/workerd/search-index.test.ts, which fails without the trigger). Not yet seen on Cloudflare's network."
 		},
 		{
 			"id": "runtime.durable_objects.sql.virtual_rows_written",
@@ -2116,7 +2188,10 @@
 			"pageUpdated": "2026-09-21",
 			"verifiedAt": "2026-11-30",
 			"evidence": "Writing data to SQLite virtual tables also counts towards rows written.",
-			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"]
+			"code": [
+				"docs/adr/0031-full-text-search-in-the-mailbox.md",
+				"modules/mail/worker/durableObject/search-index.ts"
+			]
 		},
 		{
 			"id": "runtime.durable_objects.databaseSize",
@@ -2128,7 +2203,8 @@
 			"evidence": "The current SQLite database size in bytes.",
 			"code": [
 				"docs/adr/0027-a-mailbox-that-fills-up.md",
-				"docs/adr/0031-full-text-search-in-the-mailbox.md"
+				"docs/adr/0031-full-text-search-in-the-mailbox.md",
+				"test/workerd/search-index.test.ts"
 			],
 			"note": "Whether reading it costs anything is not stated."
 		},
@@ -2140,7 +2216,11 @@
 			"pageUpdated": "2026-11-13",
 			"verifiedAt": "2026-11-30",
 			"evidence": "| CPU per request | 30 seconds (default) / configurable to 5 minutes of active CPU time |",
-			"code": ["docs/adr/0031-full-text-search-in-the-mailbox.md"]
+			"code": [
+				"docs/adr/0031-full-text-search-in-the-mailbox.md",
+				"modules/mail/worker/durableObject/search-index.ts",
+				"modules/mail/worker/durableObject/alarm.ts"
+			]
 		},
 		{
 			"id": "runtime.r2.multipart",

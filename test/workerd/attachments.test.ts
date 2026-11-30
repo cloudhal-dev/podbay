@@ -10,7 +10,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { API_CONTENT_POLICY } from "../../shared/security-headers.ts";
-import worker from "../../workers/app.ts";
 import {
 	Browser,
 	createMailbox,
@@ -22,6 +21,7 @@ import {
 	seedUser,
 	setupOwner,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 
 const MAILBOX = "files@example.com";
 const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
@@ -172,7 +172,7 @@ beforeAll(async () => {
 
 	const { message: mail, rejections } = inbound(MAILBOX, message(PARTS));
 	const ctx = createExecutionContext();
-	await worker.email(mail, env, ctx);
+	await receive(mail, env, ctx);
 	await waitOnExecutionContext(ctx);
 	expect(rejections).toEqual([]);
 

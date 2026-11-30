@@ -2,9 +2,10 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 /**
- * D13, the `email` handler's budget: the largest message the handler takes (MAX_ORIGINAL_BYTES,
+ * D13, the budget of an arrival: the largest message the handler takes (MAX_ORIGINAL_BYTES,
  * 25 MiB) is filed with its original whole, within a bound of time, as a long text and as one
- * large attached file.
+ * large attached file. Since ADR-0030 the `email` handler stores the original and the inbound
+ * queue's consumer parses and files it; the bound is on the two together.
  *
  * What the bound is. The local runtime's clock moves while code computes (a busy loop of 33 ms
  * was measured as 33 ms on 2026-11-30), so the time measured here is the handler's whole time in
@@ -19,8 +20,8 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { MAX_ORIGINAL_BYTES } from "../../modules/mail/shared/original.ts";
-import worker from "../../workers/app.ts";
 import { Browser, createMailbox, inbound, migrate, setupOwner } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 import { rowsOf } from "./sending-helpers.ts";
 
 /** The bound of time on filing the largest message, in milliseconds. */
@@ -49,7 +50,9 @@ async function file(address: string, raw: string): Promise<{ ms: number; rejecte
 	const { message, rejections } = inbound(address, raw);
 	const started = performance.now();
 	const ctx = createExecutionContext();
-	await worker.email(message, env, ctx);
+	// The handler stores the original, and the queue's consumer parses and files it (ADR-0030):
+	// the bound is on both together, the whole way a message takes.
+	await receive(message, env, ctx);
 	await waitOnExecutionContext(ctx);
 	return { ms: performance.now() - started, rejected: rejections };
 }

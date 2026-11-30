@@ -6,8 +6,8 @@
  */
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import worker from "../../workers/app.ts";
 import { Browser, createMailbox, inbound, json, migrate, mime, setupOwner } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 
 const MAILBOX = "search@example.com";
 const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
@@ -33,7 +33,7 @@ beforeAll(async () => {
 		mime({ From: "ada@sender.test", To: MAILBOX, Subject: "Kept in the inbox" }),
 	);
 	const ctx = createExecutionContext();
-	await worker.email?.(message as unknown as ForwardableEmailMessage, env, ctx);
+	await receive(message as unknown as ForwardableEmailMessage, env, ctx);
 	await waitOnExecutionContext(ctx);
 	expect(rejections).toEqual([]);
 });
@@ -47,7 +47,7 @@ describe("a search that names no place", () => {
 			mime({ From: "ada@sender.test", To: MAILBOX, Subject: subject }),
 		);
 		const ctx = createExecutionContext();
-		await worker.email?.(message as unknown as ForwardableEmailMessage, env, ctx);
+		await receive(message as unknown as ForwardableEmailMessage, env, ctx);
 		await waitOnExecutionContext(ctx);
 		expect(rejections).toEqual([]);
 	};

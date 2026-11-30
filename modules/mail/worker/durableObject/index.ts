@@ -29,8 +29,10 @@ import * as live from "./live";
 import { applyMigrations, mailboxMigrations } from "./migrations";
 import * as mute from "./mute";
 import * as originals from "./originals";
+import * as ringing from "./ringing";
 import * as rules from "./rules";
 import { countSearchResults, searchEmails } from "./search";
+import { indexWritten, unindexedCount } from "./search-index";
 import type { AttachmentData, EmailData, GetEmailsOptions } from "./shapes";
 import * as snooze from "./snooze";
 import * as submissions from "./submissions";
@@ -324,24 +326,60 @@ export class MailboxDO extends DurableObject<Env> {
 		});
 	}
 
-	// ── Arrivals and originals (ADR-0015, ./originals) ─────────────
+	// ── Arrivals and originals (ADR-0015, ./originals; ADR-0030, ./ringing) ─
 
+	/**
+	 * Step c: the arrival's row, with the time it rings again if nothing files it. The alarm is
+	 * set for that time, so an arrival whose handler stopped before step d is not forgotten.
+	 */
 	async beginArrival(arrival: Parameters<typeof originals.beginArrival>[1]) {
-		return originals.beginArrival(this.ctx.storage, arrival, Date.now());
+		originals.beginArrival(this.ctx.storage, arrival, Date.now());
+		await alarm.set(this.ctx.storage, Date.now());
 	}
+	/**
+	 * The handler stored the arrival's original (ADR-0030, decision 4): its pointer goes to the
+	 * inbound queue. When the queue refuses, the arrival keeps its time and the alarm rings for
+	 * it; this call still answers, so the handler answers the sending server.
+	 */
+	async arrived(id: string) {
+		const said = await ringing.arrived({ ctx: this.ctx, env: this.env }, id, Date.now());
+		if (said === "waiting") await alarm.set(this.ctx.storage, Date.now());
+		return said;
+	}
+	/** One arrival, for the consumer that files it: its key, its size, its attempts. */
+	async arrivalOf(id: string) {
+		return originals.arrivalOf(this.ctx.storage, id);
+	}
+	/**
+	 * How many arrivals wait longer than fifteen minutes, and when the oldest came (ADR-0030,
+	 * decision 10). Nothing of their content.
+	 */
+	async waitingArrivals() {
+		return originals.waitingArrivals(this.ctx.storage.sql, Date.now());
+	}
+	/** Removes an arrival whose original is not there; it rings no more. */
 	async dropArrival(id: string) {
-		return originals.dropArrival(this.ctx.storage, id);
+		originals.dropArrival(this.ctx.storage, id);
+		await alarm.set(this.ctx.storage, Date.now());
 	}
-	/** Files an arrival where the mailbox's rules put it (ADR-0008), and answers it when owed. */
+	/**
+	 * Files an arrival where the mailbox's rules put it (ADR-0008), and answers it when owed. The
+	 * arrival rings no more, so the alarm is set to what still waits.
+	 */
 	async fileArrival(id: string, filed: originals.Filed) {
-		return rules.file(this.ctx, id, filed, Date.now());
+		const done = await rules.file(this.ctx, id, filed, Date.now());
+		if (done !== "too_large") await alarm.set(this.ctx.storage, Date.now());
+		return done;
 	}
 	async filesStored(emailId: string, fileIds: string[]) {
 		return originals.filesStored(this.ctx.storage, emailId, fileIds);
 	}
-	/** One arrival that was left half done; the attempt is counted. */
-	async claimArrival(skip: string[]) {
-		return originals.claimArrival(this.ctx.storage, Date.now(), skip);
+	/**
+	 * The consumer claims an arrival before it parses it, and the attempt is counted; `busy`
+	 * while another delivery of its pointer holds it, `null` when it was filed or removed.
+	 */
+	async claimArrival(id: string) {
+		return originals.claimArrival(this.ctx.storage, id, Date.now());
 	}
 	/** Where a message's original is. For the Worker's two routes only: never an answer. */
 	async originalOf(id: string) {
@@ -415,7 +453,8 @@ export class MailboxDO extends DurableObject<Env> {
 	}
 	/**
 	 * The alarm: mail whose time has come leaves, and the alarm is set to the next time. It
-	 * catches its own errors (`./alarm`), and like every write it tells the open app.
+	 * catches its own errors (`./alarm`), and like every write it tells the open app, unless all
+	 * it wrote was what no read of mail shows (`live.unseenRun`).
 	 */
 	async alarm() {
 		await alarm.wake({ ctx: this.ctx, env: this.env, answerWithinMs: this.answerWithinMs });
@@ -630,6 +669,14 @@ export class MailboxDO extends DurableObject<Env> {
 		return countSearchResults(this.ctx.storage.sql, options);
 	}
 
+	/**
+	 * How many messages the index has not reached yet (ADR-0031, decision 11): the search answer
+	 * says it as `indexing`, and the app that older mail is still being prepared for search.
+	 */
+	async searchIndexing() {
+		return unindexedCount(this.ctx.storage.sql);
+	}
+
 	// ── Threading helpers (raw SQL) ────────────────────────────────
 
 	/** The conversation an incoming message joins by what it says it answers (./threads). */
@@ -712,6 +759,14 @@ export class MailboxDO extends DurableObject<Env> {
 			throw new Error(`createEmail: nothing is stored into "${folderId}".`);
 		}
 
+		// The row, its files and its words in one transaction (ADR-0031, decision 5).
+		this.ctx.storage.transactionSync(() => {
+			this.#insertEmail(folderId, email, attachments);
+			indexWritten(this.ctx.storage.sql, email.id);
+		});
+	}
+
+	#insertEmail(folderId: string, email: EmailData, attachments: AttachmentData[]) {
 		this.db
 			.insert(schema.emails)
 			.values({

@@ -450,6 +450,46 @@ export const mailboxMigrations: Migration[] = [
 			CREATE INDEX idx_attachments_unmoved ON attachments(storage_key) WHERE storage_key IS NULL;
 		`,
 	},
+	{
+		// ADR-0031: a mailbox searches its mail through a full-text index in its own database.
+		// `search` keeps the words of each message and not its text (contentless-delete), in four
+		// columns, folded by Podbay before they are written (`shared/search-text.ts`); `search_rows`
+		// gives each message the number the index needs. `search_forget` removes both whenever a
+		// message's row is deleted, by any path. Only the tables are made here, so a wake stays as
+		// small as before: mail that is already here is indexed by the mailbox's alarm.
+		name: "24_search",
+		sql: `
+			CREATE VIRTUAL TABLE search USING fts5(
+				subject, sender, recipients, text,
+				content = '', contentless_delete = 1,
+				tokenize = 'unicode61 remove_diacritics 2'
+			);
+			CREATE TABLE search_rows (
+				n INTEGER PRIMARY KEY,
+				email_id TEXT NOT NULL UNIQUE
+			);
+			CREATE TRIGGER search_forget AFTER DELETE ON emails BEGIN
+				DELETE FROM search WHERE rowid IN (SELECT n FROM search_rows WHERE email_id = old.id);
+				DELETE FROM search_rows WHERE email_id = old.id;
+			END;
+		`,
+	},
+	{
+		// ADR-0030: inbound mail is filed from a queue, and the mailbox keeps the record of what
+		// waits. `ring_at` is when the alarm sends an arrival's pointer to the queue again, unless
+		// it is filed before; `claimed_at` is when a consumer last claimed it, so a second delivery
+		// of the same pointer meanwhile does nothing; `auth_results` is the platform's statement,
+		// which only the `email` handler is handed and the consumer files with the message. An
+		// arrival left half done before this rings at once.
+		name: "25_arrivals_ring",
+		sql: `
+			ALTER TABLE arrivals ADD COLUMN ring_at TEXT;
+			ALTER TABLE arrivals ADD COLUMN claimed_at TEXT;
+			ALTER TABLE arrivals ADD COLUMN auth_results TEXT;
+			UPDATE arrivals SET ring_at = started_at;
+			CREATE INDEX idx_arrivals_ring_at ON arrivals(ring_at);
+		`,
+	},
 ];
 
 /**

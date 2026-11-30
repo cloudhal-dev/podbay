@@ -14,9 +14,11 @@
  * `./snooze`): it is local and safe to repeat, so nothing outgoing mail does can hold it up.
  * Outgoing mail leaves after it (ADR-0016), so mail leaves at its time whatever else waits. A deed
  * on many conversations whose page was left (ADR-0014; issue #35) is third: its time is when the
- * page last stepped it and a little more, and a run takes one step of it (`./deed-steps`). Old
- * files are moved under the mailbox's id last (ADR-0029; `./moving`). `set` and `wake` know none
- * of them.
+ * page last stepped it and a little more, and a run takes one step of it (`./deed-steps`).
+ * Arrivals that were not filed ring the inbound queue again after that (ADR-0030; `./ringing`). Old
+ * files are moved under the mailbox's id after them (ADR-0029; `./moving`), and mail that was here
+ * before the search index is indexed last (ADR-0031; `./search-index`). `set` and `wake` know
+ * none of them.
  *
  * **A kind that was held back holds back only itself.** A run of a kind may answer a time
  * before which it need not be woken again (the cap for the whole instance, an error); the alarm
@@ -32,7 +34,10 @@
 import { errorFields, log } from "@podbay/platform/log";
 import { leftTimes, stepLeft } from "./deed-steps";
 import { type Leaver, leave } from "./leaving";
+import { unseenRun } from "./live";
 import { moveFiles, movingTimes } from "./moving";
+import { ring, ringingTimes } from "./ringing";
+import { indexingTimes, indexSome } from "./search-index";
 import { wake as wakeSnoozed, wakingTimes } from "./snooze";
 import { leavingTimes } from "./submissions";
 
@@ -50,15 +55,21 @@ interface Timed {
 
 /**
  * Everything the mailbox waits for, in the order a run takes it: snoozed mail, outgoing, deeds,
- * and old files still to move.
+ * arrivals not filed yet, old files still to move, and mail still to index.
  */
 const TIMED: readonly Timed[] = [
 	{ name: "waking", times: wakingTimes, run: wakeSnoozed },
 	{ name: "leaving", times: leavingTimes, run: leave },
 	{ name: "deeds", times: leftTimes, run: stepLeft },
-	// Old files moved under the mailbox's id, fifty at a time (ADR-0029, decision 12): last, so
-	// nothing a person waits for is held up by it.
+	// Arrivals not filed yet: their pointer is sent to the inbound queue again, ten a run
+	// (ADR-0030, decision 9). Mail that arrived is something a person waits for.
+	{ name: "ringing", times: ringingTimes, run: ring },
+	// Old files moved under the mailbox's id, fifty at a time (ADR-0029, decision 12): after what
+	// a person waits for, so nothing of it is held up.
 	{ name: "moving", times: movingTimes, run: moveFiles },
+	// Mail that was here before the search index, two hundred messages a run, newest first
+	// (ADR-0031, decision 10): last. Until it is done, such mail is found the old way.
+	{ name: "indexing", times: indexingTimes, run: indexSome },
 ];
 
 /** The kinds, in the order a run takes them. */
@@ -103,23 +114,42 @@ export async function set(
 }
 
 /**
+ * The kinds whose writes no read of mail shows: the times arrivals ring (ADR-0030), and the
+ * search index (ADR-0031).
+ */
+const UNSEEN_KINDS: ReadonlySet<string> = new Set(["ringing", "indexing"]);
+
+/** How many rows the database has changed since it was opened, as SQLite counts them. */
+const changes = (sql: SqlStorage): number =>
+	Number([...sql.exec(`SELECT total_changes() AS n`)][0]?.n ?? 0);
+
+/**
  * A run of the alarm. Each kind is guarded, so one cannot stop another, and nothing thrown
- * leaves this function: whatever happened, the next alarm is set.
+ * leaves this function: whatever happened, the next alarm is set. When rows changed and none
+ * is one a read of mail shows (ringing, indexing), the run is marked, and the open app is not
+ * told (`./live`).
  */
 export async function wake(object: Leaver, clock: () => number = Date.now): Promise<void> {
 	const mailbox = object.ctx.id.toString();
+	const { sql } = object.ctx.storage;
 	const holds = new Map<string, number>();
 	const hold = (kind: string, until: number | undefined) => {
 		if (until !== undefined) holds.set(kind, Math.max(holds.get(kind) ?? 0, until));
 	};
+	const started = changes(sql);
+	let unseen = 0;
 	for (const kind of TIMED) {
+		const before = changes(sql);
 		try {
 			hold(kind.name, await kind.run(object, clock));
 		} catch (error) {
 			log.error("alarm.run_failed", { mailbox, kind: kind.name, ...errorFields(error) });
 			hold(kind.name, clock() + AFTER_AN_ERROR_MS);
 		}
+		if (UNSEEN_KINDS.has(kind.name)) unseen += changes(sql) - before;
 	}
+	const changed = changes(sql) - started;
+	if (changed > 0 && changed === unseen) unseenRun(object.ctx);
 	try {
 		await set(object.ctx.storage, clock(), holds);
 	} catch (error) {

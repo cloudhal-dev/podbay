@@ -398,7 +398,13 @@
 					"path": "modules/mail/worker/arrival.ts",
 					"upstream": "workers/index.ts",
 					"status": "modified",
-					"note": "Holds the inbound handler moved out of index.ts: the seed's reading of the message's fields, its threading lookups and the call that wakes the assistant, inside Podbay's own order of arrival (ADR-0015)."
+					"note": "Holds the inbound handler moved out of index.ts: since ADR-0030 only the steps that store the original, in Podbay's own order of arrival (ADR-0015); the seed's reading of the message went to filing.ts."
+				},
+				{
+					"path": "modules/mail/worker/filing.ts",
+					"upstream": "workers/index.ts",
+					"status": "modified",
+					"note": "The inbound queue's consumer (ADR-0030): the seed's reading of the message's fields, its threading lookups and the call that wakes the assistant, moved here from arrival.ts inside Podbay's own steps of filing."
 				},
 				{
 					"path": "modules/mail/worker/durableObject/threads.ts",

@@ -12,8 +12,8 @@
  */
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import worker from "../../workers/app.ts";
 import { Browser, createMailbox, inbound, json, migrate, mime, setupOwner } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 import { fakeSender, HOUR, inMailbox, letLeave, placeOf, rowsOf } from "./sending-helpers.ts";
 
 const owner = new Browser();
@@ -39,7 +39,7 @@ async function received(address: string, subject: string, withId = true): Promis
 	});
 	const { message } = inbound(address, raw);
 	const ctx = createExecutionContext();
-	await worker.email(message, env, ctx);
+	await receive(message, env, ctx);
 	await waitOnExecutionContext(ctx);
 	const rows = await rowsOf<{ id: string }>(
 		address,

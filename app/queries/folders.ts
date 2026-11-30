@@ -9,6 +9,23 @@ import type { Folder } from "~/types";
 import { defined } from "./defined";
 import { queryKeys } from "./keys";
 
+/**
+ * How many messages arrived and are not filed yet, and since when (ADR-0030, decision 10). Asked
+ * with the Inbox and as often as its list; under the folders' key, so whatever reads the places
+ * again reads this too.
+ */
+export function useWaitingArrivals(
+	mailboxId: string | undefined,
+	options: { enabled: boolean; refetchInterval?: number },
+) {
+	return useQuery({
+		queryKey: mailboxId ? queryKeys.folders.arrivals(mailboxId) : ["folders", "_disabled"],
+		queryFn: () => api.waitingArrivals(defined(mailboxId)),
+		enabled: !!mailboxId && options.enabled,
+		refetchInterval: options.refetchInterval,
+	});
+}
+
 export function useFolders(mailboxId: string | undefined) {
 	return useQuery<Folder[]>({
 		queryKey: mailboxId ? queryKeys.folders.list(mailboxId) : ["folders", "_disabled"],

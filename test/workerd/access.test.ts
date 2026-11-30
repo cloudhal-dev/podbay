@@ -13,7 +13,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { API_HEADERS } from "../../shared/security-headers.ts";
-import worker from "../../workers/app.ts";
 import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
 import { app as api } from "../../workers/index.ts";
 import {
@@ -31,6 +30,7 @@ import {
 	signIn,
 	testEnv,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 
 const MAILBOX = "team@example.com";
 const cookies: Record<string, string> = {};
@@ -65,7 +65,7 @@ function tried(method: string, path: string): RequestInit {
 async function deliver(to: string, raw: string) {
 	const { message, rejections } = inbound(to, raw);
 	const ctx = createExecutionContext();
-	await worker.email(message, env, ctx);
+	await receive(message, env, ctx);
 	await waitOnExecutionContext(ctx);
 	return rejections;
 }

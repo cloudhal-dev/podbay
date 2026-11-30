@@ -19,7 +19,6 @@
  */
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import worker from "../../workers/app.ts";
 import {
 	Browser,
 	createMailbox,
@@ -32,6 +31,7 @@ import {
 	setupOwner,
 	testEnv,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 import { type FakeSender, fakeSender, inMailbox, letLeave, rowsOf } from "./sending-helpers.ts";
 
 const DESK = "desk@example.com";
@@ -70,7 +70,7 @@ let received = "";
 async function deliver(raw: string, from: string) {
 	const { message, rejections } = inbound(DESK, raw, { from });
 	const ctx = createExecutionContext();
-	await worker.email(message, env, ctx);
+	await receive(message, env, ctx);
 	await waitOnExecutionContext(ctx);
 	expect(rejections).toEqual([]);
 }

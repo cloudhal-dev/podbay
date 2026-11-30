@@ -235,6 +235,7 @@ describe("who learns and who asks (ADR-0012, decisions 14 and 19)", () => {
 		// Nothing on the way of incoming mail names the table or the step.
 		for (const file of [
 			"modules/mail/worker/arrival.ts",
+			"modules/mail/worker/filing.ts",
 			"modules/mail/worker/durableObject/originals.ts",
 			"workers/app.ts",
 		]) {

@@ -12,6 +12,7 @@ import {
 	ON_PURPOSE,
 	PARSERS,
 	parserProblems,
+	QUEUES,
 	queueProblems,
 	readProblems,
 	toolProblems,
@@ -224,11 +225,95 @@ describe("pnpm static inputs: the parsers and the tools", () => {
 			`${file}: the assistant's tool "get_email" has no inputSchema (rule D2)`,
 		]);
 	});
+});
 
-	it("refuses a queue until its messages have a schema", () => {
-		expect(queueProblems('{ "name": "podbay" }')).toEqual([]);
-		expect(queueProblems('{ // "queues": []\n "name": "podbay" }')).toEqual([]);
-		expect(queueProblems('{ "queues": { "consumers": [] } }')).toHaveLength(1);
+describe("pnpm static inputs: the queues the Worker consumes (ADR-0030)", () => {
+	const inbound = QUEUES["podbay-inbound"];
+	const wrangler = (...names: string[]) =>
+		`{ // the deployer's names\n "queues": { "consumers": [${names.map((name) => `{ "queue": "${name}" }`).join(", ")}] } }`;
+	const SCHEMA = [
+		'import { z } from "zod";',
+		"export const ArrivalPointerSchema = z.strictObject({ v: z.literal(1) });",
+		"export function parseArrivalPointer(body: unknown) {",
+		"\tconst parsed = ArrivalPointerSchema.safeParse(body);",
+		"\treturn parsed.success ? parsed.data : null;",
+		"}",
+	].join("\n");
+	const CONSUMER = [
+		'import { parseArrivalPointer } from "./lib/inbound-pointer";',
+		"export async function consume(messages) {",
+		"\tfor (const message of messages) {",
+		"\t\tconst pointer = parseArrivalPointer(message.body);",
+		"\t}",
+		"}",
+	].join("\n");
+	const ENTRY =
+		"export default { async queue(batch, env, ctx) { await consume(batch.messages); } };";
+	const files =
+		(over: Record<string, string | null> = {}) =>
+		(file: string): string | null => {
+			if (file in over) return over[file] ?? null;
+			if (file === inbound?.schema) return SCHEMA;
+			if (file === inbound?.consumer) return CONSUMER;
+			if (file === "workers/app.ts") return ENTRY;
+			return null;
+		};
+
+	it("knows the inbound queue: its consumer, the name of a message there, its parser and schema", () => {
+		expect(QUEUES).toEqual({
+			"podbay-inbound": {
+				consumer: "modules/mail/worker/filing.ts",
+				message: "message",
+				parser: "parseArrivalPointer",
+				schema: "modules/mail/worker/lib/inbound-pointer.ts",
+			},
+		});
+	});
+
+	it("passes a consumer that hands every body to the parser, which holds it to a schema", () => {
+		expect(queueProblems(wrangler("podbay-inbound"), files())).toEqual([]);
+	});
+
+	it("refuses a queue it does not know, and knows none that is not consumed", () => {
+		expect(queueProblems(wrangler("podbay-inbound", "other"), files())).toEqual([
+			'wrangler.jsonc consumes the queue "other": its messages need a schema, and QUEUES in scripts/checks/inputs.ts its consumer (rule D2)',
+		]);
+		expect(queueProblems('{ "name": "podbay" }', files())).toEqual([
+			'QUEUES names "podbay-inbound", which wrangler.jsonc does not consume',
+		]);
+	});
+
+	it("refuses a body used as it came, a parser from elsewhere, and a parser without a schema", () => {
+		const raw = CONSUMER.replace(
+			"const pointer = parseArrivalPointer(message.body);",
+			"const pointer = parseArrivalPointer(message.body);\n\t\tconst kind = message.body.kind;",
+		);
+		expect(
+			queueProblems(wrangler("podbay-inbound"), files({ [inbound?.consumer ?? ""]: raw })),
+		).toEqual([
+			`${inbound?.consumer}: 1 of 2 reads of message.body are not handed to parseArrivalPointer (rule D2)`,
+		]);
+		const elsewhere = CONSUMER.replace("./lib/inbound-pointer", "./lib/other");
+		expect(
+			queueProblems(wrangler("podbay-inbound"), files({ [inbound?.consumer ?? ""]: elsewhere })),
+		).toEqual([
+			`${inbound?.consumer}: does not import parseArrivalPointer from ${inbound?.schema}`,
+		]);
+		const trusting = SCHEMA.replace(
+			"ArrivalPointerSchema.safeParse(body)",
+			"{ success: true, data: body }",
+		);
+		expect(
+			queueProblems(wrangler("podbay-inbound"), files({ [inbound?.schema ?? ""]: trusting })),
+		).toEqual([`${inbound?.schema}: parseArrivalPointer does not call a schema's safeParse`]);
+	});
+
+	it("refuses a queue handler that reads a body itself", () => {
+		const reading =
+			"export default { async queue(batch) { const kind = batch.messages[0].body.kind; } };";
+		expect(queueProblems(wrangler("podbay-inbound"), files({ "workers/app.ts": reading }))).toEqual(
+			["workers/app.ts: the queue handler reads a message's body; only its consumer may"],
+		);
 	});
 });
 

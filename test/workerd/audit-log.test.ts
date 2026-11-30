@@ -15,7 +15,6 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { AuditPage, AuditRow } from "../../shared/audit.ts";
-import worker from "../../workers/app.ts";
 import { ROUTE_TABLE } from "../../workers/auth/route-table.ts";
 import {
 	Browser,
@@ -31,6 +30,7 @@ import {
 	setupOwner,
 	testEnv,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 
 const DESK = "desk@example.com";
 const GONE = "gone@example.com";
@@ -87,7 +87,7 @@ async function deliver(subject: string, body: string) {
 		mime({ From: "Ada <ada@sender.test>", To: DESK, Subject: subject }, body),
 	);
 	const ctx = createExecutionContext();
-	await worker.email(message, env, ctx);
+	await receive(message, env, ctx);
 	await waitOnExecutionContext(ctx);
 	expect(rejections).toEqual([]);
 }

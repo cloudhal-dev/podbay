@@ -485,9 +485,13 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"{count} member": "{count} üye",
 	"{count} members": "{count} üye",
 	"{count} message": "{count} ileti",
+	"{count} message arrived and is not filed yet. Nothing is lost.":
+		"{count} ileti geldi ve henüz yerine konmadı. Hiçbir şey kaybolmadı.",
 	"{count} message deleted forever": "{count} ileti kalıcı olarak silindi",
 	"{count} message in this conversation": "Bu yazışmada {count} ileti",
 	"{count} messages": "{count} ileti",
+	"{count} messages arrived and are not filed yet. Nothing is lost.":
+		"{count} ileti geldi ve henüz yerine konmadı. Hiçbir şey kaybolmadı.",
 	"{count} messages deleted forever": "{count} ileti kalıcı olarak silindi",
 	"{count} messages in this conversation": "Bu yazışmada {count} ileti",
 	"{count} messages not sent. They are in Drafts again.":

@@ -177,6 +177,8 @@ describe("route table", () => {
 			"GET /api/v1/mailboxes/:mailboxId/threads/:threadId mailbox.read",
 			"POST /api/v1/mailboxes/:mailboxId/threads/:threadId/read mailbox.write",
 			"GET /api/v1/mailboxes/:mailboxId/folders mailbox.read",
+			// Mail that has arrived and waits to be filed (ADR-0030): a count, for whoever reads.
+			"GET /api/v1/mailboxes/:mailboxId/arrivals mailbox.read",
 			"POST /api/v1/mailboxes/:mailboxId/folders/:folderId/empty mailbox.write",
 			"POST /api/v1/mailboxes/:mailboxId/bulk mailbox.write",
 			"POST /api/v1/mailboxes/:mailboxId/bulk/:deedId/run mailbox.write",

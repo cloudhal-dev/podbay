@@ -76,7 +76,7 @@ export interface Internal {
 export const INTERNAL: readonly Internal[] = [
 	{ file: "workers/app.ts", receiver: "app", is: "the Worker's own fetch handler, exported" },
 	{
-		file: "modules/mail/worker/arrival.ts",
+		file: "modules/mail/worker/filing.ts",
 		receiver: "agent",
 		is: "the assistant's Durable Object, woken for new mail",
 	},
@@ -100,6 +100,8 @@ export const LOCAL_KEYS: readonly string[] = [
 	"d1_databases",
 	"r2_buckets",
 	"durable_objects",
+	// The inbound queue (ADR-0030): a pointer to an arrival, inside the account, and back to this Worker.
+	"queues",
 	"migrations",
 	"env",
 ];

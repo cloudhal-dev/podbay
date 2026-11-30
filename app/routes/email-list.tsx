@@ -27,10 +27,10 @@ import { useDisplay } from "~/hooks/useDisplay";
 import { useListPage } from "~/hooks/useListPage";
 import { useAskEvery } from "~/hooks/useLive";
 import { useUIStore } from "~/hooks/useUIStore";
-import { m, t } from "~/i18n";
+import { m, plural, t } from "~/i18n";
 import { placeName } from "~/lib/places";
 import { emailListQuery, useEmails } from "~/queries/emails";
-import { useFolders } from "~/queries/folders";
+import { useFolders, useWaitingArrivals } from "~/queries/folders";
 import { queryKeys } from "~/queries/keys";
 
 const FOLDER_EMPTY_STATES: Record<
@@ -143,6 +143,12 @@ export default function EmailListRoute() {
 		refetchInterval: askEvery,
 	});
 	const { data: folders = [] } = useFolders(mailboxId);
+	// Mail that arrived and is not filed yet is said in the Inbox, by its number alone (ADR-0030).
+	const { data: arrivals } = useWaitingArrivals(mailboxId, {
+		enabled: folder === Folders.INBOX,
+		refetchInterval: askEvery,
+	});
+	const waiting = folder === Folders.INBOX ? (arrivals?.waiting ?? 0) : 0;
 
 	const folderName = useMemo(() => {
 		const found = folders.find((f) => f.id === folder);
@@ -183,6 +189,18 @@ export default function EmailListRoute() {
 
 	return (
 		<MailView emails={emailData?.emails ?? []} paging={paging}>
+			{waiting > 0 && (
+				<p
+					role="status"
+					className="shrink-0 border-b border-kumo-line px-4 py-2 text-xs text-kumo-subtle"
+				>
+					{plural(
+						waiting,
+						"{count} message arrived and is not filed yet. Nothing is lost.",
+						"{count} messages arrived and are not filed yet. Nothing is lost.",
+					)}
+				</p>
+			)}
 			{mailboxId && (
 				<EmptyPlace mailboxId={mailboxId} place={folder} count={emailData?.totalCount ?? 0} />
 			)}

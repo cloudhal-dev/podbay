@@ -34,6 +34,13 @@ const MAILBOX_TABLES = [
 			(match) => match[1] ?? "",
 		),
 	),
+	// A full-text table (ADR-0031) and the tables the module keeps for it; a table without its
+	// own copy of the text (`content = ''`) has none for the content.
+	...mailboxMigrations.flatMap((m) =>
+		[...m.sql.matchAll(/\bCREATE\s+VIRTUAL\s+TABLE\s+(\w+)\s+USING\s+fts5\b/gi)].flatMap((match) =>
+			["", "_config", "_data", "_docsize", "_idx"].map((part) => `${match[1]}${part}`),
+		),
+	),
 ].sort();
 
 describe("the D1 migrations, from an empty database", () => {
