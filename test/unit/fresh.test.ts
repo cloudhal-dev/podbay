@@ -58,6 +58,9 @@ describe("the routes that need fresh proof", () => {
 				// Where a link to choose a new password is mailed (ADR-0042, decision 6).
 				"PUT /api/v1/me/recovery-address",
 				"DELETE /api/v1/me/recovery-address",
+				// An address is a way to receive a mailbox's mail and to send as it (ADR-0036, decision 7).
+				"POST /api/v1/registry/mailboxes/:mailbox/addresses",
+				"DELETE /api/v1/registry/mailboxes/:mailbox/addresses/:address",
 			].sort(),
 		);
 	});

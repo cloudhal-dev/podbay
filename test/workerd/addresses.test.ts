@@ -18,17 +18,20 @@
  * - an alias taken from one mailbox may be given to another at once, and the record says so;
  * - deleting a mailbox takes its aliases with it.
  */
+import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { AddressesAnswer, AliasGiven } from "../../modules/mail/shared/addresses.ts";
 import {
 	ageSessions,
 	createMailbox,
+	inbound,
 	json,
 	mime,
 	seedMembership,
 	seedUser,
 	testEnv,
 } from "./helpers.ts";
+import { receive } from "./queue-helpers.ts";
 import {
 	as,
 	audited,
@@ -267,10 +270,16 @@ describe("mail for an alias (decision 4, B1)", () => {
 	});
 
 	it("is not moved by a To header that names an alias of another mailbox", async () => {
-		const result = await deliver(message("Header names the alias", "help@example.com"), {
-			to: OTHER,
-		});
-		expect(result).toEqual({ rejections: [], threw: null });
+		// The header is in the bytes and among the header fields the platform hands over.
+		const { message: arriving, rejections } = inbound(
+			OTHER,
+			message("Header names the alias", "help@example.com"),
+			{ headers: new Headers({ to: "help@example.com", "delivered-to": "help@example.com" }) },
+		);
+		const ctx = createExecutionContext();
+		await receive(arriving, env as unknown as Parameters<typeof receive>[1], ctx);
+		await waitOnExecutionContext(ctx);
+		expect(rejections).toEqual([]);
 		expect((await stored("Header names the alias", OTHER))?.folder_id).toBe("inbox");
 		expect(await stored("Header names the alias")).toBeUndefined();
 		// The address it came to is the envelope's, never the header's.

@@ -17,7 +17,7 @@
  * - **What the instance has seen** of an address (decision 12) is noted by `noteArrived`,
  *   `noteLeft` and `noteRefused`: a day, and a code of the sending service, never more.
  */
-import { ALIAS_LIMITS, type AddressView } from "../../shared/addresses";
+import { type AddressView, ALIAS_LIMITS } from "../../shared/addresses";
 import type { MailboxName } from "./mailbox-rpc";
 
 /** The audit actions of an address given and taken (decision 7). */

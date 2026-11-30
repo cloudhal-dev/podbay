@@ -36,6 +36,7 @@
 		"app/lib/mailbox-path.ts",
 		"app/lib/text-style-block.ts",
 		"app/lib/figures.ts",
+		"app/lib/answer-fields.ts",
 		"app/hooks/useDisplay.ts",
 		"app/hooks/useDraftFiles.ts",
 		"app/hooks/useUIStore.ts",

@@ -182,7 +182,7 @@ describe("the automatic reply treats every address as the mailbox (decision 10)"
 		const before = fake.calls.length;
 		await arrives("Only the alias", ALIAS, "bea@sender.test");
 		const handed = fake.calls.slice(before);
-		expect(handed.map((call) => call.to)).toEqual(["bea@sender.test"]);
+		expect(handed.flatMap((call) => call.to ?? [])).toEqual(["bea@sender.test"]);
 		expect(addressOf(handed[0]?.from ?? "")).toBe(ALIAS);
 	});
 
@@ -190,7 +190,7 @@ describe("the automatic reply treats every address as the mailbox (decision 10)"
 		const before = fake.calls.length;
 		await arrives("To the own address", DESK, "dan@sender.test");
 		const handed = fake.calls.slice(before);
-		expect(handed.map((call) => call.to)).toEqual(["dan@sender.test"]);
+		expect(handed.flatMap((call) => call.to ?? [])).toEqual(["dan@sender.test"]);
 		expect(addressOf(handed[0]?.from ?? "")).toBe(DESK);
 	});
 
@@ -199,7 +199,7 @@ describe("the automatic reply treats every address as the mailbox (decision 10)"
 		// The header names the alias; the platform delivered to the own address.
 		await arrives("Header says alias", ALIAS, "eve@sender.test", "Desk+x@example.com");
 		const handed = fake.calls.slice(before);
-		expect(handed.map((call) => call.to)).toEqual(["eve@sender.test"]);
+		expect(handed.flatMap((call) => call.to ?? [])).toEqual(["eve@sender.test"]);
 		expect(addressOf(handed[0]?.from ?? "")).toBe(DESK);
 	});
 
@@ -223,8 +223,10 @@ describe("the automatic reply treats every address as the mailbox (decision 10)"
 		const before = fake.calls.length;
 		for (const body of queue.take()) await consume([body]);
 		await letLeave(DESK);
+		// Given back before anything is asked, so the tests after this one have it whatever happens.
+		expect((await give(DESK, ALIAS)).status).toBe(201);
 		const handed = fake.calls.slice(before);
-		expect(handed.map((call) => call.to)).toEqual(["fay@sender.test"]);
+		expect(handed.flatMap((call) => call.to ?? [])).toEqual(["fay@sender.test"]);
 		expect(addressOf(handed[0]?.from ?? "")).toBe(DESK);
 		// The message keeps the address it came to.
 		expect(
@@ -234,7 +236,6 @@ describe("the automatic reply treats every address as the mailbox (decision 10)"
 				)
 			)[0]?.delivered_to,
 		).toBe(ALIAS);
-		expect((await give(DESK, ALIAS)).status).toBe(201);
 	});
 
 	it("is not owed when no address of the mailbox is in To or Cc", async () => {
