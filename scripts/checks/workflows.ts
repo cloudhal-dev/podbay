@@ -5,7 +5,9 @@
  *   repository's own token and secrets;
  * - a `permissions` block at the top of the file, and no permission anywhere that is not
  *   `read` or `none` (`read-all` or `{}` for a whole block), except a permission `WRITES` gives
- *   one job of one workflow by name; such a workflow runs on a pushed tag `v…` and nothing else;
+ *   one job of one workflow by name; such a workflow runs on a pushed tag `v…` and nothing else,
+ *   and such a job uses no checkout or setup action and runs no `pnpm`, `npm`, `npx`, `node` or
+ *   `scripts/`;
  * - every action pinned by a full commit id with its release tag as a comment
  *   (`owner/repo@<40 hex> # v1.2.3`); no action of a path of this repository, which no rule
  *   here would read, and no image (`docker://`, `container:`, `services:`);
@@ -48,6 +50,13 @@ export const WRITES: Readonly<Record<string, Readonly<Record<string, readonly st
 		release: ["contents"],
 	},
 };
+/**
+ * What a job `WRITES` names may not run: the repository's code and its dependencies. Such a job
+ * takes the files another job built and hands them on; it checks out nothing, sets up no
+ * toolchain and starts no package manager, Node or script of the repository.
+ */
+const WRITER_ACTIONS = /^(actions\/checkout|actions\/setup-node|pnpm\/action-setup)@/;
+const WRITER_COMMANDS = /(?<![\w-])(pnpm|npm|npx|node)(?![\w-])|scripts\//;
 const PINNED = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40} # v\d+(\.\d+){0,2}$/;
 const KEY = /^([A-Za-z0-9_-]+):(?=\s|$)/;
 const DOUBLE = /^"(?:[^"\\]|\\.)*"/;
@@ -155,7 +164,14 @@ export function workflowProblems(file: string, text: string): string[] {
 	/** The keys that hold the current line, outermost first, with the column of each. */
 	const path: { column: number; key: string }[] = [];
 	/** A `|`/`>` block while its lines are read: the column of its key, and its lines. */
-	let block: { column: number; key: string; from: number; lines: string[] } | null = null;
+	let block: {
+		column: number;
+		key: string;
+		from: number;
+		lines: string[];
+		/** Whether it is a step of a job `WRITES` names. */
+		writer: boolean;
+	} | null = null;
 	let step: Step | null = null;
 	let topPermissions = false;
 	/** For a workflow of `WRITES`: what starts it, what of a push, and the tag patterns. */
@@ -177,6 +193,9 @@ export function workflowProblems(file: string, text: string): string[] {
 			at(block.from, "an expression inside a run: script; pass the value through env");
 		}
 		if (namesSecret(script)) at(block.from, "a secret: no workflow uses one");
+		if (block.key === "run" && block.writer && WRITER_COMMANDS.test(script)) {
+			at(block.from, "a job that writes runs no package manager, Node or script of the repository");
+		}
 		block = null;
 	};
 
@@ -215,6 +234,9 @@ export function workflowProblems(file: string, text: string): string[] {
 		while (path.length > 0 && (path.at(-1)?.column ?? -1) >= line.column) path.pop();
 		const parent = path.at(-1)?.key;
 		const inJob = path.length === 2 && path[0]?.key === "jobs";
+		const jobName = path[0]?.key === "jobs" ? path[1]?.key : undefined;
+		/** A line of a job `WRITES` names for this workflow. */
+		const writer = jobName !== undefined && writes?.[jobName] !== undefined;
 		const { key } = line;
 		if (line.dash !== null && parent === "steps") {
 			endStep();
@@ -261,6 +283,9 @@ export function workflowProblems(file: string, text: string): string[] {
 				at(number, `"${used}" is not pinned by a commit id with its release tag as a comment`);
 			}
 			if (step !== null && /^actions\/checkout@/.test(used)) step.checkout = true;
+			if (writer && WRITER_ACTIONS.test(value.text)) {
+				at(number, `"${value.text}" in a job that writes: it checks out and sets up nothing`);
+			}
 		}
 		if (key === "persist-credentials" && parent === "with" && step !== null) {
 			if (value.text === "false") step.kept = true;
@@ -271,7 +296,10 @@ export function workflowProblems(file: string, text: string): string[] {
 		if (key === "run" && !value.block && value.text.includes("${{")) {
 			at(number, "an expression inside a run: script; pass the value through env");
 		}
-		if (value.block) block = { column: line.column, key, from: number, lines: [] };
+		if (key === "run" && !value.block && writer && WRITER_COMMANDS.test(value.text)) {
+			at(number, "a job that writes runs no package manager, Node or script of the repository");
+		}
+		if (value.block) block = { column: line.column, key, from: number, lines: [], writer };
 		path.push({ column: line.column, key });
 	});
 	endBlock();

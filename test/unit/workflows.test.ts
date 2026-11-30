@@ -302,4 +302,61 @@ describe("the permissions that write", () => {
 	it("refuses the same jobs in a workflow of another name", () => {
 		expect(workflowProblems(".github/workflows/other.yml", release())).toHaveLength(3);
 	});
+
+	// A job that writes takes what another job built and hands it on: it runs neither the
+	// repository's code nor its dependencies.
+	const writer = (steps: string) =>
+		release(
+			undefined,
+			undefined,
+			`  release:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: write\n    steps:\n${steps}`,
+		);
+	const SETUP_NODE = "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0";
+	const PNPM = "pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1";
+	const DOWNLOAD = "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2";
+
+	it.each([
+		[
+			"a download and a shell command",
+			`      - uses: ${DOWNLOAD}\n      - run: sha256sum --check SHA256SUMS\n`,
+		],
+		[
+			"a script with no tool of the repository",
+			"      - run: |\n          cd release\n          gh release create v1 -- node_modules.txt\n",
+		],
+	])("passes, in a job that writes, %s", (_what, steps) => {
+		expect(workflowProblems(RELEASE, writer(steps))).toEqual([]);
+	});
+
+	it.each([
+		[
+			"actions/checkout",
+			`      - uses: ${PIN}\n        with:\n          persist-credentials: false\n`,
+		],
+		["actions/setup-node", `      - uses: ${SETUP_NODE}\n`],
+		["pnpm/action-setup", `      - uses: ${PNPM}\n`],
+		["pnpm", "      - run: pnpm install --frozen-lockfile\n"],
+		["npm", "      - run: npm ci\n"],
+		["npx", "      - run: npx something\n"],
+		["node", "      - run: node -e 1\n"],
+		["node by its path", "      - run: /usr/bin/node -e 1\n"],
+		["a script of the repository", "      - run: bash scripts/anything.sh\n"],
+		["pnpm inside a script", "      - run: |\n          cd release\n          pnpm exec tool\n"],
+		[
+			"node inside a script",
+			"      - run: |\n          set -e\n          node scripts/release-manifest.ts write a b\n",
+		],
+	])("refuses, in a job that writes, %s", (_what, steps) => {
+		expect(workflowProblems(RELEASE, writer(steps)).length, steps).toBeGreaterThan(0);
+	});
+
+	it("lets a job that does not write install and run the repository's code", () => {
+		const build = `  build:\n    runs-on: ubuntu-latest\n    steps:\n${checkout}      - uses: ${PNPM}\n      - run: pnpm install --frozen-lockfile\n      - run: node scripts/release-manifest.ts check-dist dist\n`;
+		const text = release(
+			undefined,
+			undefined,
+			`${build}${job("release", "    permissions:\n      contents: write\n")}`,
+		);
+		expect(workflowProblems(RELEASE, text)).toEqual([]);
+	});
 });

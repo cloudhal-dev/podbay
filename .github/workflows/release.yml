@@ -22,9 +22,11 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Built once, with what CI runs. The environment `release` waits for the project lead's review
-  # and takes only tags `v*` (docs/repository.md), so nothing is built, signed or published from
-  # a tag the lead has not let through. No cache: a release is built from the lockfile alone.
+  # Built once, with what CI runs. Only someone who may create a tag `v*` can start a release
+  # (the ruleset `release tag creation`, docs/repository.md). The environment `release` then
+  # waits for the project lead's review, in which the lead checks that the commit is on `main`;
+  # the first step below refuses a commit that is not. No cache: a release is built from the
+  # lockfile alone.
   build:
     name: build
     runs-on: ubuntu-latest
@@ -36,6 +38,16 @@ jobs:
           # The copies check compares files with the import commit.
           fetch-depth: 0
           persist-credentials: false
+      # Only a commit of `main` is released: the commit checked out is the one the run names,
+      # and it is an ancestor of `main` as fetched now, by name, from the repository.
+      - run: |
+          set -euo pipefail
+          test "$(git rev-parse 'HEAD^{commit}')" = "$GITHUB_SHA"
+          git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "The tagged commit $GITHUB_SHA is not on main; nothing is released." >&2
+            exit 1
+          fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -128,12 +140,14 @@ jobs:
           path: release
       - run: |
           set -euo pipefail
+          version="${GITHUB_REF_NAME#v}"
           cd release
           sha256sum --check --strict SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
-            --title "Podbay ${GITHUB_REF_NAME#v}" \
+            --title "Podbay ${version}" \
             --notes "Built from ${GITHUB_SHA}. How to verify it: the README, Verifying a release." \
-            *.tar.gz *.manifest.json *.sigstore.json SHA256SUMS
+            -- "podbay-${version}.tar.gz" "podbay-${version}.manifest.json" \
+            "podbay-${version}.sigstore.json" SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
