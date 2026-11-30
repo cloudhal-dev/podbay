@@ -148,6 +148,12 @@ function describeExport(one: ExportAnswer): string {
 			{ started, done: one.done },
 		);
 	}
+	if (one.state === "failed" && one.reason === "full") {
+		// The mailbox had no room for the rows an export writes while it is made (ADR-0027).
+		return t("Started {started}: this mailbox is full. Delete mail for good, then export again.", {
+			started,
+		});
+	}
 	if (one.state === "failed") {
 		return t("Started {started}: it could not be made. Delete it and try again.", { started });
 	}

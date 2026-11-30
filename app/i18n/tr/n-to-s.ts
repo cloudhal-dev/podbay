@@ -307,6 +307,8 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	State: "Durum",
 	"Started {started}: it could not be made. Delete it and try again.":
 		"Başlangıç {started}: oluşturulamadı. Silip yeniden deneyin.",
+	"Started {started}: this mailbox is full. Delete mail for good, then export again.":
+		"Başlangıç {started}: bu posta kutusu dolu. Postaları kalıcı olarak silin, sonra yeniden dışa aktarın.",
 	"Started {started}: {done} of {count} message so far":
 		"Başlangıç {started}: şimdiye kadar {count} iletiden {done} tanesi",
 	"Started {started}: {done} of {count} messages so far":

@@ -758,10 +758,10 @@ export class MailboxDO extends DurableObject<Env> {
 		return asked;
 	}
 	async exportsOf(person: string) {
-		return exporting.listFor(this.ctx.storage.sql, person);
+		return exporting.listFor(this.ctx, person);
 	}
 	async exportFor(id: string, person: string) {
-		return exporting.downloadOf(this.ctx.storage.sql, id, person, Date.now());
+		return exporting.downloadOf(this.ctx, id, person, Date.now());
 	}
 	async deleteExport(id: string, person: string) {
 		const owner = { ctx: this.ctx, env: this.env };

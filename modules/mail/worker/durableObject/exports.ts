@@ -20,10 +20,13 @@
  */
 import { errorFields, log } from "@podbay/platform/log";
 import { EXPORT_KEEP_HOURS, type ExportAnswer, type ExportState } from "../../shared/exports";
+import { isFullError, takesAddedData } from "../../shared/storage";
 import type { MailEnv as Env } from "../env";
+import { storageLimit } from "../lib/room";
 import { newExportKey } from "../lib/storage-keys";
 import { standingOf, writeAudit } from "../standing";
 import * as identity from "./identity";
+import { rememberFull, roomOf } from "./room";
 
 /** A part of the archive: every part but the last is exactly this long (decision 6). */
 export const PART_BYTES = 16 * 1024 * 1024;
@@ -132,8 +135,29 @@ export function answerOf(row: ExportRow): ExportAnswer {
 		size: row.state === "ready" ? Number(row.archive_size) : null,
 		startedAt: row.started_at,
 		expiresAt: row.expires_at,
+		// A failed export's phase says why, when the mailbox had no room (`failFull`).
+		reason: row.state === "failed" && row.phase === FULL ? "full" : null,
 	};
 }
+
+/** The phase a failed export is left in when the mailbox had no room for it. */
+const FULL = "full";
+
+/**
+ * Exports that failed for want of room and whose row the full database would not even take the
+ * mark of: they are answered from memory, by mailbox, until the object sleeps (ADR-0040, decision
+ * 4 keeps a full error in memory the same way). Their rows and objects are gone already.
+ */
+const FAILED_FULL = new Map<string, Map<string, { person: string; answer: ExportAnswer }>>();
+const failedFullOf = (ctx: DurableObjectState) => {
+	const key = ctx.id.toString();
+	let found = FAILED_FULL.get(key);
+	if (found === undefined) {
+		found = new Map();
+		FAILED_FULL.set(key, found);
+	}
+	return found;
+};
 
 export type Asked = ExportAnswer | "running" | "too_large";
 
@@ -163,16 +187,22 @@ export function ask(sql: SqlStorage, mailboxId: string, person: string, now: num
 }
 
 /** The exports `person` asked for and may still see, newest first. Nobody else's. */
-export function listFor(sql: SqlStorage, person: string): ExportAnswer[] {
-	return (
-		[
-			...sql.exec(
-				`SELECT * FROM exports WHERE user_id = ?1 AND state IN ('running', 'ready', 'failed')
-				 ORDER BY started_at DESC, id`,
-				person,
-			),
-		] as unknown as ExportRow[]
-	).map(answerOf);
+export function listFor(ctx: DurableObjectState, person: string): ExportAnswer[] {
+	const remembered = [...failedFullOf(ctx).values()]
+		.filter((one) => one.person === person)
+		.map((one) => one.answer);
+	return [
+		...remembered,
+		...(
+			[
+				...ctx.storage.sql.exec(
+					`SELECT * FROM exports WHERE user_id = ?1 AND state IN ('running', 'ready', 'failed')
+					 ORDER BY started_at DESC, id`,
+					person,
+				),
+			] as unknown as ExportRow[]
+		).map(answerOf),
+	];
 }
 
 export type Download =
@@ -185,8 +215,14 @@ export type Download =
  * What `person` may download of an export: its object, while it is ready and not expired. An
  * export that is someone else's, or not there, is `not_found` alike.
  */
-export function downloadOf(sql: SqlStorage, id: string, person: string, now: number): Download {
-	const row = rowOf(sql, id);
+export function downloadOf(
+	ctx: DurableObjectState,
+	id: string,
+	person: string,
+	now: number,
+): Download {
+	if (failedFullOf(ctx).get(id)?.person === person) return "gone";
+	const row = rowOf(ctx.storage.sql, id);
 	if (row === null || row.user_id !== person) return "not_found";
 	if (row.state === "running") return "running";
 	if (
@@ -407,8 +443,63 @@ export async function runExports(
 		await audit(object, { action: "mailbox.export_deleted", row, size: false });
 		return undefined;
 	}
-	await step(object, row, clock);
+	// An export writes rows of its own while it is made: from 98 percent of the instance's limit,
+	// or while the mailbox remembers a full error, it is not taken on (ADR-0027, decision 7).
+	const { limit } = await storageLimit(object.env.DB);
+	if (!takesAddedData(roomOf(object.ctx, clock()), limit)) {
+		await failFull(object, row, clock());
+		return undefined;
+	}
+	try {
+		await step(object, row, clock);
+	} catch (error) {
+		if (!isFullError(error)) throw error;
+		// The database refused a write as full: the export ends now, and does not try for ever.
+		rememberFull(object.ctx, clock());
+		await failFull(object, row, clock());
+	}
 	return undefined;
+}
+
+/**
+ * The export ends as failed because the mailbox has no room (ADR-0027; ADR-0040, decision 2): its
+ * upload is aborted and its object deleted, then its lines and pieces go with `DELETE` alone,
+ * which a full database still takes; then the mark is written. When even the mark finds no room,
+ * the row goes too, by `DELETE`, and the failure is answered from memory (`FAILED_FULL`). Its
+ * person is told why, and the audit log is told it failed.
+ */
+async function failFull(object: Owner, row: ExportRow, now: number): Promise<void> {
+	const { ctx } = object;
+	const { sql } = ctx.storage;
+	await dropObjects(object.env.BUCKET, row);
+	sql.exec(`DELETE FROM export_entries WHERE export_id = ?1`, row.id);
+	sql.exec(`DELETE FROM export_pieces WHERE export_id = ?1`, row.id);
+	const expiresAt = iso(now + KEEP_MS);
+	try {
+		sql.exec(
+			`UPDATE exports SET state = 'failed', phase = ?2, object_key = NULL, upload_id = NULL,
+				plan = NULL, parts = '[]', check_at = NULL, expires_at = ?3 WHERE id = ?1`,
+			row.id,
+			FULL,
+			expiresAt,
+		);
+	} catch (error) {
+		if (!isFullError(error)) throw error;
+		rememberFull(ctx, now);
+		sql.exec(`DELETE FROM exports WHERE id = ?1`, row.id);
+		failedFullOf(ctx).set(row.id, {
+			person: row.user_id,
+			answer: {
+				...answerOf(row),
+				state: "failed",
+				size: null,
+				expiresAt,
+				reason: "full",
+			},
+		});
+	}
+	log.warn("export.failed", { reason: FULL });
+	await audit(object, { action: "mailbox.export_failed", row, size: false });
 }
 
 /**

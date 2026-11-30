@@ -28,6 +28,7 @@ import { EXPORT_CODES, exportFileName } from "../../shared/exports";
 import { EXPORT_ID } from "../durableObject/exports";
 import type { MailboxDO } from "../durableObject/index";
 import type { MailEnv } from "../env";
+import { MAILBOX_FULL, roomForAddedData } from "../lib/room";
 import { writeAudit } from "../standing";
 
 /** What these routes take from the guard: the person, the mailbox and its storage. */
@@ -71,6 +72,9 @@ async function audited(
 }
 
 exportRoutes.post(`${M}/exports`, async (c) => {
+	// An export writes rows of its own while it is made: from 98 percent of the instance's limit,
+	// or while the mailbox remembers a full error, it is not asked for (ADR-0027, decision 7).
+	if (!(await roomForAddedData(c.env.DB, c.var.mailboxStub))) return c.json(MAILBOX_FULL, 409);
 	const asked = await c.var.mailboxStub.askExport(c.var.mailbox.id, c.var.user.id);
 	if (asked === "running") return c.json(RUNNING, 409);
 	if (asked === "too_large") return c.json(TOO_LARGE, 400);

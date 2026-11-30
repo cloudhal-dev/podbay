@@ -37,6 +37,11 @@ export interface ExportAnswer {
 	startedAt: string;
 	/** When a ready or failed export is deleted. */
 	expiresAt: string | null;
+	/**
+	 * Why a failed export failed, when the mailbox knows: `full`, the mailbox had no room for the
+	 * rows an export writes while it is made (ADR-0027, ADR-0040). `null` otherwise.
+	 */
+	reason: "full" | null;
 }
 
 /**
