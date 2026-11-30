@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 import { createHmac } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { expect, ownerSignsIn, RUN_STATE, runAppCode, test } from "./fixtures.ts";
+import { expect, RUN_STATE, runAppCode, test } from "./fixtures.ts";
 
 const ADA = { email: "ada@example.com", name: "Ada", password: "a long passphrase for ada" };
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -46,8 +46,7 @@ async function signOut(page: Page): Promise<void> {
 test("a person is invited, adds an authenticator app and a passkey, and is asked again before a sensitive change", async ({
 	page,
 	browser,
-	// The page is watched from outside, as in every test.
-	app: _app,
+	app,
 }) => {
 	test.setTimeout(180_000);
 	let secret = "";
@@ -55,8 +54,11 @@ test("a person is invited, adds an authenticator app and a passkey, and is asked
 
 	const invitation =
 		await test.step("the owner invites a person and gets a link to pass on", async () => {
-			// The owner has the authenticator app, as every owner must (ADR-0041).
-			await ownerSignsIn(page);
+			// The run's shared session: an owner signing in through the page would send a code of
+			// their app from this test's address, and the sign-in library allows only a few second
+			// steps from one address in ten seconds, which the invited person needs below.
+			await app.signIn();
+			await page.goto("/");
 			await expect(page.getByRole("heading", { name: "Mailboxes", exact: true })).toBeVisible();
 			// People are invited in the administration area (#127).
 			await page.goto("/admin/people");

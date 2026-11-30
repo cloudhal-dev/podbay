@@ -142,7 +142,10 @@ test("a mailed link lands on its page, leaves the address at once, and sets a ne
 	await other.getByRole("button", { name: "Set the password" }).click();
 	await expect(other.getByRole("heading", { name: "Your password is set" })).toBeVisible();
 
-	// The first browser was signed out; the new password signs in.
+	// The first browser was signed out. Its copy of the session cached in a cookie runs out within
+	// a minute; here it is dropped at once, so the page asks the database (as the sign-in test does).
+	const cached = (await page.context().cookies()).filter((c) => c.name.includes("session_data"));
+	for (const cookie of cached) await page.context().clearCookies({ name: cookie.name });
 	await page.goto("/");
 	await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 	await page.getByLabel("Email").fill(person.email);
