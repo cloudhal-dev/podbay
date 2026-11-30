@@ -3,11 +3,11 @@
 
 /**
  * The strict half of the schema of a person's choices (ADR-0012, decision 3): what
- * `PUT /api/v1/me/choices` takes. It is built from the table in `shared/choices.ts`, so a
+ * `PUT /api/v1/me/choices` takes. It is built from the table in `apps/podbay/shared/choices.ts`, so a
  * choice is written down once. A key that is not a travelling choice, or a value its choice
  * cannot take, refuses the whole request.
  *
- * Only the Worker loads this module: the app takes its types from `shared/choices.ts`, so the
+ * Only the Worker loads this module: the app takes its types from `apps/podbay/shared/choices.ts`, so the
  * schema library stays out of its bundle.
  */
 import { z } from "zod";

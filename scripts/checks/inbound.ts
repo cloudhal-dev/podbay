@@ -19,7 +19,7 @@ export const PRODUCER = "modules/mail/worker/durableObject/ringing.ts";
 /** The one file that parses mail: the inbound queue's consumer. */
 export const CONSUMER = "modules/mail/worker/filing.ts";
 
-const SHIPPED = /^(app|workers|shared|packages|modules)\/.*\.(ts|tsx)$/;
+const SHIPPED = /^(app|workers|apps\/[^/]+\/shared|packages|modules)\/.*\.(ts|tsx)$/;
 
 /** Comments are prose about the rule, not code that breaks it. */
 function withoutComments(source: string): string {

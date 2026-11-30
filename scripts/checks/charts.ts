@@ -31,7 +31,7 @@ export const CHART_SCREENS: readonly string[] = [
 	"app/components/figures/MailboxFigures.tsx",
 ];
 
-const SOURCE = /^(app|modules|packages|shared|workers)\/.*\.(ts|tsx)$/;
+const SOURCE = /^(app|apps\/[^/]+\/shared|modules|packages|workers)\/.*\.(ts|tsx)$/;
 const KUMO_CHART_ENTRY = "@cloudflare/kumo/components/chart";
 const FROM_KUMO_CHART = new Set(["TimeseriesChart", "ChartPalette"]);
 const KUMO_CHARTS = [

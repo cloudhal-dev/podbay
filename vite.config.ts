@@ -27,7 +27,7 @@ export default defineConfig({
 	resolve: {
 		alias: {
 			"~": at("./app"),
-			shared: at("./shared"),
+			shared: at("./apps/podbay/shared"),
 		},
 	},
 	environments: {

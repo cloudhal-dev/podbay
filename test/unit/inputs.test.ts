@@ -70,7 +70,7 @@ describe("pnpm static inputs: a request's body", () => {
 
 	it("is refused when a cast takes the place of the parser on the next line", () => {
 		const file = "workers/routes/templates.ts";
-		const head = 'import { parseNewTemplate } from "../../shared/templates-schema";';
+		const head = 'import { parseNewTemplate } from "../../apps/podbay/shared/templates-schema";';
 		const held = [
 			head,
 			"const body = await bodyOf(c.req.raw);",

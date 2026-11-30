@@ -2,7 +2,7 @@
 	"include": [
 		"app/**/*",
 		"workers/**/*",
-		"shared/**/*",
+		"apps/podbay/shared/**/*",
 		"packages/**/*",
 		"modules/**/*",
 		"worker-configuration.d.ts"
@@ -26,7 +26,7 @@
 		"resolveJsonModule": true,
 		"paths": {
 			"~/*": ["./app/*"],
-			"shared/*": ["./shared/*"]
+			"shared/*": ["./apps/podbay/shared/*"]
 		}
 	}
 }

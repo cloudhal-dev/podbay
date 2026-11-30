@@ -22,9 +22,9 @@ import {
 	sumFigures,
 	totalOf,
 } from "../../app/lib/figures.ts";
+import { AUDIT_KINDS } from "../../apps/podbay/shared/audit.ts";
+import { COUNTED_KINDS, NOT_COUNTED_KINDS } from "../../apps/podbay/shared/figures.ts";
 import { dayOf, isDay, lastDays, windowOf } from "../../packages/contract/days.ts";
-import { AUDIT_KINDS } from "../../shared/audit.ts";
-import { COUNTED_KINDS, NOT_COUNTED_KINDS } from "../../shared/figures.ts";
 
 describe("the kinds of the audit log", () => {
 	it("are each on exactly one list, counted or never counted", () => {

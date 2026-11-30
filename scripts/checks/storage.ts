@@ -23,7 +23,7 @@ export const IDENTITY = "modules/mail/worker/durableObject/identity.ts";
 /** The one file that makes a key. */
 export const KEYS = "modules/mail/worker/lib/storage-keys.ts";
 
-const SHIPPED = /^(workers|shared|packages|modules)\/.*\.ts$/;
+const SHIPPED = /^(workers|apps\/[^/]+\/shared|packages|modules)\/.*\.ts$/;
 /** The Worker's side, where a key could be used: the app builds addresses, never keys. */
 const WORKER_SIDE = /^(workers|packages|modules\/[^/]+\/(worker|shared))\//;
 

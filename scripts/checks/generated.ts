@@ -13,9 +13,9 @@
  *   differently fails CI.
  *
  * The comparisons themselves are the checks the list names: `pnpm static headers` (the file
- * against `shared/security-headers.ts`) and `pnpm static auth-ddl` (the auth tables, column by
- * column, against what Better Auth generates); test/unit/generated.test.ts holds that each check
- * the list names is one `pnpm static` runs.
+ * against `apps/podbay/shared/page-headers.ts`) and `pnpm static auth-ddl` (the auth tables,
+ * column by column, against what Better Auth generates); test/unit/generated.test.ts holds that
+ * each check the list names is one `pnpm static` runs.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";

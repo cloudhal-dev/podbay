@@ -6,7 +6,7 @@ import { parseStorageLimit } from "@podbay/contract/storage-limit";
 /**
  * Reading the instance's audit log (#11), for whoever manages the instance.
  *
- * A row is answered as a projection, never as it is stored (`shared/audit.ts`): its kind says
+ * A row is answered as a projection, never as it is stored (`apps/podbay/shared/audit.ts`): its kind says
  * what its target is and which fields of its `detail` are read, each checked for its type, and
  * nothing else of it leaves. Every writer was read when this was written, and none puts a
  * secret or a word of mail in a row; the projection keeps it that way for a writer added later.
@@ -25,7 +25,7 @@ import {
 	type AuditRow,
 	type AuditTarget,
 	isAuditKind,
-} from "../../shared/audit";
+} from "../../apps/podbay/shared/audit";
 
 /** What the `target` column of each kind holds. */
 const TARGET_OF: Record<AuditKind, AuditTarget["kind"] | null> = {

@@ -6,15 +6,20 @@
  *
  * There are two kinds of answer and each has its own content policy:
  *
- * - the app's pages and assets, which the Worker never sees: `PAGE_HEADERS`, written to
- *   `public/_headers` by `node scripts/checks/headers.ts --write`;
+ * - the app's pages and assets, which the Worker never sees: `pageHeaders`, under the page's
+ *   policy, which the shell makes with the hash of the one inline script its page runs
+ *   (`apps/podbay/shared/page-headers.ts`) and `node scripts/checks/headers.ts --write`
+ *   writes to `public/_headers`;
  * - everything the Worker answers itself (the API, attachments, the MCP endpoint):
  *   `API_HEADERS`. None of it is a page, so its policy allows nothing at all.
+ *
+ * A package imports no module (ADR-0018, decision 2): the hash of mail's frame script is handed
+ * in by the shell, never imported here.
  */
-import { MAIL_FRAME_SCRIPT_HASH } from "@podbay/mail/shared";
 
 /**
- * The content policy of the app's pages.
+ * The content policy of the app's pages, which allows the one inline script whose hash it is
+ * given.
  *
  * The app loads its own script, style, fonts and API and nothing from anywhere else. Three
  * entries are wider than the app itself needs, and all three are there for the mail frame: it
@@ -26,29 +31,32 @@ import { MAIL_FRAME_SCRIPT_HASH } from "@podbay/mail/shared";
  * - `https:` in `img-src` is for the remote images of a message, which the frame loads only
  *   after the reader asked for them.
  */
-export const PAGE_CONTENT_POLICY_DIRECTIVES: Readonly<Record<string, readonly string[]>> = {
-	"default-src": ["'none'"],
-	"script-src": ["'self'", `'${MAIL_FRAME_SCRIPT_HASH}'`],
-	"style-src": ["'self'", "'unsafe-inline'"],
-	"img-src": ["'self'", "data:", "blob:", "https:"],
-	"font-src": ["'self'", "data:"],
-	// The API and the assistant's WebSocket, both on the app's own origin.
-	"connect-src": ["'self'"],
-	"manifest-src": ["'self'"],
-	"form-action": ["'self'"],
-	"base-uri": ["'none'"],
-	"object-src": ["'none'"],
-	// Nobody may put Podbay in a frame: no clickjacking of a signed-in inbox.
-	"frame-ancestors": ["'none'"],
-};
+export function pageContentPolicyDirectives(
+	inlineScriptHash: string,
+): Readonly<Record<string, readonly string[]>> {
+	return {
+		"default-src": ["'none'"],
+		"script-src": ["'self'", `'${inlineScriptHash}'`],
+		"style-src": ["'self'", "'unsafe-inline'"],
+		"img-src": ["'self'", "data:", "blob:", "https:"],
+		"font-src": ["'self'", "data:"],
+		// The API and the assistant's WebSocket, both on the app's own origin.
+		"connect-src": ["'self'"],
+		"manifest-src": ["'self'"],
+		"form-action": ["'self'"],
+		"base-uri": ["'none'"],
+		"object-src": ["'none'"],
+		// Nobody may put Podbay in a frame: no clickjacking of a signed-in inbox.
+		"frame-ancestors": ["'none'"],
+	};
+}
 
-function policyText(directives: Readonly<Record<string, readonly string[]>>): string {
+/** A content policy's text, its directives in their order. */
+export function policyText(directives: Readonly<Record<string, readonly string[]>>): string {
 	return Object.entries(directives)
 		.map(([name, sources]) => (sources.length === 0 ? name : `${name} ${sources.join(" ")}`))
 		.join("; ");
 }
-
-export const PAGE_CONTENT_POLICY = policyText(PAGE_CONTENT_POLICY_DIRECTIVES);
 
 /**
  * The content policy of what the Worker answers. An API answer or an attachment is never a
@@ -73,11 +81,10 @@ const COMMON_HEADERS: Readonly<Record<string, string>> = {
 	"Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
 };
 
-/** The headers of the app's pages and assets. */
-export const PAGE_HEADERS: Readonly<Record<string, string>> = {
-	"Content-Security-Policy": PAGE_CONTENT_POLICY,
-	...COMMON_HEADERS,
-};
+/** The headers of the app's pages and assets, under the page's content policy. */
+export function pageHeaders(pageContentPolicy: string): Readonly<Record<string, string>> {
+	return { "Content-Security-Policy": pageContentPolicy, ...COMMON_HEADERS };
+}
 
 /** The headers of everything the Worker answers itself. */
 export const API_HEADERS: Readonly<Record<string, string>> = {
@@ -88,13 +95,13 @@ export const API_HEADERS: Readonly<Record<string, string>> = {
 /** API answers are per person and must never be stored by a shared cache or the browser. */
 export const API_CACHE_CONTROL = "no-store";
 
-/** The content of `public/_headers`: every asset gets every page header. */
-export function headersFile(): string {
+/** The content of `public/_headers`: every asset gets every page header it is given. */
+export function headersFileOf(headers: Readonly<Record<string, string>>): string {
 	const lines = [
-		"# Generated from shared/security-headers.ts by `node scripts/checks/headers.ts --write`.",
+		"# Generated from apps/podbay/shared/page-headers.ts by `node scripts/checks/headers.ts --write`.",
 		"# Do not edit by hand: `pnpm static headers` fails when this file and that list differ.",
 		"/*",
-		...Object.entries(PAGE_HEADERS).map(([name, value]) => `  ${name}: ${value}`),
+		...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`),
 	];
 	return `${lines.join("\n")}\n`;
 }

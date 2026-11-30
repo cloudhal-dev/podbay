@@ -20,9 +20,9 @@ import {
 	routeToAgent,
 } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
+import { API_CACHE_CONTROL, API_HEADERS } from "@podbay/platform/security-headers";
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { API_CACHE_CONTROL, API_HEADERS } from "../shared/security-headers";
 import { app as apiApp } from "./index";
 import type { Env } from "./types";
 

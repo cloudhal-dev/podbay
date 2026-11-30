@@ -23,8 +23,8 @@
  * What it does not see (docs/status.md): a body read under a name it does not know (a request
  * that is not typed `Request`, a reader not in `READERS`); that the parser the next line calls
  * gets the read value and that its answer is used, since the next-line rule proves only the call;
- * whether a name ending in `Schema` is one; code under `shared/` and the packages but `auth`;
- * tools written in another shape; Podbay's Better Auth hooks, which cast `ctx.body`
+ * whether a name ending in `Schema` is one; code in `apps/podbay/shared/` and the packages but
+ * `auth`; tools written in another shape; Podbay's Better Auth hooks, which cast `ctx.body`
  * (`packages/auth/options.ts`, `packages/auth/used-codes.ts`); the assistant's chat messages on
  * its WebSocket and the MCP JSON-RPC body, which their SDKs read. Nor that a schema is shared
  * with the app, that a Durable Object's methods check what the Worker hands them, or the query of
@@ -64,9 +64,9 @@ export const PARSERS: Readonly<Record<string, string>> = {
 	parseSender: "modules/mail/shared/rules-schema.ts",
 	parseImageSender: "modules/mail/shared/rules-schema.ts",
 	parseAutoReply: "modules/mail/shared/rules-schema.ts",
-	parseChange: "shared/choices-schema.ts",
-	parseNewTemplate: "shared/templates-schema.ts",
-	parseTemplateChange: "shared/templates-schema.ts",
+	parseChange: "apps/podbay/shared/choices-schema.ts",
+	parseNewTemplate: "apps/podbay/shared/templates-schema.ts",
+	parseTemplateChange: "apps/podbay/shared/templates-schema.ts",
 };
 
 /** Reads that are not handed to a schema at once, file by file, with how many and why. */

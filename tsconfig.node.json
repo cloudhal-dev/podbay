@@ -4,7 +4,7 @@
 		"vitest.config.ts",
 		"test/workerd/vitest.config.ts",
 		"scripts/**/*",
-		"shared/**/*",
+		"apps/podbay/shared/**/*",
 		"test/workerd-agent/vitest.config.ts",
 		"test/e2e/playwright.config.ts",
 		"test/e2e/engines.ts"

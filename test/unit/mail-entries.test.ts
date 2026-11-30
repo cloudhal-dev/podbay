@@ -56,7 +56,7 @@ describe("mail's shared entry", () => {
 
 describe("mail's router", () => {
 	it("is mounted once, by the shell's API behind its guard: only workers/index.ts takes it", () => {
-		const shipped = ["workers", "app", "shared", "packages", "modules"].flatMap((root) =>
+		const shipped = ["workers", "app", "apps", "packages", "modules"].flatMap((root) =>
 			readdirSync(root, { recursive: true, encoding: "utf8" })
 				.filter((name) => /\.tsx?$/.test(name))
 				.map((name) => `${root}/${name}`),

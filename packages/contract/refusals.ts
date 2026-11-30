@@ -6,7 +6,7 @@
  * and the ones any request can meet. A refusal is `{ error, code }`: `error` is English for a
  * program that reads it, and `code` is what the app turns into its own words, in the person's
  * language. A module's own codes are its own (mail's are in `modules/mail/shared/refusals.ts`);
- * the shell joins them all in `shared/refusals.ts`, the one list the app's words are held to.
+ * the shell joins them all in `apps/podbay/shared/refusals.ts`, the one list the app's words are held to.
  */
 import { NOT_FRESH_CODE } from "./fresh-proof.ts";
 

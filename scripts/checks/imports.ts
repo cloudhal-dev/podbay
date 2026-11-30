@@ -1,8 +1,8 @@
 /**
  * D5: dependency direction.
  *
- * - Worker-reachable code (`workers/`, `shared/`, `packages/`, a module's `worker/` and
- *   `shared/`) imports no Node-only module;
+ * - Worker-reachable code (`workers/`, the shell's `apps/podbay/shared/`, `packages/`, a
+ *   module's `worker/` and `shared/`) imports no Node-only module;
  * - the UI (`app/` and a module's `app/`) never imports Worker code, nor a package only the
  *   Worker runs (`WORKER_ONLY_PACKAGES`: `@podbay/auth`), by name or by path, and the Worker
  *   never imports the UI;
@@ -22,8 +22,8 @@
  *   its own `package.json` declares. A module's `worker/` may also use the platform's own
  *   modules (`cloudflare:`);
  * - the shell reaches a module only by an entry it exports for the shell's own side (`workers/`
- *   takes `./worker` and `./shared`, `app/` takes `./app` and `./shared`, `shared/` takes
- *   `./shared`), never by a path into it, however the path is written;
+ *   takes `./worker` and `./shared`, `app/` takes `./app` and `./shared`, the shell's
+ *   `apps/podbay/shared/` takes `./shared`), never by a path into it, however the path is written;
  * - no import names a package or an alias and then climbs out of it with `..`;
  * - in shipped code an `import(…)` takes one plain string, so this check can read it.
  *
@@ -140,12 +140,17 @@ const ENTRIES: Readonly<Record<Side, readonly string[]>> = {
 	app: ["./app", "./shared"],
 	shared: ["./shared"],
 };
-/** The side of the shell a file stands on: its Worker, its app, or the code both run. */
-const SHELL_SIDES: Readonly<Record<string, Side>> = {
-	workers: "worker",
-	app: "app",
-	shared: "shared",
-};
+/**
+ * The side of the shell a file stands on: its Worker (`workers/`), its app (`app/`), or the code
+ * both run (`apps/<app>/shared/`, where the shell's own code moves, ADR-0018 step 4), or none.
+ */
+function shellSide(file: string): Side | undefined {
+	const parts = file.split("/");
+	if (parts[0] === "workers") return "worker";
+	if (parts[0] === "app") return "app";
+	if (parts[0] === "apps" && parts.length > 3 && parts[2] === "shared") return "shared";
+	return undefined;
+}
 
 /** What a package or a module imports that its path and its manifest do not allow. */
 export function boundaryProblems(
@@ -169,7 +174,7 @@ export function boundaryProblems(
 			continue;
 		}
 		if (place.kind === "shell") {
-			const side = SHELL_SIDES[file.split("/")[0] ?? ""];
+			const side = shellSide(file);
 			const intoModule = relative
 				? target.startsWith("modules/")
 				: !named && /(^|\/)modules\//.test(spec);
@@ -293,10 +298,10 @@ export function importProblems(file: string, source: string, world: World = repo
 	const problems: string[] = [];
 	const place = placeOf(file);
 	const worker =
-		/^(workers|shared|packages)\//.test(file) ||
+		/^(workers|packages|apps\/[^/]+\/shared)\//.test(file) ||
 		(place.kind === "module" && (place.side === "worker" || place.side === "shared"));
 	const ui = file.startsWith("app/") || (place.kind === "module" && place.side === "app");
-	const shipped = place.kind !== "shell" || /^(workers|app|shared)\//.test(file);
+	const shipped = place.kind !== "shell" || shellSide(file) !== undefined;
 	if (shipped) {
 		problems.push(...boundaryProblems(file, source, world));
 		problems.push(...unreadImports(file, source));

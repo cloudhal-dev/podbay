@@ -20,8 +20,8 @@
  *   days, and never a kind it does not know.
  */
 import { beforeAll, describe, expect, it } from "vitest";
+import type { InstanceFigures } from "../../apps/podbay/shared/figures.ts";
 import { lastDays } from "../../packages/contract/days.ts";
-import type { InstanceFigures } from "../../shared/figures.ts";
 import { on } from "./auto-reply-helpers.ts";
 import { createMailbox, json, mime, request, testEnv } from "./helpers.ts";
 import { as, DESK, deliver, ids, M, OTHER, path, people } from "./rules-helpers.ts";

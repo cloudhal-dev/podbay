@@ -14,8 +14,12 @@ import type { ApiContext } from "@podbay/auth/middleware";
  */
 import { bodyWithin } from "@podbay/mail/worker";
 import { Hono } from "hono";
-import { isTemplateId, TEMPLATE_LIMITS, type TemplatesAnswer } from "../../shared/templates";
-import { parseNewTemplate, parseTemplateChange } from "../../shared/templates-schema";
+import {
+	isTemplateId,
+	TEMPLATE_LIMITS,
+	type TemplatesAnswer,
+} from "../../apps/podbay/shared/templates";
+import { parseNewTemplate, parseTemplateChange } from "../../apps/podbay/shared/templates-schema";
 import {
 	addTemplate,
 	changeTemplate,

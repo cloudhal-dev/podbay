@@ -86,7 +86,7 @@ describe("the check refuses a new outward request", () => {
 	it("in every part of the code the Worker can reach", () => {
 		for (const file of [
 			"workers/routes/elsewhere.ts",
-			"shared/elsewhere.ts",
+			"apps/podbay/shared/elsewhere.ts",
 			"packages/platform/elsewhere.ts",
 			"modules/mail/shared/elsewhere.ts",
 			"modules/mail/worker/durableObject/leaving.ts",

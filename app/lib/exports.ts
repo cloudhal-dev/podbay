@@ -5,7 +5,7 @@
  * Downloading an export (ADR-0032, decision 12). An archive can be many gigabytes, so the app
  * never holds it: it posts a form from its own page, and the browser writes the answer to disk
  * as it arrives, because the Worker answers it as an attachment. The page's policy lets a form
- * post only to the app itself (`form-action 'self'`, `shared/security-headers.ts`), and the guard
+ * post only to the app itself (`form-action 'self'`, `packages/platform/security-headers.ts`), and the guard
  * takes the POST only from the app's own origin.
  *
  * Before the form is posted, the same route is asked in JSON whether the download would be

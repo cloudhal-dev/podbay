@@ -9,7 +9,7 @@
  */
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { API_CONTENT_POLICY } from "../../shared/security-headers.ts";
+import { API_CONTENT_POLICY } from "../../packages/platform/security-headers.ts";
 import {
 	Browser,
 	createMailbox,

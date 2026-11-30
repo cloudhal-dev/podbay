@@ -9,7 +9,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setLanguage, t } from "../../app/i18n/index.ts";
 import { auditSentence, KIND_LABEL } from "../../app/lib/audit-words.ts";
-import { AUDIT_KINDS, type AuditRow } from "../../shared/audit.ts";
+import { AUDIT_KINDS, type AuditRow } from "../../apps/podbay/shared/audit.ts";
 
 afterEach(() => setLanguage("en"));
 

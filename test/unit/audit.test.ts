@@ -4,14 +4,14 @@
  * - every kind a writer puts in the log is a kind the reader knows, and no other: a writer
  *   added without its kind is found here, before its rows go unread;
  * - a row's `detail` is read by its kind, from the form its writer gives it, and only the
- *   fields `shared/audit.ts` names leave: a field added to a detail, an address, a search or a
+ *   fields `apps/podbay/shared/audit.ts` names leave: a field added to a detail, an address, a search or a
  *   token in it, and a detail not of its form give nothing;
  * - the request's values are taken as they are written, with a cap on how many rows.
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { AUDIT_KINDS, AUDIT_PAGE } from "../../apps/podbay/shared/audit.ts";
 import { membershipDetail } from "../../packages/auth/people.ts";
-import { AUDIT_KINDS, AUDIT_PAGE } from "../../shared/audit.ts";
 import { cursorOf, MAILBOX_KINDS, projectDetail, readAuditQuery } from "../../workers/lib/audit.ts";
 
 /** Every source file of the Worker side that is not a test. */
