@@ -412,11 +412,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	// Pictures in the text of a message (ADR-0044)
 	"Only a PNG, JPEG, GIF or WebP picture can go into the text.":
 		"Metne yalnızca PNG, JPEG, GIF ya da WebP resmi eklenebilir.",
-	"People who do not see the picture read this instead.":
-		"Resmi göremeyenler onun yerine bunu okur.",
 	Picture: "Resim",
-	"Picture: it is sent as it is, with whatever its file says, such as where a photo was taken.":
-		"Resim: olduğu gibi gönderilir, dosyasının söylediği her şeyle, örneğin bir fotoğrafın nerede çekildiğiyle.",
-	"Pictures that were left out": "Eklenmeyen resimler",
-	"Pictures to put in the text": "Metne eklenecek resimler",
+	"Picture, sent as it is: its file may say where a photo was taken.":
+		"Resim, olduğu gibi gönderilir: dosyası bir fotoğrafın nerede çekildiğini söyleyebilir.",
 };

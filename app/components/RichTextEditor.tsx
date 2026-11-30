@@ -5,13 +5,16 @@
 
 import { Input, LayerDialog } from "@cloudflare/kumo";
 import { type Editor, EditorContent, useEditor } from "@tiptap/react";
-import { type FormEvent, type RefObject, useEffect, useRef, useState } from "react";
+import { type FormEvent, lazy, type RefObject, Suspense, useEffect, useRef, useState } from "react";
 import { t } from "~/i18n";
 import { messageExtensions } from "./editor/extensions";
-import PictureTools from "./editor/PictureTools";
+import { htmlOf } from "./editor/html";
 import type { PictureSupport } from "./editor/picture-node";
 import { pressBelowText, takePressToText } from "./editor/press";
 import Toolbar from "./editor/Toolbar";
+
+/** What a picture of the text needs on screen, loaded when the writing window opens (rule D13). */
+const PictureTools = lazy(() => import("./editor/PictureTools"));
 
 interface RichTextEditorProps {
 	value: string;
@@ -42,12 +45,12 @@ export default function RichTextEditor({
 			},
 		},
 		onUpdate: ({ editor }) => {
-			onChange(editor.getHTML());
+			onChange(htmlOf(editor));
 		},
 	});
 
 	useEffect(() => {
-		if (editor && !editor.isDestroyed && value !== editor.getHTML()) {
+		if (editor && !editor.isDestroyed && value !== htmlOf(editor)) {
 			editor.commands.setContent(value);
 			if (!focusOnLoad) return;
 			// Place cursor at the start of the document (above quoted text)
@@ -99,7 +102,11 @@ export default function RichTextEditor({
 				onLink={() => setLinkAddress(editor.getAttributes("link").href ?? "")}
 				onPicture={pictures ? () => picker.current?.click() : undefined}
 			/>
-			{pictures && <PictureTools editor={editor} pictures={pictures} picker={picker} />}
+			{pictures && (
+				<Suspense fallback={null}>
+					<PictureTools editor={editor} pictures={pictures} picker={picker} />
+				</Suspense>
+			)}
 
 			{/* Editor content. The text is shorter than its panel: a press anywhere in the panel
 			    below it puts the cursor at the end of the text, as a press on the text itself would

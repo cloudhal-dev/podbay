@@ -50,7 +50,8 @@ export const TableFontFamily = FontFamily.extend({
  * writing window has (`test/unit/text-style-editor.test.ts`).
  *
  * With `pictures`, the editor of a message being written takes a picture in its text only as a
- * picture of the draft (`PictureNode`, ADR-0044), and takes pictures pasted and dropped on it.
+ * picture of the draft (`PictureNode`, ADR-0044); the window gives it what draws a picture and
+ * takes pastes and drops when it is first needed (`picture-ways.ts`).
  * Without, it keeps pictures as markup gives them: the signature's editor in Settings, whose
  * pictures ADR-0044 does not decide.
  */
@@ -62,7 +63,7 @@ export function messageExtensions(pictures?: PictureSupport) {
 		Underline,
 		TextAlign.configure({ types: ["heading", "paragraph"] }),
 		LinkExtension.configure({ openOnClick: false }),
-		pictures === undefined ? TiptapImage : PictureNode.configure({ support: pictures }),
+		pictures === undefined ? TiptapImage : PictureNode,
 		TextStyle,
 		FontSize,
 		TableFontFamily,

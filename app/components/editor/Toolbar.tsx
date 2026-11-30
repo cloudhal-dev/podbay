@@ -330,9 +330,7 @@ export default function Toolbar({
 				// A picture leaves as it was given, like an attached file (ADR-0044, question 5).
 				<Tool
 					name={t("Picture")}
-					hint={t(
-						"Picture: it is sent as it is, with whatever its file says, such as where a photo was taken.",
-					)}
+					hint={t("Picture, sent as it is: its file may say where a photo was taken.")}
 					icon={<ImageIcon size={16} />}
 					onClick={onPicture}
 				/>

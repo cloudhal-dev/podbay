@@ -48,11 +48,3 @@ export class PictureShelf {
 		for (const [, url] of urls) URL.revokeObjectURL(url);
 	}
 }
-
-/** The content id a `cid:` source names, or `null` for any other source. */
-export function cidOf(source: string | null | undefined): string | null {
-	const plain = (source ?? "").trim();
-	if (!/^cid:/i.test(plain)) return null;
-	const id = plain.slice(4).replace(/^<|>$/g, "").toLowerCase();
-	return id === "" ? null : id;
-}

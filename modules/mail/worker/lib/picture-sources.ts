@@ -14,7 +14,8 @@
  * (`modules/mail/shared/pictures.ts`), pure functions with unit tests; this file only reads the
  * values out of the HTML.
  */
-import { PICTURE_CODES, sourceVerdict, srcsetSources, styleSources } from "../../shared/pictures";
+import { PICTURE_CODES } from "../../shared/picture-kinds";
+import { sourceVerdict, srcsetSources, styleSources } from "../../shared/pictures";
 
 /** What a route answers a text whose sources it refuses. */
 export const PICTURE_SOURCE_REFUSED = {

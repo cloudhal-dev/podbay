@@ -14,8 +14,19 @@
  *
  * `srcset` is taken off everything, and so is every other element that would load something.
  */
-import { cidOf } from "./picture-shelf";
+import type { PictureWay } from "~/components/editor/picture-node";
+import { cidOf } from "./cid";
 import { SIGNATURE_MARK } from "./signatures";
+
+/** What a paste or a drop tells the writing window. */
+export interface PasteDesk {
+	/** Whether a content id is one of the draft's own pictures. */
+	isOwn(contentId: string): boolean;
+	/** Files to upload as pictures. */
+	addPictures(files: readonly File[], way: PictureWay): void;
+	/** What was left out, to be said under the text (decision 13). */
+	leftOut(left: readonly PasteLeft[]): void;
+}
 
 /** Why something pasted was left out of the text. */
 export type PasteLeft = "remote" | "unreadable";
@@ -69,7 +80,8 @@ export function cleanPastedHtml(
 		element.removeAttribute(SIGNATURE_MARK);
 	}
 	for (const picture of [...doc.querySelectorAll("img")]) {
-		const source = picture.getAttribute("src") ?? "";
+		// A picture copied inside the text keeps its address in `data-src` (`PICTURE_ADDRESS`).
+		const source = picture.getAttribute("src") ?? picture.getAttribute("data-src") ?? "";
 		const own = cidOf(source);
 		if (own !== null && isOwn(own)) continue;
 		picture.remove();
@@ -82,4 +94,15 @@ export function cleanPastedHtml(
 		} else left.push(own !== null ? "unreadable" : "remote");
 	}
 	return { html: doc.body.innerHTML, files, left };
+}
+
+/**
+ * Cleans pasted or dropped markup for the editor of a message, and tells the writing window what
+ * it found: the pictures written as `data:` are uploaded, and what was left out is said.
+ */
+export function cleanPaste(html: string, support: PasteDesk): string {
+	const cleaned = cleanPastedHtml(html, (id) => support.isOwn(id));
+	if (cleaned.files.length > 0) support.addPictures(cleaned.files, "paste");
+	if (cleaned.left.length > 0) support.leftOut(cleaned.left);
+	return cleaned.html;
 }

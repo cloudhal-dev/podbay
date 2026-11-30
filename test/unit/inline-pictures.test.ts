@@ -20,22 +20,32 @@
 import { Editor } from "@tiptap/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { messageExtensions } from "../../app/components/editor/extensions.ts";
+import { htmlOf } from "../../app/components/editor/html.ts";
 import type { PictureSupport } from "../../app/components/editor/picture-node.ts";
-import { cleanPastedHtml, fileOfDataAddress } from "../../app/lib/pasted-pictures.ts";
-import { cidOf, PictureShelf } from "../../app/lib/picture-shelf.ts";
+import { PICTURE_WAYS, pictureWays } from "../../app/components/editor/picture-ways.ts";
+import { cidOf } from "../../app/lib/cid.ts";
+import {
+	cleanPaste,
+	cleanPastedHtml,
+	fileOfDataAddress,
+	type PasteDesk,
+} from "../../app/lib/pasted-pictures.ts";
+import { PictureShelf } from "../../app/lib/picture-shelf.ts";
 import { isShowableImage } from "../../modules/mail/shared/attachment-risk.ts";
 import { htmlToText, sentTextOf } from "../../modules/mail/shared/html-text.ts";
+import {
+	MAX_PICTURE_TEXT_CHARS,
+	PICTURE_SIGNATURES,
+	pictureText,
+} from "../../modules/mail/shared/picture-kinds.ts";
 import {
 	INLINE_PICTURE_TYPES,
 	inlinePictureKind,
 	isPodbayContentId,
 	MAX_PICTURE_BYTES,
-	MAX_PICTURE_TEXT_CHARS,
 	MAX_PICTURES_BYTES,
 	newContentId,
-	PICTURE_SIGNATURES,
 	pictureFilename,
-	pictureText,
 	pictureTextOf,
 	sourceVerdict,
 	srcsetSources,
@@ -346,7 +356,10 @@ describe("pasted markup is cleaned before the editor parses it (decisions 12 and
 
 describe("the editor of a message keeps only cid: (decision 14)", () => {
 	let editor: Editor | null = null;
-	let support: PictureSupport;
+	let support: PasteDesk;
+	/** What the writing window gives the editor: here, nothing happens with it. */
+	const writing: PictureSupport = { addPictures: () => {}, attach: () => {} };
+	let shelf: PictureShelf;
 	let added: File[][];
 	let left: string[][];
 	const urls: string[] = [];
@@ -364,8 +377,8 @@ describe("the editor of a message keeps only cid: (decision 14)", () => {
 			return url;
 		};
 		URL.revokeObjectURL = () => {};
+		shelf = new PictureShelf();
 		support = {
-			shelf: new PictureShelf(),
 			isOwn: (id) => id === ID,
 			addPictures: (files) => {
 				added.push([...files]);
@@ -373,7 +386,6 @@ describe("the editor of a message keeps only cid: (decision 14)", () => {
 			leftOut: (reasons) => {
 				left.push([...reasons]);
 			},
-			attach: () => {},
 		};
 	});
 	afterEach(() => {
@@ -383,28 +395,68 @@ describe("the editor of a message keeps only cid: (decision 14)", () => {
 		URL.revokeObjectURL = made.revoke;
 	});
 
-	const open = (html: string) => {
-		editor = new Editor({ extensions: messageExtensions(support), content: html });
+	/** The editor of the writing window, holding `html`, before the window gave it its plugin. */
+	const bare = (html: string) => {
+		editor = new Editor({ extensions: messageExtensions(writing), content: html });
 		return editor;
 	};
+	/** The same, once the window gave it what draws pictures and takes pastes. */
+	const open = (html: string) => {
+		const now = bare(html);
+		now.unregisterPlugin(PICTURE_WAYS);
+		now.registerPlugin(pictureWays(support, shelf));
+		return now;
+	};
+	/** Every address the editor's own drawing holds, but ProseMirror's empty images. */
+	const drawn = (now: Editor) =>
+		[...now.view.dom.querySelectorAll("img:not(.ProseMirror-separator)")].map((one) =>
+			one.getAttribute("src"),
+		);
 
 	it("a cid: picture stays with its text, and is drawn from the bytes the window holds", () => {
-		support.shelf.put(ID, new Blob([PNG], { type: "image/png" }));
+		shelf.put(ID, new Blob([PNG], { type: "image/png" }));
 		const now = open(`<p>a<img src="cid:${ID}" alt="Harbour">b</p>`);
-		const html = now.getHTML();
+		const html = htmlOf(now);
 		expect(html).toContain(`src="cid:${ID}"`);
 		expect(html).toContain('alt="Harbour"');
 		// What is saved holds cid: only, though the editor draws an object address.
 		expect(html).not.toContain("blob:");
-		expect(now.view.dom.querySelector("img")?.getAttribute("src")).toBe(urls.at(-1));
+		expect(drawn(now)).toEqual([urls.at(-1)]);
+	});
+
+	it("the page never holds a picture's address: not before the plugin, nor when node views are emptied", () => {
+		// Before the window gave the editor its plugin, a picture is drawn from the node alone.
+		const before = bare(`<p>a<img src="cid:${ID}" alt="Harbour">b</p>`);
+		expect(drawn(before)).toEqual([null]);
+		expect(before.getHTML()).not.toMatch(/\ssrc=/);
+		before.destroy();
+		const now = open(`<p>a<img src="cid:${ID}" alt="Harbour">b</p>`);
+		// What the editor's React component does when it leaves the page (the window closes).
+		now.view.setProps({ nodeViews: {} });
+		expect(drawn(now)).toEqual([null]);
+		// The HTML the window keeps names the picture by src, written where nothing loads.
+		expect(htmlOf(now)).toContain(`src="cid:${ID}"`);
+	});
+
+	it("a picture copied inside the text comes back as the same picture", () => {
+		const now = open(`<p>a<img src="cid:${ID}" alt="Harbour">b</p>`);
+		// What the editor writes when it copies: the address out of src.
+		const copied = now.getHTML();
+		expect(copied).toContain(`data-src="cid:${ID}"`);
+		const again = cleanPaste(copied, support);
+		expect(again).toContain(`cid:${ID}`);
+		now.commands.setContent(again);
+		expect(htmlOf(now)).toContain(`src="cid:${ID}"`);
 	});
 
 	it("data:, blob: and a remote picture do not stay in the text", () => {
-		const html = open(
-			'<p>a<img src="data:image/png;base64,AAAA">b<img src="blob:x/1">c<img src="https://example.com/t.gif">d</p>',
-		).getHTML();
+		const html = htmlOf(
+			open(
+				'<p>a<img src="data:image/png;base64,AAAA">b<img src="blob:x/1">c<img src="https://example.com/t.gif">d<img data-src="https://example.com/lazy.png">e</p>',
+			),
+		);
 		expect(html).not.toContain("<img");
-		expect(html).toContain("abcd");
+		expect(html).toContain("abcde");
 	});
 
 	it("a signature's remote picture stays in the markup as the signature put it, and is never loaded", () => {
@@ -412,9 +464,8 @@ describe("the editor of a message keeps only cid: (decision 14)", () => {
 		const now = open(
 			'<p>Hi</p><div data-signature=""><p><img src="https://example.com/logo.png" alt="logo"></p></div>',
 		);
-		expect(now.getHTML()).toContain('src="https://example.com/logo.png"');
+		expect(htmlOf(now)).toContain('src="https://example.com/logo.png"');
 		// What the editor shows has no address: the browser shows the picture's text.
-		// (ProseMirror puts an empty image of its own after a picture that ends a line.)
 		const shown = now.view.dom.querySelector("img:not(.ProseMirror-separator)");
 		expect(shown).not.toBeNull();
 		expect(shown?.hasAttribute("src")).toBe(false);
@@ -422,24 +473,25 @@ describe("the editor of a message keeps only cid: (decision 14)", () => {
 	});
 
 	it("a picture's text is held to 250 characters of plain text", () => {
-		const html = open(`<p><img src="cid:${ID}" alt="${"y".repeat(300)}"></p>`).getHTML();
+		const html = htmlOf(open(`<p><img src="cid:${ID}" alt="${"y".repeat(300)}"></p>`));
 		expect(html).toContain(`alt="${"y".repeat(250)}"`);
 		expect(html).not.toContain("y".repeat(251));
 	});
 
+	it("a source is read by the rule, never as written: an address with brackets and capitals is one cid:", () => {
+		const html = htmlOf(open(`<p><img src="CID:<${ID.toUpperCase()}>" alt="x"></p>`));
+		expect(html).toContain(`src="cid:${ID}"`);
+	});
+
 	it("pasted markup goes through the cleaning: a remote picture is said, a data: one uploaded", () => {
-		const now = open("<p>x</p>");
-		let pasted = "";
 		const PNG_DATA = `data:image/png;base64,${btoa(String.fromCharCode(...PNG))}`;
-		now.view.someProp("transformPastedHTML", (transform) => {
-			pasted = transform(
-				`<p>a<img src="https://example.com/t.gif">b<img src="${PNG_DATA}"></p>`,
-				now.view,
-			);
-		});
+		const pasted = cleanPaste(
+			`<p>a<img src="https://example.com/t.gif">b<img src="${PNG_DATA}"><img data-src="https://example.com/c.png"></p>`,
+			support,
+		);
 		expect(pasted).not.toContain("example.com");
 		expect(pasted).not.toContain("data:");
-		expect(left).toEqual([["remote"]]);
+		expect(left).toEqual([["remote", "remote"]]);
 		expect(added).toHaveLength(1);
 	});
 

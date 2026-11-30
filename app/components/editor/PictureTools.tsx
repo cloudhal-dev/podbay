@@ -7,6 +7,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { type Editor, useEditorState } from "@tiptap/react";
 import { type FormEvent, type RefObject, useState } from "react";
 import { t } from "~/i18n";
+import "~/lib/picture-words";
 import type { PictureSupport } from "./picture-node";
 
 /**

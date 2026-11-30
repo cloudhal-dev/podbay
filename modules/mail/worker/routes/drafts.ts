@@ -24,11 +24,11 @@ import type { ApiContext } from "../../../../workers/auth/middleware";
 import { isAddressOf } from "../../shared/addresses";
 import { attachmentRisk } from "../../shared/attachment-risk";
 import { Folders } from "../../shared/folders";
+import { PICTURE_CODES } from "../../shared/picture-kinds";
 import {
 	INLINE_PICTURE_TYPES,
 	inlinePictureKind,
 	newContentId,
-	PICTURE_CODES,
 	PICTURE_HEAD_BYTES,
 } from "../../shared/pictures";
 import { checkedNames, namesColumn } from "../../shared/recipient-names";
