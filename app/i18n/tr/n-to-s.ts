@@ -347,4 +347,12 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	Snooze: "Ertele",
 	"Snooze until": "Ne zamana kadar ertelensin",
 	"Snoozed until {time}": "Şu zamana kadar ertelendi: {time}",
+	"Nothing changed in the last 30 days.": "Son 30 günde hiçbir şey değişmedi.",
+	"Now, drafts again": "Şu anda, yeniden taslak",
+	"Now, in Scheduled": "Şu anda, Zamanlananlar'da",
+	"Only the mailboxes you are a member of, in the last 30 days, by day (UTC). A mailbox you manage but are not a member of is not counted.":
+		"Yalnızca üyesi olduğunuz posta kutuları, son 30 günde, günlere göre (UTC). Yönettiğiniz ama üyesi olmadığınız bir posta kutusu sayılmaz.",
+	Received: "Gelen",
+	"Received and sent, by day (UTC)": "Günlere göre gelen ve gönderilen (UTC)",
+	Sent: "Gönderilen",
 };

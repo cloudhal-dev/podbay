@@ -23,6 +23,7 @@ import { withRemoteImages } from "./lib/remote-images";
 import { withoutFileKeys } from "./lib/storage-keys";
 import { bulk } from "./routes/bulk";
 import { drafts } from "./routes/drafts";
+import { figures } from "./routes/figures";
 import { keys } from "./routes/keys";
 import { knownAddresses } from "./routes/known-addresses";
 import { labels } from "./routes/labels";
@@ -81,6 +82,7 @@ app.route("/", live);
 app.route("/", sending);
 app.route("/", rules);
 app.route("/", snooze);
+app.route("/", figures);
 
 // -- Config ---------------------------------------------------------
 

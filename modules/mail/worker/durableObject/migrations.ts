@@ -490,6 +490,13 @@ export const mailboxMigrations: Migration[] = [
 			CREATE INDEX idx_arrivals_ring_at ON arrivals(ring_at);
 		`,
 	},
+	{
+		// ADR-0019, decision 2: a mailbox's figures count the mail it sent by the day it left.
+		// The index serves that count, so it reads the last thirty days and not every message
+		// ever sent. No data is added and nothing is rewritten.
+		name: "26_submissions_sent_at",
+		sql: `CREATE INDEX idx_submissions_state_sent_at ON submissions(state, sent_at);`,
+	},
 ];
 
 /**

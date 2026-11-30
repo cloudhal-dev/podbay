@@ -14,6 +14,11 @@
  * needs it, with the reason; lowering one after a change made things lighter is always right.
  * Not a budget here: the CPU time of the `email` handler (docs/status.md, section 2).
  *
+ * It also holds the chart library where ADR-0019 (decision 7) puts it, which only a build can
+ * show (`chartChunkProblems`): the chunks that hold echarts or ZRender are not part of the first load,
+ * where the mail screens are, and together they hold no `eval(` and at most one `new Function`,
+ * the one echarts keeps for map data given as text where `JSON.parse` is missing.
+ *
  *   node scripts/budgets.ts         check (after pnpm build)
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -21,6 +26,52 @@ import { join, relative } from "node:path";
 import { gzipSync } from "node:zlib";
 
 const KIB = 1024;
+
+/**
+ * Text that only the chart library's code holds: the attribute echarts marks its element with,
+ * and the one ZRender marks a canvas layer with. A minifier keeps both, as strings.
+ */
+export const CHART_MARKS = ["_echarts_instance_", "data-zr-dom-id"] as const;
+
+/**
+ * What is wrong with where the chart library is in a build: `scripts` maps each script's path to
+ * its text, `first` is the first load. Refused: no chunk holds it (the marks moved, or the
+ * charts were taken out without this), one of the first load holds it, and an `eval(` or a
+ * second `new Function` in the chunks that hold it.
+ */
+export function chartChunkProblems(
+	scripts: Readonly<Record<string, string>>,
+	first: readonly string[],
+): string[] {
+	const holding = Object.keys(scripts)
+		.filter((path) => CHART_MARKS.some((mark) => scripts[path]?.includes(mark)))
+		.sort();
+	if (holding.length === 0) {
+		return ["charts: no script holds the chart library; ADR-0019 decision 7 cannot be checked"];
+	}
+	const problems: string[] = [];
+	for (const path of holding) {
+		if (first.includes(path)) {
+			problems.push(
+				`charts: ${path} holds the chart library and is part of the first load (ADR-0019)`,
+			);
+		}
+	}
+	let functions = 0;
+	for (const path of holding) {
+		const text = scripts[path] ?? "";
+		functions += text.match(/\bnew\s+Function\s*\(/g)?.length ?? 0;
+		if (/(?<![\w$.])eval\s*\(/.test(text)) {
+			problems.push(`charts: ${path} calls eval (ADR-0019)`);
+		}
+	}
+	if (functions > 1) {
+		problems.push(
+			`charts: the chart library's chunks hold ${functions} new Function, at most 1 (ADR-0019)`,
+		);
+	}
+	return problems;
+}
 
 /** The budgets in bytes, gzip-compressed, and when each was set. */
 export const BUDGETS = {
@@ -85,6 +136,8 @@ export interface Measure {
 	readonly app: number;
 	readonly worker: number;
 	readonly firstLoadFiles: string[];
+	/** Every script of the app, by its path, for `chartChunkProblems`. */
+	readonly scripts: Record<string, string>;
 }
 
 export function measure(): Measure {
@@ -102,6 +155,11 @@ export function measure(): Measure {
 		app: sum(appFiles, asset),
 		worker: sum(workerFiles, (path) => readFileSync(join(WORKER, path))),
 		firstLoadFiles: first,
+		scripts: Object.fromEntries(
+			appFiles
+				.filter((path) => path.endsWith(".js"))
+				.map((path) => [path, asset(path).toString("utf8")]),
+		),
 	};
 }
 
@@ -137,7 +195,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
 	process.stdout.write(
 		`first load: ${measured.firstLoadFiles.map((f) => relative("assets", f)).join(", ")}\n`,
 	);
-	const problems = budgetProblems(measured);
+	const problems = [
+		...budgetProblems(measured),
+		...chartChunkProblems(measured.scripts, measured.firstLoadFiles),
+	];
 	for (const p of problems) process.stderr.write(`budgets: ${p}\n`);
 	process.exitCode = problems.length === 0 ? 0 : 1;
 }

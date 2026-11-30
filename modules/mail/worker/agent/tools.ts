@@ -97,10 +97,17 @@ export const RULE_METHODS: readonly string[] = [
  */
 export const IDENTITY_METHODS: readonly string[] = ["identify"];
 
+/**
+ * A mailbox's figures (ADR-0019, decision 5): shown to its members in the app, and given to no
+ * program's key, so no tool reads them.
+ */
+export const FIGURE_METHODS: readonly string[] = ["figures"];
+
 const CLOSED_METHODS: readonly string[] = [
 	...SENDING_METHODS,
 	...RULE_METHODS,
 	...IDENTITY_METHODS,
+	...FIGURE_METHODS,
 ];
 
 const refuseSending = (): Promise<never> => {

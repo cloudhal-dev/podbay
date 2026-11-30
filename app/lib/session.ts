@@ -8,6 +8,7 @@
 import { type QueryClient, type QueryKey, useQuery } from "@tanstack/react-query";
 import type { AuditPage } from "shared/audit";
 import type { ChoicesAnswer, ChoicesChange } from "shared/choices";
+import type { InstanceFigures } from "shared/figures";
 import { closeLive } from "~/lib/live";
 import { forgetAllSearches } from "~/lib/past-searches";
 import { ApiError } from "~/services/api";
@@ -164,6 +165,11 @@ export interface Person {
 /** Everyone on the instance. For owners and administrators. */
 export function listPeople(): Promise<Person[]> {
 	return call("/api/v1/users");
+}
+
+/** The instance's figures (ADR-0019): counts, and its activity by kind and day. No mail. */
+export function readInstanceFigures(): Promise<InstanceFigures> {
+	return call("/api/v1/instance/figures");
 }
 
 /** What the audit log is filtered by; each is an exact match, and `before` is a page's `next`. */

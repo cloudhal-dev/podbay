@@ -5,6 +5,7 @@
 
 import { Loader, Tabs } from "@cloudflare/kumo";
 import { Link, useParams, useSearch } from "@tanstack/react-router";
+import MailboxFigures from "~/components/figures/MailboxFigures";
 import AccountSettings from "~/components/settings/AccountSettings";
 import AssistantSettings from "~/components/settings/AssistantSettings";
 import AutoReplySettings from "~/components/settings/AutoReplySettings";
@@ -26,6 +27,7 @@ const TABS = [
 	{ id: "filters", name: m("Filters and blocked senders") },
 	{ id: "auto-reply", name: m("Automatic reply") },
 	{ id: "mailbox", name: m("Mailbox") },
+	{ id: "figures", name: m("Figures") },
 	{ id: "assistant", name: m("Assistant") },
 	{ id: "account", name: m("Account") },
 ] as const;
@@ -98,6 +100,7 @@ export default function SettingsRoute() {
 					<AutoReplySettings mailboxId={mailboxId} canChange={mailbox.role === "owner"} />
 				)}
 				{current === "mailbox" && <MailboxDetails mailbox={mailbox} />}
+				{current === "figures" && <MailboxFigures mailboxId={mailboxId} />}
 				{current === "assistant" && <AssistantSettings mailbox={mailbox} />}
 				{current === "account" && <AccountSettings />}
 			</div>

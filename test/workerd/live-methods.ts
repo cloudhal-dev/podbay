@@ -17,6 +17,7 @@ export const READS = [
 	"countThreadedEmails",
 	"countToEmpty",
 	"draftFile",
+	"figures",
 	"findThreadBySubject",
 	"findThreadOfReferences",
 	"getAttachment",

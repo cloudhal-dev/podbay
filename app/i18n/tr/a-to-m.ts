@@ -621,4 +621,21 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	Muted: "Sessizde",
 	"Muted. Later mail of it goes to Archive, unless it is sent to this mailbox directly.":
 		"Sessizde. Sonraki iletileri, doğrudan bu posta kutusuna gönderilmedikçe Arşiv'e gider.",
+	"A mailbox's figures are shown to its members. You are not a member of this one.":
+		"Bir posta kutusunun rakamları üyelerine gösterilir. Bu posta kutusunun üyesi değilsiniz.",
+	"Activity of the instance": "Kurulumun etkinliği",
+	Changes: "Değişiklikler",
+	"Changes to people, invitations, members, keys, recovery links and mailboxes in the last 30 days, by day (UTC). What is done inside a mailbox is not counted here.":
+		"Son 30 günde kişilere, davetlere, üyelere, anahtarlara, kurtarma bağlantılarına ve posta kutularına yapılan değişiklikler, günlere göre (UTC). Bir posta kutusunun içinde yapılanlar burada sayılmaz.",
+	"Changes to the instance each day of the last 30 days":
+		"Son 30 günün her gününde kurulumda yapılan değişiklikler",
+	Figures: "Rakamlar",
+	"In the last 30 days": "Son 30 günde",
+	"In the last 30 days, {count} of them an automatic reply":
+		"Son 30 günde; {count} tanesi otomatik yanıt",
+	"In the last 30 days, {count} of them automatic replies":
+		"Son 30 günde; {count} tanesi otomatik yanıt",
+	"Mail of your mailboxes": "Posta kutularınızın postası",
+	"Messages received and sent each day of the last 30 days":
+		"Son 30 günün her gününde gelen ve gönderilen iletiler",
 };
