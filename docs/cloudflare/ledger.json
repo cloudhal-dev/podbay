@@ -390,7 +390,8 @@
 				"docs/architecture.md",
 				"modules/mail/worker/durableObject/migrations.ts",
 				"modules/mail/worker/durableObject/search-index.ts"
-			]
+			],
+			"note": "Contentless-delete tables (`content=''`, `contentless_delete=1`) were made, written and deleted from in the local runtime on 2026-11-30 (workerd 1.20261123.1); on Cloudflare's network they are not tried yet."
 		},
 		{
 			"id": "runtime.ctx.waitUntil",
@@ -2119,7 +2120,7 @@
 				"docs/adr/0030-inbound-mail-goes-through-a-queue.md",
 				"test/workerd/inbound-queue.test.ts"
 			],
-			"note": "Whether the Vite plugin and the test pool run the consumer when the handler sends needs verification."
+			"note": "Seen on 2026-11-30 in the test pool (@cloudflare/vitest-plugin 1.9.2, workerd 1.20261123.1): what the mailbox object sends to the configured queue is given to the Worker's queue() handler by itself, at once (test/workerd/inbound-queue.test.ts, which fails when it stops). The Vite plugin's development server is not tried."
 		},
 		{
 			"id": "tooling.vitest.queue_batch",
@@ -2177,7 +2178,7 @@
 				"docs/adr/0031-full-text-search-in-the-mailbox.md",
 				"modules/mail/worker/durableObject/migrations.ts"
 			],
-			"note": "Allowed when both the trigger's and the table's names are allowed. The migration `24_search` makes `search_forget`; a test in the Workers runtime deletes messages by every path and reads the vocabulary afterwards."
+			"note": "Allowed when both the trigger's and the table's names are allowed. Seen in the local runtime on 2026-11-30 (workerd 1.20261123.1): the migration `24_search` makes `search_forget`, and a message deleted for good leaves nothing in the vocabulary (test/workerd/search-index.test.ts, which fails without the trigger). Not yet seen on Cloudflare's network."
 		},
 		{
 			"id": "runtime.durable_objects.sql.virtual_rows_written",
