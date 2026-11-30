@@ -6,7 +6,7 @@
  * Tier 0: a message reported as phishing opens under a warning with its links and pictures off,
  * whoever sent it (ADR-0034, decisions 4 to 6; boundary B2). The real body, frame and renderer,
  * in jsdom; only the app's question is answered by the test. The browser tests
- * (`test/e2e/phishing.spec.ts`) show what the browser then contacts and opens.
+ * (`apps/podbay/test/e2e/phishing.spec.ts`) show what the browser then contacts and opens.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";

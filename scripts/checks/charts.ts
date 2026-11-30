@@ -28,11 +28,11 @@ export const CHART_MODULE = "packages/ui/charts/DailyChart.tsx";
 export const LAZY_MODULE = "packages/ui/charts/index.tsx";
 /** The components that show a chart (decision 4: the Overview, and one mailbox's figures). */
 export const CHART_SCREENS: readonly string[] = [
-	"app/admin/OverviewPage.tsx",
+	"apps/podbay/app/admin/OverviewPage.tsx",
 	"modules/mail/app/components/figures/MailboxFigures.tsx",
 ];
 
-const SOURCE = /^(app|apps\/[^/]+\/shared|modules|packages|workers)\/.*\.(ts|tsx)$/;
+const SOURCE = /^(apps\/[^/]+\/(app|shared|workers)|modules|packages)\/.*\.(ts|tsx)$/;
 const KUMO_CHART_ENTRY = "@cloudflare/kumo/components/chart";
 const FROM_KUMO_CHART = new Set(["TimeseriesChart", "ChartPalette"]);
 const KUMO_CHARTS = [
@@ -144,7 +144,7 @@ export function chartProblems(file: string, source: string): string[] {
 		}
 		if (
 			namesLazyModule(spec, file) &&
-			/^(app|modules\/[^/]+\/app)\//.test(file) &&
+			/^(apps|modules)\/[^/]+\/app\//.test(file) &&
 			file !== LAZY_MODULE &&
 			file !== CHART_MODULE &&
 			!CHART_SCREENS.includes(file)

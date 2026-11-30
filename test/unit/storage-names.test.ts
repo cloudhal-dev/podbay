@@ -189,7 +189,10 @@ describe("pnpm static storage", () => {
 			"await routePartykitRequest(request, env)",
 			"await getServerByName(env.EMAIL_AGENT, address)",
 		]) {
-			expect(storageProblems("workers/app.ts", `const x = ${call};`), call).toHaveLength(1);
+			expect(
+				storageProblems("apps/podbay/workers/app.ts", `const x = ${call};`),
+				call,
+			).toHaveLength(1);
 			expect(storageProblems(NAMING, `const x = ${call};`), call).toEqual([]);
 		}
 		// Prose about it is not a call.

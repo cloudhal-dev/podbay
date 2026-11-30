@@ -9,7 +9,7 @@
  * - the app's pages and assets, which the Worker never sees: `pageHeaders`, under the page's
  *   policy, which the shell makes with the hash of the one inline script its page runs
  *   (`apps/podbay/shared/page-headers.ts`) and `node scripts/checks/headers.ts --write`
- *   writes to `public/_headers`;
+ *   writes to `apps/podbay/public/_headers`;
  * - everything the Worker answers itself (the API, attachments, the MCP endpoint):
  *   `API_HEADERS`. None of it is a page, so its policy allows nothing at all.
  *
@@ -95,7 +95,7 @@ export const API_HEADERS: Readonly<Record<string, string>> = {
 /** API answers are per person and must never be stored by a shared cache or the browser. */
 export const API_CACHE_CONTROL = "no-store";
 
-/** The content of `public/_headers`: every asset gets every page header it is given. */
+/** The content of `apps/podbay/public/_headers`: every asset gets every page header it is given. */
 export function headersFileOf(headers: Readonly<Record<string, string>>): string {
 	const lines = [
 		"# Generated from apps/podbay/shared/page-headers.ts by `node scripts/checks/headers.ts --write`.",

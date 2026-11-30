@@ -1,16 +1,16 @@
 /**
  * D5: dependency direction.
  *
- * - Worker-reachable code (`workers/`, the shell's `apps/podbay/shared/`, `packages/`, a
- *   module's `worker/` and `shared/`) imports no Node-only module;
- * - the UI (`app/`, a module's `app/` and a package only the app runs) never imports Worker
+ * - Worker-reachable code (the shell's `apps/podbay/workers/` and `apps/podbay/shared/`,
+ *   `packages/`, a module's `worker/` and `shared/`) imports no Node-only module;
+ * - the UI (the shell's `apps/podbay/app/`, a module's `app/` and a package only the app runs) never imports Worker
  *   code, nor a package only the Worker runs (`WORKER_ONLY_PACKAGES`: `@podbay/auth`), by name or
  *   by path, and the Worker never imports the UI, nor a package only the app runs
- *   (`UI_ONLY_PACKAGES`: `@podbay/ui`);
+ *   (`UI_ONLY_PACKAGES`: `@podbay/ui`, `@podbay/client`);
  * - nothing shipped imports from `scripts/` or `test/`;
- * - the app's code takes its words from `~/i18n`, which hands the app's catalogs to the runtime,
- *   and never from the runtime by its own name, which would read words before they are handed in.
- *   Only `app/i18n/` imports `@podbay/i18n`; its dates (`@podbay/i18n/dates`) and `rich` are open
+ * - the shell's app takes its words from `~/i18n`, which hands its catalogs to the runtime, and
+ *   never from the runtime by its own name, which would read words before they are handed in.
+ *   Only `apps/podbay/app/i18n/` imports `@podbay/i18n`; its dates (`@podbay/i18n/dates`) and `rich` are open
  *   to all. A module's app side takes its words from its own `app/i18n/` the same way, which hands
  *   the runtime the module's catalogs (ADR-0018, decision 8).
  *
@@ -24,9 +24,9 @@
  *   an entry that module exports for its side (`@podbay/<m>/worker`, `/app`, `/shared`), and what
  *   its own `package.json` declares. A module's `worker/` may also use the platform's own
  *   modules (`cloudflare:`);
- * - the shell reaches a module only by an entry it exports for the shell's own side (`workers/`
- *   takes `./worker` and `./shared`, `app/` takes `./app` and `./shared`, the shell's
- *   `apps/podbay/shared/` takes `./shared`), never by a path into it, however the path is written;
+ * - the shell, `apps/<app>/`, reaches a module only by an entry it exports for the shell's own
+ *   side (its `workers/` takes `./worker` and `./shared`, its `app/` takes `./app` and
+ *   `./shared`, its `shared/` takes `./shared`), never by a path into it, however written;
  * - no import names a package or an alias and then climbs out of it with `..`;
  * - in shipped code an `import(…)` takes one plain string, so this check can read it.
  *
@@ -91,10 +91,10 @@ const WORKER_ONLY_PATH = new RegExp(`(^|/)packages/(${WORKER_ONLY_PACKAGES.join(
 
 /**
  * The packages that are the app's alone, which Worker-reachable code never imports, by name or
- * by path (rule D5): the design components (`@podbay/ui`) run in a browser. A file of one is UI
- * code, held as `app/` is.
+ * by path (rule D5): the design components (`@podbay/ui`) and the app's requests
+ * (`@podbay/client`) run in a browser. A file of one is UI code, held as `app/` is.
  */
-export const UI_ONLY_PACKAGES: readonly string[] = ["ui"];
+export const UI_ONLY_PACKAGES: readonly string[] = ["ui", "client"];
 const UI_ONLY_NAME = new RegExp(`^@podbay/(${UI_ONLY_PACKAGES.join("|")})(/|$)`);
 const UI_ONLY_PATH = new RegExp(`(^|/)packages/(${UI_ONLY_PACKAGES.join("|")})(/|$)`);
 
@@ -153,14 +153,15 @@ const ENTRIES: Readonly<Record<Side, readonly string[]>> = {
 	shared: ["./shared"],
 };
 /**
- * The side of the shell a file stands on: its Worker (`workers/`), its app (`app/`), or the code
- * both run (`apps/<app>/shared/`, where the shell's own code moves, ADR-0018 step 4), or none.
+ * The side of the shell (`apps/<app>/`, ADR-0018) a file stands on: its Worker (`workers/`), its
+ * app (`app/`), or the code both run (`shared/`), or none (its tests and configuration).
  */
 function shellSide(file: string): Side | undefined {
 	const parts = file.split("/");
-	if (parts[0] === "workers") return "worker";
-	if (parts[0] === "app") return "app";
-	if (parts[0] === "apps" && parts.length > 3 && parts[2] === "shared") return "shared";
+	if (parts[0] !== "apps" || parts.length < 4) return undefined;
+	if (parts[2] === "workers") return "worker";
+	if (parts[2] === "app") return "app";
+	if (parts[2] === "shared") return "shared";
 	return undefined;
 }
 
@@ -299,7 +300,7 @@ export function shellImports(files: readonly [string, string][]): Map<string, nu
 		for (const spec of wideSpecs(source)) {
 			if (!spec.startsWith(".")) continue;
 			const target = posix.normalize(posix.join(posix.dirname(file), spec)).replace(/\.ts$/, "");
-			if (target.startsWith("workers/")) reached.add(`${target}.ts`);
+			if (/^apps\/[^/]+\/workers\//.test(target)) reached.add(`${target}.ts`);
 		}
 		for (const target of reached) counts.set(target, (counts.get(target) ?? 0) + 1);
 	}
@@ -311,10 +312,10 @@ export function importProblems(file: string, source: string, world: World = repo
 	const place = placeOf(file);
 	const uiPackage = UI_ONLY_PATH.test(file) && file.startsWith("packages/");
 	const worker =
-		(/^(workers|packages|apps\/[^/]+\/shared)\//.test(file) && !uiPackage) ||
+		(/^(packages|apps\/[^/]+\/(workers|shared))\//.test(file) && !uiPackage) ||
 		(place.kind === "module" && (place.side === "worker" || place.side === "shared"));
 	const ui =
-		file.startsWith("app/") || uiPackage || (place.kind === "module" && place.side === "app");
+		shellSide(file) === "app" || uiPackage || (place.kind === "module" && place.side === "app");
 	const shipped = place.kind !== "shell" || shellSide(file) !== undefined;
 	if (shipped) {
 		problems.push(...boundaryProblems(file, source, world));
@@ -336,7 +337,8 @@ export function importProblems(file: string, source: string, world: World = repo
 		if (worker && (UI_ONLY_NAME.test(spec) || UI_ONLY_PATH.test(spec))) {
 			problems.push(`${file}: the Worker imports a package only the app runs (${spec})`);
 		}
-		if (file.startsWith("app/") && !file.startsWith("app/i18n/") && RUNTIME.test(spec)) {
+		const shellApp = shellSide(file) === "app";
+		if (shellApp && !/^apps\/[^/]+\/app\/i18n\//.test(file) && RUNTIME.test(spec)) {
 			problems.push(`${file}: takes its words from the runtime, not from ~/i18n (${spec})`);
 		}
 		if (

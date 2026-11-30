@@ -10,7 +10,7 @@
  * - serves it with `vite preview`, with every binding local: nothing here can reach a
  *   Cloudflare account, call a model or send mail (rule D7).
  *
- * Playwright starts this (test/e2e/playwright.config.ts) and stops it when the tests are done.
+ * Playwright starts this (apps/podbay/test/e2e/playwright.config.ts) and stops it when the tests are done.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -42,7 +42,7 @@ function restore(): void {
 }
 
 function prepare(): void {
-	// The proxy keeps its key and certificate in this directory too (test/e2e/proxy.ts). It is
+	// The proxy keeps its key and certificate in this directory too (apps/podbay/test/e2e/proxy.ts). It is
 	// second in the configuration's `webServer` and starts only once this server answers, so what
 	// is deleted here is the last run's.
 	rmSync(E2E_DIR, { recursive: true, force: true });

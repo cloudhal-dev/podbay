@@ -17,8 +17,8 @@ import {
 	quoteLanguage,
 	setLanguage,
 	t,
-} from "../../app/i18n/index.ts";
-import { tr as shellTr } from "../../app/i18n/tr.ts";
+} from "../../apps/podbay/app/i18n/index.ts";
+import { tr as shellTr } from "../../apps/podbay/app/i18n/tr.ts";
 import "../../modules/mail/app/i18n/index.ts";
 import { tr as mailTr } from "../../modules/mail/app/i18n/tr.ts";
 
@@ -158,19 +158,19 @@ describe("the messages check", () => {
 			"// plural(count(), words) in a comment is prose",
 			"export function plural(count: number, one: string, other: string) {}",
 		].join("\n");
-		expect(unreadPlurals("app/x.tsx", source)).toEqual([
-			"app/x.tsx:7: plural() is given what this check cannot read; give it a plain count and two literal strings (rule D8)",
-			"app/x.tsx:8: plural() is given what this check cannot read; give it a plain count and two literal strings (rule D8)",
-			"app/x.tsx:9: plural() is given what this check cannot read; give it a plain count and two literal strings (rule D8)",
+		expect(unreadPlurals("apps/podbay/app/x.tsx", source)).toEqual([
+			"apps/podbay/app/x.tsx:7: plural() is given what this check cannot read; give it a plain count and two literal strings (rule D8)",
+			"apps/podbay/app/x.tsx:8: plural() is given what this check cannot read; give it a plain count and two literal strings (rule D8)",
+			"apps/podbay/app/x.tsx:9: plural() is given what this check cannot read; give it a plain count and two literal strings (rule D8)",
 		]);
 	});
 
 	it("names a message with no translation, and one with other values", () => {
 		const named = new Map([
-			["Archive", "app/a.tsx"],
-			["{count} selected", "app/b.tsx"],
-			["Reply", "app/c.tsx"],
-			["Send", "app/d.tsx"],
+			["Archive", "apps/podbay/app/a.tsx"],
+			["{count} selected", "apps/podbay/app/b.tsx"],
+			["Reply", "apps/podbay/app/c.tsx"],
+			["Send", "apps/podbay/app/d.tsx"],
 		]);
 		const problems = catalogProblems("tr", named, {
 			"{count} selected": "{sayi} seçili",
@@ -179,14 +179,14 @@ describe("the messages check", () => {
 			Gone: "Gitti",
 		});
 		expect(problems).toEqual([
-			'app/a.tsx: "Archive" has no translation in tr',
-			'app/i18n/tr.ts: "{count} selected" takes {count} but its translation has {sayi}',
-			'app/i18n/tr.ts: "Send" is empty',
-			'app/i18n/tr.ts: "Gone" is not a message of its part any more',
+			'apps/podbay/app/a.tsx: "Archive" has no translation in tr',
+			'apps/podbay/app/i18n/tr.ts: "{count} selected" takes {count} but its translation has {sayi}',
+			'apps/podbay/app/i18n/tr.ts: "Send" is empty',
+			'apps/podbay/app/i18n/tr.ts: "Gone" is not a message of its part any more',
 		]);
-		expect(catalogProblems("tr", new Map([["Reply", "app/c.tsx"]]), { Reply: "Yanıtla" })).toEqual(
-			[],
-		);
+		expect(
+			catalogProblems("tr", new Map([["Reply", "apps/podbay/app/c.tsx"]]), { Reply: "Yanıtla" }),
+		).toEqual([]);
 	});
 
 	it("sees words that stand bare on a screen", () => {
@@ -202,10 +202,10 @@ describe("the messages check", () => {
 			"\t);",
 			"}",
 		].join("\n");
-		expect(bareWords("app/routes/screen.tsx", screen)).toEqual([
-			'app/routes/screen.tsx:4: "Welcome back" is not a message; use t() (rule D8)',
-			'app/routes/screen.tsx:5: "Close the window" is not a message; use t() (rule D8)',
-			'app/routes/screen.tsx:6: "Close it now" is not a message; use t() (rule D8)',
+		expect(bareWords("apps/podbay/app/routes/screen.tsx", screen)).toEqual([
+			'apps/podbay/app/routes/screen.tsx:4: "Welcome back" is not a message; use t() (rule D8)',
+			'apps/podbay/app/routes/screen.tsx:5: "Close the window" is not a message; use t() (rule D8)',
+			'apps/podbay/app/routes/screen.tsx:6: "Close it now" is not a message; use t() (rule D8)',
 		]);
 	});
 
@@ -224,9 +224,9 @@ describe("the messages check", () => {
 			"\t);",
 			"}",
 		].join("\n");
-		expect(bareWords("app/routes/screen.tsx", screen)).toEqual([]);
+		expect(bareWords("apps/podbay/app/routes/screen.tsx", screen)).toEqual([]);
 		// Only screens are read: a module of plain code has no markup.
-		expect(bareWords("app/lib/words.ts", "<p>Words</p>")).toEqual([]);
+		expect(bareWords("apps/podbay/app/lib/words.ts", "<p>Words</p>")).toEqual([]);
 	});
 
 	it("sees words handed to a toast or an error as a plain string", () => {
@@ -246,13 +246,13 @@ describe("the messages check", () => {
 			"\tsetSenderError('Give an address.');",
 			"}",
 		].join("\n");
-		expect(handedWords("app/hooks/useSave.ts", code)).toEqual([
-			'app/hooks/useSave.ts:5: "Saved" is handed to a person as a plain string; use t() (rule D8)',
-			'app/hooks/useSave.ts:6: "Every change was kept." is handed to a person as a plain string; use t() (rule D8)',
-			'app/hooks/useSave.ts:7: "Saved  drafts" is handed to a person as a plain string; use t() (rule D8)',
-			'app/hooks/useSave.ts:9: "The draft could not be saved." is handed to a person as a plain string; use t() (rule D8)',
-			'app/hooks/useSave.ts:12: "The label could not be saved." is handed to a person as a plain string; use t() (rule D8)',
-			'app/hooks/useSave.ts:13: "Give an address." is handed to a person as a plain string; use t() (rule D8)',
+		expect(handedWords("apps/podbay/app/hooks/useSave.ts", code)).toEqual([
+			'apps/podbay/app/hooks/useSave.ts:5: "Saved" is handed to a person as a plain string; use t() (rule D8)',
+			'apps/podbay/app/hooks/useSave.ts:6: "Every change was kept." is handed to a person as a plain string; use t() (rule D8)',
+			'apps/podbay/app/hooks/useSave.ts:7: "Saved  drafts" is handed to a person as a plain string; use t() (rule D8)',
+			'apps/podbay/app/hooks/useSave.ts:9: "The draft could not be saved." is handed to a person as a plain string; use t() (rule D8)',
+			'apps/podbay/app/hooks/useSave.ts:12: "The label could not be saved." is handed to a person as a plain string; use t() (rule D8)',
+			'apps/podbay/app/hooks/useSave.ts:13: "Give an address." is handed to a person as a plain string; use t() (rule D8)',
 		]);
 	});
 
@@ -271,6 +271,6 @@ describe("the messages check", () => {
 			'// setError("in a comment") is prose',
 			'/* toasts.add({ title: "in a block comment" }) */',
 		].join("\n");
-		expect(handedWords("app/components/Saver.tsx", code)).toEqual([]);
+		expect(handedWords("apps/podbay/app/components/Saver.tsx", code)).toEqual([]);
 	});
 });

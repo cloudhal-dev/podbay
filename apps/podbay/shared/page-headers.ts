@@ -8,7 +8,7 @@
  * policy and the frame's are one design (hard rule 5): a change to either goes through
  * `test/unit/content-policy.test.ts`.
  *
- * `node scripts/checks/headers.ts --write` writes `headersFile()` to `public/_headers`, which the
+ * `node scripts/checks/headers.ts --write` writes `headersFile()` to `apps/podbay/public/_headers`, which the
  * Worker never serves itself; `pnpm static headers` fails when the two differ.
  */
 import { MAIL_FRAME_SCRIPT_HASH } from "@podbay/mail/shared";
@@ -27,7 +27,7 @@ export const PAGE_CONTENT_POLICY = policyText(PAGE_CONTENT_POLICY_DIRECTIVES);
 /** The headers of the app's pages and assets. */
 export const PAGE_HEADERS = pageHeaders(PAGE_CONTENT_POLICY);
 
-/** The content of `public/_headers`. */
+/** The content of `apps/podbay/public/_headers`. */
 export function headersFile(): string {
 	return headersFileOf(PAGE_HEADERS);
 }

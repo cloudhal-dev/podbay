@@ -20,13 +20,13 @@ import {
 	getQueueResult,
 	runInDurableObject,
 } from "cloudflare:test";
+import worker from "../../apps/podbay/workers/app.ts";
 import { mailboxAddressFor } from "../../modules/mail/shared/inbound.ts";
 import { mailboxOfAddress } from "../../modules/mail/worker/lib/addresses.ts";
 import {
 	type ArrivalPointer,
 	arrivalPointer,
 } from "../../modules/mail/worker/lib/inbound-pointer.ts";
-import worker from "../../workers/app.ts";
 import { mailboxName, objectAt, testEnv } from "./helpers.ts";
 
 /** The inbound queue's name in the repository's configuration. */

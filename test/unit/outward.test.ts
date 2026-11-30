@@ -32,10 +32,13 @@ describe("the list of outward requests", () => {
 					"modules/mail/worker/lib/tools.ts",
 				],
 			},
-			{ by: { imported: "createRemoteJWKSet", from: "jose" }, files: ["workers/app.ts"] },
+			{
+				by: { imported: "createRemoteJWKSet", from: "jose" },
+				files: ["apps/podbay/workers/app.ts"],
+			},
 		]);
 		expect(INTERNAL.map((one) => `${one.file} ${one.receiver}`)).toEqual([
-			"workers/app.ts app",
+			"apps/podbay/workers/app.ts app",
 			"modules/mail/worker/filing.ts agent",
 			"modules/mail/worker/routes/live.ts c.var.mailboxStub",
 		]);
@@ -85,7 +88,7 @@ describe("the check refuses a new outward request", () => {
 
 	it("in every part of the code the Worker can reach", () => {
 		for (const file of [
-			"workers/routes/elsewhere.ts",
+			"apps/podbay/workers/routes/elsewhere.ts",
 			"apps/podbay/shared/elsewhere.ts",
 			"packages/platform/elsewhere.ts",
 			"modules/mail/shared/elsewhere.ts",
@@ -94,6 +97,8 @@ describe("the check refuses a new outward request", () => {
 		]) {
 			expect(problems("await fetch(url);", file), file).toHaveLength(1);
 		}
+		// A package only the app runs is the browser's, which the imports check keeps from the Worker.
+		expect(problems("await fetch(url);", "packages/client/requests.ts")).toEqual([]);
 		// The file that may read the model binding may not read the send binding, and so on.
 		expect(problems("await env.EMAIL.send(m);", "modules/mail/worker/lib/tools.ts")).toHaveLength(
 			1,
@@ -125,7 +130,9 @@ describe("the check leaves alone", () => {
 		expect(problems("class A {\n\tasync fetch(request: Request) {\n\t\treturn x;\n\t}\n}")).toEqual(
 			[],
 		);
-		expect(problems("export default { fetch: app.fetch, email };", "workers/app.ts")).toEqual([]);
+		expect(
+			problems("export default { fetch: app.fetch, email };", "apps/podbay/workers/app.ts"),
+		).toEqual([]);
 		expect(
 			problems("agent\n\t\t\t.fetch(new Request(url))", "modules/mail/worker/filing.ts"),
 		).toEqual([]);
@@ -139,7 +146,7 @@ describe("the check leaves alone", () => {
 
 	it("code the Worker does not run", () => {
 		for (const file of [
-			"app/lib/api.ts",
+			"apps/podbay/app/lib/api.ts",
 			"modules/mail/app/index.ts",
 			"test/unit/x.test.ts",
 			"scripts/pins.ts",

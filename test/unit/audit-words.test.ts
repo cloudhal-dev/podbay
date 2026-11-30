@@ -7,8 +7,8 @@
  * nothing about them is named in words, never as an id.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { setLanguage, t } from "../../app/i18n/index.ts";
-import { auditSentence, KIND_LABEL } from "../../app/lib/audit-words.ts";
+import { setLanguage, t } from "../../apps/podbay/app/i18n/index.ts";
+import { auditSentence, KIND_LABEL } from "../../apps/podbay/app/lib/audit-words.ts";
 import { AUDIT_KINDS, type AuditRow } from "../../apps/podbay/shared/audit.ts";
 
 afterEach(() => setLanguage("en"));

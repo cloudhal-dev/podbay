@@ -15,7 +15,7 @@ const ROOT = join(import.meta.dirname, "../..");
 const MODELS_FILE = "modules/mail/worker/lib/models.ts";
 
 function workerSources(): { path: string; source: string }[] {
-	return ["workers", "packages/auth", "modules/mail/worker"]
+	return ["apps/podbay/workers", "packages/auth", "modules/mail/worker"]
 		.flatMap((root) =>
 			readdirSync(join(ROOT, root), { recursive: true, encoding: "utf8" }).map((file) =>
 				join(ROOT, root, file),

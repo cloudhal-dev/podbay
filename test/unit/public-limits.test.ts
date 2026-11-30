@@ -97,7 +97,10 @@ describe("the key of a count", () => {
 
 describe("the setup token", () => {
 	it("is compared by sameSecret alone in both calls that take it", () => {
-		for (const file of ["workers/routes/account.ts", "workers/routes/recovery.ts"]) {
+		for (const file of [
+			"apps/podbay/workers/routes/account.ts",
+			"apps/podbay/workers/routes/recovery.ts",
+		]) {
 			const source = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
 			expect(source, file).toContain("await sameSecret(parsed.data.token, expected)");
 			// No other comparison of the token or of the expected value.

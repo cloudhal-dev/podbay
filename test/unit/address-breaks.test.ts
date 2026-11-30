@@ -6,7 +6,7 @@
  * screen draws it on a phone: at the `@` and the dots of its domain, and nothing is lost.
  */
 import { describe, expect, it } from "vitest";
-import { addressBreaks } from "../../app/lib/address-breaks.ts";
+import { addressBreaks } from "../../apps/podbay/app/lib/address-breaks.ts";
 
 describe("where a long address may break", () => {
 	it("after the @ and before each dot of the domain", () => {

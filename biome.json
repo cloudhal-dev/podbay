@@ -13,7 +13,7 @@
 			"!**/node_modules",
 			"!**/worker-configuration.d.ts",
 			"!pnpm-lock.yaml",
-			"!public",
+			"!apps/podbay/public",
 			"!**/*.md",
 			"!.claude"
 		]

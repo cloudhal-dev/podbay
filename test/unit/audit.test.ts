@@ -11,16 +11,25 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AUDIT_KINDS, AUDIT_PAGE } from "../../apps/podbay/shared/audit.ts";
+import {
+	cursorOf,
+	MAILBOX_KINDS,
+	projectDetail,
+	readAuditQuery,
+} from "../../apps/podbay/workers/lib/audit.ts";
 import { membershipDetail } from "../../packages/auth/people.ts";
-import { cursorOf, MAILBOX_KINDS, projectDetail, readAuditQuery } from "../../workers/lib/audit.ts";
 
 /** Every source file of the Worker side that is not a test. */
 function workerSources(): string[] {
-	return ["workers", "packages/auth", "modules/mail/worker", "modules/mail/shared"].flatMap(
-		(root) =>
-			readdirSync(root, { recursive: true, encoding: "utf8" })
-				.filter((name) => name.endsWith(".ts"))
-				.map((name) => `${root}/${name}`),
+	return [
+		"apps/podbay/workers",
+		"packages/auth",
+		"modules/mail/worker",
+		"modules/mail/shared",
+	].flatMap((root) =>
+		readdirSync(root, { recursive: true, encoding: "utf8" })
+			.filter((name) => name.endsWith(".ts"))
+			.map((name) => `${root}/${name}`),
 	);
 }
 

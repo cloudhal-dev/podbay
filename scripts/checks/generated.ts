@@ -31,7 +31,7 @@ export interface Generated {
 }
 
 export const GENERATED: Readonly<Record<string, Generated>> = {
-	"public/_headers": { by: "node scripts/checks/headers.ts --write", held: "headers" },
+	"apps/podbay/public/_headers": { by: "node scripts/checks/headers.ts --write", held: "headers" },
 	"migrations/0001_auth.sql": { by: "node scripts/auth-ddl.ts", held: "auth-ddl" },
 	"migrations/0005_second_step.sql": { by: "node scripts/auth-ddl.ts --delta", held: "auth-ddl" },
 	"worker-configuration.d.ts": {

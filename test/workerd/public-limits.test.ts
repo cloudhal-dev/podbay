@@ -16,6 +16,7 @@
  */
 import { applyD1Migrations, createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { app } from "../../apps/podbay/workers/index.ts";
 import { createInvitation } from "../../packages/auth/people.ts";
 import {
 	LIMIT_FAILED_EVENT,
@@ -24,7 +25,6 @@ import {
 	PUBLIC_LIMITS,
 } from "../../packages/auth/public-limits.ts";
 import { createRecovery } from "../../packages/auth/recovery.ts";
-import { app } from "../../workers/index.ts";
 import { Browser, ORIGIN, PASSWORD, request, seedUser, testEnv } from "./helpers.ts";
 
 const NEW_PASSWORD = "a brand new passphrase";

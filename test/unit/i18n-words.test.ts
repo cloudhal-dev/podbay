@@ -8,8 +8,14 @@
  * catalogs reach the runtime, so moving the runtime (ADR-0018, step 2) must leave it as it is.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { currentLanguage, LANGUAGES, plural, setLanguage, t } from "../../app/i18n/index.ts";
-import { tr as shellTr } from "../../app/i18n/tr.ts";
+import {
+	currentLanguage,
+	LANGUAGES,
+	plural,
+	setLanguage,
+	t,
+} from "../../apps/podbay/app/i18n/index.ts";
+import { tr as shellTr } from "../../apps/podbay/app/i18n/tr.ts";
 import "../../modules/mail/app/i18n/index.ts";
 import { tr as mailTr } from "../../modules/mail/app/i18n/tr.ts";
 import { rich } from "../../packages/i18n/rich.ts";

@@ -6,7 +6,7 @@
  * line already has there, it never deletes for good, it is offered only to a finger on a phone
  * while nothing is ticked, and letting go before the threshold does nothing.
  *
- * What a browser shows (the note, Undo, a scroll, a mouse's drag) is `test/e2e/swipe.spec.ts`.
+ * What a browser shows (the note, Undo, a scroll, a mouse's drag) is `apps/podbay/test/e2e/swipe.spec.ts`.
  */
 import { Folders, LINE_SWIPES, type LineSwipe } from "@podbay/mail/shared";
 import { describe, expect, it } from "vitest";

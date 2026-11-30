@@ -7,7 +7,7 @@
  * network and the browser's `blob:` addresses replaced by doubles. Nothing is fetched until the
  * reader asks, only the picture asked for is, Spam offers none, the picture is made with the
  * app's own type, and every address the app made is revoked. The real browser draws it in
- * test/e2e/attachments.spec.ts.
+ * apps/podbay/test/e2e/attachments.spec.ts.
  */
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

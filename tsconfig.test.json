@@ -1,15 +1,16 @@
 {
 	"include": [
 		"test/**/*",
-		"app/i18n/**/*.ts",
-		"app/lib/activity.ts",
-		"app/lib/audit-words.ts",
-		"app/lib/address-breaks.ts",
-		"app/lib/refusal-words.ts",
-		"app/lib/user-agent.ts",
-		"app/lib/session.ts",
-		"app/hooks/useDisplay.ts",
-		"workers/**/*",
+		"apps/podbay/test/**/*",
+		"apps/podbay/app/i18n/**/*.ts",
+		"apps/podbay/app/lib/activity.ts",
+		"apps/podbay/app/lib/audit-words.ts",
+		"apps/podbay/app/lib/address-breaks.ts",
+		"apps/podbay/app/lib/refusal-words.ts",
+		"apps/podbay/app/lib/user-agent.ts",
+		"apps/podbay/app/lib/session.ts",
+		"apps/podbay/app/hooks/useDisplay.ts",
+		"apps/podbay/workers/**/*",
 		"apps/podbay/shared/**/*",
 		"packages/**/*",
 		"modules/**/*",
@@ -19,7 +20,7 @@
 	"exclude": [
 		"test/workerd/vitest.config.ts",
 		"test/workerd-agent/vitest.config.ts",
-		"test/e2e/playwright.config.ts"
+		"apps/podbay/test/e2e/playwright.config.ts"
 	],
 	"compilerOptions": {
 		"composite": true,
@@ -37,7 +38,7 @@
 		"moduleResolution": "bundler",
 		"paths": {
 			"shared/*": ["./apps/podbay/shared/*"],
-			"~/*": ["./app/*"]
+			"~/*": ["./apps/podbay/app/*"]
 		}
 	}
 }

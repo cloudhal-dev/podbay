@@ -4,7 +4,7 @@
 /**
  * Tier 0: which attached pictures the app offers to show, and which bytes it draws (ADR-0028,
  * decisions 3, 4 and 8; boundary B2). The name, the declared type, the size and the bytes are
- * a stranger's; the browser test of the viewer is in test/e2e/attachments.spec.ts.
+ * a stranger's; the browser test of the viewer is in apps/podbay/test/e2e/attachments.spec.ts.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {

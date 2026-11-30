@@ -8,7 +8,7 @@
  */
 
 import { afterEach, describe, expect, it } from "vitest";
-import { setLanguage } from "../../app/i18n/index.ts";
+import { setLanguage } from "../../apps/podbay/app/i18n/index.ts";
 import { reasonWords } from "../../modules/mail/app/lib/sending-words.ts";
 import {
 	readTold,

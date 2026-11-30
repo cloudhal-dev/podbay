@@ -6,7 +6,7 @@
  * `MAIL_REFUSALS` (`modules/mail/shared/refusals.ts`). A screen shows only these words, in the
  * person's language, never the English `error` of the answer. A code that is not mail's (one
  * every route may answer with, or one of the shell's routes) is said in the shell's words, which
- * the shell hands mail with its other parts (`../host.ts`). `test/unit/refusal-words.test.ts`
+ * the shell hands the app's requests itself (`@podbay/client/refusals`). `test/unit/refusal-words.test.ts`
  * holds that every code has words, in each language, in one of the two tables.
  */
 import {
@@ -17,7 +17,6 @@ import {
 	RECIPIENT_NAME_LIMITS,
 	RULE_LIMITS,
 } from "../../shared/index";
-import { wordsForShellCode } from "../host";
 import { m, t } from "../i18n/index";
 
 export const MAIL_REFUSAL_WORDS: Readonly<Record<MailRefusal, string>> = {
@@ -109,13 +108,10 @@ const VALUES = {
 export const SOMETHING_FAILED = m("That did not work. Try again.");
 
 /**
- * The app's words for the code of a refusal: mail's own, or the shell's for a code that is not
- * mail's; `null` for a code neither has words for.
+ * Mail's words for the code of a refusal, or `null` for a code that is not mail's. Mail hands
+ * them to the app's requests (`@podbay/client/refusals`), beside the shell's.
  */
-export function wordsForCode(code: unknown): string | null {
-	if (typeof code !== "string") return null;
-	if (Object.hasOwn(MAIL_REFUSAL_WORDS, code)) {
-		return t(MAIL_REFUSAL_WORDS[code as MailRefusal], VALUES);
-	}
-	return wordsForShellCode(code);
+export function wordsForCode(code: string): string | null {
+	if (!Object.hasOwn(MAIL_REFUSAL_WORDS, code)) return null;
+	return t(MAIL_REFUSAL_WORDS[code as MailRefusal], VALUES);
 }

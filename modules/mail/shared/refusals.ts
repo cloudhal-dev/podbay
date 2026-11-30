@@ -4,7 +4,7 @@
 /**
  * Every code mail's routes refuse with (#39), beyond the ones every route may answer with
  * (`@podbay/contract/refusals`). The app has words for each in both of its languages
- * (`app/lib/refusal-words.ts`), so the English `error` beside a code is for a program that reads
+ * (`apps/podbay/app/lib/refusal-words.ts`), so the English `error` beside a code is for a program that reads
  * it and never reaches a screen. A route that refuses with a code that is not here, or not in
  * the contract's list, fails `test/unit/refusal-words.test.ts`.
  */

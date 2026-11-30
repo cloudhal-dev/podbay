@@ -8,7 +8,7 @@
  */
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
-import * as entry from "../../workers/app.ts";
+import * as entry from "../../apps/podbay/workers/app.ts";
 
 describe("the Worker's entry", () => {
 	it("exports MailboxDO and EmailAgent under those names", () => {

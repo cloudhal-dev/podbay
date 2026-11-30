@@ -6,7 +6,7 @@
 import { existsSync } from "node:fs";
 import { type Check, read, repoFiles } from "./lib.ts";
 
-const UI_FILE = /^(app|packages\/ui)\/.*\.(ts|tsx)$/;
+const UI_FILE = /^((apps|modules)\/[^/]+\/app|packages\/ui)\/.*\.(ts|tsx)$/;
 const BROWSER_DIALOG = /\b(?:window|globalThis|self)\.(confirm|alert|prompt)\s*\(/g;
 const KUMO_IMPORT = /import\s*\{([^}]*)\}\s*from\s*"@cloudflare\/kumo"/g;
 const OLD_DIALOG = /^Dialog(?:Root|Title|Description|Close|Trigger)?$/;

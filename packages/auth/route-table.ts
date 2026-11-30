@@ -133,7 +133,7 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "POST", path: "/api/v1/invitations", right: "instance.manage", fresh: true },
 	{ method: "DELETE", path: "/api/v1/invitations/:invitationId", right: "instance.manage" },
 	// The instance's audit log (#11): read only, a projection of each row with no secret and no
-	// word of mail (workers/lib/audit.ts).
+	// word of mail (apps/podbay/workers/lib/audit.ts).
 	{ method: "GET", path: "/api/v1/audit", right: "instance.manage" },
 	// The instance's figures (ADR-0019, decision 1): counts from the accounts database, and the
 	// audit log's entries about the instance by kind and day. No mail, and nothing by mailbox.

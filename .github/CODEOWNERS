@@ -17,7 +17,7 @@
 /.github/dependabot.yml   @madraka
 /packages/auth/           @madraka
 /modules/mail/worker/context.ts @madraka
-/workers/index.ts         @madraka
+/apps/podbay/workers/index.ts         @madraka
 /workers/lib/             @madraka
-/workers/routes/account.ts @madraka
+/apps/podbay/workers/routes/account.ts @madraka
 /migrations/              @madraka

@@ -15,7 +15,7 @@
  *   the text part of a message shows it in brackets.
  *
  * The routes are tested in the Workers runtime (test/workerd/inline-pictures.test.ts), and the
- * writing window in a browser (test/e2e/inline-pictures.spec.ts).
+ * writing window in a browser (apps/podbay/test/e2e/inline-pictures.spec.ts).
  */
 import { Editor } from "@tiptap/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

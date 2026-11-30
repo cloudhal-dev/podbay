@@ -10,17 +10,17 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { workflowProblems } from "../../scripts/checks/workflows.ts";
 import {
 	BROWSER_OWN,
 	engineOf,
 	NOT_IN_SECOND_ENGINE,
 	SECOND_ENGINE_SPECS,
 	SECOND_ENGINES,
-} from "../e2e/engines.ts";
+} from "../../apps/podbay/test/e2e/engines.ts";
+import { workflowProblems } from "../../scripts/checks/workflows.ts";
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-const specs = readdirSync(new URL("../e2e/", import.meta.url)).filter((name) =>
+const specs = readdirSync(new URL("../../apps/podbay/test/e2e/", import.meta.url)).filter((name) =>
 	name.endsWith(".spec.ts"),
 );
 const workflow = read(".github/workflows/checks.yml");
@@ -46,7 +46,7 @@ describe("the engine of a run", () => {
 	});
 
 	it("is chosen in the config, and only Chrome runs every spec", () => {
-		const config = read("test/e2e/playwright.config.ts");
+		const config = read("apps/podbay/test/e2e/playwright.config.ts");
 		expect(config).toContain("engineOf(process.env.PODBAY_E2E_ENGINE)");
 		expect(config).toContain('testMatch: "*.spec.ts"');
 		expect(config).toContain("testMatch: Object.keys(SECOND_ENGINE_SPECS)");
@@ -69,16 +69,20 @@ describe("the specs of the second engine", () => {
 
 	it("use nothing that only Chrome has", () => {
 		for (const name of Object.keys(SECOND_ENGINE_SPECS)) {
-			expect(read(`test/e2e/${name}`), name).not.toMatch(/newCDPSession|chromium\b|channel/);
+			expect(read(`apps/podbay/test/e2e/${name}`), name).not.toMatch(
+				/newCDPSession|chromium\b|channel/,
+			);
 		}
 	});
 
 	it("a spec that drives Chrome's DevTools Protocol is not one of them, and skips itself elsewhere with its reason", () => {
-		const usesCdp = specs.filter((name) => read(`test/e2e/${name}`).includes("newCDPSession"));
+		const usesCdp = specs.filter((name) =>
+			read(`apps/podbay/test/e2e/${name}`).includes("newCDPSession"),
+		);
 		expect(usesCdp.sort()).toEqual(["sign-in.spec.ts", "swipe.spec.ts"]);
 		for (const name of usesCdp) {
 			expect(Object.keys(NOT_IN_SECOND_ENGINE), name).toContain(name);
-			expect(read(`test/e2e/${name}`), name).toMatch(
+			expect(read(`apps/podbay/test/e2e/${name}`), name).toMatch(
 				/test\.skip\(\s*(?:\(\{ browserName \}\) => )?browserName !== "chromium",\s*"[^"]*DevTools Protocol[^"]*",?\s*\)/,
 			);
 		}
@@ -92,7 +96,7 @@ describe("the hosts a browser calls for itself", () => {
 			(m[1] ?? "").toLowerCase(),
 		);
 	const ignored = Object.values(BROWSER_OWN).filter((one): one is RegExp => one !== null);
-	const files = readdirSync(new URL("../e2e/", import.meta.url)).filter(
+	const files = readdirSync(new URL("../../apps/podbay/test/e2e/", import.meta.url)).filter(
 		(name) => name.endsWith(".ts") && name !== "engines.ts",
 	);
 
@@ -110,7 +114,7 @@ describe("the hosts a browser calls for itself", () => {
 
 	it("are named by no test file, so leaving them out hides nothing a test asks of a message", () => {
 		const named = files.flatMap((name) =>
-			namesIn(read(`test/e2e/${name}`)).map((host) => `${name}: ${host}`),
+			namesIn(read(`apps/podbay/test/e2e/${name}`)).map((host) => `${name}: ${host}`),
 		);
 		// The reader finds the hosts the tests do name.
 		expect(named).toContain("hostile-mail.spec.ts: canary.test");
@@ -122,7 +126,7 @@ describe("the hosts a browser calls for itself", () => {
 	});
 
 	it("are left out only of what reached the proxy, for the run's own engine", () => {
-		const fixtures = read("test/e2e/fixtures.ts");
+		const fixtures = read("apps/podbay/test/e2e/fixtures.ts");
 		expect(fixtures).toContain("const own = BROWSER_OWN[browserName];");
 		const contacted = fixtures.slice(fixtures.indexOf("async contacted()"));
 		const body = contacted.slice(0, contacted.indexOf("\n\t\t\t},\n"));

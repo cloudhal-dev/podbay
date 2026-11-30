@@ -9,7 +9,7 @@
  * A value goes in by name: `t("{count} selected", { count })`.
  *
  * `t` is a plain function, not a hook: it reads the language when it is called, and the whole
- * app is drawn again when the language changes (`app/router.tsx`). So it is called while
+ * app is drawn again when the language changes (`apps/podbay/app/router.tsx`). So it is called while
  * drawing or acting, never when a module loads: a constant that holds words holds the English,
  * and is passed through `t` where it is shown.
  */

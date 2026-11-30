@@ -26,6 +26,8 @@ import {
 	waitOnExecutionContext,
 } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
+import worker from "../../apps/podbay/workers/app.ts";
+import type { Env } from "../../apps/podbay/workers/types.ts";
 import { fileKey, fileKeys } from "../../modules/mail/worker/durableObject/drafts.ts";
 import { moveFiles } from "../../modules/mail/worker/durableObject/moving.ts";
 import { agentRoute, type MailboxName } from "../../modules/mail/worker/lib/mailbox-rpc.ts";
@@ -36,8 +38,6 @@ import {
 	newFileKey,
 	RAW_KEY,
 } from "../../modules/mail/worker/lib/storage-keys.ts";
-import worker from "../../workers/app.ts";
-import type { Env } from "../../workers/types.ts";
 import {
 	Browser,
 	createMailbox,

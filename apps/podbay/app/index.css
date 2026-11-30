@@ -1,0 +1,57 @@
+@import "@cloudflare/kumo/styles/tailwind";
+/* The classes are read from the whole repository, as when the app was at its root: the app's
+   screens are also mail's and the design components' (ADR-0018). */
+@import "tailwindcss" source("../../..");
+@source "../../../node_modules/@cloudflare/kumo/dist/**/*.{js,jsx,ts,tsx}";
+
+body {
+	margin: 0;
+}
+
+/* TipTap list styles */
+.ProseMirror ul {
+	list-style-type: disc;
+	padding-left: 1.5em;
+	margin-top: 0.5em;
+	margin-bottom: 0.5em;
+}
+
+.ProseMirror ol {
+	list-style-type: decimal;
+	padding-left: 1.5em;
+	margin-top: 0.5em;
+	margin-bottom: 0.5em;
+}
+
+.ProseMirror li {
+	margin-top: 0.25em;
+	margin-bottom: 0.25em;
+}
+
+/*
+ * A menu opens over whatever it was opened from. The compose window floats above the page
+ * (z-40) and a menu is drawn at the end of the document, so without an order of its own a
+ * menu opened inside the window would open underneath it.
+ */
+[data-kumo-component="DropdownMenu"][data-kumo-part="positioner"] {
+	z-index: 50;
+}
+
+/*
+ * The list of a select opens over what it was opened from in the same way, a dialog too: in
+ * the filter dialog the list of "Where it goes" lay under the dialog, which took the click.
+ * Kumo gives a select's positioner no part of its own, so it is found by the list it holds.
+ */
+[data-base-ui-portal] > [data-side]:has([role="listbox"]) {
+	z-index: 50;
+}
+
+/*
+ * A dialog lies over whatever it was opened from, the compose window too (z-40): "Send later"
+ * and the link of the editor are asked from inside it. A menu of a dialog stays above the
+ * dialog.
+ */
+[data-layer-dialog-backdrop],
+[data-layer-dialog-backdrop] + * {
+	z-index: 45;
+}

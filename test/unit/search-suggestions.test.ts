@@ -10,7 +10,7 @@
  */
 import { Folders, KNOWN_LIMITS } from "@podbay/mail/shared";
 import { afterEach, describe, expect, it } from "vitest";
-import { setLanguage } from "../../app/i18n/index.ts";
+import { setLanguage } from "../../apps/podbay/app/i18n/index.ts";
 import type { PastSearch } from "../../modules/mail/app/lib/past-searches.ts";
 import { parseSearchQuery, SEARCH_OPERATORS } from "../../modules/mail/app/lib/search-parser.ts";
 import {

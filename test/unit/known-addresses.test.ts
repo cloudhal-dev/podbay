@@ -237,7 +237,7 @@ describe("who learns and who asks (ADR-0012, decisions 14 and 19)", () => {
 			"modules/mail/worker/arrival.ts",
 			"modules/mail/worker/filing.ts",
 			"modules/mail/worker/durableObject/originals.ts",
-			"workers/app.ts",
+			"apps/podbay/workers/app.ts",
 		]) {
 			expect(source(file), file).not.toMatch(KNOWN);
 		}
@@ -248,7 +248,7 @@ describe("who learns and who asks (ADR-0012, decisions 14 and 19)", () => {
 		expect(leaving.match(/known\.learn\(/g)).toHaveLength(1);
 		const before = leaving.slice(0, leaving.indexOf("known.learn("));
 		expect(before).toContain("markSent(storage, id, outcome.serviceId");
-		const calls = ["workers", "packages/auth", "modules/mail/worker"]
+		const calls = ["apps/podbay/workers", "packages/auth", "modules/mail/worker"]
 			.flatMap((root) =>
 				readdirSync(root, { recursive: true, encoding: "utf8" }).map((name) => `${root}/${name}`),
 			)

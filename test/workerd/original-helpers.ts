@@ -10,7 +10,7 @@ import {
 	waitOnExecutionContext,
 } from "cloudflare:test";
 import { expect } from "vitest";
-import type worker from "../../workers/app.ts";
+import type worker from "../../apps/podbay/workers/app.ts";
 import {
 	Browser,
 	createMailbox,

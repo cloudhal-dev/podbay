@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceOf } from "../../app/lib/user-agent.ts";
+import { deviceOf } from "../../apps/podbay/app/lib/user-agent.ts";
 
 describe("the browser a session came from", () => {
 	it.each([

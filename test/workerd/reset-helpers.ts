@@ -8,7 +8,7 @@
  */
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { expect } from "vitest";
-import worker from "../../workers/app.ts";
+import worker from "../../apps/podbay/workers/app.ts";
 import { Browser, ORIGIN, seedUser, testEnv } from "./helpers.ts";
 import { FakeSender, type Handed } from "./sending-helpers.ts";
 

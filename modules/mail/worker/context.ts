@@ -6,7 +6,7 @@
  * it, mail's bindings, and the one thing mail sets on it itself, the mailbox's storage.
  *
  * The guard is a package and imports no module, so the shell hands it `enterMailbox` when it
- * makes it (`workers/index.ts`). The guard calls it once it has found a member's mailbox in the
+ * makes it (`apps/podbay/workers/index.ts`). The guard calls it once it has found a member's mailbox in the
  * index, before it decides on the route's right: the storage is reached from the row, by mail's
  * one function (`mailboxStub`, ADR-0029), never from the request (rule S2), and never for a
  * caller without a membership.

@@ -25,7 +25,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { type Check, read, repoFiles } from "./lib.ts";
 
-const UI_FILE = /^(app|packages\/ui|modules\/[^/]+\/app)\/.*\.(ts|tsx)$/;
+const UI_FILE = /^((apps|modules)\/[^/]+\/app|packages\/ui)\/.*\.(ts|tsx)$/;
 
 /** A part of the app with words of its own: the files that name them, and where its catalogs are. */
 export interface WordPlace {
@@ -36,7 +36,7 @@ export interface WordPlace {
 /** The shell's words, and each module's app side's (ADR-0018, decision 8). */
 export function wordPlaces(modules: readonly string[]): WordPlace[] {
 	return [
-		{ code: /^(app|packages\/ui)\/.*\.(ts|tsx)$/, catalogs: "app/i18n" },
+		{ code: /^(apps\/podbay\/app|packages\/ui)\/.*\.(ts|tsx)$/, catalogs: "apps/podbay/app/i18n" },
 		...modules.map((name) => ({
 			code: new RegExp(`^modules/${name}/app/.*\\.(ts|tsx)$`),
 			catalogs: `modules/${name}/app/i18n`,
@@ -129,7 +129,7 @@ export function catalogProblems(
 	language: string,
 	named: ReadonlyMap<string, string>,
 	catalog: Readonly<Record<string, string>>,
-	dir = "app/i18n",
+	dir = "apps/podbay/app/i18n",
 ): string[] {
 	const problems: string[] = [];
 	for (const [message, file] of named) {

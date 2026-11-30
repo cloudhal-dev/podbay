@@ -15,7 +15,7 @@ Podbay stores other people's mail. The way of working is part of the product: ev
    | The change touches | Load |
    |---|---|
    | A trust boundary: sign-in, authorisation, mail rendering, attachments, the sender, the agent and MCP, tokens, CI, dependencies | [`podbay-security`](../podbay-security/SKILL.md) |
-   | Anything under `app/` | [`podbay-ui`](../podbay-ui/SKILL.md) |
+   | Anything under `apps/podbay/app/`, `packages/ui/` or a module's `app/` | [`podbay-ui`](../podbay-ui/SKILL.md) |
    | `wrangler.jsonc`, a binding, a limit, a compatibility date or flag, or any statement about how Cloudflare behaves | [`podbay-cloudflare`](../podbay-cloudflare/SKILL.md) |
    | Any test, or code that needs one | [`podbay-testing`](../podbay-testing/SKILL.md) |
 

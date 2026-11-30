@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { setLanguage } from "../../app/i18n/index.ts";
+import { setLanguage } from "../../apps/podbay/app/i18n/index.ts";
 import { tr } from "../../modules/mail/app/i18n/tr.ts";
 import {
 	WORKER_LINE_WORDS,

@@ -28,6 +28,7 @@ import {
 	waitOnExecutionContext,
 } from "cloudflare:test";
 import { describe, expect, it, vi } from "vitest";
+import worker from "../../apps/podbay/workers/app.ts";
 import {
 	ARRIVAL_STALE_MS,
 	CLAIM_LEASE_MS,
@@ -37,7 +38,6 @@ import {
 	type ArrivalPointer,
 	arrivalPointer,
 } from "../../modules/mail/worker/lib/inbound-pointer.ts";
-import worker from "../../workers/app.ts";
 import { aMailboxThatAnswers, answered, on } from "./auto-reply-helpers.ts";
 import { Browser, createMailbox, inbound, json, mailboxName, mime, objectAt } from "./helpers.ts";
 import { stoppedAt } from "./original-helpers.ts";
