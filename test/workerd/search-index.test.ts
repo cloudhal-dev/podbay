@@ -403,11 +403,12 @@ describe("what is written to the index, and when (decisions 2 and 5)", () => {
 	});
 
 	it("binds only what it asks: free text with an operator that finds nothing answers nothing", async () => {
-		for (const params of [
+		const asked: Record<string, string>[] = [
 			{ query: "fatura", subject: "!!" },
 			{ query: "fatura -istanbul", from: "@" },
 			{ query: "-fatura", to: "..." },
-		]) {
+		];
+		for (const params of asked) {
 			const found = await search(params);
 			expect(found.totalCount, JSON.stringify(params)).toBe(0);
 			expect(found.emails, JSON.stringify(params)).toEqual([]);

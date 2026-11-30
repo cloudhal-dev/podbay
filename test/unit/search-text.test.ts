@@ -5,7 +5,7 @@
  * ADR-0031, decisions 2 and 4: what the search index holds of a message, and one folding of
  * letters on both sides of a search (`modules/mail/shared/search-text.ts`).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	fold,
 	indexedSender,
@@ -107,6 +107,32 @@ describe("what the index holds of a message (decision 2)", () => {
 		);
 		expect(indexedSender("Ada@Sender.Test")).toBe("ada@sender.test");
 		expect(indexedSender(null)).toBe("");
+	});
+
+	it("folds no more of a column than its bound, however much it is given", () => {
+		const folding: number[] = [];
+		const normalize = String.prototype.normalize;
+		const spy = vi.spyOn(String.prototype, "normalize").mockImplementation(function (
+			this: string,
+			form?: string,
+		) {
+			folding.push(this.length);
+			return normalize.call(this, form);
+		});
+		try {
+			searchTextOf(
+				row({
+					subject: "ﷺ".repeat(1_000_000),
+					sender: "s".repeat(1_000_000),
+					recipient: "r".repeat(1_000_000),
+					body: "b ".repeat(1_000_000),
+				}),
+			);
+		} finally {
+			spy.mockRestore();
+		}
+		// The subject, the sender and the recipients a field's bound each, the text its own.
+		expect(folding.filter((length) => length > MAX_INDEXED_FIELD)).toEqual([MAX_INDEXED_TEXT]);
 	});
 
 	it("finds a message that could not be read by its envelope sender only", () => {
