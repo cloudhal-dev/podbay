@@ -89,6 +89,27 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "POST", path: "/api/v1/mailboxes", right: "instance.manage" },
 	// Every mailbox on the instance, for owners and administrators: who owns it, never its mail.
 	{ method: "GET", path: "/api/v1/registry/mailboxes", right: "instance.manage" },
+	// The addresses of a mailbox (ADR-0036, decision 7): its own and its aliases. An address is
+	// the instance's to give, as a mailbox is; giving or taking one needs fresh proof and is a
+	// line of the record its owners read. They reach no mail and give no membership. The
+	// parameter is not `:mailboxId`, so the guard picks no mailbox and tells nobody which exist.
+	{
+		method: "GET",
+		path: "/api/v1/registry/mailboxes/:mailbox/addresses",
+		right: "instance.manage",
+	},
+	{
+		method: "POST",
+		path: "/api/v1/registry/mailboxes/:mailbox/addresses",
+		right: "instance.manage",
+		fresh: true,
+	},
+	{
+		method: "DELETE",
+		path: "/api/v1/registry/mailboxes/:mailbox/addresses/:address",
+		right: "instance.manage",
+		fresh: true,
+	},
 
 	// The signed-in person's own keys for programs
 	{ method: "GET", path: "/api/v1/keys", right: "session" },

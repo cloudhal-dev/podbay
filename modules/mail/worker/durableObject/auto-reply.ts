@@ -228,8 +228,13 @@ function dueBy(sql: SqlStorage, now: number): number {
 
 /** A message that arrived, as far as the reply is decided by it. */
 export interface Arrived {
-	/** The mailbox's own address: the name of its object in the index. */
+	/** The mailbox's own address, from its identity: the address the reply leaves from. */
 	address: string;
+	/**
+	 * Every address of the mailbox, its own first, then its aliases from the index (ADR-0036,
+	 * decision 10): the reply is owed when any is in To or Cc and never answers any of them.
+	 */
+	addresses?: readonly string[];
 	/** The envelope sender, from the arrival's own row. */
 	envelopeFrom: string;
 	facts: MessageFacts;
@@ -257,6 +262,7 @@ export function consider(
 		reply: held.reply,
 		now,
 		mailbox: arrived.address,
+		addresses: arrived.addresses,
 		envelopeFrom,
 		envelopeRoutesTo: mailboxAddressFor(envelopeFrom),
 		facts: arrived.facts,

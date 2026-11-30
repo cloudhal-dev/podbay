@@ -21,11 +21,11 @@ import {
 	runInDurableObject,
 } from "cloudflare:test";
 import { mailboxAddressFor } from "../../modules/mail/shared/inbound.ts";
+import { mailboxOfAddress } from "../../modules/mail/worker/lib/addresses.ts";
 import {
 	type ArrivalPointer,
 	arrivalPointer,
 } from "../../modules/mail/worker/lib/inbound-pointer.ts";
-import { mailboxNamed } from "../../modules/mail/worker/lib/mailbox-rpc.ts";
 import worker from "../../workers/app.ts";
 import { mailboxName, objectAt, testEnv } from "./helpers.ts";
 
@@ -148,7 +148,8 @@ export async function receive(
 	ctx: ExecutionContext,
 ): Promise<void> {
 	const address = mailboxAddressFor(String(message.to));
-	const known = address === null ? null : await mailboxNamed(testEnv.DB, address);
+	// The mailbox an address picks, its own or an alias (ADR-0036), as routing picks it.
+	const known = address === null ? null : await mailboxOfAddress(testEnv.DB, address);
 	const queue = known === null ? null : await holdQueue(known.address);
 	await worker.email(message, given, ctx);
 	if (queue === null) return;

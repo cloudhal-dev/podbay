@@ -132,6 +132,41 @@ describe("whether the automatic reply is owed (decision 9; RFC 3834)", () => {
 		expect(replyOwed(asked({ mailbox: " " }))).toEqual({ no: "not_addressed" });
 	});
 
+	describe("a mailbox with an alias treats every address as the mailbox (ADR-0036, decision 10)", () => {
+		const addresses = ["desk@example.com", "help@example.com"];
+
+		it("is owed when only the alias is in To or Cc", () => {
+			expect(
+				replyOwed(asked({ addresses, facts: factsWith({ recipients: ["HELP@example.com"] }) })),
+			).toEqual({ to: "ada@sender.test" });
+			// Without the alias the same message is not addressed to the mailbox.
+			expect(replyOwed(asked({ facts: factsWith({ recipients: ["help@example.com"] }) }))).toEqual({
+				no: "not_addressed",
+			});
+		});
+
+		it("never answers the alias itself, also under a +tag", () => {
+			expect(
+				replyOwed(
+					asked({
+						addresses,
+						envelopeFrom: "Help@Example.com",
+						envelopeRoutesTo: "help@example.com",
+					}),
+				),
+			).toEqual({ no: "no_sender" });
+			expect(
+				replyOwed(
+					asked({
+						addresses,
+						envelopeFrom: "help+loop@example.com",
+						envelopeRoutesTo: "help@example.com",
+					}),
+				),
+			).toEqual({ no: "no_sender" });
+		});
+	});
+
 	it("never answers mail that was filed in Spam or Trash, or whose sender is blocked", () => {
 		expect(replyOwed(asked({ outcome: { place: "spam", blocked: false } }))).toEqual({
 			no: "filed_away",

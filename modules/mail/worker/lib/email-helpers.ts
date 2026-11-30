@@ -31,19 +31,23 @@ export function getMailboxStub(env: Env, mailboxId: string): Promise<DurableObje
 // ── Sender Validation ──────────────────────────────────────────────
 
 /**
- * Normalise to/from addresses and validate the sender matches the mailbox.
- * Returns the normalised values or throws with a user-facing message.
+ * Normalise to/from addresses and check that `From` is one of the mailbox's `addresses`: its own
+ * or one of its aliases, read from the index each time by the caller and never taken from the
+ * request (ADR-0036, decision 9). Compared whole, after folding case only: a `+tag`, a space or
+ * any other address of the domain is refused. Asked at the press and again when the message
+ * leaves (ADR-0016, decision 15). Returns the normalised values or throws with a user-facing
+ * message.
  */
 export function validateSender(
 	to: string | string[],
 	from: string | { email: string; name: string },
-	mailboxId: string,
+	addresses: readonly string[],
 ): { toStr: string; fromEmail: string; fromDomain: string } {
 	const toStr = (Array.isArray(to) ? to.join(", ") : to).toLowerCase();
 	const fromEmail = (typeof from === "string" ? from : from.email).toLowerCase();
 
-	if (fromEmail !== mailboxId.toLowerCase()) {
-		throw new SenderValidationError("From address must match the mailbox email address");
+	if (fromEmail === "" || !addresses.some((one) => one.toLowerCase() === fromEmail)) {
+		throw new SenderValidationError("From address must be an address of the mailbox");
 	}
 
 	const fromDomain = fromEmail.split("@")[1];

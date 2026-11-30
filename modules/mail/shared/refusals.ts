@@ -8,6 +8,7 @@
  * it and never reaches a screen. A route that refuses with a code that is not here, or not in
  * the contract's list, fails `test/unit/refusal-words.test.ts`.
  */
+import { ADDRESS_CODES } from "./addresses.ts";
 import { NEEDS_ACKNOWLEDGEMENT_CODE } from "./attachment-risk.ts";
 import { IMAGE_SENDER_CODES } from "./image-senders.ts";
 import { SETTINGS_STALE } from "./mailbox-settings.ts";
@@ -33,7 +34,7 @@ export const MAIL_CODES = {
 	/** A key names a mailbox its maker is not a member of. */
 	keyMailbox: "KEY_MAILBOX",
 	keyLimit: "KEY_LIMIT",
-	/** A message whose From is not the mailbox's own address. */
+	/** A message whose From is not an address of the mailbox (ADR-0036, decision 9). */
 	sender: "WRONG_SENDER",
 	/** The mailbox sent as many messages as an hour allows, or a day. */
 	hourCap: "SEND_LIMIT_HOUR",
@@ -62,6 +63,7 @@ export const MAIL_REFUSALS = [
 	...new Set([
 		...Object.values(MAIL_CODES),
 		...Object.values(SEND_CODES),
+		...Object.values(ADDRESS_CODES),
 		...Object.values(SNOOZE_CODES),
 		...Object.values(RULE_CODES),
 		...Object.values(IMAGE_SENDER_CODES),

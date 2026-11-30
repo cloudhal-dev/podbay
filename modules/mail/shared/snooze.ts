@@ -34,18 +34,28 @@ export function snoozeRefusal(until: string | number, now: number): "past" | nul
 }
 
 /**
- * Whether the mailbox's address is among the addresses of a message's To (decision 6): a
- * message sent to the person directly is not hidden by mute. `to` is the To field as the
- * mailbox keeps it, addresses separated by commas; a `+tag` of the mailbox's address is the
- * mailbox's address, as the envelope is read (`mailboxAddressFor`).
+ * Whether one of the mailbox's addresses, its own or an alias (ADR-0036, decision 10), is among
+ * the addresses of a message's To (decision 6): a message sent to the person directly is not
+ * hidden by mute. `to` is the To field as the mailbox keeps it, addresses separated by commas;
+ * a `+tag` of an address of the mailbox is that address, as the envelope is read
+ * (`mailboxAddressFor`).
  */
-export function addressedDirectly(to: string | null | undefined, mailbox: string): boolean {
-	const own = mailboxAddressFor(mailbox);
-	if (own === null || typeof to !== "string") return false;
+export function addressedDirectly(
+	to: string | null | undefined,
+	mailbox: string | readonly string[],
+): boolean {
+	const own = (typeof mailbox === "string" ? [mailbox] : mailbox)
+		.map(mailboxAddressFor)
+		.filter((one): one is string => one !== null);
+	if (own.length === 0 || typeof to !== "string") return false;
 	return to
 		.split(",")
 		.map((one) => one.trim())
-		.some((one) => one !== "" && mailboxAddressFor(one) === own);
+		.some((one) => {
+			if (one === "") return false;
+			const address = mailboxAddressFor(one);
+			return address !== null && own.includes(address);
+		});
 }
 
 /**

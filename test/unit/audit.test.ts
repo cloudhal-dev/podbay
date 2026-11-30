@@ -126,6 +126,26 @@ describe("what a detail gives", () => {
 		expect(
 			projectDetail("mailbox.known_addresses_forgotten", JSON.stringify({ forgotten: 3 })),
 		).toEqual({});
+		// An address given or taken (ADR-0036): an address of the instance, and whether it was
+		// another mailbox's; nothing of a detail that is not of that form.
+		expect(projectDetail("mailbox.address_added", "address: help@example.com")).toEqual({
+			address: "help@example.com",
+			wasAnothers: false,
+		});
+		expect(
+			projectDetail("mailbox.address_added", "address: help@example.com, was: another mailbox"),
+		).toEqual({ address: "help@example.com", wasAnothers: true });
+		expect(projectDetail("mailbox.address_removed", "address: help@example.com")).toEqual({
+			address: "help@example.com",
+		});
+		for (const planted of [
+			"address: help@example.com, token: pbk_secret",
+			"address: <script>@example.com",
+			"address: help@example.com\nsecret",
+			"help@example.com",
+		]) {
+			expect(projectDetail("mailbox.address_added", planted), planted).toEqual({});
+		}
 	});
 
 	it("gives nothing a writer might add, and nothing from a detail that is not of its form", () => {

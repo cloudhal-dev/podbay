@@ -72,6 +72,13 @@ export type Filed =
 			auth_results: string | null;
 			/** What the rules are told about the message (ADR-0008); without them it is not answered. */
 			facts?: MessageFacts;
+			/**
+			 * Every address of the mailbox, its own and its aliases, read from the index by the
+			 * consumer when it files the message (ADR-0036, decision 10): the automatic reply and
+			 * mute treat each as the mailbox. Never read from the message. Without it, the mailbox
+			 * knows its own address only.
+			 */
+			addresses?: readonly string[];
 	  }
 	| { kind: "unparsed"; why: Unparsed; recipient: string; auth_results: string | null };
 

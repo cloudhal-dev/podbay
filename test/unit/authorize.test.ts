@@ -137,6 +137,10 @@ describe("route table", () => {
 			"GET /api/v1/mailboxes session",
 			"POST /api/v1/mailboxes instance.manage",
 			"GET /api/v1/registry/mailboxes instance.manage",
+			// A mailbox's addresses (ADR-0036, decision 7): the instance's to give, with fresh proof.
+			"GET /api/v1/registry/mailboxes/:mailbox/addresses instance.manage",
+			"POST /api/v1/registry/mailboxes/:mailbox/addresses instance.manage fresh",
+			"DELETE /api/v1/registry/mailboxes/:mailbox/addresses/:address instance.manage fresh",
 			"GET /api/v1/keys session",
 			"POST /api/v1/keys session fresh",
 			"DELETE /api/v1/keys/:keyId session",

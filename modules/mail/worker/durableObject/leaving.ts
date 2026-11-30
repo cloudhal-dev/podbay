@@ -21,8 +21,8 @@
  *
  * **The rules hold when it leaves** (decision 15), asked in this order: is the mailbox still
  * in the index; may the person who sent it still send here, and is the account still theirs;
- * for a reply the mailbox makes by itself, is that reply still on and saved as it was; is `From` still this
- * mailbox's address; does the message still fit what the service takes; do the caps allow
+ * for a reply the mailbox makes by itself, is that reply still on and saved as it was; is `From` still an
+ * address of this mailbox, its own or an alias, as the index says now (ADR-0036); does the message still fit what the service takes; do the caps allow
  * one more: the mailbox's own, then the instance's, which counts every mailbox in the index
  * (`../instance-sends`). A message 24 hours past its time does not leave.
  *
@@ -34,6 +34,7 @@ import { type Outcome, outcomeOfRefusal, SENDING } from "../../shared/sending";
 import { type SendEmailParams, sendEmail } from "../email-sender";
 import type { MailEnv as Env } from "../env";
 import { givePlace, instanceFreeAt, takePlace } from "../instance-sends";
+import { addressesOfOwn, noteLeft, noteRefused } from "../lib/addresses";
 import { SenderValidationError, validateSender } from "../lib/email-helpers";
 import { noticeSender } from "../lib/notice-sender";
 import {
@@ -220,6 +221,22 @@ export async function leaveNotice(
 
 type Left = "sent" | "waiting" | "failed" | "held" | "instance-full" | "skipped" | "gone";
 
+/** The address of a message's `From`, as the sender check read it. */
+const addressOfFrom = (from: string | { email: string }): string =>
+	(typeof from === "string" ? from : from.email).toLowerCase();
+
+/**
+ * Notes what the instance has seen of an address (ADR-0036, decision 12). It changes nothing
+ * that is sent: a note that cannot be written is logged and dropped.
+ */
+async function observed(note: () => Promise<void>): Promise<void> {
+	try {
+		await note();
+	} catch (error) {
+		log.warn("address.not_noted", errorFields(error));
+	}
+}
+
 /** How soon, at the least, a mailbox held by the instance's cap looks again. */
 const INSTANCE_AGAIN_MS = 1000;
 
@@ -282,8 +299,12 @@ async function leaveOne(
 
 	if (stored === null) return "skipped";
 	const message = fromStored(stored);
+	// `From` is still an address of this mailbox, its own or an alias, as the index says now
+	// (ADR-0036, decision 9): an alias taken since the press is refused here, and the message
+	// comes back to Drafts with its words (decision 6).
+	const addresses = await addressesOfOwn(env.DB, address);
 	try {
-		validateSender(message.to.map(addressOf), message.from, address);
+		validateSender(message.to.map(addressOf), message.from, addresses);
 	} catch (error) {
 		if (error instanceof SenderValidationError) return failed("sender");
 		throw error;
@@ -343,6 +364,7 @@ async function leaveOne(
 			if (skipped > 0) log.warn("known_addresses.skipped", { skipped });
 		}
 		log.info("send.left", { mailbox, message: id, attempt: seen.attempts + 1 });
+		await observed(() => noteLeft(env.DB, addressOfFrom(message.from), clock()));
 		return "sent";
 	}
 	// The service answered that it did not take the message: its place in the instance's count
@@ -353,6 +375,12 @@ async function leaveOne(
 		if (now === "failed" && automatic) forgetFailed(storage, id);
 		log.info("send.refused", { mailbox, message: id, code: outcome.code, state: now });
 		return now;
+	}
+	// What the instance has seen of the address: the service's code, when it gave one (ADR-0036,
+	// decision 12). Its own words are never kept.
+	const code = outcome.error;
+	if (/^E_[A-Z0-9_]{1,80}$/.test(code)) {
+		await observed(() => noteRefused(env.DB, addressOfFrom(message.from), code, clock()));
 	}
 	// `unknown` keeps its place in the caps: the message may have left.
 	if (!notLeft(outcome.error, outcome.error === "unknown")) return "skipped";

@@ -155,10 +155,26 @@ export async function claimFirstOwner(
 	return created;
 }
 
-/** Whether any mailbox is registered for an address. Used by inbound routing only. */
+/**
+ * Whether a mailbox has `address` as its own address. Used by the rules a message leaves under
+ * (`standing.ts`); inbound routing reads every address of a mailbox, aliases too
+ * (`mailbox_addresses`, ADR-0036).
+ */
 export async function mailboxExists(db: D1Database, address: string): Promise<boolean> {
 	const row = await db
 		.prepare(`select 1 as "present" from "mailboxes" where "address" = ?1`)
+		.bind(address)
+		.first<{ present: number }>();
+	return row !== null;
+}
+
+/**
+ * Whether `address` is an address of any mailbox, its own or an alias (ADR-0036, decision 2):
+ * a mailbox is never made at an address another mailbox answers to.
+ */
+export async function addressTaken(db: D1Database, address: string): Promise<boolean> {
+	const row = await db
+		.prepare(`select 1 as "present" from "mailbox_addresses" where "address" = ?1`)
 		.bind(address)
 		.first<{ present: number }>();
 	return row !== null;
@@ -281,8 +297,10 @@ export type CreateMailboxResult =
 	| { readonly ok: false; readonly reason: "exists" | "no_such_user" };
 
 /**
- * Register a mailbox and its first owner in one batch. `ownerUserId` gets the membership; the
- * creator gets none unless they are that person.
+ * Register a mailbox, its own address and its first owner in one batch. `ownerUserId` gets the
+ * membership; the creator gets none unless they are that person. An address that is already
+ * any mailbox's, its own or an alias, is refused: the primary key of `mailbox_addresses` holds
+ * that even when two creations race (ADR-0036, decision 2).
  */
 export async function createMailbox(
 	db: D1Database,
@@ -294,7 +312,7 @@ export async function createMailbox(
 		readonly createdBy: string;
 	},
 ): Promise<CreateMailboxResult> {
-	if (await mailboxExists(db, input.address)) return { ok: false, reason: "exists" };
+	if (await addressTaken(db, input.address)) return { ok: false, reason: "exists" };
 	const owner = await db
 		.prepare(`select 1 as "present" from "user" where "id" = ?1`)
 		.bind(input.ownerUserId)
@@ -312,6 +330,13 @@ export async function createMailbox(
 					 values (?1, ?2, ?3, ?4, ?5, ?6, ?1)`,
 				)
 				.bind(id, input.address, input.displayName, settings, now, input.createdBy),
+			// Its own address, which routing and the sender check read (ADR-0036, decision 2).
+			db
+				.prepare(
+					`insert into "mailbox_addresses" ("address", "mailbox_id", "own", "created_at", "created_by")
+					 values (?1, ?2, 1, ?3, ?4)`,
+				)
+				.bind(input.address, id, now, input.createdBy),
 			db
 				.prepare(
 					`insert into "memberships" ("mailbox_id", "user_id", "role", "created_at", "created_by")
@@ -330,8 +355,9 @@ export async function createMailbox(
 			),
 		]);
 	} catch (error) {
-		// Two creations of the same address raced; the unique index refused the second.
-		if (await mailboxExists(db, input.address)) return { ok: false, reason: "exists" };
+		// Two creations of the same address raced, or an alias was given it meanwhile; the unique
+		// index or the primary key refused this batch whole.
+		if (await addressTaken(db, input.address)) return { ok: false, reason: "exists" };
 		throw error;
 	}
 	return {
@@ -382,19 +408,37 @@ export async function updateMailboxSettings(
 	return (updated?.meta.changes ?? 0) === 1;
 }
 
-/** Remove the mailbox row; its memberships go with it (foreign key). */
+/**
+ * Remove the mailbox row; its memberships and its addresses go with it (foreign keys). Each of
+ * its aliases is recorded as taken, so a later gift of one says it was another mailbox's
+ * (ADR-0036, question 3).
+ */
 export async function deleteMailbox(
 	db: D1Database,
 	mailboxId: string,
 	actorUserId: string,
 	address: string,
 ): Promise<void> {
+	const now = new Date().toISOString();
+	const aliases = await db
+		.prepare(`select "address" from "mailbox_addresses" where "mailbox_id" = ?1 and "own" = 0`)
+		.bind(mailboxId)
+		.all<{ address: string }>();
 	await db.batch([
-		db.prepare(`delete from "mailboxes" where "id" = ?1`).bind(mailboxId),
-		auditStatement(
-			db,
-			{ actorUserId, action: "mailbox.deleted", target: address },
-			new Date().toISOString(),
+		...aliases.results.map((alias) =>
+			auditStatement(
+				db,
+				{
+					actorUserId,
+					// The form mail's `lib/addresses.ts` writes, which the audit log reads back.
+					action: "mailbox.address_removed",
+					target: address,
+					detail: `address: ${alias.address}`,
+				},
+				now,
+			),
 		),
+		db.prepare(`delete from "mailboxes" where "id" = ?1`).bind(mailboxId),
+		auditStatement(db, { actorUserId, action: "mailbox.deleted", target: address }, now),
 	]);
 }

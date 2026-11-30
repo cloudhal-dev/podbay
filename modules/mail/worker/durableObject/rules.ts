@@ -19,6 +19,8 @@
  * part of a statement, and nothing is compared as a pattern.
  */
 import { errorFields, log } from "@podbay/platform/log";
+import { ALIAS_LIMITS } from "../../shared/addresses";
+import { mailboxAddressFor } from "../../shared/inbound";
 import {
 	type BlockedSender,
 	evaluate,
@@ -209,7 +211,7 @@ function quietOf(
 	filed: originals.Filed,
 	id: string,
 	mailbox: string,
-	address: string | undefined,
+	addresses: readonly string[],
 ): { conversation: string | null; muted: boolean; direct: boolean } {
 	// One that could not be read joins no conversation: it is its own.
 	if (filed.kind !== "parsed") return { conversation: null, muted: false, direct: false };
@@ -217,12 +219,32 @@ function quietOf(
 	try {
 		return {
 			conversation,
-			...mute.atArrival(sql, conversation, filed.email.recipient, address ?? ""),
+			...mute.atArrival(sql, conversation, filed.email.recipient, addresses),
 		};
 	} catch (error) {
 		log.error("mute.not_read", { mailbox, ...errorFields(error) });
 		return { conversation, muted: false, direct: false };
 	}
+}
+
+/**
+ * Every address of the mailbox for a message that arrives: its own first, from its identity,
+ * then the aliases the consumer read from the index (ADR-0036, decision 10), each a plain
+ * address in lower case, at most one more than a mailbox's aliases may be. Nothing of the
+ * message is read for it. Without an identity there is no own address, and the aliases alone
+ * are not taken as the mailbox: nothing is answered and mute keeps the message as for any.
+ */
+export function addressesOfArrival(own: string | null, filed: originals.Filed): string[] {
+	if (own === null) return [];
+	const given = filed.kind === "parsed" ? (filed.addresses ?? []) : [];
+	const all = [own.toLowerCase()];
+	for (const one of given.slice(0, ALIAS_LIMITS.perMailbox + 1)) {
+		const address = typeof one === "string" ? mailboxAddressFor(one) : null;
+		if (address !== null && address === one.trim().toLowerCase() && !all.includes(address)) {
+			all.push(address);
+		}
+	}
+	return all;
 }
 
 /**
@@ -232,7 +254,7 @@ function quietOf(
  *
  * **The order** (ADR-0010, decision 8): the conversation is matched first, then mute, then the
  * rules. A message that comes into a muted conversation carries the mark, and is filed in
- * Archive instead of the Inbox unless the mailbox's address is in its To; a rule that sends it
+ * Archive instead of the Inbox unless one of the mailbox's addresses is in its To; a rule that sends it
  * to Spam or Trash still does (`placeOfArrival`). A message filed in the Inbox of a snoozed
  * conversation wakes it at once (decision 4).
  */
@@ -250,9 +272,11 @@ export async function file(
 		filed.kind === "parsed" && filed.facts !== undefined
 			? factsOf(filed.facts)
 			: factsOf({ from: envelopeFrom });
-	// The mailbox's own address is its identity's (ADR-0029, decision 5), never its name.
+	// The mailbox's own address is its identity's (ADR-0029, decision 5), never its name. Its
+	// aliases come with the arrival, from the index (ADR-0036, decision 10).
 	const own = identity.ownAddress(ctx);
-	const quiet = quietOf(storage.sql, filed, id, mailbox, own ?? undefined);
+	const addresses = addressesOfArrival(own, filed);
+	const quiet = quietOf(storage.sql, filed, id, mailbox, addresses);
 	const ruled = outcomeFor(storage.sql, facts, mailbox);
 	const outcome = { ...ruled, place: placeOfArrival(ruled.place, quiet.muted, quiet.direct) };
 	const stored = originals.fileArrival(storage, id, filed, now, { ...outcome, muted: quiet.muted });
@@ -276,7 +300,7 @@ export async function file(
 		const blocked = blockedOf(storage.sql).map((one) => one.sender);
 		const answer = autoReply.consider(
 			storage,
-			{ address, envelopeFrom, facts, outcome, blocked },
+			{ address, addresses, envelopeFrom, facts, outcome, blocked },
 			now,
 		);
 		if (answer === "queued") {

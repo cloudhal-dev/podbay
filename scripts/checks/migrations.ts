@@ -47,6 +47,7 @@ export const APPLIED: Readonly<Record<string, string>> = {
 	"d1/0012_data_place": "48ea0ec376648f97",
 	"d1/0013_second_step_grace": "6575c8d7f05d8bcf",
 	"d1/0014_recovery_addresses": "40683d871b8a7bf8",
+	"d1/0015_mailbox_addresses": "00454ef0dd7b5090",
 	"mailbox/1_initial_setup": "5fe8aed8a3881798",
 	"mailbox/2_add_email_threading": "8cc638214ea6e241",
 	"mailbox/3_add_draft_folder": "6dbc7e86bfb5f8fa",
