@@ -159,3 +159,31 @@ jobs:
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # Issue #91: the repository's settings against their record, as far as the run's own token can
+  # read them: the rulesets (without their bypass actors, which GitHub shows only to someone who
+  # may write them) against `.github/rulesets/`, and the settings of `.github/repository.json`
+  # that a reader may see. It fails on a difference either way. What the token cannot read is
+  # compared by the lead with `node scripts/repo-settings.ts` and their own `gh` login. It runs
+  # on main only (a push and the weekly run): a pull request cannot change a setting.
+  settings:
+    name: repository settings (against their record)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      # The repository's own script, run by Node alone: nothing is installed. The token is the
+      # run's own, read-only; it reaches the script through the environment.
+      - run: node scripts/repo-settings.ts --token
+        env:
+          READ_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
