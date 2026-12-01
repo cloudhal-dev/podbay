@@ -68,7 +68,13 @@ Each line is done when what was seen is written in section 5 with the date, and,
 
 ## 5. What was found
 
-Nothing yet. Each entry: the date, the step or line of section 4, what was done, what was seen, and the ledger entry or issue it led to.
+Each entry: the date, the step or line of section 4, what was done, what was seen, and the ledger entry or issue it led to.
+
+**2026-12-01, step 2, the public part** (public DNS and one request to the developer site's home page, nothing in the account):
+- `cloudhal.dev` has a null MX, an SPF record `v=spf1 -all` and a DMARC record `p=reject; sp=reject; adkim=s; aspf=s`.
+- Because an SPF record exists, onboarding will not add one: Cloudflare's `include:` is added to it by hand in step 7 (`runtime.email_routing.dns_records`), or the record says no host may send for the apex and receivers reject what Podbay sends. The DMARC record is kept as it is. Its strict alignment means a message passes DMARC only by a DKIM signature of `cloudhal.dev` itself; what the receiving end says is recorded in section 4's "Mail out".
+- `mail.cloudhal.dev` has no record, so the Custom Domain can be made.
+- The developer site's home page sets no cookie. Whether any page of it holds a sign-in session is still to be asked of whoever runs it.
 
 ## 6. When the check is over
 
