@@ -101,6 +101,8 @@ Each entry: the date, the step or line of section 4, what was done, what was see
 - Still to do for "mail in": a message near the size limit and one with files, an unlisted address, the original downloaded byte for byte, and search.
 - The observability page also said that volume-based pricing is live from 2026-12-01; usage beyond the plan is billed. Not read further.
 
+**2026-12-01, mail out (first look):** the lead answered one of the arrived messages from `test1@cloudhal.dev` to an outside mailbox. It left through the mailbox's alarm (the instance's send log counts one), and Email Sending's activity log for `cloudhal.dev` shows it *Delivered*. What the receiving end said about SPF, DKIM and DMARC is still to be read from the message's headers there, and the answer's place in the conversation at both ends.
+
 **2026-12-01, step 2, the public part** (public DNS and one request to the developer site's home page, nothing in the account):
 - `cloudhal.dev` has a null MX, an SPF record `v=spf1 -all` and a DMARC record `p=reject; sp=reject; adkim=s; aspf=s`.
 - Because an SPF record exists, onboarding will not add one: Cloudflare's `include:` is added to it by hand in step 7 (`runtime.email_routing.dns_records`), or the record says no host may send for the apex and receivers reject what Podbay sends. The DMARC record is kept as it is. Its strict alignment means a message passes DMARC only by a DKIM signature of `cloudhal.dev` itself; what the receiving end says is recorded in section 4's "Mail out".
