@@ -447,6 +447,8 @@ export default function Toolbar({
 	);
 	/** Set when an entry of More asks for a dialog, which then takes the focus, not the text. */
 	const asking = useRef(false);
+	/** More is held open by the bar, so a choice in a menu inside it can close it (below). */
+	const [moreOpen, setMoreOpen] = useState(false);
 
 	return (
 		<div
@@ -479,14 +481,13 @@ export default function Toolbar({
 			})}
 			{inMore.length > 0 && (
 				<DropdownMenu
+					open={moreOpen}
+					onOpenChange={setMoreOpen}
 					onOpenChangeComplete={(open) => {
-						// A choice from a menu inside More closes More from the inner menu, whose
-						// trigger goes with it, and the focus is left nowhere or on More itself
-						// (`finalFocus` is More's own popup's, and the inner menu gives the focus
-						// back to its own trigger's menu). The text takes it back then, and only then:
-						// a dialog, another open menu or a field outside the bar that took the focus
-						// keeps it.
-						// It looks a frame later, once every menu that closed has given its focus back.
+						// When More has closed, the text takes the focus back if it was left nowhere or
+						// on the bar; a dialog, another open menu or a field outside the bar that took
+						// the focus keeps it. It looks a frame later, once every menu that closed has
+						// given its focus back.
 						if (open) return;
 						requestAnimationFrame(() => {
 							const now = document.activeElement;
@@ -530,7 +531,20 @@ export default function Toolbar({
 												<DropdownMenu.SubTrigger icon={entry.icon}>
 													{entry.name}
 												</DropdownMenu.SubTrigger>
-												<DropdownMenu.SubContent>{entry.choices}</DropdownMenu.SubContent>
+												<DropdownMenu.SubContent
+													onClick={(event) => {
+														// A choice in a menu inside More did not close More: it stayed
+														// open with the focus in it. The choice closes it here.
+														if (
+															event.target instanceof Element &&
+															event.target.closest('[role^="menuitem"]') !== null
+														) {
+															setMoreOpen(false);
+														}
+													}}
+												>
+													{entry.choices}
+												</DropdownMenu.SubContent>
 											</DropdownMenu.Sub>
 										);
 									}
