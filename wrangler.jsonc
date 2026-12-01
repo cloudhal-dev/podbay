@@ -107,7 +107,7 @@
 		}
 	],
 	// The project's own instance for the live check (docs/live-check.md), built with
-	// CLOUDFLARE_ENV=cloudhal-dev: never under cloudhal.com (ADR-0003). Bindings are not inherited,
+	// CLOUDFLARE_ENV=cloudhal-dev, under the project's test domain (ADR-0003). Bindings are not inherited,
 	// so each is named again. The database's id is set once the database is made (step 3).
 	"env": {
 		"cloudhal-dev": {
