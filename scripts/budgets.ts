@@ -88,8 +88,15 @@ export const BUDGETS = {
 	 * the first load, which did not move.
 	 */
 	app: 1020 * KIB,
-	/** Set 2026-11-30 at 1,581,255 bytes measured. */
-	worker: 1630 * KIB,
+	/**
+	 * Set 2026-11-30 at 1,581,255 bytes measured. Re-set 2026-12-01 by the project lead's decision
+	 * at 1,655,003 bytes measured, to 2.5 MiB: the platform limits a Worker by its uncompressed
+	 * size only, 64 MiB (`limit.workers.script_size` in docs/cloudflare/ledger.json), and the
+	 * build was 6.9 MB uncompressed then. The Worker's size says nothing about how much mail a
+	 * mailbox holds, and five per cent of room stopped every change to the Worker. The budget stays
+	 * as a guard against a large library entering by mistake.
+	 */
+	worker: 2560 * KIB,
 } as const;
 
 export type Budget = keyof typeof BUDGETS;

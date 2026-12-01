@@ -1586,7 +1586,7 @@
 			"pageUpdated": "2026-11-18",
 			"verifiedAt": "2026-11-19",
 			"evidence": "There is no compressed size limit. Only the uncompressed bundle size counts.",
-			"code": ["docs/adr/0018-one-workspace-one-worker-many-modules.md"]
+			"code": ["docs/adr/0018-one-workspace-one-worker-many-modules.md", "scripts/budgets.ts"]
 		},
 		{
 			"id": "runtime.static_assets.one_collection",
