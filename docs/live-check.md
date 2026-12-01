@@ -1,0 +1,75 @@
+# The live check on cloudhal.dev
+
+The first time Podbay runs on Cloudflare's network, with real mail in and out. Everything before this was proven in the local runtime; this page is the plan for proving it on the platform, and the record of what was found. It answers [#27](https://github.com/cloudhal-dev/podbay/issues/27) and the parts of [#28](https://github.com/cloudhal-dev/podbay/issues/28) and [#33](https://github.com/cloudhal-dev/podbay/issues/33) that only a real account can answer. It is not the release: the release waits for the full audit ([#22](https://github.com/cloudhal-dev/podbay/issues/22)).
+
+## 1. What was decided (the project lead, 2026-12-01)
+
+| Question | Decision | Why |
+|---|---|---|
+| Where it is served | `https://mail.cloudhal.dev` | [ADR-0003](adr/0003-project-home-on-cloudhal-dev.md): no running instance under `cloudhal.com`, whose mail and sessions are the company's |
+| Its addresses | `@cloudhal.dev` | The project's test mail domain (ADR-0003, decision 2). `cloudhal.dev` receives no mail today (a null MX) |
+| Which account | The account that holds the `cloudhal.dev` zone, narrowed | Email Routing is set up for "a domain from your Cloudflare account", a Custom Domain cannot be on "a zone you do not own", and giving a subdomain its own zone in another account is Enterprise only (`plan.email_routing.zone_in_account`, `plan.dns.subdomain_setup_enterprise` in the [ledger](cloudflare/ledger.json)). #27's separate throwaway account does not fit this domain, so #27 is amended |
+| The plan | Workers Paid, already on the account | Sending to any outside recipient needs it (`plan.email_sending.workers_paid`) |
+| Who uses it | The team, with test accounts, until the audit | Nobody relies on it; a finding of the audit touches no one's real mail |
+| What is switched on | The assistant and MCP stay off (`AGENT_ENABLED`, `MCP_ENABLED` `"false"`) | [#26](https://github.com/cloudhal-dev/podbay/issues/26) is its own step, later |
+
+**How the account is narrowed:** routing rules for the listed addresses only, never a catch-all; `EMAIL_ADDRESSES` lists the same addresses, so no other mailbox can be made; `workers_dev` and `preview_urls` off, so the Worker answers only on its own hostname; the deploy uses an API token made for this and nothing else, held by the lead's own Wrangler login; nothing in the Worker holds an account credential (rule S14).
+
+**Still to choose before step 3:** where the data rests (`DATA_PLACE`: `none`, `eu`, `us`). It is asked once and cannot be changed afterwards ([architecture](architecture.md#5-the-installer-contract)).
+
+## 2. Who does what
+
+- **The lead** signs in to Cloudflare and runs `wrangler login`, in their own browser and terminal. Nobody else types a Cloudflare password, a token or a payment detail.
+- **Claude** prepares every change in the repository, runs the commands the lead has agreed to one at a time, drives the dashboard in the lead's Chrome when the lead asks, and writes down what was seen. Every step that changes the account, DNS or mail is said first, with how it is undone, and waits for the lead's yes.
+- Secrets (`AUTH_SECRET`, `SETUP_TOKEN`) are generated on the machine and handed to `wrangler secret put` on its standard input. They are never printed, pasted into a chat, or committed.
+
+## 3. The steps
+
+Each step says what it changes and how it is undone. A step that fails stops the plan; what was seen is written in section 5 before anything else is tried.
+
+| # | Step | Changes | Undone by |
+|---|---|---|---|
+| 1 | **The configuration**, in a pull request: a Wrangler environment `cloudhal-dev` in `wrangler.jsonc` with `DOMAINS`, `EMAIL_ADDRESSES`, `NOTICE_FROM`, `DATA_PLACE`, the resources' names and ids, the route `mail.cloudhal.dev` as a Custom Domain, and `workers_dev` and `preview_urls` false. The build selects it with `CLOUDFLARE_ENV=cloudhal-dev` and writes one flattened `wrangler.json`, which `wrangler deploy` uses as it is (`tooling.vite.cloudflare_env`). Checked offline with `wrangler deploy --dry-run` before anything is made | The repository only | Reverting the pull request |
+| 2 | **Look before changing**: the DNS records of `cloudhal.dev` (the null MX, any SPF and DMARC), whether `mail.cloudhal.dev` is free, whether the developer site on `cloudhal.dev` holds sign-in sessions (a running Podbay shares its site, [architecture](architecture.md#6-where-podbay-is-hosted-by-the-project)), and the account's plan | Nothing | — |
+| 3 | **The resources**, in the chosen place: the D1 database, the R2 bucket and the queue `podbay-inbound` (`wrangler d1 create`, `wrangler r2 bucket create`, `wrangler queues create`); their ids go into step 1's environment | Three new, empty resources | Deleting them |
+| 4 | **The secrets** `AUTH_SECRET` and `SETUP_TOKEN` (`wrangler secret put`, from standard input) | Two secrets on the Worker | `wrangler secret delete` |
+| 5 | **The index database's migrations** (`wrangler d1 migrations apply DB --remote`) | The tables of the index | Deleting the database (it holds nothing yet) |
+| 6 | **The deploy** of the built Worker. The Durable Object classes are made by their migrations at deployment (`runtime.durable_objects.migrations.at_deploy`); the Custom Domain makes its own DNS record and certificate (`config.routes.custom_domain`). Then `GET https://mail.cloudhal.dev/api/health` answers `ok`, `setUp: false`, the schema and the place | The Worker, its record and certificate for `mail.cloudhal.dev` | `wrangler delete`, which removes the Worker and its Custom Domain |
+| 7 | **Mail for the domain.** The null MX is removed (onboarding fails while a non-Cloudflare MX exists, `runtime.email_routing.mx_conflict`); `cloudhal.dev` is onboarded to Email Routing and Email Sending, which add MX, DKIM, SPF where none exists, the `cf-bounce` records and DMARC `p=reject` where none exists (`runtime.email_routing.dns_records`, `runtime.email_sending.dns_records`); one routing rule per listed address sends it to the Worker | The domain's mail records | Removing the rules and the onboarding, and putting the null MX back |
+| 8 | **The first owner** through `/setup` with the setup token; the authenticator app; one mailbox per listed address; each team member invited to theirs | Data in the instance | Deleting the mailboxes, or the whole instance by steps 6, 5 and 3 |
+
+## 4. What the check must prove
+
+Each line is done when what was seen is written in section 5 with the date, and, for a fact about the platform, in the [ledger](cloudflare/ledger.json).
+
+**Mail in** (ADR-0015, ADR-0030)
+- A message from an outside mailbox arrives at a listed address: the handler stores the original in R2, the queue's consumer files it, and it is in the inbox within seconds. The original downloads byte for byte.
+- A message to an unlisted `@cloudhal.dev` address is not delivered to Podbay.
+- A message near the size limit, and one with attachments, arrive whole.
+- Search finds the arrived message by a word of its text (ADR-0031).
+
+**Mail out** (ADR-0016)
+- A message to an outside address leaves through the alarm after the undo window, arrives, and passes SPF, DKIM and DMARC at the receiving end (what its headers say there is recorded).
+- A message sent for later leaves at its time, from the alarm of a mailbox nobody has open.
+- A reply arrives in the right conversation at the outside mailbox and back.
+- The service's own message id, and which delivery, bounce and complaint events the platform documents and actually gives (#33).
+
+**Authentication results** (#28, ADR-0015 decision 19)
+- One message sent by hand with a forged `Authentication-Results` field carrying the platform's identifier: what arrives is recorded. The line in the app stays off until this is in the ledger.
+
+**The open app** (ADR-0013, #27)
+- A second tab sees new mail without a reload. After the mailbox object has slept, a connection is still found by its tag; how an answered `ping` is billed is read from the account's usage.
+
+**Around it**
+- An export of a test mailbox downloads and opens (ADR-0032).
+- The size a mailbox reads of itself matches what the dashboard shows for its object (ADR-0040).
+- The response headers on `mail.cloudhal.dev` are the generated `_headers` (`pnpm e2e` proves them locally only).
+- Nothing in the Worker's logs carries an address, a subject or a body (rule S7).
+
+## 5. What was found
+
+Nothing yet. Each entry: the date, the step or line of section 4, what was done, what was seen, and the ledger entry or issue it led to.
+
+## 6. When the check is over
+
+The team keeps using the instance with test accounts until the audit. If it is taken down instead, steps 8 to 3 are undone in reverse, and the null MX is put back on `cloudhal.dev`. Either way, [status](status.md) and the [roadmap](roadmap.md) say what was proven on the platform, and #27, #28 and #33 are closed or narrowed by what section 5 records.

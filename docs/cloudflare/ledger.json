@@ -554,13 +554,14 @@
 			"kind": "limit",
 			"relies": "An inbound message is at most 25 MiB. Larger mail never reaches the Worker, and Podbay refuses a declared size above it all the same; an original is never larger.",
 			"source": "https://developers.cloudflare.com/email-service/platform/limits/",
-			"pageUpdated": "2026-11-24",
-			"verifiedAt": "2026-11-29",
+			"pageUpdated": "2026-11-30",
+			"verifiedAt": "2026-12-01",
 			"evidence": "| **Inbound message size** | 25 MiB | Messages larger than this are rejected |",
 			"code": [
 				"docs/architecture.md",
 				"modules/mail/shared/original.ts",
-				"modules/mail/worker/arrival.ts"
+				"modules/mail/worker/arrival.ts",
+				"docs/live-check.md"
 			]
 		},
 		{
@@ -686,9 +687,9 @@
 			"relies": "Cloudflare documents Email Sending as a beta.",
 			"source": "https://developers.cloudflare.com/email-service/",
 			"pageUpdated": "2026-11-24",
-			"verifiedAt": "2026-11-29",
+			"verifiedAt": "2026-12-01",
 			"evidence": "- **Email Sending** Beta sends outbound transactional emails. Available on Free and Paid plans",
-			"code": ["docs/architecture.md"]
+			"code": ["docs/architecture.md", "docs/live-check.md"]
 		},
 		{
 			"id": "plan.email_sending.workers_paid",
@@ -696,9 +697,9 @@
 			"relies": "Sending to any recipient needs the Workers Paid plan.",
 			"source": "https://developers.cloudflare.com/email-service/platform/pricing/",
 			"pageUpdated": "2026-11-24",
-			"verifiedAt": "2026-11-29",
+			"verifiedAt": "2026-12-01",
 			"evidence": "Sending to any other recipient requires the Workers Paid plan.",
-			"code": ["docs/architecture.md"],
+			"code": ["docs/architecture.md", "docs/live-check.md"],
 			"note": "The sentence before it: \"On the Workers Free plan, Email Sending sends only to verified destination addresses in your account.\" The limits page (2026-11-24) says the same per plan: \"**Workers Paid plan, with a sending domain**: Any recipient.\""
 		},
 		{
@@ -707,9 +708,9 @@
 			"relies": "Workers Paid includes 3,000 outbound mails a month. After that the price is $0.35 per 1,000.",
 			"source": "https://developers.cloudflare.com/email-service/platform/pricing/",
 			"pageUpdated": "2026-11-24",
-			"verifiedAt": "2026-11-29",
+			"verifiedAt": "2026-12-01",
 			"evidence": "3,000 included per month, then $0.35 per 1,000 emails",
-			"code": ["docs/architecture.md"]
+			"code": ["docs/architecture.md", "docs/live-check.md"]
 		},
 		{
 			"id": "plan.email_sending.verified_destinations",
@@ -717,9 +718,9 @@
 			"relies": "On Workers Free, Podbay can send only to the account's verified destination addresses, at no charge. Since 2026-11-24 this is Email Sending on the Free plan; before, it was Email Routing's sending alone.",
 			"source": "https://developers.cloudflare.com/email-service/platform/pricing/",
 			"pageUpdated": "2026-11-24",
-			"verifiedAt": "2026-11-29",
+			"verifiedAt": "2026-12-01",
 			"evidence": "Sends to verified destination addresses are free on every plan, including when only Email Routing is configured.",
-			"code": ["docs/architecture.md"],
+			"code": ["docs/architecture.md", "docs/live-check.md"],
 			"note": "Changelog, 2026-11-24 (https://developers.cloudflare.com/changelog/post/2026-11-24-email-sending-workers-free/): \"Email Sending is now available on the Workers Free plan for sending to the verified destination addresses in your account.\" A send to any other address on Free is refused with `E_RECIPIENT_PLAN_RESTRICTED`, which Podbay reads as final (runtime.send_email.error_codes)."
 		},
 		{
@@ -728,9 +729,9 @@
 			"relies": "Receiving mail works on Workers Free and on Workers Paid.",
 			"source": "https://developers.cloudflare.com/email-service/platform/pricing/",
 			"pageUpdated": "2026-11-24",
-			"verifiedAt": "2026-11-29",
+			"verifiedAt": "2026-12-01",
 			"evidence": "Email Sending and Email Routing are available on both the Workers Free and Workers Paid plans.",
-			"code": ["docs/architecture.md"]
+			"code": ["docs/architecture.md", "docs/live-check.md"]
 		},
 		{
 			"id": "wrangler.d1_databases",
@@ -967,10 +968,14 @@
 			"kind": "limit",
 			"relies": "On the Workers Free plan the handler can be stopped while it parses a costly message. The arrival's row and the stored original are there by then, so the next arrival finishes the message or files it as `interrupted`.",
 			"source": "https://developers.cloudflare.com/email-service/platform/limits/",
-			"pageUpdated": "2026-11-24",
-			"verifiedAt": "2026-11-29",
+			"pageUpdated": "2026-11-30",
+			"verifiedAt": "2026-12-01",
 			"evidence": "On the Workers Free plan, complex handlers may exceed these limits and fail to process a message.",
-			"code": ["modules/mail/worker/arrival.ts", "modules/mail/worker/durableObject/originals.ts"]
+			"code": [
+				"modules/mail/worker/arrival.ts",
+				"modules/mail/worker/durableObject/originals.ts",
+				"docs/live-check.md"
+			]
 		},
 		{
 			"id": "limit.workers.cpu_time",
@@ -2422,13 +2427,14 @@
 			"kind": "runtime",
 			"relies": "A catch-all exists for the apex only; an alias on a subdomain needs a literal rule.",
 			"source": "https://developers.cloudflare.com/email-service/configuration/subdomains/",
-			"pageUpdated": "2026-11-24",
-			"verifiedAt": "2026-11-30",
+			"pageUpdated": "2026-11-30",
+			"verifiedAt": "2026-12-01",
 			"evidence": "Catch-all rules are only available for the apex domain.",
 			"code": [
 				"docs/adr/0036-a-mailbox-answers-to-more-than-one-address.md",
 				"modules/mail/shared/addresses.ts",
-				"apps/podbay/app/admin/MailboxAddresses.tsx"
+				"apps/podbay/app/admin/MailboxAddresses.tsx",
+				"docs/live-check.md"
 			],
 			"note": "The configuration schema of the installed Wrangler 4.168.0 (`addresses`) says more: \"The zone catch-all also receives mail for every subdomain in the zone that has no literal rule.\" The two disagree; ADR-0036 builds for the page, the narrower one."
 		},
@@ -2903,6 +2909,125 @@
 				"modules/mail/worker/lib/picture-sources.ts"
 			],
 			"note": "Whether `getAttribute` gives a value with its character references decoded is not said on the page. Seen in the local runtime on 2026-11-30 and pinned in test/workerd/inline-pictures.test.ts: it gives the value as written, `a&amp;b.png` for `src=\"a&amp;b.png\"` and `&#100;ata:x` for `src=\"&#100;ata:x\"`, references not decoded. The check holds either way: it decodes named references itself and refuses any value with a numeric one (`sourceVerdict`, after the security review of 2026-11-30)."
+		},
+		{
+			"id": "plan.email_routing.zone_in_account",
+			"kind": "plan",
+			"relies": "Email Routing is set up for a zone of the account the instance deploys to, so the live instance runs in the account that holds cloudhal.dev.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/domains/",
+			"pageUpdated": "2026-11-30",
+			"verifiedAt": "2026-12-01",
+			"evidence": "Choose a domain from your Cloudflare account.",
+			"code": ["docs/live-check.md"],
+			"note": "No page says whether a routing rule may send mail to a Worker in another account. Wrangler 4.168.0 plans rules under `/accounts/${accountId}/email/routing/rules/plan` and finds the Worker under the same account (wrangler-dist/cli.js)."
+		},
+		{
+			"id": "runtime.email_routing.mx_conflict",
+			"kind": "runtime",
+			"relies": "Onboarding fails while non-Cloudflare MX records exist, so the null MX of cloudhal.dev is removed first.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/domains/",
+			"pageUpdated": "2026-11-30",
+			"verifiedAt": "2026-12-01",
+			"evidence": "Email Routing onboarding fails with error 2008, \"Non-Cloudflare MX records exist\".",
+			"code": ["docs/live-check.md"],
+			"note": "The page does not name a null MX (\"0 .\"); that it counts as a non-Cloudflare MX is inferred, and step 7 of the live check records what happens."
+		},
+		{
+			"id": "runtime.email_routing.dns_records",
+			"kind": "runtime",
+			"relies": "Onboarding adds MX and a routing DKIM record; it adds SPF only where none exists and keeps an existing DMARC.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/domains/",
+			"pageUpdated": "2026-11-30",
+			"verifiedAt": "2026-12-01",
+			"evidence": "If you already have an SPF record, add the Cloudflare `include:` manually",
+			"code": ["docs/live-check.md"],
+			"note": "The same page: \"Cloudflare adds the required `MX` records and a DKIM record at `cf2024-1._domainkey.<yourdomain>`.\" and \"If a DMARC record already exists, Cloudflare keeps it unchanged.\""
+		},
+		{
+			"id": "plan.email_service.cloudflare_dns",
+			"kind": "plan",
+			"relies": "The instance's mail domain uses Cloudflare DNS.",
+			"source": "https://developers.cloudflare.com/email-service/get-started/send-emails/",
+			"pageUpdated": "2026-11-30",
+			"verifiedAt": "2026-12-01",
+			"evidence": "You must be using Cloudflare DNS to use Email Service.",
+			"code": ["docs/live-check.md"]
+		},
+		{
+			"id": "runtime.email_routing.subdomain_same_zone",
+			"kind": "runtime",
+			"relies": "Addresses on a subdomain are routed within the same zone; a subdomain delegated as its own zone is not documented.",
+			"source": "https://developers.cloudflare.com/email-service/configuration/subdomains/",
+			"pageUpdated": "2026-11-30",
+			"verifiedAt": "2026-12-01",
+			"evidence": "You can extend either service to subdomains of the same zone",
+			"code": ["docs/live-check.md"],
+			"note": "The older Email Routing text said \"any subdomain of any zone in your account\"; its address now redirects to this page, which is narrower, and Podbay builds for the narrower."
+		},
+		{
+			"id": "plan.dns.subdomain_setup_enterprise",
+			"kind": "plan",
+			"relies": "A subdomain cannot be its own zone in another account except on Enterprise, so the live check does not use a separate account.",
+			"source": "https://developers.cloudflare.com/dns/zone-setups/subdomain-setup/setup/",
+			"pageUpdated": "2026-04-29",
+			"verifiedAt": "2026-12-01",
+			"evidence": "Subdomain setup is only available for Enterprise accounts.",
+			"code": ["docs/live-check.md"],
+			"note": "move-to-new-account (updated 2026-04-16): such a zone may be \"within a different account\"."
+		},
+		{
+			"id": "runtime.email_sending.dns_records",
+			"kind": "runtime",
+			"relies": "Onboarding a sending domain adds bounce MX, SPF and DKIM under cf-bounce, and DMARC p=reject only where none exists.",
+			"source": "https://developers.cloudflare.com/email-service/concepts/email-authentication/",
+			"pageUpdated": "2026-11-17",
+			"verifiedAt": "2026-12-01",
+			"evidence": "When you onboard a domain to Email Sending and the domain has no DMARC record, Cloudflare adds a `p=reject` record.",
+			"code": ["docs/live-check.md"],
+			"note": "Domains page (updated 2026-11-30): \"Email Sending creates DNS records on a `cf-bounce.` subdomain of your domain to handle bounce processing.\""
+		},
+		{
+			"id": "runtime.workers.custom_domain",
+			"kind": "runtime",
+			"relies": "The live instance is served on a Custom Domain, which makes its own DNS record and certificate.",
+			"source": "https://developers.cloudflare.com/workers/configuration/routing/custom-domains/",
+			"pageUpdated": "2026-11-12",
+			"verifiedAt": "2026-12-01",
+			"evidence": "Cloudflare will create DNS records and issue necessary certificates on your behalf.",
+			"code": ["docs/live-check.md"],
+			"note": "The same page: \"You cannot create a Custom Domain on a hostname with an existing CNAME DNS record or on a zone you do not own.\" Configured with `custom_domain: true` on a pattern under `routes`."
+		},
+		{
+			"id": "tooling.wrangler.workers_dev_default",
+			"kind": "tooling",
+			"relies": "With routes set the Worker is not on workers.dev unless enabled; the live environment also sets workers_dev and preview_urls false itself.",
+			"source": "https://developers.cloudflare.com/workers/wrangler/configuration/",
+			"pageUpdated": null,
+			"verifiedAt": "2026-12-01",
+			"evidence": "Defaults to `true` when the configuration has no `route` or `routes`, and `false` otherwise.",
+			"code": ["docs/live-check.md"],
+			"note": "preview_urls: \"If no setting exists, its initial value depends on `workers_dev`.\""
+		},
+		{
+			"id": "runtime.durable_objects.migrations_at_deploy",
+			"kind": "runtime",
+			"relies": "The SQLite class migrations in wrangler.jsonc run on the first deploy without another step.",
+			"source": "https://developers.cloudflare.com/durable-objects/reference/durable-object-class-migrations-legacy/",
+			"pageUpdated": "2026-09-28",
+			"verifiedAt": "2026-12-01",
+			"evidence": "All migrations are applied at deployment.",
+			"code": ["docs/live-check.md"]
+		},
+		{
+			"id": "tooling.vite.cloudflare_env",
+			"kind": "tooling",
+			"relies": "The live build selects the Wrangler environment with CLOUDFLARE_ENV and writes one flattened wrangler.json, which wrangler deploy uses as it is.",
+			"source": "https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/",
+			"pageUpdated": "2026-10-12",
+			"verifiedAt": "2026-12-01",
+			"evidence": "you select a Cloudflare environment at dev or build time by providing the `CLOUDFLARE_ENV` environment variable.",
+			"code": ["docs/live-check.md"],
+			"note": "The same page: \"specifying `CLOUDFLARE_ENV` when running `vite preview` or `wrangler deploy` will have no effect.\" Its date is the page's dateModified metadata; it shows none in its text. The installed plugin 1.70.2 reads CLOUDFLARE_ENV the same way."
 		}
 	]
 }
