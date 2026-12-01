@@ -84,6 +84,15 @@ Each entry: the date, the step or line of section 4, what was done, what was see
 - About two minutes after the deploy, two requests (the page and health) were answered 500 with a 17-byte plain-text body that was not kept; every request after that, 24 of them over the page, health and sign-in, was 200. Taken to be the Custom Domain still being set up; not confirmed.
 - The page's eight headers are exactly the generated `apps/podbay/public/_headers` (content policy, frame and type options, referrer, HSTS, both cross-origin policies, permissions). Health carries the API's policy (`default-src 'none'; frame-ancestors 'none'; sandbox`), `nosniff` and `same-origin` resources.
 
+**2026-12-01, step 7** (in the lead's Chrome, on the dashboard):
+- Before: the zone had the null MX, `v=spf1 -all`, the DMARC record, the developer site's Worker on the apex and the Custom Domain `mail.cloudhal.dev`. Email Routing was already enabled for the zone, with its records missing and no rule; its catch-all was `Drop`, disabled.
+- The dashboard asked for an apex SPF of `v=spf1 include:_spf.mx.cloudflare.net ~all`. To keep one SPF record (two break SPF), the existing record was edited to exactly that value; the dashboard then took it as its own. It is softer than the `-all` it replaced; the DMARC record's `p=reject` is what receivers act on.
+- The null MX was deleted (the first confirmation did not take; the second did), and Email Routing's missing records were added: MX `route1` to `route3.mx.cloudflare.net` (4, 10, 24) and the DKIM record `cf2024-1._domainkey`. The dashboard calls them locked.
+- Email Sending was onboarded for the apex: MX, SPF and DKIM under `cf-bounce`, as `runtime.email_sending.dns_records` says. The onboarding listed a DMARC record `v=DMARC1; p=reject;` to add; the existing one was kept and no second record appeared.
+- Three routing rules, each `test1@`, `test2@` or `test3@cloudhal.dev` → *Send to a Worker* → `podbay-cloudhal-dev`, all active; the catch-all stays `Drop`, disabled.
+- Public DNS (1.1.1.1) afterwards: the three MX, one SPF, the DKIM record, the DMARC record unchanged, and the `cf-bounce` records.
+- Found on the way: the account already sends for 14 domains, and its daily sending quota (5,000) is shared by all of them; 174 were used that day before the check. Podbay's own cap for the instance is separate (`0008`).
+
 **2026-12-01, step 2, the public part** (public DNS and one request to the developer site's home page, nothing in the account):
 - `cloudhal.dev` has a null MX, an SPF record `v=spf1 -all` and a DMARC record `p=reject; sp=reject; adkim=s; aspf=s`.
 - Because an SPF record exists, onboarding will not add one: Cloudflare's `include:` is added to it by hand in step 7 (`runtime.email_routing.dns_records`), or the record says no host may send for the apex and receivers reject what Podbay sends. The DMARC record is kept as it is. Its strict alignment means a message passes DMARC only by a DKIM signature of `cloudhal.dev` itself; what the receiving end says is recorded in section 4's "Mail out".
