@@ -29,12 +29,34 @@ export const AUTHENTICATION_METHODS = ["spf", "dkim", "dmarc"] as const;
 export type AuthenticationMethod = (typeof AUTHENTICATION_METHODS)[number];
 
 /**
+ * The result words RFC 8601 registers for these methods (section 2.7), and no other: a word
+ * outside this list is not given, whatever its form.
+ */
+export const AUTHENTICATION_RESULTS = [
+	"pass",
+	"fail",
+	"softfail",
+	"neutral",
+	"none",
+	"temperror",
+	"permerror",
+	"policy",
+] as const;
+export type AuthenticationResult = (typeof AUTHENTICATION_RESULTS)[number];
+
+/**
  * What the receiving platform recorded about a message when it arrived: its identifier and
  * each result it wrote, in its order. It is the platform's statement, never Podbay's finding.
  */
 export interface Authentication {
 	identifier: string;
-	results: { method: AuthenticationMethod; result: string }[];
+	/** The first result written for each method, in the field's order: one at most for each. */
+	results: { method: AuthenticationMethod; result: AuthenticationResult }[];
+	/**
+	 * Whether the field was read whole. False when it was cut where Podbay keeps no more of it
+	 * (`AUTH_RESULTS_MAX`) or inside a quoted string, so results after the cut are not known.
+	 */
+	whole: boolean;
 }
 
 /** The answer of `GET …/emails/:id/original`. */
@@ -57,7 +79,7 @@ export interface OriginalAnswer {
 /**
  * Whether the platform's statement about SPF, DKIM and DMARC is given out and shown (ADR-0015,
  * decisions 18 and 19). Two things come before the line is shown to anyone. The first is the
- * tests in the Workers runtime (`test/workerd/original.test.ts`): a forged second field is not
+ * tests in the Workers runtime (`test/workerd/original-routes.test.ts`): a forged second field is not
  * taken, and the identifier must be the platform's. The second is one message with a forged
  * field of the platform's own identifier, sent by hand to a real domain, with what arrived
  * recorded in the ledger (`runtime.email.authentication_results.forged`). Both are done: the

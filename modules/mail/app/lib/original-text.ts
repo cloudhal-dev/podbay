@@ -69,19 +69,24 @@ export function markOriginal(text: string): OriginalPiece[] {
  * What the platform recorded about SPF, DKIM and DMARC, as a sentence (decision 18). It is the
  * platform's statement and is said as that: no tick, no colour, no word of Podbay's own about
  * the results, and nothing about who wrote the message. The results are the platform's words
- * and are written as it wrote them.
+ * and are written as it wrote them. A record that was not read to its end says so, since a
+ * result after the cut is not known.
  */
 export function authenticationWords(authentication: Authentication | null): string {
 	if (authentication === null) {
 		return t("Nothing was recorded about SPF, DKIM or DMARC when this message arrived.");
 	}
-	if (authentication.results.length === 0) {
-		return t(
-			"Cloudflare Email Routing recorded no result for SPF, DKIM or DMARC when this message arrived. Podbay did not check them itself.",
-		);
-	}
-	return t(
-		"Cloudflare Email Routing recorded these results when this message arrived: {results}. Podbay did not check them itself.",
-		{ results: authentication.results.map((one) => `${one.method}=${one.result}`).join(", ") },
-	);
+	const said =
+		authentication.results.length === 0
+			? t(
+					"Cloudflare Email Routing recorded no result for SPF, DKIM or DMARC when this message arrived. Podbay did not check them itself.",
+				)
+			: t(
+					"Cloudflare Email Routing recorded these results when this message arrived: {results}. Podbay did not check them itself.",
+					{
+						results: authentication.results.map((one) => `${one.method}=${one.result}`).join(", "),
+					},
+				);
+	if (authentication.whole) return said;
+	return `${said} ${t("The record was longer than Podbay keeps, so what came after the cut is not shown.")}`;
 }
