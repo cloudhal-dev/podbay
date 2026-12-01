@@ -318,6 +318,43 @@ describe("the platform's statement about SPF, DKIM and DMARC", () => {
 		]);
 	});
 
+	it("gives SPF for the envelope sender, not for the HELO name the platform checks first", () => {
+		// The platform's own field as it arrived from an outside server (docs/live-check.md):
+		// the HELO name has no SPF record, the envelope sender's domain passes.
+		const field =
+			"mx.cloudflare.net; dkim=pass header.d=sender.test header.s=s1 header.b=abc; dmarc=pass header.from=sender.test policy.dmarc=none; spf=none (mx.cloudflare.net: no SPF records found for postmaster@relay.test) smtp.helo=relay.test; spf=pass (mx.cloudflare.net: domain of a@sender.test designates 192.0.2.1 as permitted sender) smtp.mailfrom=a@sender.test; arc=pass smtp.remote-ip=192.0.2.1";
+		expect(authenticationOf(field)?.results).toEqual([
+			{ method: "dkim", result: "pass" },
+			{ method: "dmarc", result: "pass" },
+			{ method: "spf", result: "pass" },
+		]);
+		// Only the first result for the envelope sender counts, and nothing a comment holds.
+		expect(
+			authenticationOf(
+				"mx.cloudflare.net; spf=none smtp.helo=relay.test; spf=fail smtp.mailfrom=a@evil.test; spf=pass smtp.mailfrom=b@evil.test; spf=none (x) (smtp.mailfrom=c)",
+			)?.results,
+		).toEqual([{ method: "spf", result: "fail" }]);
+		// The envelope sender's result written first is not replaced by a HELO result after it.
+		expect(
+			authenticationOf(
+				"mx.cloudflare.net; spf=softfail smtp.mailfrom=a@evil.test; spf=pass smtp.helo=x",
+			)?.results,
+		).toEqual([{ method: "spf", result: "softfail" }]);
+		// Without one for the envelope sender, the HELO name's result is what there is.
+		expect(authenticationOf("mx.cloudflare.net; spf=none smtp.helo=relay.test")?.results).toEqual([
+			{ method: "spf", result: "none" },
+		]);
+		// DKIM and DMARC keep their first result whatever SPF does.
+		expect(
+			authenticationOf(
+				"mx.cloudflare.net; dmarc=fail; spf=none smtp.helo=x; dmarc=pass smtp.mailfrom=a@evil.test",
+			)?.results,
+		).toEqual([
+			{ method: "dmarc", result: "fail" },
+			{ method: "spf", result: "none" },
+		]);
+	});
+
 	it("says when the record was cut where Podbay keeps no more of it", () => {
 		const long = `mx.cloudflare.net; ${"dkim=fail header.d=a.test header.s=s1; ".repeat(60)}dmarc=fail`;
 		const kept = from(long) ?? "";
