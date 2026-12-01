@@ -15,7 +15,7 @@ The first time Podbay runs on Cloudflare's network, with real mail in and out. E
 | Where the data rests | `none` (`DATA_PLACE`), chosen by Claude when the lead left it to Claude | A test instance; which plan `eu` or `us` needs is not stated in a page Podbay has read, and the pages disagree on whether a D1 database's place holds ([ADR-0029](adr/0029-where-mail-rests-and-how-storage-is-named.md)). It cannot be changed afterwards: moving is an export into a new instance |
 | The test addresses | `test1@`, `test2@` and `test3@cloudhal.dev`; notices leave from `notice@cloudhal.dev`, which is no mailbox's | Neutral names, changed in the configuration before step 7 if the team wants others |
 
-**How the account is narrowed:** routing rules for the listed addresses only, never a catch-all; `EMAIL_ADDRESSES` lists the same addresses, so no other mailbox can be made; `workers_dev` and `preview_urls` off, so the Worker answers only on its own hostname; the deploy uses an API token made for this and nothing else, held by the lead's own Wrangler login; nothing in the Worker holds an account credential (rule S14).
+**How the account is narrowed:** routing rules for the listed addresses only, never a catch-all; `EMAIL_ADDRESSES` lists the same addresses, so no other mailbox can be made; `workers_dev` and `preview_urls` off, so the Worker answers only on its own hostname; the commands run under the lead's own Wrangler login (an OAuth login to the one account, with Wrangler's usual scopes; a token made for this alone was planned and not made, see section 5); the resources carry names of their own (`podbay-cloudhal-dev`), apart from the account's other services; nothing in the Worker holds an account credential (rule S14).
 
 
 ## 2. Who does what
@@ -72,6 +72,8 @@ Each line is done when what was seen is written in section 5 with the date, and,
 Each entry: the date, the step or line of section 4, what was done, what was seen, and the ledger entry or issue it led to.
 
 **2026-12-01, step 1:** the environment `cloudhal-dev` is in `wrangler.jsonc`. `CLOUDFLARE_ENV=cloudhal-dev pnpm build` wrote a flattened `dist/worker/wrangler.json` with the Worker named `podbay-cloudhal-dev`, `workers_dev` and `preview_urls` false, the Custom Domain `mail.cloudhal.dev`, the variables above, every binding, and both Durable Object migrations, inherited from the top level. `wrangler deploy --dry-run`, without a token and with metrics off, read that file and listed the bindings: 6,934.93 KiB, 1,626.32 KiB compressed. The database's id is still the placeholder until step 3.
+
+**2026-12-01, step 3:** the lead signed in with `wrangler login`; `wrangler whoami` showed one account, the one the lead chose. The account already holds the company's other services, and nothing in it was named `podbay`, so the resources were given names of the instance's own rather than the defaults: the D1 database `podbay-cloudhal-dev`, the R2 bucket `podbay-cloudhal-dev` (storage class Standard, no jurisdiction, as `DATA_PLACE` `none` says) and the queue `podbay-cloudhal-dev-inbound`, all three empty. Their names and the database's id are in the environment. The login is an OAuth login with Wrangler's usual scopes, broader than the token section 1 planned; nothing in the Worker holds it.
 
 **2026-12-01, step 2, the public part** (public DNS and one request to the developer site's home page, nothing in the account):
 - `cloudhal.dev` has a null MX, an SPF record `v=spf1 -all` and a DMARC record `p=reject; sp=reject; adkim=s; aspf=s`.
