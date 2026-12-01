@@ -213,15 +213,15 @@
 			"kind": "runtime",
 			"relies": "Email Routing puts its own `Authentication-Results` field in front of the message. Podbay reads the first such field through `message.headers` and keeps it only when its identifier is exactly `mx.cloudflare.net`.",
 			"source": "https://developers.cloudflare.com/email-service/api/route-emails/email-handler/",
-			"pageUpdated": "2026-11-17",
-			"verifiedAt": "2026-11-17",
-			"evidence": "To check for `dmarc=pass`, read the first `Authentication-Results` header through `message.headers` and verify that its authentication service identifier is `mx.cloudflare.net`.",
+			"pageUpdated": "2026-11-30",
+			"verifiedAt": "2026-12-01",
+			"evidence": "verify that its `authserv-id` is `mx.cloudflare.net`",
 			"code": [
 				"modules/mail/worker/lib/original.ts",
 				"modules/mail/worker/arrival.ts",
 				"docs/architecture.md"
 			],
-			"note": "The page also says: \"Other `Authentication-Results` headers may have been supplied by the sender and should not be trusted.\" It does not say how `headers` gives a field that occurs more than once, so Podbay cuts the value at the first comma outside a quoted string or a comment and keeps nothing when that cannot be told (ADR-0015, decision 19)."
+			"note": "Re-read 2026-12-01: the page now tells a reader to parse only the first `Authentication-Results` field with an RFC 8601 parser and to treat Cloudflare's results as unavailable when that field is missing, does not parse or has another identifier, and adds \"Do not search later fields for a match.\" The sentence an earlier reading quoted, that other fields may have been supplied by the sender, is no longer on the page. It still does not say how `headers` gives a field that occurs more than once, so Podbay cuts the value at the first comma outside a quoted string or a comment and keeps nothing when that cannot be told (ADR-0015, decision 19)."
 		},
 		{
 			"id": "runtime.send_email.send",
@@ -937,10 +937,15 @@
 			"kind": "runtime",
 			"relies": "A message whose sender wrote an `Authentication-Results` field with the identifier `mx.cloudflare.net` still arrives with the platform's own field first, so the sender's copy is never the one Podbay keeps. Until this is seen on a real domain the app says nothing about authentication (`AUTHENTICATION_SHOWN`).",
 			"source": "https://developers.cloudflare.com/email-service/api/route-emails/email-handler/",
-			"pageUpdated": "2026-11-17",
-			"verifiedAt": null,
-			"evidence": "needs verification: send one message with a forged field of the platform's identifier to a real domain of the test zone, by hand, and record here what arrives (ADR-0015, decision 19)",
-			"code": ["modules/mail/shared/original.ts", "test/unit/original.test.ts"]
+			"pageUpdated": "2026-11-30",
+			"verifiedAt": "2026-12-01",
+			"evidence": "Do not search later fields for a match.",
+			"code": [
+				"docs/live-check.md",
+				"modules/mail/shared/original.ts",
+				"test/unit/original.test.ts"
+			],
+			"note": "Seen on 2026-12-01 at cloudhal.dev (docs/live-check.md): a message carrying two fields with the identifier `mx.cloudflare.net` and every result `pass`, written by the sender at the top of its header, arrived with the platform's own field (dkim=pass, spf=none, dmarc=pass) as the tenth field and the two forged ones as the eighteenth and nineteenth. The platform does not remove a forged field; it puts its own above the sender's, so the first field is the platform's. The message was sent by a temporary Worker through Email Sending from an address of the zone, so it reached Email Routing from Cloudflare's own sending service; a message with forged fields from a server outside Cloudflare was not tried (port 25 was closed where the check ran). The same page: \"The authentication service identifier (`authserv-id`) does not establish who added a field\"."
 		},
 		{
 			"id": "runtime.email.handler.throws",
