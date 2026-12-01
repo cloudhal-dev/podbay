@@ -93,6 +93,14 @@ Each entry: the date, the step or line of section 4, what was done, what was see
 - Public DNS (1.1.1.1) afterwards: the three MX, one SPF, the DKIM record, the DMARC record unchanged, and the `cf-bounce` records.
 - Found on the way: the account already sends for 14 domains, and its daily sending quota (5,000) is shared by all of them; 174 were used that day before the check. Podbay's own cap for the instance is separate (`0008`).
 
+**2026-12-01, step 8:** the lead made the first owner through `/setup` (health then answered `setUp: true` and `place: none`, the place recorded) and the three mailboxes; the index holds one person and the three addresses, and its audit log `setup.owner_created` and three `mailbox.created`.
+
+**2026-12-01, mail in (first look):**
+- The lead sent four messages from an outside mailbox to `test1@cloudhal.dev`. Email Routing's activity log shows all four as *Handled* by the Worker within minutes; the instance's queue consumer ran once for each, four to five seconds after the message, and the Worker's logs for the hour show no error (932 events). The lead read them in the app, and allowed pictures from one sender (`mailbox.image_sender_added` in the audit log).
+- **Found:** Workers Logs writes an invocation log for every request whose message is the request's URL, and mail's API names a mailbox by its address in the path, so the account's logs carry the test mailboxes' addresses. Podbay's own log module masks them; the platform's line does not. Rule S7 does not hold on Cloudflare's network as it stands: [#234](https://github.com/cloudhal-dev/podbay/issues/234).
+- Still to do for "mail in": a message near the size limit and one with files, an unlisted address, the original downloaded byte for byte, and search.
+- The observability page also said that volume-based pricing is live from 2026-12-01; usage beyond the plan is billed. Not read further.
+
 **2026-12-01, step 2, the public part** (public DNS and one request to the developer site's home page, nothing in the account):
 - `cloudhal.dev` has a null MX, an SPF record `v=spf1 -all` and a DMARC record `p=reject; sp=reject; adkim=s; aspf=s`.
 - Because an SPF record exists, onboarding will not add one: Cloudflare's `include:` is added to it by hand in step 7 (`runtime.email_routing.dns_records`), or the record says no host may send for the apex and receivers reject what Podbay sends. The DMARC record is kept as it is. Its strict alignment means a message passes DMARC only by a DKIM signature of `cloudhal.dev` itself; what the receiving end says is recorded in section 4's "Mail out".
