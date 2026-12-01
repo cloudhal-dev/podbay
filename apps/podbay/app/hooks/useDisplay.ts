@@ -102,6 +102,13 @@ function speak(choice: LanguageChoice): void {
 }
 
 interface DisplayState extends Choices {
+	/**
+	 * Whether the account's choices were read since the page loaded, or since this person signed
+	 * in here. Until then the travelling choices are this browser's copy, or the defaults, and a
+	 * screen that starts something from them may learn better later (the text style a message
+	 * begins in, ADR-0043).
+	 */
+	choicesRead: boolean;
 	choose: (change: Partial<Choices>) => void;
 	setDensity: (density: Density) => void;
 	setReadingPane: (readingPane: ReadingPane) => void;
@@ -110,6 +117,7 @@ interface DisplayState extends Choices {
 
 export const useDisplay = create<DisplayState>((_set, get) => ({
 	...copy.choices,
+	choicesRead: false,
 	// A change applies at once, and what travels is then sent (decision 6).
 	choose: (change) => {
 		const changed = Object.keys(change).filter(isTravelling);
@@ -163,6 +171,7 @@ function send(): Promise<void> {
 			copy.unsent = copy.unsent.filter((key) => !keys.includes(key) || now[key] !== change[key]);
 			seen = Math.max(seen, answer.rev);
 			show(withDocument(copy.choices, answer.choices, copy.unsent));
+			useDisplay.setState({ choicesRead: true });
 		}
 	})().finally(() => {
 		sending = null;
@@ -187,6 +196,7 @@ export function syncChoices(userId: string): Promise<void> {
 		if (foreign) {
 			copy.unsent = [];
 			show(withDocument(copy.choices, { v: CHOICES_VERSION }));
+			useDisplay.setState({ choicesRead: false });
 		} else {
 			remember();
 		}
@@ -202,12 +212,18 @@ export function syncChoices(userId: string): Promise<void> {
 			// No answer: the copy stays what the screens are drawn from.
 			return;
 		}
-		if (copy.owner !== userId || answer.rev < seen) return;
+		if (copy.owner !== userId) return;
+		// A newer writing was seen meanwhile, and is what is in force: the account was read.
+		if (answer.rev < seen) {
+			useDisplay.setState({ choicesRead: true });
+			return;
+		}
 		seen = answer.rev;
 		if (answer.rev === 0) {
 			copy.unsent = [...new Set([...copy.unsent, ...chosenKeys(copy.choices)])];
 		}
 		show(withDocument(copy.choices, answer.choices, copy.unsent));
+		useDisplay.setState({ choicesRead: true });
 		await send();
 	})().finally(() => {
 		reading = null;

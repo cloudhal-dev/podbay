@@ -20,7 +20,7 @@ import {
 import { quoteLanguage, t } from "../i18n/index";
 import { buildReplyAllFields } from "../lib/answer-fields";
 import { mailboxOfPath, sameMailbox } from "../lib/mailbox-path";
-import { sameWords, signatureBlock, startingSignature, withSignature } from "../lib/signatures";
+import { signatureBlock, startingSignature, withSignature } from "../lib/signatures";
 import { inTextStyle } from "../lib/text-style-block";
 import {
 	buildQuotedReplyBlock,
@@ -38,6 +38,7 @@ import type { Email } from "../types/index";
 import { useDisplay } from "./useDisplay";
 import { type DraftFile, type LeftBehind, useDraftFiles } from "./useDraftFiles";
 import { useKnownAddresses } from "./useKnownAddresses";
+import { textStyleNow, useLateStart } from "./useLateStart";
 import { type SendRoute, useSending } from "./useSending";
 import { type ComposeOptions, useUIStore } from "./useUIStore";
 
@@ -255,13 +256,8 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	 * mailbox's, its own otherwise. Read again when the mailbox's addresses arrive or change.
 	 */
 	const chosenFrom = startingFrom(ownAddresses, { draft: from });
-	/**
-	 * A message that began before the mailbox's settings were read: which signature it starts
-	 * with is not known yet, and it is put in when they arrive, unless something was written.
-	 */
-	const signatureToCome = useRef<"new" | "answer" | null>(null);
-	/** The body the message began with, to tell whether a word of it was written since. */
-	const startedWith = useRef("");
+	/** What the message starts with that may arrive after it began: a signature, a style. */
+	const beginLate = useLateStart(settings, setBody);
 	const blocks = useMemo<StartingBlocks>(() => {
 		const block = (kind: "new" | "answer") => {
 			const chosen = startingSignature(settings, kind);
@@ -330,16 +326,12 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		writtenIn.current = mailboxId;
 		setOwnMailbox(mailboxId);
 
-		// The person's text style as it is now: a change of it applies to messages begun after it.
-		const { textFont: font, textSize: size, textColour: colour } = useDisplay.getState();
-		const initialFields = buildInitialComposeFields(composeOptions, ownAddresses, blocks, {
-			font,
-			size,
-			colour,
+		const style = textStyleNow();
+		const initialFields = buildInitialComposeFields(composeOptions, ownAddresses, blocks, style);
+		beginLate(initialFields.body, style, {
+			draft: Boolean(composeOptions.draftEmail),
+			kind: startingKind(composeOptions),
 		});
-		signatureToCome.current =
-			settings === undefined && !composeOptions.draftEmail ? startingKind(composeOptions) : null;
-		startedWith.current = initialFields.body;
 		setError(null);
 		// A draft that is opened again keeps its id: it is saved over, not replaced (ADR-0011).
 		const editing = composeOptions.draftEmail;
@@ -590,21 +582,6 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 	 * Puts the mailbox's signature `id` into the message in place of the one it has, or takes the
 	 * one it has out for `null` (ADR-0022, decisions 7 and 8). The rest of the message stays.
 	 */
-	// The mailbox's settings arrived after the message began: its signature is put in now, as if
-	// it had been there from the start, unless the body was written in since.
-	useEffect(() => {
-		const kind = signatureToCome.current;
-		if (kind === null || settings === undefined) return;
-		signatureToCome.current = null;
-		const chosen = startingSignature(settings, kind);
-		if (chosen === null) return;
-		setBody((written) =>
-			sameWords(written, startedWith.current)
-				? withSignature(written, chosen.html, t("Forwarded message:"))
-				: written,
-		);
-	}, [settings]);
-
 	const chooseSignature = (id: string | null) => {
 		const chosen = settings?.signatures?.find((one) => one.id === id) ?? null;
 		setBody((written) => withSignature(written, chosen?.html ?? null, t("Forwarded message:")));

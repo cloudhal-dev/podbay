@@ -6,11 +6,75 @@
  * are held to what a message can carry, an address is completed from mail already exchanged,
  * and an answer is written under the conversation it answers.
  */
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { BASE, expect, makeMailbox, mime, SENT_WITHIN, test } from "./fixtures.ts";
 
 const row = (page: Page, subject: string) =>
 	page.getByRole("button", { name: new RegExp(subject) });
+
+/** Every entry of the formatting bar, in its order, by the name a person hears. */
+const TOOLS = [
+	"Undo",
+	"Redo",
+	"Size",
+	"Font",
+	"Bold",
+	"Italic",
+	"Underline",
+	"Text colour",
+	"Highlight",
+	"Align",
+	"Numbered list",
+	"Bullet list",
+	"Indent less",
+	"Indent more",
+	"Blockquote",
+	"Strikethrough",
+	"Link",
+	"Picture",
+	"Horizontal rule",
+	"Remove formatting",
+];
+
+/** A tool of the bar, pressed where it stands: in its row, or in More when the row has no room. */
+async function pressTool(page: Page, bar: Locator, tool: string) {
+	const inRow = bar.getByRole("button", { name: tool, exact: true });
+	if ((await inRow.count()) > 0) {
+		await inRow.click();
+		return;
+	}
+	await bar.getByRole("button", { name: "More", exact: true }).click();
+	await page.getByRole("menuitem", { name: tool, exact: true }).click();
+}
+
+/** How many rows the bar's children stand on (a line and a button share a middle). */
+const rowsOf = (bar: Locator) =>
+	bar.evaluate(
+		(element) =>
+			new Set(
+				[...element.children].map((child) => {
+					const box = child.getBoundingClientRect();
+					return Math.round(box.top + box.height / 2);
+				}),
+			).size,
+	);
+
+/** The names of the bar's row and of its More, in their order. */
+async function namesOf(page: Page, bar: Locator): Promise<{ row: string[]; more: string[] }> {
+	const row = (await bar
+		.getByRole("button")
+		.evaluateAll((all) => all.map((one) => one.getAttribute("aria-label") ?? ""))) as string[];
+	if (!row.includes("More")) return { row, more: [] };
+	await bar.getByRole("button", { name: "More", exact: true }).click();
+	const items = page.getByRole("menu").getByRole("menuitem");
+	await expect(items.first()).toBeVisible();
+	const more = (await items.evaluateAll((all) =>
+		all.map((one) => one.textContent?.trim() ?? ""),
+	)) as string[];
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("menu")).toHaveCount(0);
+	return { row: row.filter((name) => name !== "More"), more };
+}
 
 test.beforeEach(async ({ page, app }) => {
 	await app.signIn();
@@ -520,7 +584,7 @@ test("the formatting bar sizes, colours, aligns and indents, in plain markup, an
 		await expect(text).toBeFocused();
 	};
 	const press = async (tool: string) => {
-		await bar.getByRole("button", { name: tool, exact: true }).click();
+		await pressTool(page, bar, tool);
 		await expect(text).toBeFocused();
 	};
 	await text.click();
@@ -564,6 +628,71 @@ test("the formatting bar sizes, colours, aligns and indents, in plain markup, an
 	await expect(text.locator("ul ul")).toHaveCount(0);
 
 	await expect(page.getByText("Message sent")).toHaveCount(0);
+	expect(app.watch.dialogs).toEqual([]);
+	expect(app.watch.errors).toEqual([]);
+	await compose.getByRole("button", { name: "Discard" }).click();
+});
+
+test("the formatting bar stays one row: what has no room is in More, by name and in order, and works from there", async ({
+	page,
+	app,
+}) => {
+	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.getByRole("button", { name: "Compose" }).click();
+	const compose = page.getByRole("region", { name: "Compose" });
+	const bar = compose.getByRole("toolbar", { name: "Formatting" });
+	const text = compose.locator(".ProseMirror");
+	await expect(bar).toBeVisible();
+
+	// The window enlarged has room for everything: one row, every tool in it, and no More.
+	await compose.getByRole("button", { name: "Make the compose window larger" }).click();
+	await expect(bar.getByRole("button", { name: "More", exact: true })).toHaveCount(0);
+	expect(await rowsOf(bar)).toBe(1);
+	expect(await namesOf(page, bar)).toEqual({ row: TOOLS, more: [] });
+
+	// At its usual width and on a phone the bar is still one row: the tools at its end are in
+	// More, in the same order, and nothing is lost.
+	await compose.getByRole("button", { name: "Make the compose window smaller" }).click();
+	for (const viewport of [
+		{ width: 1280, height: 800 },
+		{ width: 375, height: 812 },
+	]) {
+		await page.setViewportSize(viewport);
+		await expect(bar.getByRole("button", { name: "More", exact: true })).toBeVisible();
+		expect(await rowsOf(bar), `at ${viewport.width} px`).toBe(1);
+		const { row, more } = await namesOf(page, bar);
+		expect(more.length, `at ${viewport.width} px`).toBeGreaterThan(0);
+		expect([...row, ...more], `at ${viewport.width} px`).toEqual(TOOLS);
+	}
+
+	// From More, a tool acts on what is selected, and a menu of choices opens beside it.
+	await text.click();
+	await page.keyboard.type("Plain again");
+	await page.keyboard.press("ControlOrMeta+a");
+	await page.keyboard.press("ControlOrMeta+b");
+	await expect(text.locator("strong")).toHaveCount(1);
+	await pressTool(page, bar, "Remove formatting");
+	await expect(text).toBeFocused();
+	await expect(text.locator("strong")).toHaveCount(0);
+	// On a narrow phone Align has no room in the row (at 375 px it still has), so its choices open
+	// from More.
+	await page.setViewportSize({ width: 320, height: 700 });
+	await expect(bar.getByRole("button", { name: "Align", exact: true })).toHaveCount(0);
+	await bar.getByRole("button", { name: "More", exact: true }).click();
+	await page.getByRole("menuitem", { name: "Align", exact: true }).click();
+	await page.getByRole("menuitem", { name: "Align centre", exact: true }).click();
+	await expect(text).toBeFocused();
+	await expect(text.locator("p").first()).toHaveCSS("text-align", "center");
+
+	// The keyboard reaches More along the row and moves through it with the arrows.
+	await bar.getByRole("button", { name: "More", exact: true }).focus();
+	await page.keyboard.press("Enter");
+	await expect(page.getByRole("menu")).toBeVisible();
+	await page.keyboard.press("ArrowDown");
+	await expect(page.getByRole("menuitem").and(page.locator(":focus"))).toHaveCount(1);
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("menu")).toHaveCount(0);
+
 	expect(app.watch.dialogs).toEqual([]);
 	expect(app.watch.errors).toEqual([]);
 	await compose.getByRole("button", { name: "Discard" }).click();

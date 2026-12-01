@@ -30,7 +30,10 @@ import {
 } from "@podbay/mail/shared";
 import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
-import { inTextStyle as inTextStyleOf } from "../../modules/mail/app/lib/text-style-block.ts";
+import {
+	inTextStyle as inTextStyleOf,
+	restyled as restyledOf,
+} from "../../modules/mail/app/lib/text-style-block.ts";
 
 /** The block as the app builds it, with a parser of the tests' own in place of the browser's. */
 const dom = new JSDOM("");
@@ -38,6 +41,9 @@ const inTextStyle = (html: string, style: TextStyleNames) =>
 	inTextStyleOf(html, style, (text) =>
 		new dom.window.DOMParser().parseFromString(text, "text/html"),
 	);
+
+const restyled = (html: string, style: TextStyleNames) =>
+	restyledOf(html, style, (text) => new dom.window.DOMParser().parseFromString(text, "text/html"));
 
 const WRITTEN = [
 	...Object.values(TEXT_FONTS),
@@ -135,6 +141,25 @@ describe("the block", () => {
 		);
 		expect(inTextStyle("", { ...NO_TEXT_STYLE, size: "small" })).toBe(
 			`<div ${TEXT_STYLE_MARK}="" style="font-size: 13px"><p></p></div>`,
+		);
+	});
+
+	it("is put in place of the one a message began in, with all it held and nothing else touched", () => {
+		const began = `<div ${TEXT_STYLE_MARK}="" style="font-size: 13px"><p></p><div data-signature=""><p>Desk</p></div><blockquote><p>Quoted</p></blockquote></div>`;
+		expect(restyled(began, { font: "default", size: "large", colour: "red" })).toBe(
+			`<div ${TEXT_STYLE_MARK}="" style="font-size: 18px; color: #c62828"><p></p><div data-signature=""><p>Desk</p></div><blockquote><p>Quoted</p></blockquote></div>`,
+		);
+		// A message that began with no block gets one; one whose style is the default loses it.
+		expect(restyled("<p></p><p>Hi</p>", { ...NO_TEXT_STYLE, size: "small" })).toBe(
+			`<div ${TEXT_STYLE_MARK}="" style="font-size: 13px"><p></p><p>Hi</p></div>`,
+		);
+		expect(restyled(began, NO_TEXT_STYLE)).toBe(
+			'<p></p><div data-signature=""><p>Desk</p></div><blockquote><p>Quoted</p></blockquote>',
+		);
+		// Only the message's own block is replaced: one inside what it quotes is the other person's.
+		const quoted = `<p></p><blockquote><div ${TEXT_STYLE_MARK}="" style="color: #c62828"><p>Theirs</p></div></blockquote>`;
+		expect(restyled(quoted, { ...NO_TEXT_STYLE, colour: "blue" })).toBe(
+			`<div ${TEXT_STYLE_MARK}="" style="color: #1565c0">${quoted}</div>`,
 		);
 	});
 
