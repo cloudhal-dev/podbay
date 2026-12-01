@@ -52,6 +52,9 @@ const SETTINGS = new Set([
 	"assets",
 	"vars",
 	"migrations",
+	// The project's own instance (docs/live-check.md), built only with CLOUDFLARE_ENV. A release is
+	// built without it, so the manifest describes the top level and never an environment.
+	"env",
 ]);
 /** Keys of `wrangler.jsonc` that are bindings, read below. Any other key is refused. */
 const BINDINGS = new Set([

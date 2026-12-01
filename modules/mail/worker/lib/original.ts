@@ -10,8 +10,10 @@
  */
 import {
 	AUTHENTICATION_METHODS,
+	AUTHENTICATION_RESULTS,
 	type Authentication,
 	type AuthenticationMethod,
+	type AuthenticationResult,
 	type OriginalAnswer,
 } from "../../shared/original";
 
@@ -125,9 +127,13 @@ export function platformStatement(headers: Headers | undefined): string | null {
 const RESULT = /^(\S+?)\s*=\s*([a-z]+)(?=\s|$)/;
 
 /**
- * What a stored field says, for the answer of "Show original": the identifier and each result
- * written for `spf`, `dkim` and `dmarc`, in the field's order, when the result is a plain
- * lower-case word. `null` when nothing was kept. Nothing is judged here.
+ * What a stored field says, for the answer of "Show original": the identifier and the first
+ * result written for each of `spf`, `dkim` and `dmarc`, in the field's order, when the result is
+ * one of RFC 8601's words. Only the first of each is taken: the platform writes its own results
+ * before the comments that may hold what a sender wrote (the envelope sender, a domain), so a
+ * later `dmarc=pass` that a sender managed to put inside such a comment never replaces the
+ * platform's. `whole` says whether the field was read to its end. `null` when nothing was kept.
+ * Nothing is judged here.
  */
 export function authenticationOf(stored: string | null | undefined): Authentication | null {
 	if (stored === null || stored === undefined || stored === "") return null;
@@ -142,10 +148,16 @@ export function authenticationOf(stored: string | null | undefined): Authenticat
 		const found = RESULT.exec(withoutComments(part));
 		if (found === null) continue;
 		const method = found[1] as AuthenticationMethod;
+		const result = found[2] as AuthenticationResult;
 		if (!AUTHENTICATION_METHODS.includes(method)) continue;
-		results.push({ method, result: found[2] ?? "" });
+		if (!AUTHENTICATION_RESULTS.includes(result)) continue;
+		if (results.some((one) => one.method === method)) continue;
+		results.push({ method, result });
 	}
-	return { identifier, results };
+	// What was stored at the length Podbay keeps was cut there; so was a field read only up to a
+	// quoted string that never closed.
+	const whole = cut === null && stored.length < AUTH_RESULTS_MAX;
+	return { identifier, results, whole };
 }
 
 // ── The first bytes of an original as text (decision 14) ──

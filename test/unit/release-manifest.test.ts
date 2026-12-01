@@ -99,6 +99,14 @@ describe("the release manifest", () => {
 		expect(text).not.toContain("bucket_name");
 	});
 
+	it("says nothing of the project's own instance, an environment a release is not built with", () => {
+		const text = JSON.stringify(buildManifest(repositoryInputs()));
+		const config = wrangler() as { env?: Record<string, unknown> };
+		expect(Object.keys(config.env ?? {})).toContain("cloudhal-dev");
+		expect(text).not.toContain("cloudhal");
+		expect(text).not.toContain("mail.cloudhal.dev");
+	});
+
 	it("lists the D1 migrations by file name, the last being what health reports", () => {
 		const { migrations } = buildManifest(repositoryInputs());
 		const files = readdirSync("migrations").sort();

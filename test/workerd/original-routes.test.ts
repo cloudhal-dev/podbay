@@ -394,6 +394,7 @@ describe("what the platform says about SPF, DKIM and DMARC", () => {
 					{ method: "dkim", result: "none" },
 					{ method: "dmarc", result: "fail" },
 				],
+				whole: true,
 			});
 		}
 		// A message's own answer never carries it. (The list of header fields the parser found

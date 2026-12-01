@@ -137,8 +137,15 @@ test("the original is shown as text: markup and a script are characters, and not
 		}),
 	).toEqual(["ltr", "bidi-override"]);
 
-	// Nothing is said about authentication until the live check is recorded (decision 19).
-	if (!AUTHENTICATION_SHOWN) await expect(dialog.getByText(/SPF|DKIM|DMARC/)).toHaveCount(0);
+	// Authentication is said as the platform's statement, in words and nothing more (decision 19).
+	// The test instance's message carries no field of the platform's, so nothing was recorded.
+	if (AUTHENTICATION_SHOWN) {
+		await expect(
+			dialog.getByText("Nothing was recorded about SPF, DKIM or DMARC when this message arrived."),
+		).toBeVisible();
+	} else {
+		await expect(dialog.getByText(/SPF|DKIM|DMARC/)).toHaveCount(0);
+	}
 
 	await nothingRan(app, page);
 	await dialog.getByRole("button", { name: "Close" }).click();

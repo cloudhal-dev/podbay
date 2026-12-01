@@ -94,6 +94,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"İstem, asistana bu posta kutusundaki postaları okumadan önce söylenenlerdir: nasıl yazacağı ve nelere dikkat edeceği. Asistan hiçbir zaman göndermez; bir kişinin göndermesi için taslak kaydeder.",
 	"The recipient's device shows the font if it has it, and a font of the same family otherwise.":
 		"Alıcının cihazı yazı tipine sahipse onu, değilse aynı aileden bir yazı tipini gösterir.",
+	"The record was longer than Podbay keeps, so what came after the cut is not shown.":
+		"Kayıt, Podbay'in sakladığından uzundu; kesildiği yerden sonrası gösterilmiyor.",
 	"The search box offers your last searches of this mailbox. They are kept in this browser only: one not run for 30 days is forgotten, and all of them are when you sign out.":
 		"Arama kutusu bu posta kutusundaki son aramalarınızı önerir. Yalnızca bu tarayıcıda tutulur: 30 gün çalıştırılmayan bir arama unutulur, oturumu kapattığınızda ise hepsi unutulur.",
 	"The search {search} is forgotten": "{search} araması unutuldu",

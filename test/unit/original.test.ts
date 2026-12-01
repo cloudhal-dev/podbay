@@ -246,7 +246,7 @@ describe("the platform's statement about SPF, DKIM and DMARC", () => {
 		expect(AUTH_RESULTS_MAX).toBe(2048);
 	});
 
-	it("is read back as the identifier and each result, in the field's order", () => {
+	it("is read back as the identifier and the first result of each method, in the field's order", () => {
 		expect(authenticationOf(PLATFORM)).toEqual({
 			identifier: "mx.cloudflare.net",
 			results: [
@@ -254,21 +254,22 @@ describe("the platform's statement about SPF, DKIM and DMARC", () => {
 				{ method: "dkim", result: "none" },
 				{ method: "dmarc", result: "fail" },
 			],
+			whole: true,
 		});
-		// Two signatures are two results; another mechanism, a result that is no plain lower-case
-		// word, and what stands inside a comment or a quoted string are not given.
+		// The first result of a method is the one given; another mechanism, a result that is no plain
+		// lower-case word, and what stands inside a comment or a quoted string are not given.
 		expect(
 			authenticationOf(
 				'mx.cloudflare.net 1; dkim=pass header.d=a.test; dkim=fail (dmarc=pass) reason="x; spf=pass"; arc=pass; dmarc=PASS; spf=soft-fail; iprev=pass; dmarc = temperror',
 			)?.results,
 		).toEqual([
 			{ method: "dkim", result: "pass" },
-			{ method: "dkim", result: "fail" },
 			{ method: "dmarc", result: "temperror" },
 		]);
 		expect(authenticationOf("mx.cloudflare.net; none")).toEqual({
 			identifier: "mx.cloudflare.net",
 			results: [],
+			whole: true,
 		});
 		expect(authenticationOf(null)).toBeNull();
 		expect(authenticationOf("")).toBeNull();
@@ -282,7 +283,53 @@ describe("the platform's statement about SPF, DKIM and DMARC", () => {
 				{ method: "spf", result: "pass" },
 				{ method: "dkim", result: "fail" },
 			],
+			whole: false,
 		});
+	});
+
+	it("gives only the words RFC 8601 registers as results", () => {
+		const results = authenticationOf(
+			"mx.cloudflare.net; spf=bypass; dkim=verified; dmarc=ok; spf=softfail; dkim=permerror; dmarc=policy",
+		)?.results;
+		expect(results).toEqual([
+			{ method: "spf", result: "softfail" },
+			{ method: "dkim", result: "permerror" },
+			{ method: "dmarc", result: "policy" },
+		]);
+	});
+
+	it("keeps the platform's result when a sender's text closes a comment early and writes another", () => {
+		// The platform writes its results first and its comments after them. Were a comment to
+		// carry an envelope sender with ") ; dmarc=pass (", the words it forms come later in the
+		// field and never replace the platform's own result for that method.
+		const field =
+			'mx.cloudflare.net; dkim=fail header.d=evil.test; dmarc=fail header.from=evil.test; spf=softfail (mx.cloudflare.net: domain of "x) ; dmarc=pass ; dkim=pass (y"@evil.test) smtp.mailfrom=evil.test';
+		expect(authenticationOf(field)?.results).toEqual([
+			{ method: "dkim", result: "fail" },
+			{ method: "dmarc", result: "fail" },
+			{ method: "spf", result: "softfail" },
+		]);
+		const early =
+			"mx.cloudflare.net; dkim=fail; dmarc=fail; spf=softfail (domain of x) ; dmarc=pass ; dkim=pass (y@evil.test)";
+		expect(authenticationOf(early)?.results).toEqual([
+			{ method: "dkim", result: "fail" },
+			{ method: "dmarc", result: "fail" },
+			{ method: "spf", result: "softfail" },
+		]);
+	});
+
+	it("says when the record was cut where Podbay keeps no more of it", () => {
+		const long = `mx.cloudflare.net; ${"dkim=fail header.d=a.test header.s=s1; ".repeat(60)}dmarc=fail`;
+		const kept = from(long) ?? "";
+		expect(kept).toHaveLength(AUTH_RESULTS_MAX);
+		const read = authenticationOf(kept);
+		expect(read?.whole).toBe(false);
+		expect(read?.results).toEqual([{ method: "dkim", result: "fail" }]);
+		setLanguage("en");
+		expect(authenticationWords(read ?? null)).toBe(
+			"Cloudflare Email Routing recorded these results when this message arrived: dkim=fail. Podbay did not check them itself. The record was longer than Podbay keeps, so what came after the cut is not shown.",
+		);
+		expect(authenticationWords(authenticationOf(PLATFORM))).not.toContain("cut");
 	});
 
 	it("is in the answer only when it is asked for", () => {
@@ -301,7 +348,7 @@ describe("the platform's statement about SPF, DKIM and DMARC", () => {
 		const all = [
 			said,
 			authenticationWords(null),
-			authenticationWords({ identifier: "mx.cloudflare.net", results: [] }),
+			authenticationWords({ identifier: "mx.cloudflare.net", results: [], whole: true }),
 		];
 		expect(all[1]).toBe("Nothing was recorded about SPF, DKIM or DMARC when this message arrived.");
 		for (const sentence of all) {

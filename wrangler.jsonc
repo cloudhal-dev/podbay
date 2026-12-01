@@ -105,5 +105,46 @@
 			"tag": "v2",
 			"new_sqlite_classes": ["EmailAgent"]
 		}
-	]
+	],
+	// The project's own instance for the live check (docs/live-check.md), built with
+	// CLOUDFLARE_ENV=cloudhal-dev, under the project's test domain (ADR-0003). Bindings are not inherited,
+	// so each is named again. The resources were made on 2026-12-01 (step 3).
+	"env": {
+		"cloudhal-dev": {
+			"workers_dev": false,
+			"preview_urls": false,
+			"routes": [{ "pattern": "mail.cloudhal.dev", "custom_domain": true }],
+			"vars": {
+				"DOMAINS": "cloudhal.dev",
+				"EMAIL_ADDRESSES": ["test1@cloudhal.dev", "test2@cloudhal.dev", "test3@cloudhal.dev"],
+				"NOTICE_FROM": "notice@cloudhal.dev",
+				"AGENT_ENABLED": "false",
+				"MCP_ENABLED": "false",
+				"DATA_PLACE": "none"
+			},
+			"send_email": [{ "name": "EMAIL" }],
+			"d1_databases": [
+				{
+					"binding": "DB",
+					"database_name": "podbay-cloudhal-dev",
+					"database_id": "0575a1eb-a50f-449c-8267-88ae7d522ea8",
+					"migrations_dir": "migrations"
+				}
+			],
+			"r2_buckets": [{ "binding": "BUCKET", "bucket_name": "podbay-cloudhal-dev" }],
+			"ai": { "binding": "AI" },
+			"queues": {
+				"producers": [{ "binding": "INBOUND", "queue": "podbay-cloudhal-dev-inbound" }],
+				"consumers": [
+					{ "queue": "podbay-cloudhal-dev-inbound", "max_batch_size": 1, "max_batch_timeout": 0 }
+				]
+			},
+			"durable_objects": {
+				"bindings": [
+					{ "name": "MAILBOX", "class_name": "MailboxDO" },
+					{ "name": "EMAIL_AGENT", "class_name": "EmailAgent" }
+				]
+			}
+		}
+	}
 }

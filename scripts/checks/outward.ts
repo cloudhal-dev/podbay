@@ -110,6 +110,10 @@ export const LOCAL_KEYS: readonly string[] = [
 	"queues",
 	"migrations",
 	"env",
+	// Where the Worker answers (docs/live-check.md): ways in, never a request the Worker makes.
+	"routes",
+	"workers_dev",
+	"preview_urls",
 ];
 
 /** The binding kinds of `wrangler.jsonc` that reach outside, and where the binding's name is. */
