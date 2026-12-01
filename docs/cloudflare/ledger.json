@@ -935,7 +935,7 @@
 		{
 			"id": "runtime.email.authentication_results.forged",
 			"kind": "runtime",
-			"relies": "A message whose sender wrote an `Authentication-Results` field with the identifier `mx.cloudflare.net` still arrives with the platform's own field first, so the sender's copy is never the one Podbay keeps. Until this is seen on a real domain the app says nothing about authentication (`AUTHENTICATION_SHOWN`).",
+			"relies": "A message whose sender wrote an `Authentication-Results` field with the identifier `mx.cloudflare.net` still arrives with the platform's own field first, so the sender's copy is never the one Podbay keeps, and the app may say what the platform recorded (`AUTHENTICATION_SHOWN`).",
 			"source": "https://developers.cloudflare.com/email-service/api/route-emails/email-handler/",
 			"pageUpdated": "2026-11-30",
 			"verifiedAt": "2026-12-01",
@@ -945,7 +945,7 @@
 				"modules/mail/shared/original.ts",
 				"test/unit/original.test.ts"
 			],
-			"note": "Seen on 2026-12-01 at cloudhal.dev (docs/live-check.md): a message carrying two fields with the identifier `mx.cloudflare.net` and every result `pass`, written by the sender at the top of its header, arrived with the platform's own field (dkim=pass, spf=none, dmarc=pass) as the tenth field and the two forged ones as the eighteenth and nineteenth. The platform does not remove a forged field; it puts its own above the sender's, so the first field is the platform's. The message was sent by a temporary Worker through Email Sending from an address of the zone, so it reached Email Routing from Cloudflare's own sending service; a message with forged fields from a server outside Cloudflare was not tried (port 25 was closed where the check ran). The same page: \"The authentication service identifier (`authserv-id`) does not establish who added a field\"."
+			"note": "Seen on 2026-12-01 at cloudhal.dev (docs/live-check.md): a message carrying two fields with the identifier `mx.cloudflare.net` and every result `pass`, written by the sender at the top of its header, arrived with the platform's own field (dkim=pass, spf=none, dmarc=pass) as the tenth field and the two forged ones as the eighteenth and nineteenth. The platform does not remove a forged field; it puts its own above the sender's, so the first field is the platform's. The message was sent by a temporary Worker through Email Sending from an address of the zone, so it reached Email Routing from Cloudflare's own sending service; a message with forged fields from a server outside Cloudflare was not tried (port 25 was closed where the check ran). The same page: \"The authentication service identifier (`authserv-id`) does not establish who added a field\". On the same day five messages from an outside mail server (a large free mail service) arrived each with one such field, the platform's, as the sixth field, above the sender's own signatures; the forged message's platform field also stood sixth in the original's header."
 		},
 		{
 			"id": "runtime.email.handler.throws",

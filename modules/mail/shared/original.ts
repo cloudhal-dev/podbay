@@ -60,11 +60,13 @@ export interface OriginalAnswer {
  * tests in the Workers runtime (`test/workerd/original.test.ts`): a forged second field is not
  * taken, and the identifier must be the platform's. The second is one message with a forged
  * field of the platform's own identifier, sent by hand to a real domain, with what arrived
- * recorded in the ledger (`runtime.email.authentication_results.forged`). The second has not
- * been done, so this is false: the field is kept when a message arrives and nothing is said
- * about it. `test/unit/original.test.ts` holds this value to that ledger entry.
+ * recorded in the ledger (`runtime.email.authentication_results.forged`). Both are done: the
+ * second on 2026-12-01 at cloudhal.dev (docs/live-check.md), where the platform's own field stood
+ * above two forged ones, and above the sender's fields of five messages from an outside server.
+ * The project lead turned the line on that day. `test/unit/original.test.ts` holds this value to
+ * that ledger entry.
  */
-export const AUTHENTICATION_SHOWN: boolean = false;
+export const AUTHENTICATION_SHOWN: boolean = true;
 
 /**
  * The name of the file an original is saved as: `message-`, the day it arrived as eight
