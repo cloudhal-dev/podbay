@@ -125,6 +125,8 @@ export function platformStatement(headers: Headers | undefined): string | null {
 }
 
 const RESULT = /^(\S+?)\s*=\s*([a-z]+)(?=\s|$)/;
+/** An SPF result about the envelope sender (RFC 8601 section 2.7.2), not the HELO name. */
+const MAIL_FROM = /\ssmtp\.mailfrom\s*=/i;
 
 /**
  * What a stored field says, for the answer of "Show original": the identifier and the first
@@ -132,8 +134,17 @@ const RESULT = /^(\S+?)\s*=\s*([a-z]+)(?=\s|$)/;
  * one of RFC 8601's words. Only the first of each is taken: the platform writes its own results
  * before the comments that may hold what a sender wrote (the envelope sender, a domain), so a
  * later `dmarc=pass` that a sender managed to put inside such a comment never replaces the
- * platform's. `whole` says whether the field was read to its end. `null` when nothing was kept.
- * Nothing is judged here.
+ * platform's.
+ *
+ * SPF is the one exception. The platform writes two SPF results, the HELO name's first and the
+ * envelope sender's after it (docs/cloudflare/ledger.json), and the envelope sender's is the
+ * one that says whether the sending host may send for the sender's domain. So the first SPF
+ * result with `smtp.mailfrom` takes the place of an earlier one without it. What could put a
+ * false one in between is a `;` in the HELO name, which SMTP's grammar for it does not allow;
+ * DKIM and DMARC are written before both and are not touched by it.
+ *
+ * `whole` says whether the field was read to its end. `null` when nothing was kept. Nothing is
+ * judged here.
  */
 export function authenticationOf(stored: string | null | undefined): Authentication | null {
 	if (stored === null || stored === undefined || stored === "") return null;
@@ -144,14 +155,24 @@ export function authenticationOf(stored: string | null | undefined): Authenticat
 	const identifier = withoutComments(parts[0] ?? "").split(/\s+/)[0] ?? "";
 	if (identifier !== PLATFORM_IDENTIFIER) return null;
 	const results: Authentication["results"] = [];
+	let spfOfSender = false;
 	for (const part of parts.slice(1)) {
-		const found = RESULT.exec(withoutComments(part));
+		const plain = withoutComments(part);
+		const found = RESULT.exec(plain);
 		if (found === null) continue;
 		const method = found[1] as AuthenticationMethod;
 		const result = found[2] as AuthenticationResult;
 		if (!AUTHENTICATION_METHODS.includes(method)) continue;
 		if (!AUTHENTICATION_RESULTS.includes(result)) continue;
-		if (results.some((one) => one.method === method)) continue;
+		const held = results.findIndex((one) => one.method === method);
+		if (method === "spf" && !spfOfSender && MAIL_FROM.test(plain)) {
+			spfOfSender = true;
+			if (held !== -1) {
+				results[held] = { method, result };
+				continue;
+			}
+		}
+		if (held !== -1) continue;
 		results.push({ method, result });
 	}
 	// What was stored at the length Podbay keeps was cut there; so was a field read only up to a
