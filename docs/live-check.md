@@ -93,6 +93,8 @@ Each entry: the date, the step or line of section 4, what was done, what was see
 - Public DNS (1.1.1.1) afterwards: the three MX, one SPF, the DKIM record, the DMARC record unchanged, and the `cf-bounce` records.
 - Found on the way: the account already sends for 14 domains, and its daily sending quota (5,000) is shared by all of them; 174 were used that day before the check. Podbay's own cap for the instance is separate (`0008`).
 
+**2026-12-01, the setup token:** after the first owner was made, the token was printed once in the lead's own session. It still lets whoever holds it issue a recovery link (`POST /api/setup/recovery`); the lead chose to keep it rather than replace it. Replacing it is `wrangler secret put SETUP_TOKEN` with a new value, which ends the old one.
+
 **2026-12-01, step 8:** the lead made the first owner through `/setup` (health then answered `setUp: true` and `place: none`, the place recorded) and the three mailboxes; the index holds one person and the three addresses, and its audit log `setup.owner_created` and three `mailbox.created`.
 
 **2026-12-01, mail in (first look):**
