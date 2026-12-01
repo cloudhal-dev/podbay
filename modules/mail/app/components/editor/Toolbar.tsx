@@ -481,13 +481,22 @@ export default function Toolbar({
 				<DropdownMenu
 					onOpenChangeComplete={(open) => {
 						// A choice from a menu inside More closes More from the inner menu, whose
-						// trigger goes with it, and the focus is left nowhere (`finalFocus` is More's
-						// own popup's). The text takes it back then, and only then: a dialog or
-						// another menu that took the focus keeps it.
-						const now = document.activeElement;
-						if (!open && (now === null || now === document.body || !now.isConnected)) {
-							text().focus();
-						}
+						// trigger goes with it, and the focus is left nowhere or on More itself
+						// (`finalFocus` is More's own popup's, and the inner menu gives the focus
+						// back to its own trigger's menu). The text takes it back then, and only then:
+						// a dialog, another open menu or a field outside the bar that took the focus
+						// keeps it.
+						// It looks a frame later, once every menu that closed has given its focus back.
+						if (open) return;
+						requestAnimationFrame(() => {
+							const now = document.activeElement;
+							const lost = now === null || now === document.body || !now.isConnected;
+							const onBar =
+								now instanceof HTMLElement &&
+								bar.current?.contains(now) === true &&
+								now.getAttribute("aria-expanded") !== "true";
+							if (lost || onBar) text().focus();
+						});
 					}}
 				>
 					<DropdownMenu.Trigger
