@@ -674,6 +674,10 @@ test("the formatting bar stays one row: what has no room is in More, by name and
 	await pressTool(page, bar, "Remove formatting");
 	await expect(text).toBeFocused();
 	await expect(text.locator("strong")).toHaveCount(0);
+	// On a narrow phone Align has no room in the row (at 375 px it still has), so its choices open
+	// from More.
+	await page.setViewportSize({ width: 320, height: 700 });
+	await expect(bar.getByRole("button", { name: "Align", exact: true })).toHaveCount(0);
 	await bar.getByRole("button", { name: "More", exact: true }).click();
 	await page.getByRole("menuitem", { name: "Align", exact: true }).click();
 	await page.getByRole("menuitem", { name: "Align centre", exact: true }).click();
