@@ -50,7 +50,7 @@ catalog:
   agents: 0.34.1
   ai: 7.0.183
   better-auth: 1.7.28
-  dompurify: 3.5.0
+  dompurify: 3.5.1
   drizzle-orm: 0.45.4
   # ADR-0019: the charts of figures, through Kumo's TimeseriesChart, loaded only by one lazy
   # module (app/components/charts/). Never below 6.1.0 (GHSA-fgmj-fm8m-jvvx).
