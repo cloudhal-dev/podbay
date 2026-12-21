@@ -17,16 +17,16 @@ allowBuilds:
 # V1 (docs/engineering-rules.md, ADR-0018 decision 4): every version of the workspace is written
 # here once, exactly; a package names it as "catalog:". scripts/pins.ts holds both.
 catalog:
-  "@ai-sdk/provider": 4.0.39
-  "@ai-sdk/react": 4.0.188
+  "@ai-sdk/provider": 4.0.43
+  "@ai-sdk/react": 4.0.210
   "@better-auth/passkey": 1.7.28
   "@biomejs/biome": 2.6.9
   "@cloudflare/ai-chat": 0.12.3
   "@cloudflare/kumo": 2.19.1
   "@cloudflare/vite-plugin": 1.70.2
   "@cloudflare/vitest-plugin": 1.9.2
-  "@modelcontextprotocol/sdk": 1.32.2
-  "@modelcontextprotocol/server": 2.4.0
+  "@modelcontextprotocol/sdk": 1.32.3
+  "@modelcontextprotocol/server": 2.6.0
   "@phosphor-icons/react": 2.1.10
   "@playwright/test": 1.65.1
   "@tailwindcss/vite": 4.3.5
@@ -47,8 +47,8 @@ catalog:
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.3.0
-  agents: 0.34.1
-  ai: 7.0.183
+  agents: 0.37.1
+  ai: 7.1.14
   better-auth: 1.7.28
   dompurify: 3.5.0
   drizzle-orm: 0.45.4
