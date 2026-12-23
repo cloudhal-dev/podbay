@@ -55,7 +55,7 @@ catalog:
   # ADR-0019: the charts of figures, through Kumo's TimeseriesChart, loaded only by one lazy
   # module (app/components/charts/). Never below 6.1.0 (GHSA-fgmj-fm8m-jvvx).
   echarts: 6.1.0
-  hono: 4.13.23
+  hono: 4.13.26
   jose: 6.2.18
   jsdom: 31.0.1
   postal-mime: 4.2.1
