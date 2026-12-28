@@ -6,9 +6,11 @@
  * - a request without a session, from another origin, with a program key or by an owner held to
  *   setting up the authenticator app is refused, and so is a name that is not one, whole;
  * - a change leaves one audit row, which holds neither name, and the same name again none;
+ * - ten changes a day are the most, however they arrive, and the eleventh writes nothing;
  * - Better Auth's own change of the record is refused, so there is one way.
  */
 import { beforeAll, describe, expect, it } from "vitest";
+import { MAX_RENAMES_PER_DAY } from "../../packages/auth/person.ts";
 import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import {
 	AUTH,
@@ -219,6 +221,39 @@ describe("a change that is refused", () => {
 		}
 		expect(await names()).toEqual(before);
 		expect(await audit()).toEqual(rows);
+	});
+});
+
+describe("changing it again and again", () => {
+	it("stops at ten a day, also for requests at once, for this person alone, until a day has passed", async () => {
+		const mine = async () => (await audit()).filter((row) => row.actor_user_id === ids.often);
+		ids.often = await seedUser("often@example.com", "member", "First often");
+		browsers.often = new Browser();
+		expect((await as("often").signIn("often@example.com")).status).toBe(200);
+		const answers = await Promise.all(
+			Array.from({ length: 14 }, (_, n) => put("often", { name: `Often ${n}` })),
+		);
+		const said = answers.map((res) => res.status);
+		expect(said.filter((status) => status === 200)).toHaveLength(MAX_RENAMES_PER_DAY);
+		expect(said.filter((status) => status === 429)).toHaveLength(14 - MAX_RENAMES_PER_DAY);
+		expect(await mine()).toHaveLength(MAX_RENAMES_PER_DAY);
+
+		const kept = await nameOf("often");
+		const refused = await put("often", { name: "Once more" });
+		expect(refused.status).toBe(429);
+		expect((await json<{ code: string }>(refused)).code).toBe("LIMITED");
+		expect(await nameOf("often")).toBe(kept);
+		expect(await mine()).toHaveLength(MAX_RENAMES_PER_DAY);
+		// The name they have is no change, so it is not refused; and nobody else is held back.
+		expect((await put("often", { name: kept })).status).toBe(200);
+		expect((await put("other", { name: "Grace B. Hopper" })).status).toBe(200);
+
+		const old = new Date(Date.now() - 25 * 60 * 60_000).toISOString();
+		await testEnv.DB.prepare(`update "audit" set "at" = ?1 where "actor_user_id" = ?2`)
+			.bind(old, ids.often)
+			.run();
+		expect((await put("often", { name: "Once more" })).status).toBe(200);
+		expect(await nameOf("often")).toBe("Once more");
 	});
 });
 
