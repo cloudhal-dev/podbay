@@ -118,14 +118,14 @@ function named(row: unknown, fields: readonly string[]): Record<string, unknown>
 }
 
 /**
- * The header fields that state what some server found about a message's authentication
- * (ADR-0048). A sender can write each of them, and beside a forged one the platform's own looks
+ * What the name of a header field holds that states what some server found about a message's
+ * authentication (ADR-0048): the standard names, and any other made from them (`X-…`, `…-Original`). A sender can write each of them, and beside a forged one the platform's own looks
  * no different, so a tool answers none.
  */
 export const AUTHENTICATION_HEADERS: readonly string[] = [
 	"authentication-results",
-	"arc-authentication-results",
 	"received-spf",
+	"arc-seal",
 ];
 
 /**
@@ -140,9 +140,9 @@ function toolHeaders(stored: unknown): string | null {
 		return JSON.stringify(
 			list.filter((one) => {
 				const key: unknown = one?.key;
-				return (
-					typeof key === "string" && !AUTHENTICATION_HEADERS.includes(key.trim().toLowerCase())
-				);
+				if (typeof key !== "string") return false;
+				const name = key.toLowerCase();
+				return !AUTHENTICATION_HEADERS.some((stating) => name.includes(stating));
 			}),
 		);
 	} catch {

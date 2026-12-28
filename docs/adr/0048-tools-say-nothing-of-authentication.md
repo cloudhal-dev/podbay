@@ -23,13 +23,15 @@ ADR-0015 meant tools to be told nothing of authentication. Two tests and two doc
 
 ## Decision
 
-1. **Option B.** A tool answers `raw_headers` without `Authentication-Results`, `ARC-Authentication-Results` and `Received-SPF`, whatever the case of their names and however many there are. The signature of a message (`DKIM-Signature`) stays: it states nothing until someone checks it.
+1. **Option B.** A tool answers `raw_headers` without any header whose name holds `Authentication-Results`, `Received-SPF` or `ARC-Seal`, whatever the case and however many there are. So the ARC form goes, and so do names a sender makes from them, such as `X-Authentication-Results`. The signature of a message (`DKIM-Signature`) stays: it states nothing until someone checks it.
 2. **A header list that cannot be read is answered as `null`**, since what is in it is then not known.
 3. **One place does it**, where every answer about a message is built for the assistant and for MCP. What is stored does not change, and neither does what a person is shown.
 
 ## What this does not do
 
 - The text of a message can still claim anything about its authentication. It is a stranger's text, and a model is told so.
+- A header with a name of a sender's own making can claim anything too, as the text can.
+- A conversation with the assistant that was kept before this change keeps the answers its tools gave then.
 - A line of a list or of a search never had headers.
 
 ## Sources

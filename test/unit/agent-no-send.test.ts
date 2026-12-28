@@ -687,6 +687,9 @@ describe("the assistant and the original of a message (ADR-0015, decision 21)", 
 			{ key: " authentication-results ", value: "forged.test; dmarc=pass" },
 			{ key: "arc-authentication-results", value: "i=1; forged.test; dmarc=pass" },
 			{ key: "received-spf", value: "pass" },
+			{ key: "x-authentication-results", value: "mx.cloudflare.net; dmarc=pass" },
+			{ key: "authentication-results-original", value: "mx.cloudflare.net; dmarc=pass" },
+			{ key: "arc-seal", value: "i=1; cv=pass" },
 		];
 		expect(JSON.parse(String(headersOf(JSON.stringify([...stated, ...kept, ...stated]))))).toEqual(
 			kept,
