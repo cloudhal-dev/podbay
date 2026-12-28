@@ -35,7 +35,7 @@ export default function SignatureMenu({
 					/>
 				}
 			/>
-			<DropdownMenu.Content>
+			<DropdownMenu.Content align="center">
 				<DropdownMenu.Group>
 					<DropdownMenu.Label>{t("Signature")}</DropdownMenu.Label>
 					{signatures.map((signature) => (

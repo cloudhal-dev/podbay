@@ -36,13 +36,7 @@ import { escapeHtml } from "./utils";
 
 /** Why a picture did not go into the text (ADR-0044, decision 13). */
 export type PictureLeftReason =
-	| "kind"
-	| "size"
-	| "total"
-	| "room"
-	| "failed"
-	| "carried"
-	| PasteLeft;
+	"kind" | "size" | "total" | "room" | "failed" | "carried" | PasteLeft;
 
 /** A picture of the draft, by its content id. */
 export interface Part {

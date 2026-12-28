@@ -1766,7 +1766,7 @@
 			"verifiedAt": "2026-11-29",
 			"evidence": "Creating migrations will keep a record of applied migrations in the `d1_migrations` table found in your database.",
 			"code": ["apps/podbay/workers/routes/account.ts", "wrangler.jsonc"],
-			"note": "The page says the table name \"can be customized in your Wrangler file, inside the D1 binding\" and that a migration's name is recorded \"as the path relative to `migrations_dir`\" (the file name, for the top-level files Podbay has). It does not give the columns or the order: those are from the pinned wrangler 4.168.0's own code (`getCreateMigrationsTableQuery`: `id INTEGER PRIMARY KEY AUTOINCREMENT`, `name TEXT UNIQUE`, `applied_at`; the applied list is read `ORDER BY id`), and @cloudflare/vitest-plugin 1.9.2's `applyD1Migrations` makes the same table for the tests. That the table is missing before the first migration, and D1's error then says `no such table`, was seen in the local runtime (test/workerd/health.test.ts), not read in a document."
+			"note": "The page says the table name \"can be customized in your Wrangler file, inside the D1 binding\" and that a migration's name is recorded \"as the path relative to `migrations_dir`\" (the file name, for the top-level files Podbay has). It does not give the columns or the order: those are from wrangler's own code, 4.168.0 and, read on 2026-12-28, the pinned 4.173.1 (`getCreateMigrationsTableQuery`: `id INTEGER PRIMARY KEY AUTOINCREMENT`, `name TEXT UNIQUE`, `applied_at`; the applied list is read `ORDER BY id`), and @cloudflare/vitest-plugin 1.9.2's `applyD1Migrations` makes the same table for the tests. That the table is missing before the first migration, and D1's error then says `no such table`, was seen in the local runtime (test/workerd/health.test.ts), not read in a document."
 		},
 		{
 			"id": "runtime.durable_objects.jurisdiction",
@@ -1876,7 +1876,7 @@
 				"modules/mail/worker/lib/mailbox-rpc.ts",
 				"apps/podbay/workers/app.ts"
 			],
-			"note": "The commit is the tag agents@0.33.0; the field is in `AgentRouteOptions`, and the shipped dist/agent-routing-vVMA7m8Y.d.ts has it too. The catalog now pins 0.34.1: on 2026-11-30 its shipped dist/agent-routing-BSoZzNiP.d.ts has the same field, and its dist/agent-routing.js routes by `boundNamespace.jurisdiction(options.jurisdiction)` and then `idFromName(name)`, the name being the path's segment as it stands, not decoded (`pathname.split(\"/\")`), which the Worker sets to the mailbox's object name (ADR-0029, decision 4). The same file maps every value of the environment it is handed that has `idFromName` by the kebab-case name of its key, so the Worker hands it an environment holding `EMAIL_AGENT` alone and refuses any other part of the path itself."
+			"note": "The commit is the tag agents@0.33.0; the field is in `AgentRouteOptions`, and the shipped dist/agent-routing-vVMA7m8Y.d.ts has it too. The catalog now pins 0.34.1: on 2026-11-30 its shipped dist/agent-routing-BSoZzNiP.d.ts has the same field, and its dist/agent-routing.js routes by `boundNamespace.jurisdiction(options.jurisdiction)` and then `idFromName(name)`, the name being the path's segment as it stands, not decoded (`pathname.split(\"/\")`), which the Worker sets to the mailbox's object name (ADR-0029, decision 4). On 2026-12-28, with 0.37.1, the same in both files; since 0.35.1 a path with an empty segment before the name reaches nothing (the Worker writes the path itself and refuses one). The same file maps every value of the environment it is handed that has `idFromName` by the kebab-case name of its key, so the Worker hands it an environment holding `EMAIL_AGENT` alone and refuses any other part of the path itself."
 		},
 		{
 			"id": "runtime.d1.jurisdiction",
@@ -3029,10 +3029,21 @@
 			"relies": "The live build selects the Wrangler environment with CLOUDFLARE_ENV and writes one flattened wrangler.json, which wrangler deploy uses as it is.",
 			"source": "https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/",
 			"pageUpdated": "2026-10-12",
-			"verifiedAt": "2026-12-01",
+			"verifiedAt": "2026-12-28",
 			"evidence": "you select a Cloudflare environment at dev or build time by providing the `CLOUDFLARE_ENV` environment variable.",
 			"code": ["wrangler.jsonc", "docs/live-check.md"],
-			"note": "The same page: \"specifying `CLOUDFLARE_ENV` when running `vite preview` or `wrangler deploy` will have no effect.\" Its date is the page's dateModified metadata; it shows none in its text. The installed plugin 1.70.2 reads CLOUDFLARE_ENV the same way."
+			"note": "The same page: \"specifying `CLOUDFLARE_ENV` when running `vite preview` or `wrangler deploy` will have no effect.\" Its date is the page's dateModified metadata; it shows none in its text. Read again on 2026-12-28, unchanged. The installed plugin 1.72.2 reads CLOUDFLARE_ENV the same way; version 2 selects by Vite's mode instead (tooling.vite_plugin.v2_config)."
+		},
+		{
+			"id": "tooling.vite_plugin.v2_config",
+			"kind": "tooling",
+			"relies": "The Vite plugin is held on 1.x (1.72.2): 2.x reads its own configuration file and not wrangler.jsonc, which stays the Worker's configuration at the repository's root.",
+			"source": "https://developers.cloudflare.com/workers/vite-plugin/v2-beta/",
+			"pageUpdated": "2026-12-09",
+			"verifiedAt": "2026-12-28",
+			"evidence": "It does not load Wrangler configuration files.",
+			"code": ["apps/podbay/vite.config.ts", "package.json", ".github/dependabot.yml"],
+			"note": "The same page: v2 \"Always writes structured Build Output to `.cloudflare/output`\", and \"Wrangler cannot deploy applications built with Vite plugin v2.\" The page on `cf migrate` (cf/wrangler/migrate/, 2026-12-09) adds that \"Wrangler Durable Object migrations are unsupported\" there and become a declaration of the classes. That 1.x is still maintained is in the plugin's release notes, not in the documentation: 1.72.2 says \"v1 maintenance releases are now published under the `latest-1` dist tag\". Its page of options (reference/api/, 2026-06-25) still describes 1.x."
 		},
 		{
 			"id": "wrangler.preview_urls",

@@ -97,7 +97,7 @@ export default function MessageListToolbar({
 						/>
 					}
 				/>
-				<DropdownMenu.Content>
+				<DropdownMenu.Content align="center">
 					<DropdownMenu.Item onClick={() => pick(() => true)}>{t("All")}</DropdownMenu.Item>
 					<DropdownMenu.Item onClick={() => pick(() => false)}>{t("None")}</DropdownMenu.Item>
 					<DropdownMenu.Item onClick={() => pick((e) => !isUnread(e))}>
@@ -139,7 +139,7 @@ export default function MessageListToolbar({
 								/>
 							}
 						/>
-						<DropdownMenu.Content>
+						<DropdownMenu.Content align="center">
 							<DropdownMenu.Item
 								icon={EnvelopeOpenIcon}
 								onClick={() => actions.setRead(emails.filter(isUnread), true)}
