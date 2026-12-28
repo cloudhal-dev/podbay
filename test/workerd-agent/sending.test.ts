@@ -219,6 +219,10 @@ describe("no tool sends, schedules, takes back or changes a time", () => {
 describe("the environment the tools run with", () => {
 	it("cannot reach the methods by which mail is sent", async () => {
 		expect([...SENDING_METHODS].sort()).toEqual(["alarm", "reschedule", "submit", "unsend"]);
+		// The mailbox's own work after the mail above (its search index) rings at once. Until that is
+		// over the alarm is not yet the waiting message's, and it would change under this test.
+		const leaves = Date.parse(String((await submissionOf(MAILBOX, waiting))?.send_at));
+		await expect.poll(() => alarmOf(MAILBOX)).toBe(leaves);
 		const before = await stateOf(waiting);
 		const alarm = await alarmOf(MAILBOX);
 		const guarded = withoutSend(env as unknown as Env);
