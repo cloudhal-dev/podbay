@@ -19,7 +19,7 @@ allowBuilds:
 catalog:
   "@ai-sdk/provider": 4.0.39
   "@ai-sdk/react": 4.0.188
-  "@better-auth/passkey": 1.7.28
+  "@better-auth/passkey": 1.7.29
   "@biomejs/biome": 2.6.9
   "@cloudflare/ai-chat": 0.12.3
   "@cloudflare/kumo": 2.19.1
@@ -28,35 +28,35 @@ catalog:
   "@modelcontextprotocol/sdk": 1.32.2
   "@modelcontextprotocol/server": 2.4.0
   "@phosphor-icons/react": 2.1.10
-  "@playwright/test": 1.65.1
+  "@playwright/test": 1.66.0
   "@tailwindcss/vite": 4.3.5
-  "@tanstack/react-query": 5.108.4
-  "@tanstack/react-router": 1.170.46
-  "@tiptap/extension-color": 3.35.0
-  "@tiptap/extension-highlight": 3.35.0
-  "@tiptap/extension-image": 3.35.0
-  "@tiptap/extension-link": 3.35.0
-  "@tiptap/extension-text-align": 3.35.0
-  "@tiptap/extension-text-style": 3.35.0
-  "@tiptap/extension-underline": 3.35.0
-  "@tiptap/pm": 3.35.0
-  "@tiptap/react": 3.35.0
-  "@tiptap/starter-kit": 3.35.0
+  "@tanstack/react-query": 5.108.7
+  "@tanstack/react-router": 1.171.0
+  "@tiptap/extension-color": 3.35.1
+  "@tiptap/extension-highlight": 3.35.1
+  "@tiptap/extension-image": 3.35.1
+  "@tiptap/extension-link": 3.35.1
+  "@tiptap/extension-text-align": 3.35.1
+  "@tiptap/extension-text-style": 3.35.1
+  "@tiptap/extension-underline": 3.35.1
+  "@tiptap/pm": 3.35.1
+  "@tiptap/react": 3.35.1
+  "@tiptap/starter-kit": 3.35.1
   "@types/jsdom": 30.0.0
-  "@types/node": 24.19.4
+  "@types/node": 24.19.5
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.3.0
   agents: 0.34.1
   ai: 7.0.183
-  better-auth: 1.7.28
-  dompurify: 3.5.0
+  better-auth: 1.7.29
+  dompurify: 3.5.1
   drizzle-orm: 0.45.4
   # ADR-0019: the charts of figures, through Kumo's TimeseriesChart, loaded only by one lazy
   # module (app/components/charts/). Never below 6.1.0 (GHSA-fgmj-fm8m-jvvx).
   echarts: 6.1.0
-  hono: 4.13.23
-  jose: 6.2.18
+  hono: 4.13.26
+  jose: 6.3.1
   jsdom: 31.0.1
   postal-mime: 4.2.1
   react: 19.3.1
