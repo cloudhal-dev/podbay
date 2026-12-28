@@ -24,12 +24,23 @@ updates:
     groups:
       cloudflare:
         patterns: ["wrangler", "@cloudflare/*"]
+        exclude-patterns: ["@cloudflare/ai-chat"]
       # Better Auth's packages are released together, and sign-in runs them as a pair (the
       # core and the passkey plugin): they are updated in one pull request, never apart.
       auth:
         patterns: ["better-auth", "@better-auth/*"]
+      # The chat library is built on the internals of `agents` and names the releases it works
+      # with, so the two are updated in one pull request.
       agent:
-        patterns: ["agents", "ai", "@ai-sdk/*", "@modelcontextprotocol/*", "workers-ai-provider"]
+        patterns:
+          [
+            "agents",
+            "@cloudflare/ai-chat",
+            "ai",
+            "@ai-sdk/*",
+            "@modelcontextprotocol/*",
+            "workers-ai-provider",
+          ]
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
       tanstack:

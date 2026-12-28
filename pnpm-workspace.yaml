@@ -25,7 +25,7 @@ catalog:
   "@cloudflare/kumo": 2.20.0
   "@cloudflare/vite-plugin": 1.72.2
   "@cloudflare/vitest-plugin": 1.11.3
-  "@modelcontextprotocol/sdk": 1.32.3
+  "@modelcontextprotocol/sdk": 1.32.2
   "@modelcontextprotocol/server": 2.6.0
   "@phosphor-icons/react": 2.1.10
   "@playwright/test": 1.66.0

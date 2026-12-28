@@ -100,6 +100,7 @@
 		"drizzle-orm": "2026-11-17: 0.x, no stable release exists",
 		"uqr": "2026-11-17: 0.x, no stable release exists; no dependencies; draws the authenticator QR code in the browser",
 		"@types/node": "2026-11-17: follows the lowest supported Node (24), not the newest",
-		"@cloudflare/vite-plugin": "2026-12-28: held on 1.x, which Cloudflare maintains under the tag latest-1; 2.x does not read wrangler.jsonc, and its build cannot be deployed with Wrangler"
+		"@cloudflare/vite-plugin": "2026-12-28: held on 1.x, which Cloudflare maintains under the tag latest-1; 2.x does not read wrangler.jsonc, and its build cannot be deployed with Wrangler",
+		"@modelcontextprotocol/sdk": "2026-12-28: the exact version `agents` names as its peer; another one installs a second copy of `agents`"
 	}
 }
