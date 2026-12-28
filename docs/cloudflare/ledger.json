@@ -62,7 +62,7 @@
 			"verifiedAt": "2026-12-28",
 			"evidence": "`request.url`: the request URL, including any query string, after redaction",
 			"code": ["wrangler.jsonc", "scripts/checks/outward.ts"],
-			"note": "Its table of messages gives `<Email Recipient>` for the Email handler and `<Method> <URL>` for Fetch. The page does not say whether the Worker's own log lines carry the event's fields once invocation logs are off; that is to be seen on the live instance (#234)."
+			"note": "Its table of messages gives `<Email Recipient>` for the Email handler and `<Method> <URL>` for Fetch. The page does not say whether the Worker's own log lines carry the event's fields once invocation logs are off. Seen on the live instance on 2026-12-28: they do, with the request's URL, path and trigger (#234)."
 		},
 		{
 			"id": "wrangler.assets.not_found_handling",
