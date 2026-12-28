@@ -64,15 +64,11 @@ export default function HomeRoute() {
 	}, [emailAddresses, mailboxes, mailboxesFetched, refetchMailboxes]);
 
 	const isConfigured = emailAddresses.length > 0;
-	const accounts = isConfigured
-		? emailAddresses.map((addr) => ({
-				id: addr,
-				email: addr,
-				name: addr.split("@")[0] || addr,
-			}))
-		: mailboxes;
 
-	const isLoading = !configData;
+	// The person's own mailboxes, each opened by its id. A configured address that is no mailbox
+	// of theirs is not listed: it would open nothing, and a link to it would put the address in a
+	// request (ADR-0049).
+	const isLoading = !configData || !mailboxesFetched;
 	// Creating a mailbox is for owners and administrators; the Worker enforces it.
 	const canManage = me?.role === "owner" || me?.role === "admin";
 
@@ -110,9 +106,9 @@ export default function HomeRoute() {
 					<div className="flex justify-center py-20">
 						<Loader size="lg" />
 					</div>
-				) : accounts.length > 0 ? (
+				) : mailboxes.length > 0 ? (
 					<div className="rounded-xl border border-kumo-line bg-kumo-base overflow-hidden">
-						{accounts.map((account, idx) => (
+						{mailboxes.map((account, idx) => (
 							<RouterLink
 								key={account.id}
 								to="/mailbox/$mailboxId"
@@ -145,16 +141,12 @@ export default function HomeRoute() {
 								{t("No mailboxes yet")}
 							</h3>
 							<p className="text-sm text-kumo-subtle max-w-sm mb-5">
-								{isConfigured
-									? t(
-											"Your email routing is configured but no mailboxes have been created yet. They will appear here automatically.",
-										)
-									: canManage
-										? t("Create a mailbox to start sending and receiving emails with your domain.")
-										: t("You are not a member of any mailbox yet. A mailbox owner can add you.")}
+								{canManage && !isConfigured
+									? t("Create a mailbox to start sending and receiving emails with your domain.")
+									: t("You are not a member of any mailbox yet. A mailbox owner can add you.")}
 							</p>
 							{/* Mailboxes are made in the administration area (#127). */}
-							{!isConfigured && canManage && (
+							{canManage && (
 								<RouterLink to="/admin/mailboxes" className="text-sm text-kumo-default underline">
 									{t("Mailboxes in Administration")}
 								</RouterLink>
