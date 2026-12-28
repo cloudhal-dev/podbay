@@ -237,7 +237,7 @@ describe("showing the original", () => {
 			).text(),
 		);
 		expect(answers[0]).toContain(SUBJECT);
-		expect(answers[5]).toContain(SUBJECT);
+		expect(answers[4]).toContain(SUBJECT);
 		for (const answer of answers) {
 			expect(answer).not.toContain("raw_key");
 			expect(answer).not.toContain("auth_results");
@@ -251,7 +251,7 @@ describe("showing the original", () => {
 			raw_size: new TextEncoder().encode(raw).length,
 			unparsed: null,
 		});
-		const inThread = (JSON.parse(answers[5] ?? "[]") as Record<string, unknown>[])[0];
+		const inThread = (JSON.parse(answers[4] ?? "[]") as Record<string, unknown>[])[0];
 		expect(inThread).toMatchObject({ has_original: true, unparsed: null });
 	});
 

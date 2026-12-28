@@ -73,7 +73,7 @@ export const NOT_WEIGHED: Readonly<Record<string, string>> = {
 	[`POST ${M}/emails/:id/original/download`]: "a read",
 	[`POST ${M}/search`]: "a read, whose words are in the body (ADR-0049)",
 	[`POST ${M}/known-addresses`]: "a read, whose words are in the body (ADR-0049)",
-	[`POST ${M}/threads/:threadId/read`]: "a read mark",
+	[`POST ${M}/emails/:id/thread/read`]: "a read mark",
 	[`POST ${M}/folders/:folderId/empty`]: "deleting for good, which is never refused",
 	[`POST ${M}/bulk`]: "a deed on many conversations: moves and marks",
 	[`POST ${M}/bulk/:deedId/run`]: "a step of a deed",
