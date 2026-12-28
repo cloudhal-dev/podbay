@@ -147,8 +147,6 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"You manage who the members of every mailbox are. You read only the mailboxes you are a member of.":
 		"Her posta kutusunun üyelerini siz yönetirsiniz. Yalnızca üyesi olduğunuz posta kutularını okursunuz.",
 	"You were invited as {email}.": "{email} olarak davet edildiniz.",
-	"Your email routing is configured but no mailboxes have been created yet. They will appear here automatically.":
-		"E-posta yönlendirmeniz ayarlı, ancak henüz posta kutusu oluşturulmadı. Oluşturulduklarında burada kendiliğinden görünürler.",
 	"Your mailboxes": "Posta kutularınız",
 	"Your name": "Adınız",
 	"Your name could not be changed.": "Adınız değiştirilemedi.",

@@ -9,6 +9,8 @@
  *   Back does not lead to it again;
  * - what this browser kept for the mailbox under its address moves to the id;
  * - an address of no mailbox of the person's says what a mailbox that is not there says;
+ * - the home page links to a person's mailboxes by their ids, also on an instance that names its
+ *   addresses in its configuration, and lists none that is not theirs;
  * - no request carries the address: the fixture holds that for every test, and it is seen here
  *   to fail for one that would.
  */
@@ -74,6 +76,42 @@ test("an address of no mailbox of the person's opens nothing, and is sent nowher
 	expect(saysTooMuch("/api/v1/mailboxes/nobody%40example.com/folders")).toBe(true);
 	expect(saysTooMuch("/api/v1/mailboxes/mbx_1/search?query=plan")).toBe(true);
 	expect(saysTooMuch("/api/v1/mailboxes/mbx_1/emails?folder=inbox&page=1")).toBe(false);
+});
+
+test("the home page of an instance with configured addresses links to the person's own mailboxes, by id", async ({
+	page,
+	app,
+}) => {
+	await app.signIn();
+	const { mailbox, mailboxId } = app.account;
+	const theirs = "someone-else@example.com";
+	await page.route("**/api/v1/config", (route) =>
+		route.fulfill({
+			json: {
+				domains: ["example.com"],
+				emailAddresses: [mailbox, theirs],
+				features: { agent: false, mcp: false },
+			},
+		}),
+	);
+	// The home page asks for each configured address the person has no mailbox for. This one
+	// stands for a mailbox that is somebody else's, so nothing is made.
+	const made: unknown[] = [];
+	await page.route("**/api/v1/mailboxes", (route) => {
+		if (route.request().method() !== "POST") return route.fallback();
+		made.push(route.request().postDataJSON()?.email);
+		return route.fulfill({ status: 201, json: {} });
+	});
+	await page.goto("/");
+	await expect(page.getByText(mailbox).first()).toBeVisible();
+	await expect.poll(() => made).toEqual([theirs]);
+	const links = page.locator('a[href^="/mailbox/"]');
+	expect(await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")))).toEqual([
+		`/mailbox/${mailboxId}`,
+	]);
+	await expect(page.getByText(theirs)).toHaveCount(0);
+	await links.click();
+	await expect.poll(() => new URL(page.url()).pathname).toBe(`/mailbox/${mailboxId}/emails/inbox`);
 });
 
 test("a conversation the mailbox never held the start of is asked for by a message in it", async ({
