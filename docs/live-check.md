@@ -119,6 +119,11 @@ Each entry: the date, the step or line of section 4, what was done, what was see
 - **The logs (#234):** the platform's line for each call is gone. Opening a mailbox and its settings left one line, Podbay's own `live.opened`, with ids and no address.
 - **Found:** the platform adds the call's own fields to a line Podbay writes: `event.request.url` and `path`, and the `trigger`. In the line that was seen they name the object's inner address, `/live`, and no mailbox. Podbay also writes lines inside requests whose path holds a mailbox's address (`bulk.begun`, `bulk.step`, `empty.batch`, and the lines of failures), and those are expected to carry it. None was made, since it takes a change to a mailbox, so this is not seen yet and #234 stays open.
 
+**2026-12-28, main deployed a third time** (version `f12d3625`, commit `716e4eb`, whose CI was green; before it `4aa03b33`):
+- No migration was waiting, and the only change of configuration was `redact_query_string: true`. The page, health and sign-in answered 200 on each of 36 requests over two minutes, and the app that is served is the one that was built.
+- The API names a mailbox by its id (ADR-0049). Without a session a mailbox answered 401, and a search without the app's origin 403 on the new route; the first request after the deploy was still answered by the version before.
+- **Not seen yet:** nobody signed in, so neither the app's pages nor what the logs hold after a mailbox is read, searched and changed was looked at. #234 stays open for that.
+
 **2026-12-01, step 2, the public part** (public DNS and one request to the developer site's home page, nothing in the account):
 - `cloudhal.dev` has a null MX, an SPF record `v=spf1 -all` and a DMARC record `p=reject; sp=reject; adkim=s; aspf=s`.
 - Because an SPF record exists, onboarding will not add one: Cloudflare's `include:` is added to it by hand in step 7 (`runtime.email_routing.dns_records`), or the record says no host may send for the apex and receivers reject what Podbay sends. The DMARC record is kept as it is. Its strict alignment means a message passes DMARC only by a DKIM signature of `cloudhal.dev` itself; what the receiving end says is recorded in section 4's "Mail out".
