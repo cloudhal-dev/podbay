@@ -54,6 +54,17 @@
 			"note": "The page's text form shows no date. It says of the other fields: `observability.enabled` is shorthand for `logs.enabled` and does not turn on traces; `traces.enabled` defaults to `false`."
 		},
 		{
+			"id": "runtime.observability.redact_query_string",
+			"kind": "runtime",
+			"relies": "`observability.redact_query_string: true` takes the query string out of the request's URL wherever the platform writes it: its own lines, and what it adds to the Worker's lines.",
+			"source": "https://developers.cloudflare.com/workers/observability/logs/workers-logs/",
+			"pageUpdated": "2026-12-22",
+			"verifiedAt": "2026-12-28",
+			"evidence": "Removes query strings from request URLs in both logs and traces. Defaults to `false`.",
+			"code": ["wrangler.jsonc", "scripts/checks/outward.ts"],
+			"note": "It covers the Worker's logs and traces, not the zone's analytics. Not yet seen on the live instance."
+		},
+		{
 			"id": "runtime.invocation_logs.contents",
 			"kind": "runtime",
 			"relies": "The line the platform writes for each call holds what a mailbox's address can be in: the request's URL for `fetch`, the recipient for `email`.",

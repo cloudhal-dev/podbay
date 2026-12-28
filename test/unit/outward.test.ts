@@ -120,7 +120,10 @@ describe("the check refuses a new outward request", () => {
 });
 
 describe("the platform keeps the Worker's own log lines and nothing else (rule S7)", () => {
-	const own = { logs: { enabled: true, invocation_logs: false } };
+	const own = {
+		redact_query_string: true,
+		logs: { enabled: true, invocation_logs: false },
+	};
 
 	it("in the configuration, and in an environment that says nothing of its own", () => {
 		expect(platformLogProblems(config)).toEqual([]);
@@ -132,6 +135,11 @@ describe("the platform keeps the Worker's own log lines and nothing else (rule S
 	it.each([
 		["not said", undefined],
 		["the platform's line for each call, by default", { enabled: true }],
+		["query strings kept", { logs: { enabled: true, invocation_logs: false } }],
+		[
+			"query strings kept, said",
+			{ redact_query_string: false, logs: { enabled: true, invocation_logs: false } },
+		],
 		["the same, said", { logs: { enabled: true, invocation_logs: true } }],
 		["traces", { ...own, traces: { enabled: true } }],
 		["a destination outside", { logs: { ...own.logs, destinations: ["elsewhere"] } }],

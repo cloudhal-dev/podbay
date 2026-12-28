@@ -7,8 +7,10 @@
 	"compatibility_date": "2026-11-16",
 	// Only the Worker's own log lines are kept, which carry ids and no mail (rule S7). The
 	// platform's line for each call is off: it holds the request's URL, which names a mailbox by
-	// its address, and the recipient of each message that arrives (#234).
+	// its address, and the recipient of each message that arrives (#234). The platform adds the
+	// request's URL to the Worker's own lines too, so it takes the query string out (ADR-0049).
 	"observability": {
+		"redact_query_string": true,
 		"logs": { "enabled": true, "invocation_logs": false }
 	},
 	// The UI is a single-page app served as static assets. Only these paths reach the Worker.

@@ -1,7 +1,8 @@
 # ADR-0049: The API names a mailbox by its id, and no address or word of mail is in a request's URL (amends ADR-0036, decision 13, and ADR-0029, decision 4)
 
-- Status: **Proposed**
+- Status: **Accepted**
 - Date: 2026-12-28
+- Decided by: Halil (@madraka), project lead, on 2026-12-28, as proposed ("Accept as proposed", in the session where this record was written)
 - Proposed by: the coding agent, for issue [#234](https://github.com/cloudhal-dev/podbay/issues/234). The project lead asked for this record on 2026-12-28, after the logs of the live instance were read.
 - Amends: [ADR-0036](0036-a-mailbox-answers-to-more-than-one-address.md), decision 13 ("The path keeps the own address"), which says itself that it follows once mailboxes are named by an opaque id, and [ADR-0029](0029-where-mail-rests-and-how-storage-is-named.md), decision 4, where it says that `/agents/<agent>/<address>` takes the address in its path. Both are accepted and are not edited; everything else of them stands.
 - Sources: read on 2026-12-28 on `main` at 13643ce, on the live instance, and in the platform's current pages, listed at the end. The platform facts are proposed for the [ledger](../cloudflare/ledger.json) under the ids named here. Nothing of this record is built.
@@ -29,7 +30,7 @@ Each mailbox has had an id that says nothing since the index was made: `mailboxe
 
 ## Decision
 
-Option E, with D. Every point is proposed; the questions below are the lead's.
+Option E, with D. Every point was proposed; the questions below were the lead's.
 
 **The API**
 
@@ -52,9 +53,9 @@ Option E, with D. Every point is proposed; the questions below are the lead's.
 
 **Questions for the lead**
 
-- **Q1. Do the app's own pages use the id as well (decision 7)?** (a) **Recommended:** yes: one name everywhere, and the zone's analytics hold no address. The price is a page address nobody can read. (b) Only the API; a person keeps `/mailbox/test1@…` in the address bar.
-- **Q2. Does the API take the address for a while as well?** (a) **Recommended:** no. Nothing is released and only test accounts use an instance; a tab that is open while the new version is deployed can neither read nor save until it is reloaded, so what was written in it since the last save has to be copied out first. (b) Yes, for one release: no tab breaks, and there are two names to test and to take out again.
-- **Q3. Do searches move to the body (decision 4), or is `redact_query_string` enough?** (a) **Recommended:** they move. The setting covers the Worker's logs and traces only: the zone's analytics keep the query string, and an installer can leave the setting out. (b) The setting is enough: two routes fewer change.
+- **Q1. Do the app's own pages use the id as well (decision 7)?** (a) **Recommended:** yes: one name everywhere, and the zone's analytics hold no address. The price is a page address nobody can read. (b) Only the API; a person keeps `/mailbox/test1@…` in the address bar. *Answered on 2026-12-28: as recommended, (a), yes.*
+- **Q2. Does the API take the address for a while as well?** (a) **Recommended:** no. Nothing is released and only test accounts use an instance; a tab that is open while the new version is deployed can neither read nor save until it is reloaded, so what was written in it since the last save has to be copied out first. (b) Yes, for one release: no tab breaks, and there are two names to test and to take out again. *Answered on 2026-12-28: as recommended, (a), no.*
+- **Q3. Do searches move to the body (decision 4), or is `redact_query_string` enough?** (a) **Recommended:** they move. The setting covers the Worker's logs and traces only: the zone's analytics keep the query string, and an installer can leave the setting out. (b) The setting is enough: two routes fewer change. *Answered on 2026-12-28: as recommended, (a), they move.*
 
 ## Security: the boundaries it touches
 
