@@ -36,6 +36,7 @@ import {
 } from "./full-helpers.ts";
 import {
 	ageSessions,
+	asked,
 	createMailbox,
 	json,
 	mime,
@@ -645,7 +646,7 @@ describe("B4: the instance's limit (ADR-0027, decision 4)", () => {
 		expect(audit.at(-1)).toMatchObject({ actor_user_id: ids.admin, target: null });
 		expect(JSON.parse(audit.at(-1)?.detail ?? "{}")).toEqual({ limit: STORAGE_LIMITS.paid });
 		const log = await json<{ rows: { action: string; detail: { storageLimit?: number } }[] }>(
-			await admin.fetch("/api/v1/audit?action=instance.storage_limit_changed"),
+			await admin.post("/api/v1/audit", asked("action=instance.storage_limit_changed")),
 		);
 		expect(log.rows[0]?.detail).toEqual({ storageLimit: STORAGE_LIMITS.paid });
 		const { address } = await mailbox();

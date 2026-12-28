@@ -20,6 +20,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
+	asked,
 	Browser,
 	createMailbox,
 	inbound,
@@ -35,7 +36,7 @@ import { receive } from "./queue-helpers.ts";
 import { type FakeSender, fakeSender, inMailbox, letLeave, rowsOf } from "./sending-helpers.ts";
 
 const DESK = "desk@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(DESK)}`;
+const M = `/api/v1/mailboxes/{${DESK}}`;
 const JANE = "jane@example.test";
 const TWO = "two@example.test";
 const COPY = "copy@example.test";
@@ -386,7 +387,10 @@ describe("B6: with valid names", () => {
 		await send({});
 		expect(await known()).toEqual([{ address: JANE, name: "Jane Doe", name_key: "jane doe" }]);
 		// The completion finds it by its name, and shows the whole address beside it.
-		const res = await as("owner").fetch(`${M}/known-addresses?q=${encodeURIComponent("jane d")}`);
+		const res = await as("owner").post(
+			`${M}/known-addresses`,
+			asked(`q=${encodeURIComponent("jane d")}`),
+		);
 		const { addresses } = await json<{ addresses: { address: string; name: string }[] }>(res);
 		expect(addresses).toMatchObject([{ address: JANE, name: "Jane Doe" }]);
 	});

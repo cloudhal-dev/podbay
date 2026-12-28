@@ -106,7 +106,7 @@ export default function MailboxDetails({ mailbox }: { mailbox: Mailbox }) {
 			<Row name={t("Members")} about={t("Who may read this mailbox and send as it.")}>
 				<Link
 					to="/members/$mailboxId"
-					params={{ mailboxId: mailbox.email }}
+					params={{ mailboxId: mailbox.id }}
 					className="text-sm text-kumo-default underline"
 				>
 					{isOwner ? t("Manage members") : t("See the members")}

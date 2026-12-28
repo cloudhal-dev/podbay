@@ -36,7 +36,7 @@ import {
 import { type FakeSender, fakeSender, letLeave } from "./sending-helpers.ts";
 
 const MAILBOX = "pictures@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 const bucket = (env as unknown as { BUCKET: R2Bucket }).BUCKET;
 const MiB = 1024 * 1024;
 const CONTENT_ID = /^[0-9a-f]{32}@podbay\.invalid$/;

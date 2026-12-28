@@ -61,15 +61,15 @@ async function admit(who: string, email: string, key: string, role = "member"): 
 }
 
 const members = (who: string) =>
-	request(`/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}/members`, { cookie: cookies[who] });
+	request(`/api/v1/mailboxes/{${MAILBOX}}/members`, { cookie: cookies[who] });
 const setMember = (who: string, userId: string, role: string) =>
-	request(`/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}/members/${userId}`, {
+	request(`/api/v1/mailboxes/{${MAILBOX}}/members/${userId}`, {
 		method: "PUT",
 		cookie: cookies[who],
 		body: JSON.stringify({ role }),
 	});
 const folders = (who: string) =>
-	request(`/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}/folders`, { cookie: cookies[who] });
+	request(`/api/v1/mailboxes/{${MAILBOX}}/folders`, { cookie: cookies[who] });
 
 beforeAll(async () => {
 	await migrate();
@@ -223,7 +223,7 @@ describe("mailbox members", () => {
 	it("a reader sees the members but cannot change them or the mail", async () => {
 		expect((await members("ada")).status).toBe(200);
 		expect((await setMember("ada", ids.ada ?? "", "owner")).status).toBe(403);
-		const write = await request(`/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}/labels`, {
+		const write = await request(`/api/v1/mailboxes/{${MAILBOX}}/labels`, {
 			method: "POST",
 			cookie: cookies.ada,
 			body: JSON.stringify({ name: "Mine" }),
@@ -238,26 +238,20 @@ describe("mailbox members", () => {
 		};
 		expect(me.mailboxes).toEqual([expect.objectContaining({ address: MAILBOX, role: "sender" })]);
 
-		const remove = await request(
-			`/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}/members/${ids.ada}`,
-			{
-				method: "DELETE",
-				cookie: cookies.owner,
-			},
-		);
+		const remove = await request(`/api/v1/mailboxes/{${MAILBOX}}/members/${ids.ada}`, {
+			method: "DELETE",
+			cookie: cookies.owner,
+		});
 		expect(remove.status).toBe(204);
 		expect((await folders("ada")).status).toBe(404);
 	});
 
 	it("a mailbox always keeps an owner", async () => {
 		expect((await setMember("owner", ids.owner ?? "", "reader")).status).toBe(409);
-		const remove = await request(
-			`/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}/members/${ids.owner}`,
-			{
-				method: "DELETE",
-				cookie: cookies.owner,
-			},
-		);
+		const remove = await request(`/api/v1/mailboxes/{${MAILBOX}}/members/${ids.owner}`, {
+			method: "DELETE",
+			cookie: cookies.owner,
+		});
 		expect(remove.status).toBe(409);
 		expect((await folders("owner")).status).toBe(200);
 	});

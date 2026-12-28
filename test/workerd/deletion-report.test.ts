@@ -30,7 +30,7 @@ import {
 	seed,
 	uploadIsOpen,
 } from "./export-helpers.ts";
-import { json, ORIGIN, testEnv } from "./helpers.ts";
+import { asked, byId, json, ORIGIN, testEnv } from "./helpers.ts";
 
 beforeAll(people);
 
@@ -149,8 +149,9 @@ describe("deleting a mailbox", () => {
 		});
 		// What the audit log answers is the totals, nothing else of it.
 		const page = await json<{ rows: { action: string; detail: unknown }[] }>(
-			await owner.fetch(
-				`/api/v1/audit?action=mailbox.deleted&mailbox=${encodeURIComponent(box.address)}`,
+			await owner.post(
+				`/api/v1/audit`,
+				asked(`action=mailbox.deleted&mailbox=${encodeURIComponent(box.address)}`),
 			),
 		);
 		const rows = Object.values(report.rows).reduce((sum, n) => sum + n, 0);
@@ -265,7 +266,7 @@ async function deleteWith(
 	});
 	const ctx = createExecutionContext();
 	const res = await worker.fetch(
-		new Request(`${ORIGIN}${base}`, { method: "DELETE", headers }),
+		new Request(`${ORIGIN}${await byId(base)}`, { method: "DELETE", headers }),
 		own as never,
 		ctx,
 	);

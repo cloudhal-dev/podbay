@@ -84,9 +84,7 @@ describe("an owner in the grace", () => {
 		);
 		expect(me.security).toMatchObject({ required: true, graceUntil: await graceOf(ids.owner) });
 		expect((await owner.fetch("/api/v1/mailboxes")).status).toBe(200);
-		expect(
-			(await owner.fetch(`/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}/emails`)).status,
-		).toBe(200);
+		expect((await owner.fetch(`/api/v1/mailboxes/{${MAILBOX}}/emails`)).status).toBe(200);
 		expect((await owner.fetch("/api/v1/users")).status).toBe(200);
 	});
 
@@ -95,12 +93,12 @@ describe("an owner in the grace", () => {
 			await owner.post("/api/v1/invitations", { email: "new@example.com", role: "member" }),
 			await owner.post(`/api/v1/users/${ids.member}/recovery`),
 			await owner.post("/api/v1/keys", { name: "k", access: "read", mailboxes: [MAILBOX] }),
-			await owner.post(`/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}/members`, {
+			await owner.post(`/api/v1/mailboxes/{${MAILBOX}}/members`, {
 				email: "admin@example.com",
 				role: "reader",
 			}),
 			// Marked `sensitive`: refused whatever the change.
-			await owner.fetch(`/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`, {
+			await owner.fetch(`/api/v1/mailboxes/{${MAILBOX}}`, {
 				method: "PUT",
 				body: JSON.stringify({}),
 			}),

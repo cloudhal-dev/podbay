@@ -29,7 +29,7 @@ test("a conversation opens in place of the list, and Back returns to the list", 
 	await app.deliver(
 		mime({ subject: "Behaviour: open and back", to: app.account.mailbox, html: "<p>Body one</p>" }),
 	);
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await expect(page.getByRole("heading", { name: "Inbox" })).toBeAttached();
 
 	await row(page, "Behaviour: open and back").click();
@@ -58,7 +58,7 @@ test("the toolbar acts on what is selected; Delete means Trash, and only Trash d
 	for (const name of ["archive me", "trash me", "keep me"]) {
 		await app.deliver(mime({ subject: `Behaviour: ${name}`, to: app.account.mailbox, text: name }));
 	}
-	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const inbox = `/mailbox/${app.account.mailboxId}/emails/inbox`;
 	await page.goto(inbox);
 
 	await select(page, "Behaviour: archive me").check();
@@ -94,7 +94,7 @@ test("the toolbar acts on what is selected; Delete means Trash, and only Trash d
 
 test("a move says what happened and can be taken back", async ({ page, app }) => {
 	await app.deliver(mime({ subject: "Behaviour: undo me", to: app.account.mailbox, text: "undo" }));
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 
 	await select(page, "Behaviour: undo me").check();
 	await page.getByRole("button", { name: "Archive" }).first().click();
@@ -124,7 +124,7 @@ test("the box above the list selects the page, and its menu selects by kind", as
 			mime({ subject: `Behaviour: pick ${name}`, to: app.account.mailbox, text: name }),
 		);
 	}
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await expect(row(page, "Behaviour: pick two")).toBeVisible();
 
 	await page.getByRole("button", { name: "Select by kind" }).click();
@@ -152,7 +152,7 @@ test("the keyboard drives the list, the conversation and the compose window", as
 			mime({ subject: `Behaviour: keys ${name}`, to: app.account.mailbox, text: name }),
 		);
 	}
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await expect(row(page, "Behaviour: keys second")).toBeVisible();
 
 	// Newest is on top: the cursor starts there, `j` moves down, `o` opens, `u` goes back.
@@ -201,7 +201,7 @@ test("the compose window floats over the mail, minimises, and keeps what was wri
 			html: "<p>Read me</p>",
 		}),
 	);
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await row(page, "Behaviour: read while writing").click();
 	await expect(page.locator('iframe[title="Email content"]')).toBeVisible();
 
@@ -240,7 +240,7 @@ test("an open conversation is answered and filed from the keyboard and its own b
 	await app.deliver(
 		mime({ subject: "Behaviour: answer me", to: app.account.mailbox, html: "<p>Question</p>" }),
 	);
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await row(page, "Behaviour: answer me").click();
 	await expect(page.locator('iframe[title="Email content"]')).toBeVisible();
 
@@ -263,7 +263,7 @@ test("an open conversation is answered and filed from the keyboard and its own b
 });
 
 test("the rail collapses to icons and stays that way", async ({ page, app }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const rail = page.getByRole("navigation", { name: "Folders" });
 	await expect(rail.getByText("Inbox")).toBeVisible();
 
@@ -286,7 +286,7 @@ test("an open conversation steps to the newer and the older one", async ({ page,
 			mime({ subject: `Behaviour: step ${name}`, to: app.account.mailbox, text: name }),
 		);
 	}
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await row(page, "Behaviour: step newer").click();
 	const subject = page.getByRole("heading", { level: 2 });
 	await expect(subject.filter({ hasText: "Behaviour: step newer" })).toBeVisible();
@@ -311,7 +311,7 @@ test("the reader chooses the height of a line and a reading pane, and the choice
 			mime({ subject: `Behaviour: pane ${name}`, to: app.account.mailbox, html: `<p>${name}</p>` }),
 		);
 	}
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const line = row(page, "Behaviour: pane above");
 	await expect(line).toBeVisible();
 	const height = async () => (await line.locator("..").boundingBox())?.height ?? 0;
@@ -381,7 +381,7 @@ test("search options write the query a person could type", async ({ page, app })
 	await app.deliver(
 		mime({ subject: "Behaviour: find me by parts", to: app.account.mailbox, text: "needle" }),
 	);
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await page.getByRole("button", { name: "Search options" }).click();
 	const options = page.getByRole("dialog", { name: "Search options" });
 	await options.getByLabel("Subject").fill("find me by parts");
@@ -417,7 +417,7 @@ test("a link is added in the app's own dialog, and adding it does not send the m
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).click();
 	const compose = page.getByRole("region", { name: "Compose" });
 	await compose.getByLabel("To", { exact: true }).fill("someone@example.com");
@@ -447,7 +447,7 @@ test("a conversation carries labels: made in the rail, given, listed, moved to, 
 	for (const name of ["label me", "file me"]) {
 		await app.deliver(mime({ subject: `Behaviour: ${name}`, to: app.account.mailbox, text: name }));
 	}
-	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const inbox = `/mailbox/${app.account.mailboxId}/emails/inbox`;
 	await page.goto(inbox);
 	const rail = page.getByRole("navigation", { name: "Folders" });
 	const label = rail.getByRole("link", { name: "Projects" });
@@ -537,7 +537,7 @@ test("each message has its own menu, and a conversation is read oldest first and
 			}),
 		);
 	}
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await row(page, "Re: Behaviour: menu").first().click();
 
 	// The conversation is read oldest first and its newest message is open. Its menu folds and
@@ -620,7 +620,7 @@ test("settings are in tabs; a person's choices take effect at once and stay, a m
 			mime({ subject: `Behaviour: page ${n}`, to: app.account.mailbox, text: "x" }),
 		);
 	}
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	await page.goto(`${base}/settings`);
 	const tabs = page.getByRole("navigation", { name: "Settings" });
 	await expect(tabs.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true");
@@ -684,7 +684,7 @@ test("a line has a menu on a right click, and a long conversation keeps its midd
 	await app.deliver(
 		mime({ subject: "Behaviour: right click", to: app.account.mailbox, text: "x" }),
 	);
-	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const inbox = `/mailbox/${app.account.mailboxId}/emails/inbox`;
 	await page.goto(inbox);
 
 	// The menu of a line does what the toolbar does, without selecting or opening anything.
@@ -722,7 +722,7 @@ test("a conversation is dragged onto a label or a place, and the tab says how mu
 	app,
 }) => {
 	await app.deliver(mime({ subject: "Behaviour: drag me", to: app.account.mailbox, text: "x" }));
-	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const inbox = `/mailbox/${app.account.mailboxId}/emails/inbox`;
 	await page.goto(inbox);
 	await expect(row(page, "Behaviour: drag me")).toBeVisible();
 	await expect(page).toHaveTitle(/^\(\d+\) .+ - Podbay$/);
@@ -753,7 +753,7 @@ test("a label with a slash in its name is shown under the label it names", async
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const rail = page.getByRole("navigation", { name: "Folders" });
 	const dialog = page.getByRole("dialog", { name: "New label" });
 	for (const name of ["Trips", "Trips/Rome"]) {

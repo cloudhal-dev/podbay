@@ -27,6 +27,35 @@ export const BASE = "http://localhost:4174";
  */
 export const SENT_WITHIN = { timeout: 30_000 } as const;
 
+/** The ids of the mailboxes this process has met, by address. */
+const ids = new Map<string, string>();
+
+/**
+ * The id of a mailbox: what a page or a request names it by, never its address (ADR-0049). It
+ * knows the run's own mailbox and each one `makeMailbox` or `ownersMailbox` made.
+ */
+export function idOf(address: string): string {
+	const { mailbox, mailboxId } = runAccount();
+	const id = address === mailbox ? mailboxId : ids.get(address);
+	if (id === undefined) throw new Error(`no test made the mailbox ${address}`);
+	return id;
+}
+
+/** Keeps the id of a mailbox that was made (201), or was there already (409). */
+async function keepId(
+	email: string,
+	status: number,
+	made: () => Promise<unknown>,
+	list: () => Promise<unknown>,
+): Promise<string> {
+	expect([201, 409], `making the mailbox ${email}`).toContain(status);
+	const boxes = (status === 201 ? [await made()] : await list()) as { id: string; email: string }[];
+	const id = boxes.find((one) => one.email === email)?.id;
+	if (id === undefined) throw new Error(`the instance does not list the mailbox ${email}`);
+	ids.set(email, id);
+	return email;
+}
+
 /**
  * Makes a mailbox of the instance as the person signed in on the page (the owner), with the
  * page's own session, and returns its address; one made before is fine. A test never reads the
@@ -37,8 +66,12 @@ export async function makeMailbox(page: Page, email: string, name: string): Prom
 		data: { email, name },
 		headers: { origin: BASE },
 	});
-	expect([201, 409], `making the mailbox ${email}`).toContain(made.status());
-	return email;
+	return keepId(
+		email,
+		made.status(),
+		() => made.json(),
+		async () => (await page.request.get(`${BASE}/api/v1/mailboxes`)).json(),
+	);
 }
 
 /**
@@ -140,6 +173,9 @@ export interface Watch {
 	readonly popups: Page[];
 	/** Console errors and uncaught exceptions of the page. */
 	readonly errors: string[];
+	/** Every address the app asked its own API for, sockets included. No test may find one that
+	 * names a mailbox by its address or carries what was searched (ADR-0049). */
+	readonly asked: string[];
 }
 
 export interface App {
@@ -179,6 +215,10 @@ function record(): void {
 	});
 }
 
+/** Whether a request's address holds an e-mail address, or what somebody searches for. */
+export const saysTooMuch = (asked: string): boolean =>
+	/@|%40/i.test(asked) || /\/(search|known-addresses|audit)\?/.test(asked);
+
 export const test = base.extend<{ app: App }>({
 	// Every context a test makes, the second person's included, sends the test's own address.
 	extraHTTPHeaders: async ({ extraHTTPHeaders }, use, testInfo) => {
@@ -187,7 +227,14 @@ export const test = base.extend<{ app: App }>({
 	},
 	app: async ({ page, context, browserName }, use) => {
 		const account = runAccount();
-		const watch: Watch = { external: [], referers: [], dialogs: [], popups: [], errors: [] };
+		const watch: Watch = {
+			external: [],
+			referers: [],
+			dialogs: [],
+			popups: [],
+			errors: [],
+			asked: [],
+		};
 
 		// A request to another origin that the test can see is answered here with a pixel. One it
 		// cannot see (the mail frame runs in a process of its own) reaches the proxy, which writes
@@ -202,6 +249,12 @@ export const test = base.extend<{ app: App }>({
 			return route.fulfill({ status: 200, contentType: "image/png", body: PIXEL });
 		});
 		await context.addInitScript(record);
+		const note = (url: string) => {
+			const { pathname, search } = new URL(url);
+			if (/^\/(api|agents)\//.test(pathname)) watch.asked.push(`${pathname}${search}`);
+		};
+		context.on("request", (request) => note(request.url()));
+		page.on("websocket", (socket) => note(socket.url()));
 		page.on("dialog", (dialog) => {
 			watch.dialogs.push(`${dialog.type()}: ${dialog.message()}`);
 			void dialog.dismiss();
@@ -250,7 +303,7 @@ export const test = base.extend<{ app: App }>({
 			},
 			deliver: deliverToRun,
 			async openMessage(subject) {
-				await page.goto(`/mailbox/${encodeURIComponent(account.mailbox)}/emails/inbox`);
+				await page.goto(`/mailbox/${account.mailboxId}/emails/inbox`);
 				await page.getByText(subject, { exact: false }).first().click();
 				const element = page.locator('iframe[title="Email content"]').first();
 				await expect(element).toBeVisible();
@@ -287,6 +340,9 @@ export const test = base.extend<{ app: App }>({
 				return (await watchOf(frame)).violations;
 			},
 		});
+		// A URL is written down by whatever it passes, so none of the app's requests may carry an
+		// address or the words of a search (ADR-0049). Held for every test of the suite.
+		expect(watch.asked.filter(saysTooMuch), "requests whose URL says too much").toEqual([]);
 	},
 });
 
@@ -364,4 +420,15 @@ export async function asOwner(path: string, method: string, body: unknown): Prom
 		headers: { cookie: await sharedCookie(), origin: BASE, "content-type": "application/json" },
 		body: JSON.stringify(body),
 	});
+}
+
+/** Makes a mailbox as the run's owner, for a hook that has no page; one made before is fine. */
+export async function ownersMailbox(email: string, name: string): Promise<string> {
+	const made = await asOwner("/api/v1/mailboxes", "POST", { email, name });
+	return keepId(
+		email,
+		made.status,
+		() => made.json(),
+		async () => (await asOwner("/api/v1/mailboxes", "GET", undefined)).json(),
+	);
 }

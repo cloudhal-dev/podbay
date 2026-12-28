@@ -26,7 +26,7 @@ export default function RecentEntries({
 }) {
 	const log = useQuery({
 		queryKey: ["audit", "recent", filter],
-		queryFn: () => readAuditLog({ ...filter, limit: "8" }),
+		queryFn: () => readAuditLog({ ...filter, limit: 8 }),
 	});
 	return (
 		<Card

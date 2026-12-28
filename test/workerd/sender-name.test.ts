@@ -25,7 +25,7 @@ import {
 	applyMigrations,
 	mailboxMigrations,
 } from "../../modules/mail/worker/durableObject/migrations.ts";
-import { createMailbox, json, mime } from "./helpers.ts";
+import { asked, createMailbox, json, mime } from "./helpers.ts";
 import { as, DESK, deliver, inMailbox, M, people, rows } from "./rules-helpers.ts";
 import { type FakeSender, fakeSender, letLeave } from "./sending-helpers.ts";
 
@@ -211,7 +211,7 @@ describe("the answers carry the name, asked again", () => {
 			const line = lines.emails.find((one) => one.subject === "Quarterly figures");
 			expect(line?.sender_names).toEqual({ [ILSE]: "Ilse Brandt" });
 			const found = await json<{ emails: Answer[] }>(
-				await as(who).fetch(`${M}/search?query=${encodeURIComponent("Quarterly")}`),
+				await as(who).post(`${M}/search`, asked(`query=${encodeURIComponent("Quarterly")}`)),
 			);
 			expect(found.emails.find((one) => one.id === id)?.sender_name).toBe("Ilse Brandt");
 		}
@@ -248,7 +248,10 @@ describe("ADR-0012: a sender's name teaches the mailbox nothing", () => {
 		await arrives(`"Ilse Brandt" <${ILSE}>`);
 		expect(await rows(`SELECT * FROM known_addresses`)).toEqual([]);
 		for (const typed of ["Ilse", "ilse", "Brandt"]) {
-			const res = await as("owner").fetch(`${M}/known-addresses?q=${encodeURIComponent(typed)}`);
+			const res = await as("owner").post(
+				`${M}/known-addresses`,
+				asked(`q=${encodeURIComponent(typed)}`),
+			);
 			expect((await json<{ addresses: unknown[] }>(res)).addresses, typed).toEqual([]);
 		}
 	});
@@ -325,7 +328,7 @@ describe("the column", () => {
 			address,
 		);
 		expect(row).toEqual({ sender_name: null });
-		const base = `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+		const base = `/api/v1/mailboxes/{${address}}`;
 		const shown = await json<Answer>(await as("owner").fetch(`${base}/emails/before-names`));
 		expect(shown).toMatchObject({ sender: ILSE, sender_name: null });
 	});

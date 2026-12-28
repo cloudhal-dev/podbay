@@ -17,6 +17,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { AuditPage, AuditRow } from "../../apps/podbay/shared/audit.ts";
 import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import {
+	asked,
 	Browser,
 	createMailbox,
 	inbound,
@@ -34,7 +35,7 @@ import { receive } from "./queue-helpers.ts";
 
 const DESK = "desk@example.com";
 const GONE = "gone@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(DESK)}`;
+const M = `/api/v1/mailboxes/{${DESK}}`;
 const ids: Record<string, string> = {};
 const browsers: Record<string, Browser> = {};
 /** What the activity of the test made that no row may carry. */
@@ -52,7 +53,8 @@ const MAIL_WORDS = [
 ];
 
 const as = (who: string) => browsers[who] as Browser;
-const log = (who: string, query = "") => as(who).fetch(`/api/v1/audit${query}`);
+const log = (who: string, query = "") =>
+	as(who).post("/api/v1/audit", asked(query.replace("?", "")));
 const page = async (query = "", who = "owner"): Promise<AuditPage> => {
 	const res = await log(who, query);
 	expect(res.status, query).toBe(200);
@@ -256,8 +258,7 @@ beforeAll(async () => {
 	).toBe(201);
 	expect((await createMailbox(as("owner").cookie, GONE)).status).toBe(201);
 	expect(
-		(await as("owner").fetch(`/api/v1/mailboxes/${encodeURIComponent(GONE)}`, { method: "DELETE" }))
-			.status,
+		(await as("owner").fetch(`/api/v1/mailboxes/{${GONE}}`, { method: "DELETE" })).status,
 	).toBe(200);
 
 	// Everything the database holds that is a secret: every session, every password, every digest.
@@ -278,7 +279,7 @@ beforeAll(async () => {
 describe("who may read the log", () => {
 	it("is in the route table with the right to manage the instance, and only reads", () => {
 		expect(ROUTE_TABLE.filter((r) => r.path === "/api/v1/audit")).toEqual([
-			{ method: "GET", path: "/api/v1/audit", right: "instance.manage" },
+			{ method: "POST", path: "/api/v1/audit", right: "instance.manage" },
 		]);
 	});
 
@@ -299,10 +300,12 @@ describe("who may read the log", () => {
 	});
 
 	it("nobody signed in, and a forged session, are refused", async () => {
-		const none = await request("/api/v1/audit");
+		const read = { method: "POST", body: "{}" };
+		const none = await request("/api/v1/audit", read);
 		expect(none.status).toBe(401);
 		expect(await none.json()).toEqual({ error: "Unauthorized", code: "UNAUTHORIZED" });
 		const forged = await request("/api/v1/audit", {
+			...read,
 			cookie: "better-auth.session_token=forged.forged",
 		});
 		expect(forged.status).toBe(401);
@@ -310,13 +313,19 @@ describe("who may read the log", () => {
 
 	it("tells another origin's page nothing it may read, and takes no other method", async () => {
 		const foreign = await request("/api/v1/audit", {
+			method: "POST",
+			body: "{}",
 			cookie: as("owner").cookie,
 			headers: { origin: "https://evil.test" },
 		});
+		expect(foreign.status).toBe(403);
 		expect(foreign.headers.get("access-control-allow-origin")).toBeNull();
 		expect(foreign.headers.get("cross-origin-resource-policy")).toBe("same-origin");
-		for (const method of ["POST", "PUT", "DELETE"]) {
-			const res = await as("owner").fetch("/api/v1/audit", { method, body: "{}" });
+		for (const method of ["GET", "PUT", "DELETE"]) {
+			const res = await as("owner").fetch("/api/v1/audit", {
+				method,
+				...(method === "GET" ? {} : { body: "{}" }),
+			});
 			expect(res.status, method).toBe(404);
 		}
 	});
@@ -523,7 +532,6 @@ describe("reading it", () => {
 			"limit=51",
 			"limit=1000",
 			"limit=-1",
-			"limit=1e1",
 			"limit=abc",
 			"limit=",
 			"before=yesterday",
@@ -534,7 +542,6 @@ describe("reading it", () => {
 			"actor=",
 			`actor=${"x".repeat(101)}`,
 			"mailbox=",
-			`actor=${ids.owner}&actor=${ids.admin}`,
 			"subject=MARKERSUBJECT",
 		]) {
 			const res = await log("owner", `?${query}`);

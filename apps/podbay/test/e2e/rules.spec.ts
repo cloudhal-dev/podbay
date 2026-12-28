@@ -19,13 +19,13 @@
  * the other tests share would change what they see.
  */
 import type { Page } from "@playwright/test";
-import { asOwner, BASE, choose, expect, ownerSignsIn, test } from "./fixtures.ts";
+import { BASE, choose, expect, idOf, ownerSignsIn, ownersMailbox, test } from "./fixtures.ts";
 
 const MAILBOX = "rules@example.com";
-const box = encodeURIComponent(MAILBOX);
-const api = (path: string) => `/api/v1/mailboxes/${box}${path}`;
-const place = (name: string) => `/mailbox/${box}/emails/${name}`;
-const settings = (tab: string) => `/mailbox/${box}/settings?tab=${tab}`;
+const box = () => idOf(MAILBOX);
+const api = (path: string) => `/api/v1/mailboxes/${box()}${path}`;
+const place = (name: string) => `/mailbox/${box()}/emails/${name}`;
+const settings = (tab: string) => `/mailbox/${box()}/settings?tab=${tab}`;
 const row = (page: Page, subject: string) =>
 	page.getByRole("button", { name: new RegExp(subject) });
 
@@ -47,10 +47,13 @@ async function arrives(message: { from: string; subject: string; envelope?: stri
 		"",
 	].join("\r\n");
 	const envelope = encodeURIComponent(message.envelope ?? "ada@sender.test");
-	const res = await fetch(`${BASE}/cdn-cgi/local/email?from=${envelope}&to=${box}`, {
-		method: "POST",
-		body: raw,
-	});
+	const res = await fetch(
+		`${BASE}/cdn-cgi/local/email?from=${envelope}&to=${encodeURIComponent(MAILBOX)}`,
+		{
+			method: "POST",
+			body: raw,
+		},
+	);
 	expect(res.status, "delivering a message").toBe(200);
 }
 
@@ -68,8 +71,7 @@ const subjects = async (page: Page, folder: string) =>
 	(await listed(page, folder)).map((email) => email.subject);
 
 test.beforeAll(async () => {
-	const made = await asOwner("/api/v1/mailboxes", "POST", { email: MAILBOX, name: "Rules" });
-	expect([201, 409], "making the mailbox of these tests").toContain(made.status);
+	await ownersMailbox(MAILBOX, "Rules");
 });
 
 test.beforeEach(async ({ page }) => {

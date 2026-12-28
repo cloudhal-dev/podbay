@@ -23,11 +23,13 @@ test('a name typed as "Name <address>" stands beside the whole address in the ch
 	const address = `zeynep-${stamp}@named.test`;
 	const name = `Zeynep Named ${stamp}`;
 	const subject = `Named ${stamp}`;
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
-	const known = `/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}/known-addresses`;
+	const base = `/mailbox/${app.account.mailboxId}`;
+	const known = `/api/v1/mailboxes/${app.account.mailboxId}/known-addresses`;
 	const knownNow = async () =>
 		(
-			(await (await page.request.get(`${known}?q=${encodeURIComponent(address)}`)).json()) as {
+			(await (
+				await page.request.post(known, { data: { q: address }, headers: { origin: BASE } })
+			).json()) as {
 				addresses: { id: string; address: string; name: string | null }[];
 			}
 		).addresses;

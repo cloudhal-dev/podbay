@@ -26,12 +26,9 @@ async function deliver(to: string, raw: string) {
 }
 
 async function inbox(mailbox: string): Promise<{ subject: string; recipient: string }[]> {
-	const res = await request(
-		`/api/v1/mailboxes/${encodeURIComponent(mailbox)}/emails?folder=inbox`,
-		{
-			cookie,
-		},
-	);
+	const res = await request(`/api/v1/mailboxes/{${mailbox}}/emails?folder=inbox`, {
+		cookie,
+	});
 	expect(res.status).toBe(200);
 	const body = (await res.json()) as { emails: { subject: string; recipient: string }[] };
 	return body.emails;
@@ -111,10 +108,9 @@ describe("conversations", () => {
 	const THREADS = "threads@example.com";
 	/** The lines of the inbox as conversations: the newest subject and how many messages. */
 	async function conversations(): Promise<[string, number][]> {
-		const res = await request(
-			`/api/v1/mailboxes/${encodeURIComponent(THREADS)}/emails?folder=inbox&threaded=true`,
-			{ cookie },
-		);
+		const res = await request(`/api/v1/mailboxes/{${THREADS}}/emails?folder=inbox&threaded=true`, {
+			cookie,
+		});
 		const body = (await res.json()) as { emails: { subject: string; thread_count: number }[] };
 		return body.emails.map((row): [string, number] => [row.subject, row.thread_count]).sort();
 	}

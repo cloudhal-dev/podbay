@@ -81,7 +81,7 @@ test("a mailbox's figures are on its page in the area and in its own settings, u
 	app,
 }) => {
 	await app.signIn();
-	const mailbox = encodeURIComponent(app.account.mailbox);
+	const mailbox = app.account.mailboxId;
 	for (const path of [
 		`/admin/mailboxes/${mailbox}?tab=figures`,
 		`/mailbox/${mailbox}/settings?tab=figures`,
@@ -103,7 +103,7 @@ test("the mail screens fetch no part of the chart library, and a screen with a c
 	app,
 }) => {
 	await app.signIn();
-	const mailbox = encodeURIComponent(app.account.mailbox);
+	const mailbox = app.account.mailboxId;
 	const fetched = scriptsOf(page);
 	await page.goto(`/mailbox/${mailbox}/emails/inbox`);
 	await expect(page.getByRole("heading", { name: "Inbox" }).first()).toBeVisible();

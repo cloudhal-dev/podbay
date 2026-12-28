@@ -102,11 +102,11 @@ export default function PersonPage() {
 									</Table.Header>
 									<Table.Body>
 										{mailboxes.data.map((mailbox) => (
-											<Table.Row key={mailbox.address}>
+											<Table.Row key={mailbox.id}>
 												<Table.Cell className="w-full max-w-0 sm:w-3/5">
 													<Link
 														to="/admin/mailboxes/$mailboxId"
-														params={{ mailboxId: mailbox.address }}
+														params={{ mailboxId: mailbox.id }}
 														className="block truncate text-sm text-kumo-default underline"
 													>
 														{mailbox.address}

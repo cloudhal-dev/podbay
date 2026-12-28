@@ -64,7 +64,7 @@ async function inMailbox<T>(
 export async function mailbox(name: string) {
 	const address = `${name}@example.com`;
 	expect((await createMailbox(as("owner").cookie, address)).status).toBe(201);
-	const base = `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+	const base = `/api/v1/mailboxes/{${address}}`;
 	return {
 		address,
 		base,

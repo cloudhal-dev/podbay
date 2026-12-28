@@ -13,7 +13,7 @@
  *   at once when it is open, and the next time it is opened when it was not, once (#34).
  */
 import type { Page } from "@playwright/test";
-import { BASE, expect, ownerCookie, SENT_WITHIN, test } from "./fixtures.ts";
+import { BASE, expect, idOf, ownerCookie, SENT_WITHIN, test } from "./fixtures.ts";
 import type { Account } from "./global-setup.ts";
 
 const row = (page: Page, subject: string) =>
@@ -29,7 +29,7 @@ interface Shown {
 
 /** A message of the mailbox, as the API shows it to the signed-in person. */
 async function shown(page: Page, mailbox: string, subject: string): Promise<Shown | undefined> {
-	const base = `/api/v1/mailboxes/${encodeURIComponent(mailbox)}`;
+	const base = `/api/v1/mailboxes/${idOf(mailbox)}`;
 	for (const folder of ["scheduled", "draft", "sent"]) {
 		const listed = (await (await page.request.get(`${base}/emails?folder=${folder}`)).json()) as {
 			emails: { id: string; subject: string }[];
@@ -63,7 +63,7 @@ const signedIn = async (email: string, password: string) =>
  * of theirs does not leave once the owner makes them a reader, so a send fails for real.
  */
 async function aSender(account: Account, stamp: number) {
-	const mailbox = `/api/v1/mailboxes/${encodeURIComponent(account.mailbox)}`;
+	const mailbox = `/api/v1/mailboxes/${account.mailboxId}`;
 	const person = { email: `sender-${stamp}@example.com`, password: `a passphrase ${stamp} long` };
 	// The owner has the authenticator app (ADR-0041): the run's shared session is theirs.
 	const owner = await ownerCookie();
@@ -98,7 +98,7 @@ test.beforeEach(async ({ page, app }) => {
 	await app.signIn();
 	await page.setViewportSize({ width: 1280, height: 800 });
 	// The shortest window: a person's choice, made where the others are made.
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/settings`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/settings`);
 	const window = page.getByRole("radiogroup", { name: "Undo send" });
 	await expect(window.getByRole("radio", { name: "10 seconds", exact: true })).toBeChecked();
 	await window.getByRole("radio", { name: "5 seconds", exact: true }).check();
@@ -110,7 +110,7 @@ test("Send offers Undo for the window, and Undo makes the message a draft again 
 	app,
 }) => {
 	const subject = `Sending ${Date.now()}: taken back`;
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const compose = await write(page, subject);
 	await compose
 		.getByLabel("Files to attach")
@@ -157,7 +157,7 @@ test("without Undo the message is in Sent after the window, and the app says so 
 	app,
 }) => {
 	const subject = `Sending ${Date.now()}: let go`;
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const compose = await write(page, subject);
 	await compose.getByRole("button", { name: "Send", exact: true }).click();
 	const pressed = Date.now();
@@ -191,7 +191,7 @@ test("a message sent later waits in Scheduled with its time, and is given a new 
 	const stamp = Date.now();
 	const kept = `Sending ${stamp}: later`;
 	const dropped = `Sending ${stamp}: cancelled`;
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 
 	// One of the app's own times. The choice is shown with its date and time before it is made.
 	let compose = await write(page, kept);
@@ -282,7 +282,7 @@ test("a message that could not leave comes back to Drafts with the reason", asyn
 	const { mailbox, owner, theirs, userId } = await aSender(app.account, stamp);
 
 	// The owner has the mailbox open while it happens.
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await expect(page.getByRole("heading", { name: "Inbox" })).toBeAttached();
 
 	// They send a message, and before it has left they may no longer send from here.
@@ -374,7 +374,7 @@ test("a scheduled message that failed while the app was closed is told the next 
 		.toBe("failed");
 
 	// The app is opened: the failure is brought to the person, with the reason and a way to it.
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const told = page.getByText("Message not sent. It is in Drafts again.");
 	await expect(told).toBeVisible();
 	await expect(page.getByText(/may no longer send from this mailbox/)).toBeVisible();

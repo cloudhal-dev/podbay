@@ -24,6 +24,7 @@ import type {
 	ImageSender,
 	ImageSendersAnswer,
 	KnownAddressesAnswer,
+	ListOrder,
 	MailboxFigures,
 	MailboxStorage,
 	OriginalAnswer,
@@ -237,9 +238,7 @@ export const api = {
 		}),
 	/** Takes an alias from the mailbox. Needs fresh proof. */
 	takeAddress: (mailboxId: string, address: string) =>
-		del<void>(
-			`/api/v1/registry/mailboxes/${encodeURIComponent(mailboxId)}/addresses/${encodeURIComponent(address)}`,
-		),
+		del<void>(`/api/v1/registry/mailboxes/${encodeURIComponent(mailboxId)}/addresses`, { address }),
 	/** How full a mailbox is (ADR-0027, decision 10), for its members. */
 	getStorage: (mailboxId: string) =>
 		get<MailboxStorage>(`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/storage`),
@@ -450,10 +449,11 @@ export const api = {
 
 	// The addresses this mailbox has written to (ADR-0012)
 	completeAddress: (mailboxId: string, typed: string, opts?: { signal?: AbortSignal }) =>
-		get<KnownAddressesAnswer>(`/api/v1/mailboxes/${mailboxId}/known-addresses`, {
-			params: { q: typed },
-			signal: opts?.signal,
-		}),
+		post<KnownAddressesAnswer>(
+			`/api/v1/mailboxes/${mailboxId}/known-addresses`,
+			{ q: typed },
+			{ signal: opts?.signal },
+		),
 	forgetKnownAddress: (mailboxId: string, id: string) =>
 		del<void>(`/api/v1/mailboxes/${mailboxId}/known-addresses/${encodeURIComponent(id)}`),
 	forgetKnownAddresses: (mailboxId: string) =>
@@ -483,9 +483,11 @@ export const api = {
 	removeImageSender: (mailboxId: string, sender: string) =>
 		del<void>(`/api/v1/mailboxes/${mailboxId}/image-senders`, { sender }),
 
-	// Search
-	searchEmails: (mailboxId: string, params: Record<string, string>) =>
-		get<EmailListResponse | Email[]>(`/api/v1/mailboxes/${mailboxId}/search`, { params }),
+	// Search: what is searched for is in the body, never in the request's address (ADR-0049).
+	searchEmails: (
+		mailboxId: string,
+		asked: BulkFilter & { page: number; limit: number; order?: ListOrder },
+	) => post<EmailListResponse | Email[]>(`/api/v1/mailboxes/${mailboxId}/search`, asked),
 };
 
 export default api;

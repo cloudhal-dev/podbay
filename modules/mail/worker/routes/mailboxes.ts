@@ -52,14 +52,14 @@ const MAX_SETTINGS_BYTES = 64 * 1024;
 const INVALID = { error: "Invalid request", code: "INVALID" };
 
 /**
- * The shape the app has always used: the address is the public id of a mailbox. Its signatures
- * are shown in the new form, whichever form is stored (ADR-0022, decision 6). `addresses` is
+ * A mailbox as the app is told of it: `id` names it in every path (ADR-0049) and `email` is its
+ * own address. Its signatures are shown in the new form, whichever form is stored (ADR-0022, decision 6). `addresses` is
  * every address of the mailbox, its own first: its members choose among them when they write
- * (ADR-0036, decision 7). The path keeps naming the mailbox by its own address (decision 13).
+ * (ADR-0036, decision 7).
  */
 function view(mailbox: MailboxRow, addresses: readonly string[], role?: string) {
 	return {
-		id: mailbox.address,
+		id: mailbox.id,
 		email: mailbox.address,
 		addresses: addresses.length > 0 ? addresses : [mailbox.address],
 		name: mailbox.displayName,

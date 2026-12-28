@@ -28,6 +28,7 @@ import { getMailboxStub } from "../../modules/mail/worker/lib/email-helpers.ts";
 import { MCP_TOOL_NAMES } from "../../modules/mail/worker/mcp/server.ts";
 import {
 	Browser,
+	byId,
 	createMailbox,
 	json,
 	mailboxName,
@@ -38,7 +39,7 @@ import {
 import { type FakeSender, fakeSender, inMailbox, letLeave } from "../workerd/sending-helpers.ts";
 
 const MAILBOX = "ruled@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 const ABOUT_RULES = /rule|filter|block|auto.?reply|vacation|away|respond/i;
 
 const owner = new Browser();
@@ -275,7 +276,7 @@ describe("a program's key", () => {
 		];
 		for (const [method, path] of routes) {
 			for (const origin of [ORIGIN, undefined]) {
-				const res = await SELF.fetch(`${ORIGIN}${path}`, {
+				const res = await SELF.fetch(`${ORIGIN}${await byId(path)}`, {
 					method,
 					headers: {
 						authorization: `Bearer ${token}`,

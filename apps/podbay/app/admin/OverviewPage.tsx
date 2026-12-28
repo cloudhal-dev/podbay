@@ -172,13 +172,13 @@ function InstanceActivity({
 function YourMail({
 	mailboxes,
 }: {
-	mailboxes: readonly { address: string; role: string | null }[] | undefined;
+	mailboxes: readonly { id: string; role: string | null }[] | undefined;
 }) {
-	const { addresses, over } = mailboxesToSum(mailboxes ?? []);
+	const { ids, over } = mailboxesToSum(mailboxes ?? []);
 	const answers = useQueries({
-		queries: addresses.map((address) => ({
-			queryKey: queryKeys.figures.mailbox(address),
-			queryFn: () => api.getFigures(address),
+		queries: ids.map((id) => ({
+			queryKey: queryKeys.figures.mailbox(id),
+			queryFn: () => api.getFigures(id),
 		})),
 	});
 	const read = answers.flatMap((one) => (one.data ? [one.data] : []));
@@ -202,7 +202,7 @@ function YourMail({
 						"You are a member of more than {count} mailboxes. Each one's figures are on its own page.",
 					)}
 				</p>
-			) : addresses.length === 0 ? (
+			) : ids.length === 0 ? (
 				<Empty size="sm" title={t("You are not a member of any mailbox.")} />
 			) : (
 				<div className="space-y-4">

@@ -30,6 +30,7 @@ import { useUIStore } from "../hooks/useUIStore";
 import { currentLanguage, m, t } from "../i18n/index";
 import { wordsForPart } from "../lib/assistant-words";
 import { escapeHtml } from "../lib/utils";
+import { useMailbox } from "../queries/mailboxes";
 import type { Email } from "../types/index";
 
 const TOOL_LABELS: Record<string, { label: string; icon: React.ReactNode }> = {
@@ -108,7 +109,7 @@ function toolNameOf(part: ToolPart): string {
  * The draft that the `draft_reply` tool saved, read from the tool's output. The output is made
  * by the Worker; the UI does not import Worker code, so the shape is checked here.
  */
-function savedDraft(output: unknown, mailboxId: string): Email | null {
+function savedDraft(output: unknown, own: string): Email | null {
 	if (typeof output !== "object" || output === null) return null;
 	if (!("draftId" in output) || typeof output.draftId !== "string") return null;
 	if (!("draft" in output) || typeof output.draft !== "object" || output.draft === null) {
@@ -122,7 +123,7 @@ function savedDraft(output: unknown, mailboxId: string): Email | null {
 	return {
 		id: output.draftId,
 		subject: text("subject"),
-		sender: mailboxId,
+		sender: own,
 		recipient: text("to"),
 		date: new Date().toISOString(),
 		read: true,
@@ -134,11 +135,11 @@ function savedDraft(output: unknown, mailboxId: string): Email | null {
 }
 
 /** The draft of the first finished `draft_reply` call in a message, or null. */
-function draftReplyOf(message: UIMessage, mailboxId: string): Email | null {
+function draftReplyOf(message: UIMessage, own: string): Email | null {
 	for (const part of message.parts) {
 		if (!isToolPart(part) || toolNameOf(part) !== "draft_reply") continue;
 		if (part.state !== "output-available") continue;
-		const draft = savedDraft(part.output, mailboxId);
+		const draft = savedDraft(part.output, own);
 		if (draft) return draft;
 	}
 	return null;
@@ -307,6 +308,7 @@ function AgentChatConnected({
 	const [inputValue, setInputValue] = useState("");
 	const { startCompose } = useUIStore();
 
+	const { data: mailbox } = useMailbox(mailboxId);
 	const agent = useAgent({ agent: "EmailAgent", name: mailboxId });
 	// Each message says the language the app shows, so the assistant answers in it (ADR-0020,
 	// decision 1). Read when the message is sent: a change of language applies to the next one.
@@ -416,7 +418,7 @@ function AgentChatConnected({
 								onAction={(action) => {
 									if (action === "edit") {
 										// Open the saved draft in the composer. Sending stays the person's action.
-										const draftEmail = draftReplyOf(msg, mailboxId);
+										const draftEmail = draftReplyOf(msg, mailbox?.email ?? "");
 										if (draftEmail) {
 											startCompose({ mode: "reply", originalEmail: null, draftEmail });
 										} else {

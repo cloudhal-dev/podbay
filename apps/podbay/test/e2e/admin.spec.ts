@@ -15,7 +15,7 @@
  * they say they saw it (#13).
  */
 import type { Page } from "@playwright/test";
-import { BASE, choose, expect, makeMailbox, test } from "./fixtures.ts";
+import { BASE, choose, expect, idOf, makeMailbox, test } from "./fixtures.ts";
 
 /** The path of the page now, decoded, to compare as text. */
 const pathNow = (page: Page) => decodeURIComponent(new URL(page.url()).pathname);
@@ -137,12 +137,12 @@ test("a person who only has a mailbox sees no way into the area, and its address
 
 	// An owner of a mailbox who does not manage the instance keeps its members at the old address.
 	const theirMailbox = await makeMailbox(page, `owned-${Date.now()}@example.com`, "Owned");
-	const added = await page.request.post(
-		`${BASE}/api/v1/mailboxes/${encodeURIComponent(theirMailbox)}/members`,
-		{ data: { email: person.email, role: "owner" }, headers: { origin: BASE } },
-	);
+	const added = await page.request.post(`${BASE}/api/v1/mailboxes/${idOf(theirMailbox)}/members`, {
+		data: { email: person.email, role: "owner" },
+		headers: { origin: BASE },
+	});
 	expect(added.ok(), "the member is made an owner of the mailbox").toBe(true);
-	await theirs.goto(`/members/${encodeURIComponent(theirMailbox)}`);
+	await theirs.goto(`/members/${idOf(theirMailbox)}`);
 	await expect(theirs.getByRole("heading", { name: "Members", level: 1 })).toBeVisible();
 	await expect(theirs.getByRole("heading", { name: "Who has access" })).toBeVisible();
 	await expect(theirs).toHaveURL(/\/members\//);
@@ -182,7 +182,7 @@ test("Mailboxes lists every mailbox, makes one, and has a page for each with its
 	await list.getByRole("link", { name: made }).click();
 
 	// Its page: what it is, who its members are, the record, deleting it.
-	await expect.poll(() => pathNow(page)).toBe(`/admin/mailboxes/${made}`);
+	await expect.poll(() => pathNow(page)).toMatch(/^\/admin\/mailboxes\/mbx_[0-9a-f-]{36}$/);
 	await expect(page).toHaveTitle(`${made} - Mailboxes - Administration - Podbay`);
 	await expect(page.getByRole("heading", { name: made, level: 1 })).toBeVisible();
 	await expect(page.getByText("Made here").first()).toBeVisible();
@@ -203,9 +203,9 @@ test("Mailboxes lists every mailbox, makes one, and has a page for each with its
 	await expect(list.getByRole("link", { name: made })).toHaveCount(0);
 
 	// The old members address takes a manager to the mailbox's page.
-	await page.goto(`/members/${encodeURIComponent(app.account.mailbox)}`);
+	await page.goto(`/members/${app.account.mailboxId}`);
 	// … on the Members tab: it was the address of the members.
-	await expect.poll(() => pathNow(page)).toBe(`/admin/mailboxes/${app.account.mailbox}`);
+	await expect.poll(() => pathNow(page)).toBe(`/admin/mailboxes/${app.account.mailboxId}`);
 	expect(new URL(page.url()).searchParams.get("tab")).toBe("members");
 	await expect(page.getByRole("heading", { name: "Who has access" })).toBeVisible();
 });
@@ -407,7 +407,7 @@ test("a mailbox's owner is told when someone who manages the instance adds thems
 
 	// The mailbox becomes the person's alone: the run's owner hands it over and leaves it.
 	const mailbox = await makeMailbox(page, `theirs-${Date.now()}@example.com`, "Theirs");
-	const members = `${BASE}/api/v1/mailboxes/${encodeURIComponent(mailbox)}/members`;
+	const members = `${BASE}/api/v1/mailboxes/${idOf(mailbox)}/members`;
 	const call = { headers: { origin: BASE } };
 	const me = (await (await page.request.get(`${BASE}/api/v1/me`)).json()) as {
 		user: { id: string };
@@ -421,7 +421,7 @@ test("a mailbox's owner is told when someone who manages the instance adds thems
 	expect(left.ok(), "the run's owner leaves the mailbox").toBe(true);
 
 	// Nothing to tell yet: every change so far was made by an owner of the mailbox.
-	const inbox = `/mailbox/${encodeURIComponent(mailbox)}/emails/inbox`;
+	const inbox = `/mailbox/${idOf(mailbox)}/emails/inbox`;
 	// An absence is looked for once the app has its answer, not before it asked.
 	const answered = (on: Page) =>
 		on.waitForResponse(
@@ -439,7 +439,7 @@ test("a mailbox's owner is told when someone who manages the instance adds thems
 	});
 	expect(added.ok(), "the run's owner adds themselves as a reader").toBe(true);
 	// They may not read the notice, nor put it away for the owner.
-	const changes = `${BASE}/api/v1/mailboxes/${encodeURIComponent(mailbox)}/manager-changes`;
+	const changes = `${BASE}/api/v1/mailboxes/${idOf(mailbox)}/manager-changes`;
 	expect((await page.request.get(changes)).status()).toBe(403);
 	const marked = await page.request.post(`${changes}/seen`, {
 		...call,

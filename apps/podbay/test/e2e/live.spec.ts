@@ -58,7 +58,7 @@ test("the connection opens to the app's own origin under the real headers, and c
 	app,
 }) => {
 	const heard = listen(page);
-	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const inbox = `/mailbox/${app.account.mailboxId}/emails/inbox`;
 	const response = await page.goto(inbox);
 	// The page is served with the policy as it is: its own origin, no host, no scheme added.
 	const policy = response?.headers()["content-security-policy"] ?? "";
@@ -70,7 +70,7 @@ test("the connection opens to the app's own origin under the real headers, and c
 	// One address: the app's own host, the mailbox, and nothing that is a proof of anything.
 	const url = new URL(heard.sockets[0]?.url() ?? "");
 	expect(`${url.protocol}//${url.host}`).toBe(BASE.replace("http", "ws"));
-	expect(url.pathname).toBe(`/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}/live`);
+	expect(url.pathname).toBe(`/api/v1/mailboxes/${app.account.mailboxId}/live`);
 	expect(url.search).toBe("");
 
 	// Something happens: mail that is full of words arrives, and is moved.
@@ -110,7 +110,7 @@ test("a second tab sees a move made in the first without a reload", async ({
 		mime({ subject: "Live: moved elsewhere", to: app.account.mailbox, text: "one" }),
 	);
 	await app.deliver(mime({ subject: "Live: stays here", to: app.account.mailbox, text: "two" }));
-	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const inbox = `/mailbox/${app.account.mailboxId}/emails/inbox`;
 	const second = await context.newPage();
 	await second.setViewportSize({ width: 1280, height: 800 });
 	const heard = listen(second);
@@ -168,7 +168,7 @@ test("new mail appears without waiting, and the device announces it from that si
 	/** The notifier's own look: the top ten of the inbox. */
 	const looks = () => asked.filter((query) => query.includes("limit=10")).length;
 
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await expect(page.getByRole("heading", { name: "Inbox" })).toBeAttached();
 	await expect.poll(() => heard.received.length, "the connection").toBeGreaterThan(0);
 	await expect.poll(looks, "the first look").toBeGreaterThan(0);
@@ -220,7 +220,7 @@ test("with the connection blocked the app still shows new mail, by its slower lo
 	const firstList = page.waitForResponse(
 		(response) => new URL(response.url()).pathname.endsWith("/emails") && response.ok(),
 	);
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await expect(page.getByRole("heading", { name: "Inbox" })).toBeAttached();
 	await (await firstList).finished();
 	await page.waitForLoadState("networkidle");
@@ -258,7 +258,7 @@ test("a connection on which nothing is said for longer than a minute stays open 
 	test.setTimeout((IDLE_SECONDS + 60) * 1000);
 	await page.clock.install();
 	const heard = listen(page);
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await expect.poll(() => heard.received.length, "the connection").toBeGreaterThan(0);
 	// The page's clock stops, so the app sends no `ping` and opens no new connection: for the
 	// whole wait not one byte of the app's travels in either direction.

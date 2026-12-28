@@ -478,7 +478,7 @@ describe("deleting", () => {
 
 	it("leaves nothing of a deleted mailbox in the bucket: originals, files and arrivals", async () => {
 		const DOOMED = "doomed@example.com";
-		const path = `/api/v1/mailboxes/${encodeURIComponent(DOOMED)}`;
+		const path = `/api/v1/mailboxes/{${DOOMED}}`;
 		expect((await createMailbox(as("owner").cookie, DOOMED)).status).toBe(201);
 		const other = await keys();
 		expect((await deliver(withFile("Goes with the mailbox"), { to: DOOMED })).threw).toBeNull();
@@ -551,7 +551,7 @@ describe("the columns and the table", () => {
 			unparsed: null,
 			auth_results: null,
 		});
-		const upgraded = `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+		const upgraded = `/api/v1/mailboxes/{${address}}`;
 		const shown = await as("owner").fetch(`${upgraded}/emails/kept-as-it-was/original`);
 		expect((await json<{ code: string }>(shown)).code).toBe("NO_ORIGINAL");
 		// And mail that arrives from then on has its original.

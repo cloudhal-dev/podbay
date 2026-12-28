@@ -15,7 +15,7 @@ const SENDER = "it-desk@lookalike.test";
 const HOST = "phish.images.test";
 
 test.afterEach(async ({ app }) => {
-	const box = encodeURIComponent(app.account.mailbox);
+	const box = app.account.mailboxId;
 	// The list is the mailbox's, which the other tests share: what this test put on it comes off.
 	const res = await asOwner(`/api/v1/mailboxes/${box}/image-senders`, "DELETE", { sender: SENDER });
 	expect([204, 404]).toContain(res.status);
@@ -26,7 +26,7 @@ test("a reported message opens under the warning with no link and no picture unt
 	context,
 	app,
 }) => {
-	const box = encodeURIComponent(app.account.mailbox);
+	const box = app.account.mailboxId;
 	const subject = `Your password expires today ${Date.now()}`;
 	await app.deliver(
 		mime({

@@ -46,7 +46,7 @@ test("a choice made in one browser is there in a second browser of the same pers
 	baseURL,
 	app,
 }) => {
-	const settings = `/mailbox/${encodeURIComponent(app.account.mailbox)}/settings`;
+	const settings = `/mailbox/${app.account.mailboxId}/settings`;
 	await page.goto(settings);
 	await expect(pageSize(page)).toHaveText("25");
 
@@ -130,13 +130,14 @@ test("an address a message was sent to is offered when writing later, whatever i
 	const stamp = Date.now();
 	const written = `nilufer-${stamp}@written.test`;
 	const stranger = `stranger-${stamp}@never.test`;
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	const known = async (typed: string) =>
 		(
 			(await (
-				await page.request.get(
-					`/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}/known-addresses?q=${encodeURIComponent(typed)}`,
-				)
+				await page.request.post(`/api/v1/mailboxes/${app.account.mailboxId}/known-addresses`, {
+					data: { q: typed },
+					headers: { origin: BASE },
+				})
 			).json()) as { addresses: { address: string }[] }
 		).addresses.map((one) => one.address);
 
@@ -253,7 +254,7 @@ test("a label with labels under it folds and unfolds by pointer and by keyboard,
 	const child = `${parent}/Acme`;
 	const grandchild = `${child}/Invoices`;
 	const beside = `${parent} beside`;
-	const labels = `/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}/labels`;
+	const labels = `/api/v1/mailboxes/${app.account.mailboxId}/labels`;
 	const made: string[] = [];
 	for (const name of [parent, child, grandchild, beside]) {
 		const answer = await page.request.post(labels, {
@@ -263,7 +264,7 @@ test("a label with labels under it folds and unfolds by pointer and by keyboard,
 		expect(answer.status(), name).toBe(201);
 		made.push(((await answer.json()) as { id: string }).id);
 	}
-	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const inbox = `/mailbox/${app.account.mailboxId}/emails/inbox`;
 	const rail = (on: Page) => on.getByRole("navigation", { name: "Folders" });
 	const link = (on: Page, name: string) => rail(on).getByRole("link", { name, exact: true });
 	const fold = (on: Page, name: string) =>
@@ -346,7 +347,7 @@ test("the search box offers the operators, known addresses and past searches whi
 }) => {
 	const stamp = Date.now();
 	const written = `searched-${stamp}@written.test`;
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	// The mailbox writes to an address, so it knows one.
 	await page.goto(`${base}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).click();
@@ -472,8 +473,8 @@ test("a reader is offered no address and nothing is asked; past searches are not
 	// Room to wait out the sign-in limit on both sign-ins (see `readerSignsIn`).
 	test.setTimeout(180_000);
 	const stamp = Date.now();
-	const mailbox = `/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}`;
-	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const mailbox = `/api/v1/mailboxes/${app.account.mailboxId}`;
+	const inbox = `/mailbox/${app.account.mailboxId}/emails/inbox`;
 	const reader = { email: `searcher-${stamp}@example.com`, password: `a passphrase ${stamp} long` };
 
 	// Someone who may only read the mailbox: invited, then made a reader by the owner.

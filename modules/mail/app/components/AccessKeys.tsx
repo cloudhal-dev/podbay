@@ -62,7 +62,7 @@ function CreateKey({ currentMailbox }: { currentMailbox: string | undefined }) {
 
 	// Until the person chooses, the key covers the mailbox they are looking at and nothing else.
 	const selected = chosen ?? (currentMailbox ? [currentMailbox] : []);
-	const readerOnly = mailboxes.filter((m) => selected.includes(m.id) && m.role === "reader");
+	const readerOnly = mailboxes.filter((m) => selected.includes(m.email) && m.role === "reader");
 
 	function toggle(id: string) {
 		setChosen(selected.includes(id) ? selected.filter((m) => m !== id) : [...selected, id]);
@@ -114,8 +114,8 @@ function CreateKey({ currentMailbox }: { currentMailbox: string | undefined }) {
 						<div key={mailbox.id} className="px-2.5 py-0.5">
 							<Checkbox
 								label={<span className="truncate text-xs leading-5">{mailbox.email}</span>}
-								checked={selected.includes(mailbox.id)}
-								onCheckedChange={() => toggle(mailbox.id)}
+								checked={selected.includes(mailbox.email)}
+								onCheckedChange={() => toggle(mailbox.email)}
 							/>
 						</div>
 					))}

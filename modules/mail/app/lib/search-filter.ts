@@ -32,12 +32,3 @@ export function filterOf(query: string, labels: readonly Label[]): BulkFilter {
 	}
 	return filter;
 }
-
-/** The same filter as the parameters of the search route. */
-export function filterParams(filter: BulkFilter): Record<string, string> {
-	const params: Record<string, string> = {};
-	for (const [name, value] of Object.entries(filter)) {
-		if (value !== undefined) params[name] = String(value);
-	}
-	return params;
-}

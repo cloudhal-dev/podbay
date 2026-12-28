@@ -12,10 +12,10 @@
  * - the download's address, as a link, gives no bytes.
  */
 import { readFileSync } from "node:fs";
-import { expect, makeMailbox, test } from "./fixtures.ts";
+import { expect, idOf, makeMailbox, test } from "./fixtures.ts";
 
 const MAILBOX = "exported@example.com";
-const box = encodeURIComponent(MAILBOX);
+const box = () => idOf(MAILBOX);
 
 test.beforeEach(async ({ page, app }) => {
 	await app.signIn();
@@ -26,7 +26,7 @@ test("an owner exports the mailbox from its settings and saves the archive as a 
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${box}/settings?tab=mailbox`);
+	await page.goto(`/mailbox/${box()}/settings?tab=mailbox`);
 	const section = page.getByText("One archive of every message in this mailbox", { exact: false });
 	await expect(section).toBeVisible();
 	await page.getByRole("button", { name: "Export the mailbox" }).click();
@@ -55,11 +55,11 @@ test("an owner exports the mailbox from its settings and saves the archive as a 
 });
 
 test("the download's address as a link gives no bytes", async ({ page }) => {
-	const listed = await page.request.get(`/api/v1/mailboxes/${box}/exports`);
+	const listed = await page.request.get(`/api/v1/mailboxes/${box()}/exports`);
 	expect(listed.status()).toBe(200);
 	const some =
 		((await listed.json()) as { id: string }[])[0]?.id ?? "exp_00000000000000000000000000000000";
-	const linked = await page.goto(`/api/v1/mailboxes/${box}/exports/${some}/download`);
+	const linked = await page.goto(`/api/v1/mailboxes/${box()}/exports/${some}/download`);
 	expect(linked?.status()).toBe(404);
 	expect(linked?.headers()["content-type"] ?? "").not.toContain("zip");
 });

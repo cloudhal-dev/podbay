@@ -3,6 +3,7 @@
 
 import { parseMembershipDetail } from "@podbay/auth/people";
 import { parseStorageLimit } from "@podbay/contract/storage-limit";
+import { z } from "zod";
 /**
  * Reading the instance's audit log (#11), for whoever manages the instance.
  *
@@ -106,38 +107,24 @@ function readCursor(text: string): { at: string; id: string } | null {
 	return text[24] === "_" && ISO.test(at) && UUID.test(id) ? { at, id } : null;
 }
 
-/**
- * The query a request asks for, or `invalid`. A value is taken as it is written, except that an
- * address is compared in lower case as the index keeps it; one that is empty, too long, given
- * twice or not of its form refuses the request.
- */
-export function readAuditQuery(params: URLSearchParams): AuditQuery | AuditQueryRefusal {
-	const known = new Set(["actor", "mailbox", "action", "before", "limit"]);
-	for (const name of params.keys()) {
-		if (!known.has(name) || params.getAll(name).length > 1) return "invalid";
-	}
-	const actor = params.get("actor");
-	const mailbox = params.get("mailbox");
-	const action = params.get("action");
-	const before = params.get("before");
-	const limit = params.get("limit");
-	if (actor !== null && (actor.length === 0 || actor.length > 100)) return "invalid";
-	if (mailbox !== null && (mailbox.length === 0 || mailbox.length > 320)) return "invalid";
-	if (action !== null && !isAuditKind(action)) return "invalid";
-	const cursor = before === null ? null : readCursor(before);
-	if (before !== null && cursor === null) return "invalid";
-	let count = AUDIT_PAGE;
-	if (limit !== null) {
-		if (!/^[1-9]\d{0,2}$/.test(limit) || Number(limit) > AUDIT_PAGE) return "invalid";
-		count = Number(limit);
-	}
-	return {
-		...(actor === null ? {} : { actor }),
-		...(mailbox === null ? {} : { mailbox: mailbox.toLowerCase() }),
-		...(action === null ? {} : { action }),
-		...(cursor === null ? {} : { before: cursor }),
-		limit: count,
-	};
+/** What a request's body may ask for: every field held to its form, and no other field. */
+const AuditQuerySchema = z.strictObject({
+	actor: z.string().min(1).max(100).optional(),
+	/** Compared in lower case, as the index keeps an address. */
+	mailbox: z.string().min(1).max(320).toLowerCase().optional(),
+	action: z.string().refine(isAuditKind).optional(),
+	before: z.string().max(100).optional(),
+	limit: z.number().int().min(1).max(AUDIT_PAGE).default(AUDIT_PAGE),
+});
+
+/** The query a request's body asks for, or `invalid`. */
+export function readAuditQuery(asked: unknown): AuditQuery | AuditQueryRefusal {
+	const parsed = AuditQuerySchema.safeParse(asked);
+	if (!parsed.success) return "invalid";
+	const { before, ...rest } = parsed.data;
+	if (before === undefined) return rest;
+	const cursor = readCursor(before);
+	return cursor === null ? "invalid" : { ...rest, before: cursor };
 }
 
 /** A value of an object read from a `detail`, or undefined. */

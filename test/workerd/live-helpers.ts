@@ -12,16 +12,15 @@ import {
 	readLiveMessage,
 } from "../../modules/mail/shared/live.ts";
 import type { Browser } from "./helpers.ts";
-import { ORIGIN, objectAt } from "./helpers.ts";
+import { byId, ORIGIN, objectAt } from "./helpers.ts";
 
-export const livePath = (mailbox: string) =>
-	`/api/v1/mailboxes/${encodeURIComponent(mailbox)}/live`;
+export const livePath = (mailbox: string) => `/api/v1/mailboxes/{${mailbox}}/live`;
 
 /**
  * A handshake as a browser sends it, from the app's own page unless the test says otherwise.
  * `origin: null` sends none at all, as a program does.
  */
-export function handshake(
+export async function handshake(
 	mailbox: string,
 	options: { cookie?: string; origin?: string | null; upgrade?: boolean } = {},
 ): Promise<Response> {
@@ -32,7 +31,7 @@ export function handshake(
 	}
 	if (options.origin !== null) headers.set("origin", options.origin ?? ORIGIN);
 	if (options.cookie) headers.set("cookie", options.cookie);
-	return SELF.fetch(`${ORIGIN}${livePath(mailbox)}`, { headers });
+	return SELF.fetch(`${ORIGIN}${await byId(`${livePath(mailbox)}`)}`, { headers });
 }
 
 /** One open connection, as a tab holds it: every text it was sent, and how it ended. */

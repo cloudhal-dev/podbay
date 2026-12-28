@@ -23,7 +23,7 @@ import {
 } from "./helpers.ts";
 
 const MAILBOX = "bin@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 const bucket = (env as unknown as { BUCKET: R2Bucket }).BUCKET;
 /** Where the mailbox's files are in the bucket: under its id (ADR-0029), set once it is made. */
 let FILES = "";

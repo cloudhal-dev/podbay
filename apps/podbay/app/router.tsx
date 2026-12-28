@@ -37,6 +37,7 @@ import { accountRoutes } from "~/account/routes";
 import { adminRoutes } from "~/admin/routes";
 import AccountMenu from "~/components/AccountMenu";
 import { FreshProofProvider, useFreshProof } from "~/components/FreshProof";
+import MailboxById from "~/components/MailboxById";
 import { useChoicesSync, useDisplay } from "~/hooks/useDisplay";
 import { currentLanguage, t } from "~/i18n";
 import { changeText } from "~/lib/member-change-words";
@@ -284,13 +285,21 @@ const resetRoute = createRoute({
 const membersRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "/members/$mailboxId",
-	component: MembersRoute,
+	component: () => (
+		<MailboxById missing={<NotFoundRoute />}>
+			<MembersRoute />
+		</MailboxById>
+	),
 });
 
 const mailboxRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "/mailbox/$mailboxId",
-	component: MailboxRoute,
+	component: () => (
+		<MailboxById missing={<NotFoundRoute />}>
+			<MailboxRoute />
+		</MailboxById>
+	),
 });
 
 const mailboxIndexRoute = createRoute({

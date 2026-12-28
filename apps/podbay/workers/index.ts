@@ -9,7 +9,6 @@
  * access again.
  */
 import { type ApiContext, guardWith } from "@podbay/auth/middleware";
-import { mailboxAddressFor } from "@podbay/mail/shared";
 import { enterMailbox, type MailVariables, app as mail } from "@podbay/mail/worker";
 import { Hono } from "hono";
 import { account } from "./routes/account";
@@ -25,9 +24,9 @@ import type { Env } from "./types";
 
 const app = new Hono<ApiContext<Env>>();
 
-// The guard is a package and imports no module: what it needs of mail is handed in here, how an
-// address in a path is read and what a member's request is given to reach the mailbox.
-const guard = guardWith<Env, MailVariables>({ mailboxAddress: mailboxAddressFor, enterMailbox });
+// The guard is a package and imports no module: what it needs of mail is handed in here, what a
+// member's request is given to reach the mailbox.
+const guard = guardWith<Env, MailVariables>({ enterMailbox });
 
 app.use("/api/*", guard);
 

@@ -40,6 +40,7 @@ export default function AuditPage() {
 		queryKey: queryKeys.registry,
 		queryFn: api.listRegistry,
 	});
+	const idOf = (address: string) => mailboxes.find((one) => one.address === address)?.id;
 	const rows = log.data?.pages.flatMap((page) => page.rows) ?? [];
 	// A mailbox that was deleted has entries and is in no list: its filter names it still.
 	const addresses = mailboxes.map((one) => one.address);
@@ -110,7 +111,7 @@ export default function AuditPage() {
 							</Table.Header>
 							<Table.Body>
 								{rows.map((row) => (
-									<Entry key={row.id} row={row} narrow={narrow} />
+									<Entry key={row.id} row={row} narrow={narrow} idOf={idOf} />
 								))}
 							</Table.Body>
 						</Table>
@@ -133,10 +134,20 @@ export default function AuditPage() {
 }
 
 /** One entry of the log: its sentence, its kind, its time, and where it leads. */
-function Entry({ row, narrow }: { row: AuditRow; narrow: ReturnType<typeof useFilters>[1] }) {
+function Entry({
+	row,
+	narrow,
+	idOf,
+}: {
+	row: AuditRow;
+	narrow: ReturnType<typeof useFilters>[1];
+	/** The id of the mailbox at an address, which names its page; none once it was deleted. */
+	idOf: (address: string) => string | undefined;
+}) {
 	const sentence = auditSentence(row);
 	const target = row.target;
 	const mailbox = target?.kind === "mailbox" ? target.address : null;
+	const mailboxId = mailbox === null ? undefined : idOf(mailbox);
 	const actor = row.actor;
 	// The person it is about, when it is about one who still has an account.
 	const person = target?.kind === "person" && target.person?.email ? target.person : null;
@@ -180,10 +191,10 @@ function Entry({ row, narrow }: { row: AuditRow; narrow: ReturnType<typeof useFi
 							{t("Open {name}", { name: person.email ?? "" })}
 						</DropdownMenu.LinkItem>
 					)}
-					{mailbox && (
+					{mailbox && mailboxId && (
 						<DropdownMenu.LinkItem
 							icon={EnvelopeSimpleIcon}
-							render={<Link to="/admin/mailboxes/$mailboxId" params={{ mailboxId: mailbox }} />}
+							render={<Link to="/admin/mailboxes/$mailboxId" params={{ mailboxId }} />}
 						>
 							{t("Open {name}", { name: mailbox })}
 						</DropdownMenu.LinkItem>

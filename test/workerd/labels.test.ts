@@ -23,6 +23,7 @@ import {
 	mailboxMigrations,
 } from "../../modules/mail/worker/durableObject/migrations.ts";
 import {
+	asked,
 	Browser,
 	createMailbox,
 	inbound,
@@ -38,8 +39,8 @@ import { receive } from "./queue-helpers.ts";
 
 const MAILBOX = "tags@example.com";
 const OTHER = "other@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
-const O = `/api/v1/mailboxes/${encodeURIComponent(OTHER)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
+const O = `/api/v1/mailboxes/{${OTHER}}`;
 
 interface Label {
 	id: string;
@@ -91,7 +92,8 @@ const named = async (name: string, base = M) => {
 const make = async (name: string, base = M) =>
 	json<Label>(await as("owner").post(`${base}/labels`, { name }));
 const withLabel = async (id: string) =>
-	(await json<{ emails: Row[] }>(await as("owner").fetch(`${M}/search?label=${id}`))).emails;
+	(await json<{ emails: Row[] }>(await as("owner").post(`${M}/search`, asked(`label=${id}`))))
+		.emails;
 
 /** Runs SQL inside the mailbox's own database. */
 async function inMailbox<T>(
@@ -292,7 +294,7 @@ describe("labels on conversations", () => {
 
 		// A label that is asked for and is not one finds nothing, never everything.
 		for (const bad of ["inbox", "", "lbl_x"]) {
-			const res = await as("owner").fetch(`${M}/search?label=${bad}`);
+			const res = await as("owner").post(`${M}/search`, asked(`label=${bad}`));
 			expect(await json<{ emails: Row[] }>(res)).toMatchObject({ emails: [] });
 		}
 	});
@@ -391,7 +393,7 @@ describe("places", () => {
 	it("turns the folders people made before into labels, and loses no message", async () => {
 		const address = "legacy@example.com";
 		expect((await createMailbox(as("owner").cookie, address)).status).toBe(201);
-		const L = `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+		const L = `/api/v1/mailboxes/{${address}}`;
 		for (const subject of ["In a folder", "In its twin", "In the inbox"]) {
 			await deliver(address, {
 				Subject: subject,
@@ -424,7 +426,7 @@ describe("places", () => {
 		]);
 		expect(state.folders).toEqual([{ n: 0 }]);
 		const found = await json<{ emails: Row[] }>(
-			await as("owner").fetch(`${L}/search?label=${made[0]?.id}`),
+			await as("owner").post(`${L}/search`, asked(`label=${made[0]?.id}`)),
 		);
 		expect(found.emails.map((row) => row.subject).sort()).toEqual(["In a folder", "In its twin"]);
 	});

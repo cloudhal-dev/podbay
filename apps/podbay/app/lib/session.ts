@@ -29,7 +29,7 @@ export interface Me {
 	 * none (the deployer has not set the address its own mail comes from).
 	 */
 	recovery: Recovery | null;
-	mailboxes: { address: string; name: string; role: "owner" | "sender" | "reader" }[];
+	mailboxes: { id: string; address: string; name: string; role: "owner" | "sender" | "reader" }[];
 }
 
 export interface Recovery {
@@ -267,6 +267,7 @@ export function listPeople(): Promise<Person[]> {
 
 /** A mailbox a person is a member of: its address, its name, as what, and since when. */
 export interface PersonMailbox {
+	id: string;
 	address: string;
 	name: string;
 	role: "owner" | "sender" | "reader";
@@ -303,15 +304,14 @@ export interface AuditFilter {
 	action?: string;
 	before?: string;
 	/** How many rows, 1 to 50; 50 when it does not say. */
-	limit?: string;
+	limit?: number;
 }
 
 /** One page of the instance's audit log, newest first. For owners and administrators. */
 export function readAuditLog(filter: AuditFilter): Promise<AuditPage> {
-	const query = new URLSearchParams();
-	for (const [name, value] of Object.entries(filter)) if (value) query.set(name, value);
-	const asked = query.toString();
-	return call(asked ? `/api/v1/audit?${asked}` : "/api/v1/audit");
+	// The filter is in the body: it may name a mailbox by its address, which no URL carries.
+	const asked = Object.fromEntries(Object.entries(filter).filter(([, value]) => value));
+	return call("/api/v1/audit", { method: "POST", body: JSON.stringify(asked) });
 }
 
 /** An invitation as the people who manage the instance see it: never its link or token. */

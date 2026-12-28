@@ -41,7 +41,7 @@ test("what is written is saved as a template, put into a new message, renamed an
 	const prefix = `Behaviour: template ${Date.now().toString(36)}`;
 	const name = `${prefix} answer`;
 	const renamed = `${prefix} renamed`;
-	const mailbox = encodeURIComponent(app.account.mailbox);
+	const mailbox = app.account.mailboxId;
 	try {
 		// Written in a new message and saved as a template.
 		await page.goto(`/mailbox/${mailbox}/emails/inbox`);

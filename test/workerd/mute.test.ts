@@ -12,7 +12,7 @@
  *   leave is neither marked nor named.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { json, mime } from "./helpers.ts";
+import { asked, json, mime } from "./helpers.ts";
 import { as, DESK, deliver, labelsOf, M, people, rows } from "./rules-helpers.ts";
 
 interface Row {
@@ -119,7 +119,7 @@ describe("muting", () => {
 			);
 			expect(thread.every((message) => message.muted)).toBe(true);
 			const found = await json<{ emails: { id: string }[]; totalCount: number }>(
-				await as(who).fetch(`${M}/search?is_muted=true&query=muted`),
+				await as(who).post(`${M}/search`, asked(`is_muted=true&query=muted`)),
 			);
 			expect(found.emails.map((line) => line.id)).toEqual([first]);
 			// The count says the same as the lines: is:muted is asked of the message, not of the

@@ -53,7 +53,7 @@ async function told(objectName: string, text: string): Promise<void> {
 
 /** The chat history as the app reads it, through the assistant's route for this address. */
 async function history(address: string): Promise<string> {
-	const res = await request(`/agents/email-agent/${encodeURIComponent(address)}/get-messages`, {
+	const res = await request(`/agents/email-agent/{${address}}/get-messages`, {
 		cookie,
 	});
 	expect(res.status, address).toBe(200);

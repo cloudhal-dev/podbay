@@ -40,6 +40,7 @@ import {
 } from "../../modules/mail/worker/lib/storage-keys.ts";
 import {
 	Browser,
+	byId,
 	createMailbox,
 	inbound,
 	indexStraight,
@@ -64,7 +65,7 @@ const placed = (place: string) => ({ ...real, DATA_PLACE: place }) as unknown as
 
 const browsers: Record<string, Browser> = {};
 const as = (who: string) => browsers[who] as Browser;
-const path = (address: string) => `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+const path = (address: string) => `/api/v1/mailboxes/{${address}}`;
 
 /** A request to the Worker with a configuration of the test's choosing, as `who` sends it. */
 async function withPlace(place: string, route: string, init: RequestInit = {}, who = "owner") {
@@ -75,7 +76,7 @@ async function withPlace(place: string, route: string, init: RequestInit = {}, w
 	if (init.body !== undefined) headers.set("content-type", "application/json");
 	const ctx = createExecutionContext();
 	const res = await worker.fetch(
-		new Request(`${ORIGIN}${route}`, { ...init, headers }),
+		new Request(`${ORIGIN}${await byId(route)}`, { ...init, headers }),
 		placed(place),
 		ctx,
 	);

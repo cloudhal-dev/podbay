@@ -64,7 +64,7 @@ test.describe("images shown always for a sender", () => {
 	test.afterEach(async ({ app }) => {
 		// The list is the mailbox's, which the other tests share: what a test put on it comes off.
 		const res = await asOwner(
-			`/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}/image-senders`,
+			`/api/v1/mailboxes/${app.account.mailboxId}/image-senders`,
 			"DELETE",
 			{ sender: LISTED },
 		);
@@ -114,7 +114,7 @@ test.describe("images shown always for a sender", () => {
 	});
 
 	test("a listed sender's message in Spam loads nothing", async ({ page, app }) => {
-		const box = encodeURIComponent(app.account.mailbox);
+		const box = app.account.mailboxId;
 		const added = await asOwner(`/api/v1/mailboxes/${box}/image-senders`, "POST", {
 			sender: LISTED,
 		});

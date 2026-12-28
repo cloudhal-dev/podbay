@@ -18,14 +18,12 @@ export const SUM_BOUND = 20;
  * Which of the viewer's mailboxes the Overview sums: the ones they are a member of, when there
  * are at most `SUM_BOUND`; none when there are more, and `over` says so.
  */
-export function mailboxesToSum(mailboxes: readonly { address: string; role: string | null }[]): {
-	addresses: string[];
+export function mailboxesToSum(mailboxes: readonly { id: string; role: string | null }[]): {
+	ids: string[];
 	over: boolean;
 } {
-	const theirs = mailboxes.filter((one) => one.role !== null).map((one) => one.address);
-	return theirs.length > SUM_BOUND
-		? { addresses: [], over: true }
-		: { addresses: theirs, over: false };
+	const theirs = mailboxes.filter((one) => one.role !== null).map((one) => one.id);
+	return theirs.length > SUM_BOUND ? { ids: [], over: true } : { ids: theirs, over: false };
 }
 
 /**

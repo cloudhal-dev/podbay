@@ -12,6 +12,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { API_CONTENT_POLICY } from "../../packages/platform/security-headers.ts";
 import {
 	Browser,
+	byId,
 	createMailbox,
 	inbound,
 	migrate,
@@ -24,7 +25,7 @@ import {
 import { receive } from "./queue-helpers.ts";
 
 const MAILBOX = "files@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 
 interface Part {
 	filename: string;
@@ -294,7 +295,7 @@ describe("who may download", () => {
 /** A POST with a session but no Origin header at all, as a script outside a browser sends it. */
 async function SELF_fetch(path: string, cookie: string, body: string): Promise<Response> {
 	const { SELF } = await import("cloudflare:test");
-	return SELF.fetch(`${ORIGIN}${path}`, {
+	return SELF.fetch(`${ORIGIN}${await byId(path)}`, {
 		method: "POST",
 		headers: { cookie, "content-type": "application/json" },
 		body,

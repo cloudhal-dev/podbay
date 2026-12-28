@@ -68,7 +68,7 @@ interface Message {
 	submission?: { state: string; send_at: string; error: string | null };
 }
 
-const base = (address: string) => `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+const base = (address: string) => `/api/v1/mailboxes/{${address}}`;
 
 let made = 0;
 /** A mailbox of its own for a test, so that no test spends another's caps. */

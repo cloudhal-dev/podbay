@@ -27,7 +27,7 @@ import {
 } from "./helpers.ts";
 
 export const bucket = (env as unknown as { BUCKET: R2Bucket }).BUCKET;
-export const path = (mailbox: string) => `/api/v1/mailboxes/${encodeURIComponent(mailbox)}`;
+export const path = (mailbox: string) => `/api/v1/mailboxes/{${mailbox}}`;
 
 const browsers: Record<string, Browser> = {};
 export const as = (who: string) => browsers[who] as Browser;

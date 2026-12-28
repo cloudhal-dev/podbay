@@ -141,7 +141,7 @@ describe("route table", () => {
 			// A mailbox's addresses (ADR-0036, decision 7): the instance's to give, with fresh proof.
 			"GET /api/v1/registry/mailboxes/:mailbox/addresses instance.manage",
 			"POST /api/v1/registry/mailboxes/:mailbox/addresses instance.manage fresh",
-			"DELETE /api/v1/registry/mailboxes/:mailbox/addresses/:address instance.manage fresh",
+			"DELETE /api/v1/registry/mailboxes/:mailbox/addresses instance.manage fresh",
 			"GET /api/v1/keys session",
 			"POST /api/v1/keys session fresh",
 			"DELETE /api/v1/keys/:keyId session",
@@ -151,7 +151,7 @@ describe("route table", () => {
 			"GET /api/v1/invitations instance.manage",
 			"POST /api/v1/invitations instance.manage fresh",
 			"DELETE /api/v1/invitations/:invitationId instance.manage",
-			"GET /api/v1/audit instance.manage",
+			"POST /api/v1/audit instance.manage",
 			// ADR-0019: the instance's figures, for whoever manages it.
 			"GET /api/v1/instance/figures instance.manage",
 			// The limit of a mailbox's size, the instance's setting (ADR-0027, decision 4).
@@ -220,8 +220,8 @@ describe("route table", () => {
 			"PUT /api/v1/mailboxes/:mailboxId/labels/:labelId mailbox.write",
 			"DELETE /api/v1/mailboxes/:mailboxId/labels/:labelId mailbox.write",
 			"PUT /api/v1/mailboxes/:mailboxId/emails/:emailId/labels mailbox.write",
-			"GET /api/v1/mailboxes/:mailboxId/search mailbox.read",
-			"GET /api/v1/mailboxes/:mailboxId/known-addresses mailbox.write",
+			"POST /api/v1/mailboxes/:mailboxId/search mailbox.read",
+			"POST /api/v1/mailboxes/:mailboxId/known-addresses mailbox.write",
 			"DELETE /api/v1/mailboxes/:mailboxId/known-addresses/:knownId mailbox.write",
 			"DELETE /api/v1/mailboxes/:mailboxId/known-addresses mailbox.manage",
 			"GET /api/v1/mailboxes/:mailboxId/rules mailbox.read",
@@ -290,12 +290,14 @@ describe("route table", () => {
 	});
 
 	it("needs a right stronger than reading for every route that changes a mailbox", () => {
-		// Two POSTs change nothing: one downloads an attachment the reader acknowledged, the
+		// Three POSTs change nothing: a search, whose words are in its body so that no URL carries
+		// them (ADR-0049); one downloads an attachment the reader acknowledged, the
 		// other the original of a message (ADR-0015, decisions 15 and 20). Each is a POST so that
 		// only the app's own origin can make it, and a reader may read what the message holds.
 		const READS_BY_POST = [
 			`POST ${"/api/v1/mailboxes/:mailboxId"}/emails/:emailId/attachments/:attachmentId/download`,
 			`POST ${"/api/v1/mailboxes/:mailboxId"}/emails/:id/original/download`,
+			`POST ${"/api/v1/mailboxes/:mailboxId"}/search`,
 		];
 		const changing = ROUTE_TABLE.filter((r) => r.path.includes(":mailboxId") && r.method !== "GET");
 		for (const route of changing) {

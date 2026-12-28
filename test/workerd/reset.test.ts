@@ -502,7 +502,9 @@ describe("the address", () => {
 		const owner = new Browser();
 		expect((await owner.signIn("owner@example.com")).status).toBe(200);
 		for (const path of ["/api/v1/users", "/api/v1/registry/mailboxes", "/api/v1/audit"]) {
-			const text = await (await send(path, { cookie: owner.cookie })).text();
+			const res = path.endsWith("/audit") ? await owner.post(path) : await owner.fetch(path);
+			expect(res.status, path).toBe(200);
+			const text = await res.text();
 			expect(text, path).not.toContain("elsewhere.test");
 		}
 		// The owner's own answer names no one else's address, and a body naming another person

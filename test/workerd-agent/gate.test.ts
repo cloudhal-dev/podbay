@@ -13,6 +13,7 @@
 import { SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
+	byId,
 	createMailbox,
 	migrate,
 	ORIGIN,
@@ -25,7 +26,7 @@ import {
 } from "../workerd/helpers.ts";
 
 const MAILBOX = "team@example.com";
-const AGENT_PATH = `/agents/email-agent/${encodeURIComponent(MAILBOX)}`;
+const AGENT_PATH = `/agents/email-agent/{${MAILBOX}}`;
 const cookies: Record<string, string> = {};
 
 /** The gate answers with JSON; anything else came from behind it. */
@@ -73,8 +74,15 @@ describe("the assistant's connection", () => {
 		expect(await gate(AGENT_PATH, "reader")).toEqual({ status: 403, error: "Forbidden" });
 	});
 
-	it("answers 404 for a mailbox that does not exist and for a crafted name", async () => {
-		expect((await gate("/agents/email-agent/ghost%40example.com", "owner")).status).toBe(404);
+	it("answers 404 for a mailbox that does not exist, for an address and for a crafted name", async () => {
+		expect((await gate("/agents/email-agent/{ghost@example.com}", "owner")).status).toBe(404);
+		// The path names a mailbox by its id alone (ADR-0049), so its owner's own address is none.
+		for (const address of [MAILBOX, encodeURIComponent(MAILBOX), "%E0%A4%A"]) {
+			expect(await gate(`/agents/email-agent/${address}`, "owner"), address).toEqual({
+				status: 404,
+				error: "Not found",
+			});
+		}
 		expect(
 			(await gate(`/agents/email-agent/${encodeURIComponent("../team@example.com")}`, "owner"))
 				.status,
@@ -83,11 +91,11 @@ describe("the assistant's connection", () => {
 	});
 
 	it("is opened by the app's own page only: another origin is refused before the session is looked at", async () => {
-		const upgrade = (origin: string | null, who?: string) => {
+		const upgrade = async (origin: string | null, who?: string) => {
 			const headers = new Headers({ upgrade: "websocket", connection: "Upgrade" });
 			if (origin !== null) headers.set("origin", origin);
 			if (who) headers.set("cookie", cookies[who] ?? "");
-			return SELF.fetch(`${ORIGIN}${AGENT_PATH}`, { headers });
+			return SELF.fetch(`${ORIGIN}${await byId(AGENT_PATH)}`, { headers });
 		};
 		// A page of another site, a page of a sibling host (which the browser gives the cookie
 		// to), and a handshake that names no origin at all.
@@ -102,7 +110,7 @@ describe("the assistant's connection", () => {
 		// The answer does not depend on who asks, so it says nothing about the mailbox.
 		expect((await upgrade("https://elsewhere.test")).status).toBe(403);
 		// A request that changes something is held to the same rule.
-		const post = await SELF.fetch(`${ORIGIN}${AGENT_PATH}`, {
+		const post = await SELF.fetch(`${ORIGIN}${await byId(AGENT_PATH)}`, {
 			method: "POST",
 			headers: { cookie: cookies.owner ?? "", origin: "https://elsewhere.test" },
 		});
@@ -143,7 +151,7 @@ describe("the assistant's path names the assistant and nothing else", () => {
 		// The owner's own mailbox, by every other name the path could give a binding, with the
 		// headers the mailbox object takes from the Worker alone.
 		for (const part of ["mailbox", "MAILBOX", "email_agent", "emailAgent"]) {
-			const res = await SELF.fetch(`${ORIGIN}/agents/${part}/${encodeURIComponent(MAILBOX)}/live`, {
+			const res = await SELF.fetch(`${ORIGIN}${await byId(`/agents/${part}/{${MAILBOX}}/live`)}`, {
 				headers: {
 					upgrade: "websocket",
 					connection: "Upgrade",
@@ -189,8 +197,8 @@ describe("a place that disagrees (ADR-0029)", () => {
 					params: { name: "list_emails", arguments: { mailboxId: MAILBOX } },
 				}),
 			});
-		const handshake = () =>
-			SELF.fetch(`${ORIGIN}${AGENT_PATH}`, {
+		const handshake = async () =>
+			SELF.fetch(`${ORIGIN}${await byId(AGENT_PATH)}`, {
 				headers: {
 					upgrade: "websocket",
 					connection: "Upgrade",

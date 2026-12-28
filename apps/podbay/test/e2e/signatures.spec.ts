@@ -16,11 +16,11 @@
  * be in every message they write.
  */
 import type { Page } from "@playwright/test";
-import { asOwner, BASE, choose, expect, mime, test } from "./fixtures.ts";
+import { asOwner, BASE, choose, expect, idOf, mime, ownersMailbox, test } from "./fixtures.ts";
 
 const MAILBOX = "signatures@example.com";
-const box = encodeURIComponent(MAILBOX);
-const api = `/api/v1/mailboxes/${box}`;
+const box = () => idOf(MAILBOX);
+const api = () => `/api/v1/mailboxes/${box()}`;
 const row = (page: Page, subject: string) =>
 	page.getByRole("button", { name: new RegExp(subject) });
 
@@ -33,8 +33,8 @@ interface Copy {
 
 /** Saves the mailbox's settings with `change` made on the stored copy, as its owner. */
 async function saveSettings(change: (settings: Copy["settings"]) => Copy["settings"]) {
-	const copy = (await (await asOwner(api, "GET", undefined)).json()) as Copy;
-	const res = await asOwner(api, "PUT", { settings: change(copy.settings), rev: copy.rev });
+	const copy = (await (await asOwner(api(), "GET", undefined)).json()) as Copy;
+	const res = await asOwner(api(), "PUT", { settings: change(copy.settings), rev: copy.rev });
 	expect(res.status, "saving the settings of the mailbox").toBe(200);
 	return ((await res.json()) as Copy).settings;
 }
@@ -43,8 +43,7 @@ async function saveSettings(change: (settings: Copy["settings"]) => Copy["settin
 const ids: Record<string, string> = {};
 
 test.beforeAll(async () => {
-	const made = await asOwner("/api/v1/mailboxes", "POST", { email: MAILBOX, name: "Signatures" });
-	expect([201, 409], "making the mailbox of these tests").toContain(made.status);
+	await ownersMailbox(MAILBOX, "Signatures");
 	const saved = await saveSettings((settings) => ({
 		...settings,
 		signatures: [
@@ -68,7 +67,7 @@ test.beforeEach(async ({ page, app }) => {
 test("a new message starts with its signature, and the menu replaces it or takes it out", async ({
 	page,
 }) => {
-	await page.goto(`/mailbox/${box}/emails/inbox`);
+	await page.goto(`/mailbox/${box()}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).click();
 	const compose = page.getByRole("region", { name: "Compose" });
 	const text = compose.locator(".ProseMirror");
@@ -107,12 +106,12 @@ test("an answer starts with the signature for answers, above the quoted text, an
 	page,
 }) => {
 	const subject = `Behaviour: signed answer ${Date.now().toString(36)}`;
-	const res = await fetch(`${BASE}/cdn-cgi/local/email?from=ada@sender.test&to=${box}`, {
+	const res = await fetch(`${BASE}/cdn-cgi/local/email?from=ada@sender.test&to=${box()}`, {
 		method: "POST",
 		body: mime({ subject, to: MAILBOX, html: "<p>A question for the desk</p>" }),
 	});
 	expect(res.status, "delivering a message").toBe(200);
-	await page.goto(`/mailbox/${box}/emails/inbox`);
+	await page.goto(`/mailbox/${box()}/emails/inbox`);
 	await row(page, subject).click();
 	await page.getByRole("button", { name: "Reply", exact: true }).click();
 
@@ -142,7 +141,7 @@ test("a draft opened again keeps its signature, though the defaults changed sinc
 	page,
 }) => {
 	const subject = `Behaviour: a signed draft ${Date.now().toString(36)}`;
-	await page.goto(`/mailbox/${box}/emails/inbox`);
+	await page.goto(`/mailbox/${box()}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).click();
 	const compose = page.getByRole("region", { name: "Compose" });
 	await compose.getByLabel("To", { exact: true }).fill("someone@elsewhere.test");
@@ -178,7 +177,7 @@ test("a draft opened again keeps its signature, though the defaults changed sinc
 test("a signature saved in the settings and chosen for new messages is under the next new message", async ({
 	page,
 }) => {
-	await page.goto(`/mailbox/${box}/settings?tab=signature`);
+	await page.goto(`/mailbox/${box()}/settings?tab=signature`);
 	await page.getByRole("button", { name: "Add a signature" }).click();
 	const added = page.getByRole("group", { name: "New signature" });
 	await added.getByLabel("Name").fill("Pod bay");

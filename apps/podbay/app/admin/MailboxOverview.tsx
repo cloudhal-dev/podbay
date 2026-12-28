@@ -27,14 +27,14 @@ export default function MailboxOverview({
 }: {
 	mailbox: Awaited<ReturnType<typeof api.listRegistry>>[number];
 }) {
-	const { address, role } = mailbox;
+	const { id, address, role } = mailbox;
 	const members = useQuery({
-		queryKey: queryKeys.members.list(address),
-		queryFn: () => api.listMembers(address),
+		queryKey: queryKeys.members.list(id),
+		queryFn: () => api.listMembers(id),
 	});
 	const addresses = useQuery({
-		queryKey: queryKeys.addresses(address),
-		queryFn: () => api.listAddresses(address),
+		queryKey: queryKeys.addresses(id),
+		queryFn: () => api.listAddresses(id),
 	});
 	const aliases = (addresses.data?.addresses ?? []).filter((one) => !one.own).length;
 	const list = [...(members.data ?? [])].sort(
@@ -44,7 +44,7 @@ export default function MailboxOverview({
 	const tab = (to: MailboxTab, label: string) => (
 		<Link
 			to="/admin/mailboxes/$mailboxId"
-			params={{ mailboxId: address }}
+			params={{ mailboxId: id }}
 			search={{ tab: to }}
 			replace
 			className="text-sm text-kumo-default underline"
@@ -137,12 +137,12 @@ export default function MailboxOverview({
 								{t("How full it is, its figures and its mail are shown to its members only.")}
 							</p>
 						) : (
-							<StorageMeter mailboxId={address} />
+							<StorageMeter mailboxId={id} />
 						)}
 					</div>
 				</Card>
 			</div>
-			<DeleteMailbox mailboxId={address} isOwner={role === "owner"} />
+			<DeleteMailbox mailboxId={id} address={address} isOwner={role === "owner"} />
 		</div>
 	);
 }

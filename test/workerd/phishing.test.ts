@@ -22,7 +22,7 @@ import {
 	mailboxMigrations,
 } from "../../modules/mail/worker/durableObject/migrations.ts";
 import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
-import { createMailbox, json, mime, request } from "./helpers.ts";
+import { asked, createMailbox, json, mime, request } from "./helpers.ts";
 import {
 	as,
 	audited,
@@ -208,7 +208,10 @@ describe("the mark", () => {
 				at,
 			});
 			const found = await json<{ emails: { id: string; phishing: unknown }[] }>(
-				await as(who).fetch(`${M}/search?query=${encodeURIComponent("mailbox full")}&folder=spam`),
+				await as(who).post(
+					`${M}/search`,
+					asked(`query=${encodeURIComponent("mailbox full")}&folder=spam`),
+				),
 			);
 			expect(found.emails.find((one) => one.id === id)?.phishing).toEqual({ at });
 		}
@@ -231,7 +234,7 @@ describe("the mark", () => {
 			`${M}/emails?folder=spam&threaded=true`,
 			`${M}/search?query=${encodeURIComponent("Who reported me")}&folder=spam`,
 		]) {
-			const text = await (await as("owner").fetch(route)).text();
+			const text = await (await as("owner").read(route)).text();
 			expect(text, route).not.toContain(sender);
 			expect(text, route).not.toContain("phishing_reported_by");
 		}

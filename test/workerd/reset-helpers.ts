@@ -9,7 +9,7 @@
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { expect } from "vitest";
 import worker from "../../apps/podbay/workers/app.ts";
-import { Browser, ORIGIN, seedUser, testEnv } from "./helpers.ts";
+import { Browser, byId, ORIGIN, seedUser, testEnv } from "./helpers.ts";
 import { FakeSender, type Handed } from "./sending-helpers.ts";
 
 export const FROM = "notices@example.com";
@@ -54,7 +54,7 @@ export async function send(
 	if (init.body !== undefined) headers.set("content-type", "application/json");
 	const ctx = createExecutionContext();
 	const res = await worker.fetch(
-		new Request(`${ORIGIN}${path}`, { ...init, headers }),
+		new Request(`${ORIGIN}${await byId(path)}`, { ...init, headers }),
 		notices,
 		ctx,
 	);

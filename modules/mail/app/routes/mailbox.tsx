@@ -30,8 +30,7 @@ import { useMailbox } from "../queries/mailboxes";
 export default function MailboxRoute() {
 	const { mailboxId } = useParams({ strict: false });
 	const navigate = useNavigate();
-	// Prefetch mailbox data for child components
-	useMailbox(mailboxId);
+	const { data: mailbox } = useMailbox(mailboxId);
 	// One connection for each tab, to the mailbox on screen: it says when something changed.
 	useLive(mailboxId);
 	const enabled = useFeatures();
@@ -61,11 +60,11 @@ export default function MailboxRoute() {
 	const { data: places = [] } = useFolders(mailboxId);
 	const unread = places.find((place) => place.id === "inbox")?.unreadCount ?? 0;
 	useEffect(() => {
-		document.title = `${unread > 0 ? `(${unread}) ` : ""}${mailboxId ?? t("Mail")} - Podbay`;
+		document.title = `${unread > 0 ? `(${unread}) ` : ""}${mailbox?.email ?? t("Mail")} - Podbay`;
 		return () => {
 			document.title = "Podbay";
 		};
-	}, [unread, mailboxId]);
+	}, [unread, mailbox?.email]);
 
 	const goTo = (folder: string) => {
 		if (mailboxId) {

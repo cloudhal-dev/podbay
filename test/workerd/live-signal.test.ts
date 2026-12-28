@@ -67,7 +67,7 @@ async function ownMailbox(name: string) {
 	const address = `${name}@example.com`;
 	expect((await createMailbox(as("owner").cookie, address)).status).toBe(201);
 	await seedMembership(address, readerId, "reader");
-	return { address, base: `/api/v1/mailboxes/${encodeURIComponent(address)}` };
+	return { address, base: `/api/v1/mailboxes/{${address}}` };
 }
 
 async function deliver(to: string, raw: string, from = `${MARK}@sender.test`) {
@@ -232,7 +232,7 @@ describe("what is told", () => {
 				`/known-addresses?q=${MARK.slice(0, 3)}`,
 				"/members",
 			]) {
-				await ok(owner.fetch(`${base}${path}`));
+				await ok(owner.read(`${base}${path}`));
 			}
 		});
 

@@ -543,7 +543,7 @@ describe("a passkey", () => {
 
 describe("fresh proof for sensitive changes", () => {
 	const NOT_FRESH = { error: "Confirm it is you to continue.", code: "SESSION_NOT_FRESH" };
-	const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+	const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 	let browser: Browser;
 
 	// A save of the settings names the copy it was made on (#32): the stored one, here.
@@ -657,7 +657,7 @@ describe("fresh proof for sensitive changes", () => {
 });
 
 describe("forwarding, which needs fresh proof only when it changes", () => {
-	const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+	const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 	const settings = (forwardTo: string, signature = "Regards") => ({
 		settings: {
 			fromName: "Team",
@@ -728,7 +728,7 @@ describe("forwarding, which needs fresh proof only when it changes", () => {
 		});
 		expect(made.status).toBe(201);
 		// A new mailbox's settings carry no forwarding at all (ADR-0008, decision 12).
-		const read = await owner.fetch(`/api/v1/mailboxes/${encodeURIComponent(address)}`);
+		const read = await owner.fetch(`/api/v1/mailboxes/{${address}}`);
 		expect(await forwarding(owner)).toEqual({ enabled: false, email: "" });
 		expect((await json<{ settings: { forwarding?: unknown } }>(read)).settings.forwarding).toBe(
 			undefined,

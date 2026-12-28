@@ -16,11 +16,13 @@ import { app as api } from "../../apps/podbay/workers/index.ts";
 import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import { API_HEADERS } from "../../packages/platform/security-headers.ts";
 import {
+	byId,
 	createMailbox,
 	inbound,
 	mailboxName,
 	migrate,
 	mime,
+	NO_MAILBOX,
 	ORIGIN,
 	PASSWORD,
 	request,
@@ -38,7 +40,7 @@ const cookies: Record<string, string> = {};
 
 function concrete(path: string): string {
 	return path
-		.replace(":mailboxId", encodeURIComponent(MAILBOX))
+		.replace(":mailboxId", `{${MAILBOX}}`)
 		.replace(":emailId", "e-1")
 		.replace(":attachmentId", "a-1")
 		.replace(":threadId", "t-1")
@@ -278,7 +280,7 @@ describe("per-mailbox access", () => {
 	});
 
 	it("gives the same 404 for a mailbox that does not exist", async () => {
-		const res = await request("/api/v1/mailboxes/ghost%40example.com/emails?folder=inbox", {
+		const res = await request("/api/v1/mailboxes/{ghost@example.com}/emails?folder=inbox", {
 			cookie: cookies.outsider,
 		});
 		expect(res.status).toBe(404);
@@ -295,17 +297,15 @@ describe("per-mailbox access", () => {
 	);
 
 	it("lets a reader read", async () => {
-		const list = await request(
-			`/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}/emails?folder=inbox`,
-			{
-				cookie: cookies.reader,
-			},
-		);
+		const list = await request(`/api/v1/mailboxes/{${MAILBOX}}/emails?folder=inbox`, {
+			cookie: cookies.reader,
+		});
 		expect(list.status).toBe(200);
 		const me = (await (await request("/api/v1/me", { cookie: cookies.reader })).json()) as {
-			mailboxes: { address: string; role: string }[];
+			mailboxes: { id: string; address: string; role: string }[];
 		};
-		expect(me.mailboxes).toEqual([{ address: MAILBOX, name: "team", role: "reader" }]);
+		const { id } = await mailboxName(MAILBOX);
+		expect(me.mailboxes).toEqual([{ id, address: MAILBOX, name: "team", role: "reader" }]);
 	});
 
 	const OWNERS_ONLY = ["mailbox.manage", "mailbox.members.manage"];
@@ -325,29 +325,54 @@ describe("per-mailbox access", () => {
 		const mine = async (who: string) =>
 			(
 				(await (await request("/api/v1/mailboxes", { cookie: cookies[who] })).json()) as {
-					id: string;
+					email: string;
 				}[]
-			).map((m) => m.id);
+			).map((m) => m.email);
 		expect(await mine("owner")).toEqual([MAILBOX]);
 		expect(await mine("admin")).toEqual([]);
 		expect(await mine("outsider")).toEqual([]);
 	});
 
-	it("accepts the address in any casing, and never a crafted one", async () => {
-		const upper = await request(
-			`/api/v1/mailboxes/${encodeURIComponent("Team@Example.com")}/folders`,
-			{
-				cookie: cookies.owner,
-			},
-		);
-		expect(upper.status).toBe(200);
-		const crafted = await request(
-			`/api/v1/mailboxes/${encodeURIComponent("../team@example.com")}/folders`,
-			{
-				cookie: cookies.owner,
-			},
-		);
-		expect(crafted.status).toBe(404);
+	it("names a mailbox by its id alone: an address is not found, also for its owner", async () => {
+		const { id } = await mailboxName(MAILBOX);
+		const asked = (named: string, who: string) =>
+			request(`/api/v1/mailboxes/${encodeURIComponent(named)}/folders`, { cookie: cookies[who] });
+		expect((await asked(id, "owner")).status).toBe(200);
+		// Whoever knows the id and is no member, an id nobody has, and what is no id: one answer.
+		const missing = await asked(NO_MAILBOX, "owner");
+		expect(missing.status).toBe(404);
+		const answer = await missing.text();
+		for (const [named, who] of [
+			[id, "outsider"],
+			[id, "admin"],
+			[NO_MAILBOX, "outsider"],
+			[MAILBOX, "owner"],
+			[MAILBOX.toUpperCase(), "owner"],
+			["team+tag@example.com", "owner"],
+			["../team@example.com", "owner"],
+			[id.toUpperCase(), "owner"],
+			[` ${id}`, "owner"],
+			[`${id}/`, "owner"],
+			[`${id}%`, "owner"],
+			["mbx_", "owner"],
+			["%", "owner"],
+		] as const) {
+			const res = await asked(named, who);
+			expect(res.status, `${named} for ${who}`).toBe(404);
+			expect(await res.text(), `${named} for ${who}`).toBe(answer);
+		}
+	});
+
+	it("takes a search from the app's own origin only, and none from its address", async () => {
+		const path = `/api/v1/mailboxes/{${MAILBOX}}/search`;
+		const sent = { method: "POST", cookie: cookies.reader, body: `{"query":"kept"}` };
+		expect((await request(path, sent)).status).toBe(200);
+		const foreign = await request(path, { ...sent, headers: { origin: "https://evil.test" } });
+		expect(foreign.status).toBe(403);
+		expect((await request(`${path}?query=kept`, { cookie: cookies.reader })).status).toBe(404);
+		for (const body of ["", "[]", `{"query":1}`, `{"words":"kept"}`, `{"is_read":"true"}`]) {
+			expect((await request(path, { ...sent, body })).status, body).toBe(400);
+		}
 	});
 });
 
@@ -374,7 +399,7 @@ describe("creating a mailbox", () => {
 		});
 		expect(created.status).toBe(201);
 
-		const path = `/api/v1/mailboxes/${encodeURIComponent("personal@example.com")}/folders`;
+		const path = `/api/v1/mailboxes/{personal@example.com}/folders`;
 		expect((await request(path, { cookie: cookies.outsider })).status).toBe(200);
 		expect((await request(path, { cookie: cookies.admin })).status).toBe(404);
 	});
@@ -383,7 +408,7 @@ describe("creating a mailbox", () => {
 describe("requests that change state", () => {
 	it("are refused from another origin, and without an Origin header", async () => {
 		// Making a label changes a mailbox; the owner may, from the app's own origin only.
-		const path = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}/labels`;
+		const path = `/api/v1/mailboxes/{${MAILBOX}}/labels`;
 		const body = JSON.stringify({ name: "From elsewhere" });
 		const foreign = await request(path, {
 			method: "POST",
@@ -449,7 +474,7 @@ describe("deleting a mailbox", () => {
 		expect(before.objects.filter((o) => o.key.includes("/file/"))).toHaveLength(1);
 		expect(before.objects.filter((o) => o.key.includes("/raw/"))).toHaveLength(1);
 
-		const path = `/api/v1/mailboxes/${encodeURIComponent(DOOMED)}`;
+		const path = `/api/v1/mailboxes/{${DOOMED}}`;
 		expect((await request(path, { method: "DELETE", cookie: cookies.owner })).status).toBe(200);
 
 		// A listing of its prefix finds nothing (decision 13).
@@ -487,7 +512,7 @@ async function SELF_FETCH_WITHOUT_ORIGIN(
 	body: string,
 ): Promise<Response> {
 	const { SELF } = await import("cloudflare:test");
-	return SELF.fetch(`${ORIGIN}${path}`, {
+	return SELF.fetch(`${ORIGIN}${await byId(path)}`, {
 		method: "POST",
 		headers: { cookie, "content-type": "application/json" },
 		body,

@@ -28,6 +28,7 @@ import {
 } from "../../modules/mail/worker/durableObject/search-index.ts";
 import { toolSearchEmails } from "../../modules/mail/worker/lib/tools.ts";
 import {
+	asked,
 	Browser,
 	createMailbox,
 	inbound,
@@ -43,7 +44,7 @@ import { receive } from "./queue-helpers.ts";
 
 const A = "words@example.com";
 const B = "other-words@example.com";
-const path = (address: string) => `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+const path = (address: string) => `/api/v1/mailboxes/{${address}}`;
 const M = path(A);
 
 interface Line {
@@ -82,7 +83,7 @@ async function deliver(
 }
 
 const search = async (params: Record<string, string>, who = owner, at = M) => {
-	const res = await who.fetch(`${at}/search?${new URLSearchParams(params)}`);
+	const res = await who.post(`${at}/search`, asked(`${new URLSearchParams(params)}`));
 	expect(res.status, JSON.stringify(params)).toBe(200);
 	return json<Answer>(res);
 };
@@ -540,10 +541,10 @@ describe("a search reaches its own mailbox only (B4)", () => {
 	it("lets a reader search, and tells someone without a membership nothing, whatever they manage", async () => {
 		expect(await subjects({ query: "fatura" }, reader)).toEqual(["Faturanız hazır"]);
 		for (const who of [outsider, admin]) {
-			expect((await who.fetch(`${M}/search?query=fatura`)).status).toBe(404);
+			expect((await who.post(`${M}/search`, asked(`query=fatura`))).status).toBe(404);
 		}
 		const anonymous = new Browser();
-		expect((await anonymous.fetch(`${M}/search?query=fatura`)).status).toBe(401);
+		expect((await anonymous.post(`${M}/search`, asked(`query=fatura`))).status).toBe(401);
 	});
 });
 

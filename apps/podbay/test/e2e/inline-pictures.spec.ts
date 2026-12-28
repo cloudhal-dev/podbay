@@ -12,7 +12,7 @@
  * - nothing trips the page's content policy, and nothing leaves the machine.
  */
 import type { Page } from "@playwright/test";
-import { expect, mime, SENT_WITHIN, test } from "./fixtures.ts";
+import { expect, idOf, mime, SENT_WITHIN, test } from "./fixtures.ts";
 import { png } from "./png.ts";
 
 const PICTURE = png(40, 30, [200, 40, 40]);
@@ -32,7 +32,7 @@ interface Shown {
 
 /** A message of the mailbox with this subject in a place, as the API shows it. */
 async function shown(page: Page, mailbox: string, folder: string, subject: string) {
-	const base = `/api/v1/mailboxes/${encodeURIComponent(mailbox)}`;
+	const base = `/api/v1/mailboxes/${idOf(mailbox)}`;
 	const listed = (await (await page.request.get(`${base}/emails?folder=${folder}`)).json()) as {
 		emails: { id: string; subject: string }[];
 	};
@@ -87,7 +87,7 @@ test("a pasted picture is shown, saved as cid: only, sent as a part and read bac
 	app,
 }) => {
 	const subject = `Pictures ${Date.now()}: pasted`;
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const compose = await write(page, subject);
 	await paste(page, { picture: [...PICTURE] });
 
@@ -139,7 +139,7 @@ test("pasted markup with a remote picture contacts no host, and the window says 
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const compose = await write(page, `Pictures ${Date.now()}: remote`);
 	await paste(page, {
 		html: '<p>From the web</p><img src="https://pictures.example.test/tracker.png" alt="x"><p>after</p>',

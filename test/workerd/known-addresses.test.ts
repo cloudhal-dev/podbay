@@ -32,6 +32,7 @@ import {
 	mailboxMigrations,
 } from "../../modules/mail/worker/durableObject/migrations.ts";
 import {
+	asked,
 	Browser,
 	createMailbox,
 	inbound,
@@ -51,7 +52,7 @@ import { fakeSender, letLeave } from "./sending-helpers.ts";
 const DESK = "desk@example.com";
 const OTHER = "other@example.com";
 const GONE = "gone@example.com";
-const path = (mailbox: string) => `/api/v1/mailboxes/${encodeURIComponent(mailbox)}`;
+const path = (mailbox: string) => `/api/v1/mailboxes/{${mailbox}}`;
 const M = path(DESK);
 const DAY = 86_400_000;
 
@@ -118,8 +119,9 @@ function remember(
 }
 
 async function complete(who: string, typed: string, mailbox = DESK): Promise<Known[]> {
-	const res = await as(who).fetch(
-		`${path(mailbox)}/known-addresses?q=${encodeURIComponent(typed)}`,
+	const res = await as(who).post(
+		`${path(mailbox)}/known-addresses`,
+		asked(`q=${encodeURIComponent(typed)}`),
 	);
 	expect(res.status, `completing "${typed}"`).toBe(200);
 	return (await json<{ addresses: Known[] }>(res)).addresses;
@@ -478,33 +480,38 @@ describe("what teaches a mailbox an address", () => {
 describe("who may ask", () => {
 	const one = "00000000-0000-4000-8000-000000000000";
 	const calls: [string, string][] = [
-		["GET", `${M}/known-addresses?q=kept`],
+		["POST", `${M}/known-addresses`],
 		["DELETE", `${M}/known-addresses/${one}`],
 		["DELETE", `${M}/known-addresses`],
 	];
+
+	const sent = (method: string): RequestInit =>
+		method === "POST" ? { method, body: `{"q":"kept"}` } : { method };
 
 	it.each(["outsider", "admin"])(
 		"%s, who is no member, gets 404 on every route (managing is not reading)",
 		async (who) => {
 			for (const [method, route] of calls) {
-				expect((await as(who).fetch(route, { method })).status, `${method} ${route}`).toBe(404);
+				expect((await as(who).fetch(route, sent(method))).status, `${method} ${route}`).toBe(404);
 			}
 		},
 	);
 
 	it("a reader gets 403 on every route: completing an address is part of writing", async () => {
 		for (const [method, route] of calls) {
-			expect((await as("reader").fetch(route, { method })).status, `${method} ${route}`).toBe(403);
+			expect((await as("reader").fetch(route, sent(method))).status, `${method} ${route}`).toBe(
+				403,
+			);
 		}
 	});
 
 	it("nobody gets anything without a session or from another origin", async () => {
 		for (const [method, route] of calls) {
-			expect((await request(route, { method })).status, `${method} ${route}`).toBe(401);
+			expect((await request(route, sent(method))).status, `${method} ${route}`).toBe(401);
 		}
-		for (const [method, route] of calls.filter(([method]) => method === "DELETE")) {
+		for (const [method, route] of calls) {
 			const foreign = await as("owner").fetch(route, {
-				method,
+				...sent(method),
 				headers: { origin: "https://evil.test" },
 			});
 			expect(foreign.status, `${method} ${route}`).toBe(403);
@@ -565,7 +572,9 @@ describe("one mailbox never shows another's addresses", () => {
 		expect(await offered("owner", "only", OTHER)).toEqual(["only-other@plain.test"]);
 		expect(await offered("owner", "plain")).toEqual(["only-desk@plain.test"]);
 		// A sender of one mailbox is nobody in the other.
-		expect((await as("sender").fetch(`${path(OTHER)}/known-addresses?q=only`)).status).toBe(404);
+		expect(
+			(await as("sender").post(`${path(OTHER)}/known-addresses`, asked(`q=only`))).status,
+		).toBe(404);
 
 		// An id of the other mailbox is nothing here, and stays known there.
 		const [theirs] = await complete("owner", "only", OTHER);
@@ -627,7 +636,7 @@ describe("the completion completes and does not list", () => {
 	});
 
 	it("takes between 1 and 64 characters, and nothing else", async () => {
-		const ask = (query: string) => as("owner").fetch(`${M}/known-addresses${query}`);
+		const ask = (query: string) => as("owner").read(`${M}/known-addresses${query}`);
 		for (const query of ["", "?q=", "?q=%20%20", "?typed=ada", `?q=${"a".repeat(65)}`]) {
 			const res = await ask(query);
 			expect(res.status, query).toBe(400);
@@ -647,7 +656,7 @@ describe("the completion completes and does not list", () => {
 				daysAgo: n,
 			})),
 		);
-		const res = await as("owner").fetch(`${M}/known-addresses?q=many`);
+		const res = await as("owner").post(`${M}/known-addresses`, asked(`q=many`));
 		const body = await json<Record<string, unknown>>(res);
 		// One list, and nothing that says how many there are or when they were used.
 		expect(Object.keys(body)).toEqual(["addresses"]);
@@ -659,15 +668,11 @@ describe("the completion completes and does not list", () => {
 		expect(list.map((one) => one.address)).toEqual(
 			[0, 1, 2, 3, 4, 5, 6, 7].map((n) => `many-0${n}@bulk.test`),
 		);
-		// Paging is not a thing: the same 8, whatever is asked.
+		// Paging is not a thing: a body that asks for more than what was typed is refused.
 		for (const more of ["&page=2", "&offset=8", "&limit=100", "&cursor=8", "&after=many-07"]) {
-			const again = await json<{ addresses: Known[] }>(
-				await as("owner").fetch(`${M}/known-addresses?q=many${more}`),
-			);
-			expect(
-				again.addresses.map((one) => one.address),
-				more,
-			).toEqual(list.map((one) => one.address));
+			const again = await as("owner").post(`${M}/known-addresses`, asked(`q=many${more}`));
+			expect(again.status, more).toBe(400);
+			expect(await again.text(), more).not.toContain("@");
 		}
 		expect((await offered("owner", "bulk")).length).toBe(8);
 	});
@@ -765,6 +770,8 @@ describe("the mailbox's database", () => {
 		expect(deleted.status).toBe(200);
 		expect(await known(GONE)).toEqual([]);
 		// The address is no mailbox any more: there is nothing to ask.
-		expect((await as("owner").fetch(`${path(GONE)}/known-addresses?q=left`)).status).toBe(404);
+		expect((await as("owner").post(`${path(GONE)}/known-addresses`, asked(`q=left`))).status).toBe(
+			404,
+		);
 	});
 });

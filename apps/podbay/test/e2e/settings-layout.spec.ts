@@ -7,10 +7,10 @@
  * the settings use one size of control, and a form's button stands with its fields (#83).
  */
 import type { Locator, Page } from "@playwright/test";
-import { expect, test } from "./fixtures.ts";
+import { expect, idOf, test } from "./fixtures.ts";
 
 const settings = (page: Page, mailbox: string, tab: string) =>
-	page.goto(`/mailbox/${encodeURIComponent(mailbox)}/settings?tab=${tab}`);
+	page.goto(`/mailbox/${idOf(mailbox)}/settings?tab=${tab}`);
 
 /** Whether the whole of `inner` is inside what `outer` shows. */
 async function inside(inner: Locator, outer: Locator): Promise<boolean> {

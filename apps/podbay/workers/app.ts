@@ -8,7 +8,6 @@ import { mailboxDecision, sameOrigin } from "@podbay/auth/middleware";
 import { PLACE_MISMATCH, placeState } from "@podbay/auth/place";
 import { SECOND_STEP_REQUIRED } from "@podbay/auth/second-step";
 import { secret } from "@podbay/auth/secrets";
-import { mailboxAddressFor } from "@podbay/mail/shared";
 import {
 	AGENT_PATH_PART,
 	consumeInbound,
@@ -123,7 +122,7 @@ app.all(MCP_ROUTE, async (c) => {
 app.route("/", apiApp);
 
 // Agent WebSocket routing
-// The path is /agents/<agent>/<mailbox address>. The assistant reads the mailbox and writes
+// The path is /agents/<agent>/<mailbox id>. The assistant reads the mailbox and writes
 // drafts, so the caller needs the right to change mail there; a reader does not get it.
 app.all("/agents/*", async (c) => {
 	if (!features(c.env).agent) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
@@ -140,13 +139,7 @@ app.all("/agents/*", async (c) => {
 	// The path names the assistant's binding and nothing else: no other object is reached here.
 	const parts = new URL(c.req.url).pathname.split("/");
 	if (parts[2] !== AGENT_PATH_PART) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
-	const asked = await mailboxDecision(
-		c.env,
-		c.req.raw,
-		// The address from the path is read as every name from a request is (hard rule 4).
-		mailboxAddressFor(decodeURIComponent(parts[3] ?? "")),
-		"mailbox.write",
-	);
+	const asked = await mailboxDecision(c.env, c.req.raw, parts[3], "mailbox.write");
 	if (asked.decision === "unauthorized") {
 		return c.json({ error: "Unauthorized", code: "UNAUTHORIZED" }, 401);
 	}
@@ -162,7 +155,7 @@ app.all("/agents/*", async (c) => {
 	if ((await placeState(c.env, { record: true })).kind === "mismatch") {
 		return c.json(PLACE_MISMATCH, 503);
 	}
-	// The path names the mailbox by its address; the assistant's object is named as the mailbox's
+	// The path names the mailbox by its id (ADR-0049); the assistant's object is named as the mailbox's
 	// is, from its row, in the instance's place (ADR-0029, decision 4), by mail's one function.
 	const response = await routeToAgent(c.env, asked.mailbox, c.req.raw);
 	if (response) return response;

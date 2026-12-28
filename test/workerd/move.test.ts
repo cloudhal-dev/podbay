@@ -17,7 +17,7 @@ import { receive } from "./queue-helpers.ts";
 import { fakeSender, HOUR, inMailbox, letLeave, placeOf, rowsOf } from "./sending-helpers.ts";
 
 const owner = new Browser();
-const base = (address: string) => `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+const base = (address: string) => `/api/v1/mailboxes/{${address}}`;
 
 let made = 0;
 async function mailbox(name: string): Promise<string> {

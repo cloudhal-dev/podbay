@@ -83,14 +83,15 @@ export function unsentWords(failed: readonly WithSubmission[]): {
 
 // ── This browser ───────────────────────────────────────────────────
 
-const keyOf = (mailboxId: string) => `podbay.told-unsent.${mailboxId}`;
+/** The key of one mailbox's list in this browser. */
+export const toldKey = (mailboxId: string) => `podbay.told-unsent.${mailboxId}`;
 
 /** What this page told, kept also in memory: without storage it is still told once a load. */
 const toldHere = new Map<string, string[]>();
 
 function stored(mailboxId: string): string[] {
 	try {
-		return readTold(JSON.parse(window.localStorage.getItem(keyOf(mailboxId)) ?? "[]"));
+		return readTold(JSON.parse(window.localStorage.getItem(toldKey(mailboxId)) ?? "[]"));
 	} catch {
 		return [];
 	}
@@ -107,7 +108,7 @@ export function rememberTold(mailboxId: string, marks: readonly string[]): void 
 	toldHere.set(mailboxId, withTold(toldHere.get(mailboxId) ?? [], marks));
 	try {
 		window.localStorage.setItem(
-			keyOf(mailboxId),
+			toldKey(mailboxId),
 			JSON.stringify(withTold(stored(mailboxId), marks)),
 		);
 	} catch {

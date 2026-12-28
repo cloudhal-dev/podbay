@@ -20,11 +20,11 @@ import { applyD1Migrations, SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import { membershipDetail } from "../../packages/auth/people.ts";
 import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
-import { Browser, json, ORIGIN, request, seedUser, setupOwner, testEnv } from "./helpers.ts";
+import { Browser, byId, json, ORIGIN, request, seedUser, setupOwner, testEnv } from "./helpers.ts";
 
 const TEAM = "team@example.com";
 const SOLO = "solo@example.com";
-const base = (address: string) => `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+const base = (address: string) => `/api/v1/mailboxes/{${address}}`;
 const ids: Record<string, string> = {};
 const browsers: Record<string, Browser> = {};
 
@@ -165,9 +165,7 @@ describe("a change made by an administrator without a membership", () => {
 		);
 		expect(changing.length).toBeGreaterThan(40);
 		for (const route of changing) {
-			const path = route.path
-				.replace(":mailboxId", encodeURIComponent(TEAM))
-				.replace(/:[a-zA-Z]+/g, "x-1");
+			const path = route.path.replace(":mailboxId", `{${TEAM}}`).replace(/:[a-zA-Z]+/g, "x-1");
 			const method = route.method === "ALL" ? "POST" : route.method;
 			await as("admin").fetch(path, { method, body: "{}" });
 		}
@@ -269,7 +267,7 @@ describe("everyone else", () => {
 			});
 			expect(res.status, origin).toBe(403);
 		}
-		const bare = await SELF.fetch(`${ORIGIN}${path}`, {
+		const bare = await SELF.fetch(`${ORIGIN}${await byId(path)}`, {
 			method: "POST",
 			headers: { cookie: as("co").cookie, "content-type": "application/json" },
 			body: JSON.stringify({ upTo }),
@@ -330,7 +328,7 @@ describe("a long run of changes", () => {
 describe("an address given or taken by an administrator without a membership (ADR-0036)", () => {
 	it("is in the notice of every owner, and one given by an owner is not", async () => {
 		const box = "aliased@example.com";
-		const addresses = `/api/v1/registry/mailboxes/${encodeURIComponent(box)}/addresses`;
+		const addresses = `/api/v1/registry/mailboxes/{${box}}/addresses`;
 		const made = await as("admin").post("/api/v1/mailboxes", {
 			email: box,
 			name: "aliased",
@@ -345,12 +343,10 @@ describe("an address given or taken by an administrator without a membership (AD
 
 		const given = await as("admin").post(addresses, { address: "moved@example.com" });
 		expect(given.status).toBe(201);
-		const taken = await as("admin").fetch(
-			`${addresses}/${encodeURIComponent("moved@example.com")}`,
-			{
-				method: "DELETE",
-			},
-		);
+		const taken = await as("admin").fetch(addresses, {
+			method: "DELETE",
+			body: JSON.stringify({ address: "moved@example.com" }),
+		});
 		expect(taken.status).toBe(204);
 		for (const who of ["lead", "owner"]) {
 			const told = await read(who, box);

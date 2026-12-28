@@ -31,7 +31,7 @@ test("no page of the app breaks its own content policy", async ({ page, app }) =
 	expect((await app.seen()).violations, "the sign-in page").toEqual([]);
 
 	await app.signIn();
-	const mailbox = encodeURIComponent(app.account.mailbox);
+	const mailbox = app.account.mailboxId;
 	const pages: [string, string][] = [
 		["/", "Mailboxes"],
 		[`/mailbox/${mailbox}/emails/inbox`, "Inbox"],

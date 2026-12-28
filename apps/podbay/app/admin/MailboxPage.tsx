@@ -5,6 +5,7 @@ import { Banner, Loader, Tabs } from "@cloudflare/kumo";
 import { api, MailboxFigures, queryKeys } from "@podbay/mail/app";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import MailboxById from "~/components/MailboxById";
 import { t } from "~/i18n";
 import MailboxAddresses from "./MailboxAddresses";
 import MailboxMembers from "./MailboxMembers";
@@ -22,21 +23,32 @@ export const MAILBOX_TABS = ["overview", "figures", "members", "addresses", "his
 export type MailboxTab = (typeof MAILBOX_TABS)[number];
 
 export default function MailboxPage() {
+	// A link from before names the mailbox by its address; one that matches none shows the page,
+	// which says that there is no such mailbox and asks nothing about it.
+	return (
+		<MailboxById missing={<Shown />}>
+			<Shown />
+		</MailboxById>
+	);
+}
+
+function Shown() {
 	const { mailboxId = "" } = useParams({ strict: false });
 	const { tab = "overview" } = useSearch({ strict: false }) as { tab?: MailboxTab };
 	const navigate = useNavigate();
-	useAdminTitle(mailboxId, t("Mailboxes"));
 	const { data: registry = [], isPending } = useQuery({
 		queryKey: queryKeys.registry,
 		queryFn: api.listRegistry,
 	});
-	const mailbox = registry.find((one) => one.address === mailboxId);
+	const mailbox = registry.find((one) => one.id === mailboxId);
+	const name = mailbox?.address ?? t("Mailbox");
+	useAdminTitle(name, t("Mailboxes"));
 
 	return (
 		<>
 			<PageHead
-				crumbs={[{ label: t("Mailboxes"), to: "/admin/mailboxes" }, { label: mailboxId }]}
-				title={mailboxId}
+				crumbs={[{ label: t("Mailboxes"), to: "/admin/mailboxes" }, { label: name }]}
+				title={name}
 				description={mailbox?.name}
 				actions={
 					mailbox?.role && (

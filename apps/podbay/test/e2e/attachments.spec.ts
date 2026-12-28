@@ -89,7 +89,7 @@ test("an attachment never opens as a page, whatever it contains and however it i
 	app,
 }) => {
 	await app.signIn();
-	const mailbox = encodeURIComponent(app.account.mailbox);
+	const mailbox = app.account.mailboxId;
 	const list = (await (
 		await page.request.get(`/api/v1/mailboxes/${mailbox}/emails?folder=inbox`)
 	).json()) as {
@@ -145,7 +145,7 @@ test("a line of the list is marked when its conversation carries files, and only
 		}),
 	);
 	await app.signIn();
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const line = (subject: string) =>
 		page.locator("div.group").filter({ has: page.getByRole("button", { name: subject }) });
 	const mark = (subject: string) => line(subject).getByRole("img", { name: "Has an attachment" });
@@ -329,7 +329,7 @@ test.describe("pictures (ADR-0028)", () => {
 			}),
 		);
 		await app.signIn();
-		const mailbox = encodeURIComponent(app.account.mailbox);
+		const mailbox = app.account.mailboxId;
 		const list = (await (
 			await page.request.get(`/api/v1/mailboxes/${mailbox}/emails?folder=inbox`)
 		).json()) as { emails: { id: string; subject: string }[] };

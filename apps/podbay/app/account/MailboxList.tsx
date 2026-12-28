@@ -22,12 +22,12 @@ export default function MailboxList({ mailboxes }: { mailboxes: Me["mailboxes"] 
 		<LinkRows>
 			{mailboxes.map((mailbox) => (
 				<LinkRow
-					key={mailbox.address}
+					key={mailbox.id}
 					icon={<EnvelopeSimpleIcon size={20} className="shrink-0 text-kumo-subtle" />}
 					name={<Breakable text={mailbox.name} />}
 					detail={<Breakable text={mailbox.address} />}
 					end={<Badge variant="outline">{t(MAILBOX_ROLE[mailbox.role])}</Badge>}
-					link={{ to: "/mailbox/$mailboxId", params: { mailboxId: mailbox.address } }}
+					link={{ to: "/mailbox/$mailboxId", params: { mailboxId: mailbox.id } }}
 				/>
 			))}
 		</LinkRows>

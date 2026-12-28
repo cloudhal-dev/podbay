@@ -91,21 +91,21 @@ const day = (name: string, arrived: number, sent = 0, automatic = 0) => ({
 describe("the sum of the viewer's mailboxes", () => {
 	it("asks only the mailboxes the viewer is a member of", () => {
 		const mailboxes = [
-			{ address: "a@x.test", role: "owner" },
-			{ address: "b@x.test", role: null },
-			{ address: "c@x.test", role: "reader" },
+			{ id: "mbx_a", role: "owner" },
+			{ id: "mbx_b", role: null },
+			{ id: "mbx_c", role: "reader" },
 		];
-		expect(mailboxesToSum(mailboxes)).toEqual({ addresses: ["a@x.test", "c@x.test"], over: false });
+		expect(mailboxesToSum(mailboxes)).toEqual({ ids: ["mbx_a", "mbx_c"], over: false });
 	});
 
 	it("asks none past twenty, and says so", () => {
 		const many = Array.from({ length: SUM_BOUND + 1 }, (_, index) => ({
-			address: `m${index}@x.test`,
+			id: `mbx_${index}`,
 			role: "reader",
 		}));
 		expect(SUM_BOUND).toBe(20);
-		expect(mailboxesToSum(many)).toEqual({ addresses: [], over: true });
-		expect(mailboxesToSum(many.slice(0, SUM_BOUND)).addresses).toHaveLength(SUM_BOUND);
+		expect(mailboxesToSum(many)).toEqual({ ids: [], over: true });
+		expect(mailboxesToSum(many.slice(0, SUM_BOUND)).ids).toHaveLength(SUM_BOUND);
 	});
 
 	it("adds day by day, and the counts of now", () => {

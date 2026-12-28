@@ -23,7 +23,7 @@ test("a person chooses Turkish, and the screens, the notes and the dates follow"
 }) => {
 	const subject = `Language ${Date.now()}: a plain message`;
 	await app.deliver(mime({ subject, to: app.account.mailbox, text: "Hello there" }));
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	await page.goto(`${base}/settings`);
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
@@ -94,7 +94,7 @@ test("a browser set to Turkish opens in Turkish without being asked", async ({
 		storageState: await page.context().storageState(),
 	});
 	const turkish = await context.newPage();
-	await turkish.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await turkish.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await expect(turkish.locator("html")).toHaveAttribute("lang", "tr");
 	await expect(turkish.getByRole("link", { name: /Gelen Kutusu/ })).toBeVisible();
 	await context.close();

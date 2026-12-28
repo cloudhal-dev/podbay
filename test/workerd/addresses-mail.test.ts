@@ -40,11 +40,10 @@ import { type FakeSender, fakeSender, letLeave, placeOf, submissionOf } from "./
 const ALIAS = "help@example.com";
 const OTHER_ALIAS = "orders@example.com";
 
-const R = (mailbox: string) =>
-	`/api/v1/registry/mailboxes/${encodeURIComponent(mailbox)}/addresses`;
+const R = (mailbox: string) => `/api/v1/registry/mailboxes/{${mailbox}}/addresses`;
 const give = (mailbox: string, address: string) => as("admin").post(R(mailbox), { address });
 const take = (mailbox: string, address: string) =>
-	as("admin").fetch(`${R(mailbox)}/${encodeURIComponent(address)}`, { method: "DELETE" });
+	as("admin").fetch(R(mailbox), { method: "DELETE", body: JSON.stringify({ address }) });
 const codeOf = async (res: Response) => (await json<{ code: string }>(res)).code;
 const addressOf = (from: string | { email: string }) =>
 	(typeof from === "string" ? from : from.email).toLowerCase();

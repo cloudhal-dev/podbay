@@ -64,6 +64,7 @@ export const PARSERS: Readonly<Record<string, string>> = {
 	parseSender: "modules/mail/shared/rules-schema.ts",
 	parseImageSender: "modules/mail/shared/rules-schema.ts",
 	parseAutoReply: "modules/mail/shared/rules-schema.ts",
+	readAuditQuery: "apps/podbay/workers/lib/audit.ts",
 	parseChange: "apps/podbay/shared/choices-schema.ts",
 	parseNewTemplate: "apps/podbay/shared/templates-schema.ts",
 	parseTemplateChange: "apps/podbay/shared/templates-schema.ts",

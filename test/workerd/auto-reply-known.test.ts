@@ -27,7 +27,7 @@ import {
 	save,
 	sender,
 } from "./auto-reply-helpers.ts";
-import { json } from "./helpers.ts";
+import { asked, json } from "./helpers.ts";
 import { as, DESK, inMailbox, M, rows, signedInAgain } from "./rules-helpers.ts";
 import { letLeave } from "./sending-helpers.ts";
 
@@ -108,7 +108,7 @@ describe("an automatic reply for known senders only (ADR-0023)", () => {
 
 		// One by one, from its suggestion.
 		const offered = await json<{ addresses: { id: string; address: string }[] }>(
-			await as("owner").fetch(`${M}/known-addresses?q=one`),
+			await as("owner").post(`${M}/known-addresses`, asked(`q=one`)),
 		);
 		const one = offered.addresses.find((known) => known.address === "one@known.test");
 		expect(one).toBeDefined();

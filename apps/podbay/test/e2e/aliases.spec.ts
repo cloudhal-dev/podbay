@@ -9,7 +9,7 @@
  * and only those, once there is more than one; taking the alias asks first, and the record of
  * the mailbox says both changes.
  */
-import { BASE, choose, expect, makeMailbox, mime, test } from "./fixtures.ts";
+import { BASE, choose, expect, idOf, makeMailbox, mime, test } from "./fixtures.ts";
 
 test("an alias is given in the administration area, receives mail, and is written from", async ({
 	page,
@@ -21,7 +21,7 @@ test("an alias is given in the administration area, receives mail, and is writte
 	const mailbox = await makeMailbox(page, `aliased-${stamp}@example.com`, "Aliased");
 	const alias = `alias-${stamp}@example.com`;
 
-	await page.goto(`/admin/mailboxes/${encodeURIComponent(mailbox)}?tab=addresses`);
+	await page.goto(`/admin/mailboxes/${idOf(mailbox)}?tab=addresses`);
 	await expect(page.getByRole("heading", { name: "Addresses", exact: true })).toBeVisible();
 	const list = page.getByRole("list").filter({ hasText: mailbox }).first();
 	await expect(list).toContainText("Own address");
@@ -43,7 +43,7 @@ test("an alias is given in the administration area, receives mail, and is writte
 		{ method: "POST", body: mime({ subject, to: alias, text: "Hello" }) },
 	);
 	expect(delivered.status).toBe(200);
-	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${idOf(mailbox)}/emails/inbox`);
 	await expect(page.getByText(subject)).toBeVisible({ timeout: 30_000 });
 
 	// The message says which address it came to, and an answer starts from it (decisions 5, 8).
@@ -53,7 +53,7 @@ test("an alias is given in the administration area, receives mail, and is writte
 	await expect(details).toContainText(alias);
 	await page.getByRole("button", { name: "Reply", exact: true }).first().click();
 	await expect(page.getByRole("combobox", { name: "From" })).toHaveText(alias);
-	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${idOf(mailbox)}/emails/inbox`);
 
 	// The writing window offers the mailbox's addresses, and only those.
 	await page.getByRole("button", { name: "Compose" }).first().click();
@@ -72,7 +72,7 @@ test("an alias is given in the administration area, receives mail, and is writte
 	await expect(page.getByText("Sending…")).toBeVisible();
 
 	// Taking it asks first, and the record says both changes.
-	await page.goto(`/admin/mailboxes/${encodeURIComponent(mailbox)}?tab=addresses`);
+	await page.goto(`/admin/mailboxes/${idOf(mailbox)}?tab=addresses`);
 	await page
 		.getByRole("listitem")
 		.filter({ hasText: alias })
@@ -87,7 +87,7 @@ test("an alias is given in the administration area, receives mail, and is writte
 	await expect(page.getByText(`took the address ${alias} from this mailbox`)).toBeVisible();
 
 	// With one address again, the writing window has no From menu.
-	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${idOf(mailbox)}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).first().click();
 	await expect(
 		page.getByRole("region", { name: "Compose" }).getByRole("combobox", { name: "From" }),

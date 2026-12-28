@@ -16,7 +16,7 @@ import type { Env } from "../../apps/podbay/workers/types.ts";
 import { LIVE_KINDS, LIVE_LIMITS, type LiveKind } from "../../modules/mail/shared/live.ts";
 import { AGENT_TOOL_NAMES, createAgentTools } from "../../modules/mail/worker/agent/tools.ts";
 import { MCP_TOOL_NAMES } from "../../modules/mail/worker/mcp/server.ts";
-import { Browser, createMailbox, migrate, ORIGIN, setupOwner } from "../workerd/helpers.ts";
+import { Browser, byId, createMailbox, migrate, ORIGIN, setupOwner } from "../workerd/helpers.ts";
 import {
 	counters,
 	inObject,
@@ -320,17 +320,20 @@ describe("the connection", () => {
 	it("is not opened by a program's key", async () => {
 		const headers = { upgrade: "websocket", authorization: `Bearer ${token}` };
 		// A program names no origin, and the route has no way in without one.
-		const plain = await SELF.fetch(`${ORIGIN}${livePath(MAILBOX)}`, { headers });
+		const plain = await SELF.fetch(`${ORIGIN}${await byId(`${livePath(MAILBOX)}`)}`, { headers });
 		expect(plain.status).toBe(403);
 		// Naming the app's origin does not make a key a session.
-		const named = await SELF.fetch(`${ORIGIN}${livePath(MAILBOX)}`, {
+		const named = await SELF.fetch(`${ORIGIN}${await byId(`${livePath(MAILBOX)}`)}`, {
 			headers: { ...headers, origin: ORIGIN },
 		});
 		expect(named.status).toBe(401);
 		expect(named.webSocket).toBeNull();
-		const inAddress = await SELF.fetch(`${ORIGIN}${livePath(MAILBOX)}?key=${token}`, {
-			headers: { upgrade: "websocket", origin: ORIGIN },
-		});
+		const inAddress = await SELF.fetch(
+			`${ORIGIN}${await byId(`${livePath(MAILBOX)}?key=${token}`)}`,
+			{
+				headers: { upgrade: "websocket", origin: ORIGIN },
+			},
+		);
 		expect(inAddress.status).toBe(401);
 	});
 });

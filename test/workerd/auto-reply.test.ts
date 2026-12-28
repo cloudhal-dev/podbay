@@ -31,7 +31,7 @@ import {
 	sender,
 	waiting,
 } from "./auto-reply-helpers.ts";
-import { json, mime } from "./helpers.ts";
+import { asked, json, mime } from "./helpers.ts";
 import { stoppedAt } from "./original-helpers.ts";
 import { consume, holdQueue } from "./queue-helpers.ts";
 import { as, DESK, deliver, ids, inMailbox, M, rows, stored } from "./rules-helpers.ts";
@@ -425,7 +425,7 @@ describe("it is still the mailbox sending (decision 10)", () => {
 		await arrives("Teach me", { Cc: `${DESK}, planted@sender.test` }, "stranger@sender.test");
 		expect(answered()).toEqual(["stranger@sender.test"]);
 		expect(await rows(`SELECT * FROM known_addresses`)).toEqual([]);
-		const offered = await as("owner").fetch(`${M}/known-addresses?q=stranger`);
+		const offered = await as("owner").post(`${M}/known-addresses`, asked(`q=stranger`));
 		expect(await json(offered)).toEqual({ addresses: [] });
 	});
 
