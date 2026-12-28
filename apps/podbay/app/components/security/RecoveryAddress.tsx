@@ -1,13 +1,13 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import { Badge, Button, Input } from "@cloudflare/kumo";
+import { Button, Input } from "@cloudflare/kumo";
 import { reasonWords } from "@podbay/mail/app";
 import { useConfirm } from "@podbay/ui/confirm";
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
-import { message, Problem, Section } from "~/components/security/parts";
+import { message, Problem } from "~/components/security/parts";
 import { t } from "~/i18n";
 import {
 	giveRecoveryAddress,
@@ -24,7 +24,7 @@ const CODE_DIGITS = 8;
 /**
  * A recovery address outside Podbay (ADR-0042): given with fresh proof, proved with the code
  * mailed to it, and then the place a link to choose a new password is mailed to. The Worker
- * decides everything; this shows where it stands.
+ * decides everything. The address and whether it is proved are on the line this opens under.
  */
 export default function RecoveryAddress({ recovery }: { recovery: Recovery }) {
 	const queryClient = useQueryClient();
@@ -134,25 +134,16 @@ export default function RecoveryAddress({ recovery }: { recovery: Recovery }) {
 	);
 
 	return (
-		<Section
-			title={t("Recovery address")}
-			about={t(
-				"An address outside Podbay, at another provider. If you forget your password, a link to choose a new one is mailed there. It does not replace your second step.",
-			)}
-		>
+		<>
 			{recovery.address === null || changing ? (
 				form
 			) : (
 				<>
 					<div className="flex flex-wrap items-center gap-2">
-						<span className="min-w-0 break-all text-sm text-kumo-default">{recovery.address}</span>
-						{recovery.proven && !recovery.unreachable && (
-							<Badge variant="secondary">{t("Proved")}</Badge>
-						)}
-						<Button variant="ghost" size="sm" onClick={() => setChanging(true)}>
+						<Button size="sm" onClick={() => setChanging(true)}>
 							{t("Change")}
 						</Button>
-						<Button variant="ghost" size="sm" loading={busy === "remove"} onClick={remove}>
+						<Button size="sm" loading={busy === "remove"} onClick={remove}>
 							{t("Remove")}
 						</Button>
 					</div>
@@ -210,6 +201,6 @@ export default function RecoveryAddress({ recovery }: { recovery: Recovery }) {
 				</p>
 			)}
 			<Problem text={error} />
-		</Section>
+		</>
 	);
 }

@@ -117,6 +117,9 @@ function Window() {
 	return null;
 }
 
+/** The shell's account menu, which no test here draws. */
+const NoMenu = () => null;
+
 /** A compose window opens on `options`. */
 async function open(options: { mode: "new"; draftEmail?: Email }) {
 	useUIStore.setState({ composeOptions: options, isComposing: true });
@@ -135,6 +138,7 @@ beforeAll(async () => {
 		meKey: ["me"],
 		readStorageLimit: async () => ({}) as never,
 		useFreshProof: () => (action) => action(),
+		AccountMenu: NoMenu,
 		changeText: () => "",
 	});
 	({ useUIStore } = await import("../../modules/mail/app/hooks/useUIStore"));

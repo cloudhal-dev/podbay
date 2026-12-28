@@ -47,6 +47,11 @@ export interface RecoveryGiven {
 	reason?: string;
 }
 
+/** Changes the person's own name. The answer is the name as it is kept. */
+export function changeName(name: string): Promise<{ name: string }> {
+	return call("/api/v1/me/name", { method: "PUT", body: JSON.stringify({ name }) });
+}
+
 /** Gives a recovery address and mails it a code; the same address again mails a new code. */
 export function giveRecoveryAddress(address: string): Promise<RecoveryGiven> {
 	return call("/api/v1/me/recovery-address", {

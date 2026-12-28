@@ -10,7 +10,6 @@ import {
 	ListIcon,
 	MagnifyingGlassIcon,
 	RobotIcon,
-	ShieldCheckIcon,
 	SlidersIcon,
 	XIcon,
 } from "@phosphor-icons/react";
@@ -18,7 +17,7 @@ import { Link, useLocation, useNavigate, useParams, useSearch } from "@tanstack/
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { useSearchSuggestions } from "../hooks/useSearchSuggestions";
 import { useUIStore } from "../hooks/useUIStore";
-import { useMe } from "../host";
+import { AccountMenu, useMe } from "../host";
 import { t } from "../i18n/index";
 import { chosen, type Offer } from "../lib/search-suggestions";
 import { useFeatures } from "../queries/config";
@@ -236,15 +235,7 @@ export default function Header() {
 						aria-label={t("Settings")}
 					/>
 				</Tooltip>
-				<Tooltip content={t("Sign-in and security")} side="bottom" asChild>
-					<Button
-						variant="ghost"
-						shape="square"
-						icon={<ShieldCheckIcon size={20} />}
-						onClick={() => void navigate({ to: "/account/security" })}
-						aria-label={t("Sign-in and security")}
-					/>
-				</Tooltip>
+				<AccountMenu />
 			</div>
 		</header>
 	);

@@ -6,12 +6,13 @@
  * imports the shell). The shell hands these parts in once, before it draws anything
  * (`hostMail`, in `apps/podbay/app/router.tsx`), as it hands the guard mail's parts on the Worker's side.
  * Every part is the shell's own and stays there: the person's choices and their store, who is
- * signed in, fresh proof and the words of a change of members.
+ * signed in, their account menu, fresh proof and the words of a change of members.
  * Mail's code reads them through the functions below, never through the shell's files.
  */
 import type { PersonChoices } from "@podbay/contract/choices";
 import type { StorageLimitSetting } from "@podbay/contract/storage-limit";
 import type { QueryKey } from "@tanstack/react-query";
+import { type ComponentType, createElement, type ReactElement } from "react";
 import type { MailChoices } from "../shared/index";
 import type { MemberChange } from "./types";
 
@@ -52,6 +53,8 @@ export interface MailHost {
 	readonly readStorageLimit: () => Promise<StorageLimitSetting>;
 	/** Runs a change, asking for fresh proof when the Worker wants it (the shell's dialog). */
 	readonly useFreshProof: () => <T>(action: () => Promise<T>) => Promise<T>;
+	/** The person's own menu, for mail's top bar: who they are, their account, signing out. */
+	readonly AccountMenu: ComponentType;
 	/** The words of a change of a mailbox's members, as the shell's record says it. */
 	readonly changeText: (change: MemberChange) => string;
 }
@@ -86,6 +89,11 @@ export function readStorageLimit(): Promise<StorageLimitSetting> {
 
 export function useFreshProof(): <T>(action: () => Promise<T>) => Promise<T> {
 	return host().useFreshProof();
+}
+
+/** The shell's account menu, where mail's top bar has room for it. */
+export function AccountMenu(): ReactElement {
+	return createElement(host().AccountMenu);
 }
 
 export function changeText(change: MemberChange): string {

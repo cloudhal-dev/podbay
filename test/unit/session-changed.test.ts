@@ -31,14 +31,28 @@ describe("a change of the session", () => {
 				"<SignInSteps",
 				"sessionChanged(queryClient, sessionKeys.me)",
 			],
-			// The security page: passkeys, then the authenticator app turned on and turned off.
+			// Sign-in and security: passkeys, then the authenticator app turned on and turned off.
 			[
-				"apps/podbay/app/routes/security.tsx",
+				"apps/podbay/app/components/security/Passkeys.tsx",
 				"await withFreshProof(action)",
 				"sessionChanged(queryClient, sessionKeys.me)",
 			],
-			["apps/podbay/app/routes/security.tsx", "twoFactor.verifyTotp(", "await refresh()"],
-			["apps/podbay/app/routes/security.tsx", "twoFactor.disable(", "await refresh()"],
+			[
+				"apps/podbay/app/components/security/AuthenticatorApp.tsx",
+				"twoFactor.verifyTotp(",
+				"await refresh()",
+			],
+			[
+				"apps/podbay/app/components/security/AuthenticatorApp.tsx",
+				"twoFactor.disable(",
+				"await refresh()",
+			],
+			// The person's own name, which every bar shows.
+			[
+				"apps/podbay/app/account/PersonalPage.tsx",
+				"await changeName(",
+				"sessionChanged(queryClient, sessionKeys.me)",
+			],
 		] as const) {
 			const text = source(file);
 			const at = text.indexOf(change);
@@ -46,14 +60,14 @@ describe("a change of the session", () => {
 			expect(text.indexOf(after, at), `${file} asks again after ${change}`).toBeGreaterThan(at);
 		}
 		// The authenticator app's `refresh` is the helper, for the person alone.
-		expect(source("apps/podbay/app/routes/security.tsx")).toContain(
+		expect(source("apps/podbay/app/components/security/AuthenticatorApp.tsx")).toContain(
 			"const refresh = () => sessionChanged(queryClient, sessionKeys.me);",
 		);
 		// Signing out clears everything, which no answer on its way can reach.
-		const home = source("apps/podbay/app/routes/home.tsx");
-		const signOut = home.indexOf("await signOut()");
+		const leaving = source("apps/podbay/app/hooks/useSignOut.ts");
+		const signOut = leaving.indexOf("await signOut()");
 		expect(signOut).toBeGreaterThan(-1);
-		expect(home.indexOf("queryClient.clear()", signOut)).toBeGreaterThan(signOut);
+		expect(leaving.indexOf("queryClient.clear()", signOut)).toBeGreaterThan(signOut);
 	});
 
 	it("is never followed by invalidating everything by hand", () => {

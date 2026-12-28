@@ -4,7 +4,7 @@
 import { refusalWords } from "@podbay/client/requests";
 import type { ReactNode } from "react";
 
-/** One subject of the sign-in and security page: its name, a line about it, and its controls. */
+/** One subject of a page of the account: its name, a line about it, and its controls. */
 export function Section({
 	title,
 	about,
@@ -12,13 +12,13 @@ export function Section({
 }: {
 	title: string;
 	about: string;
-	children: ReactNode;
+	children?: ReactNode;
 }) {
 	return (
 		<section className="rounded-xl border border-kumo-line bg-kumo-base p-5">
-			<h2 className="text-base font-semibold text-kumo-default">{title}</h2>
-			<p className="text-sm text-kumo-subtle mt-1">{about}</p>
-			<div className="mt-4 space-y-3">{children}</div>
+			<h2 className="m-0 text-base font-semibold text-kumo-default">{title}</h2>
+			<p className="m-0 mt-1 text-sm text-kumo-subtle">{about}</p>
+			{children && <div className="mt-4 space-y-3">{children}</div>}
 		</section>
 	);
 }

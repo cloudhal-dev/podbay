@@ -23,10 +23,16 @@ export default function AccountSettings() {
 				<span className="break-all">{me?.user.email}</span>
 			</Row>
 			<Row
+				name={t("Your account")}
+				about={t("Your name, the language and appearance of the app, and how you sign in.")}
+			>
+				<Link to="/account" className={LINK}>
+					{t("Manage your account")}
+				</Link>
+			</Row>
+			<Row
 				name={t("Sign-in and security")}
-				about={t(
-					"Your password, your passkeys, your authenticator app, and the browsers you are signed in with.",
-				)}
+				about={t("Your password, your passkeys, your authenticator app and your recovery address.")}
 			>
 				<Link to="/account/security" className={LINK}>
 					{t("Open sign-in and security")}
@@ -36,8 +42,8 @@ export default function AccountSettings() {
 				name={t("Mailboxes and programs")}
 				about={t("The mailboxes you can open, and the keys of the AI clients you connected.")}
 			>
-				<Link to="/" className={LINK}>
-					{t("All mailboxes")}
+				<Link to="/account/mailboxes" className={LINK}>
+					{t("Your mailboxes")}
 				</Link>
 			</Row>
 		</div>
