@@ -19,7 +19,7 @@ allowBuilds:
 catalog:
   "@ai-sdk/provider": 4.0.39
   "@ai-sdk/react": 4.0.188
-  "@better-auth/passkey": 1.7.28
+  "@better-auth/passkey": 1.7.29
   "@biomejs/biome": 2.6.9
   "@cloudflare/ai-chat": 0.12.3
   "@cloudflare/kumo": 2.19.1
@@ -49,7 +49,7 @@ catalog:
   "@vitejs/plugin-react": 6.3.0
   agents: 0.34.1
   ai: 7.0.183
-  better-auth: 1.7.28
+  better-auth: 1.7.29
   dompurify: 3.5.0
   drizzle-orm: 0.45.4
   # ADR-0019: the charts of figures, through Kumo's TimeseriesChart, loaded only by one lazy
