@@ -122,6 +122,7 @@ describe("route table", () => {
 			"POST /api/reset/check public limit:reset",
 			"POST /api/reset/use public limit:reset",
 			"GET /api/v1/me session",
+			"PUT /api/v1/me/name session",
 			"GET /api/v1/me/choices session",
 			"PUT /api/v1/me/choices session",
 			"GET /api/v1/me/templates session",

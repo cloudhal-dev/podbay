@@ -39,7 +39,8 @@ async function signInWithPassword(page: Page, email: string, password: string): 
 
 async function signOut(page: Page): Promise<void> {
 	await page.goto("/");
-	await page.getByRole("button", { name: "Sign out" }).click();
+	await page.getByRole("button", { name: "Your account" }).click();
+	await page.getByRole("menuitem", { name: "Sign out" }).click();
 	await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 }
 
@@ -95,7 +96,9 @@ test("a person is invited, adds an authenticator app and a passkey, and is asked
 	});
 
 	await test.step("they turn on an authenticator app and keep the recovery codes", async () => {
-		await ada.getByRole("link", { name: "Sign-in and security" }).click();
+		await ada.getByRole("button", { name: "Your account" }).click();
+		await ada.getByRole("menuitem", { name: "Sign-in and security" }).click();
+		await ada.getByRole("button", { name: "Authenticator app", exact: true }).click();
 		await ada.getByLabel("Your password").fill(ADA.password);
 		await ada.getByRole("button", { name: "Set up an authenticator app" }).click();
 		await expect(
@@ -153,6 +156,7 @@ test("a person is invited, adds an authenticator app and a passkey, and is asked
 			},
 		});
 		await ada.goto("/account/security");
+		await ada.getByRole("button", { name: "Passkeys", exact: true }).click();
 		await ada.getByLabel("Name for a new passkey").fill("Laptop");
 		await ada.getByRole("button", { name: "Add a passkey" }).click();
 		await expect(ada.getByRole("listitem").filter({ hasText: "Laptop" })).toBeVisible();
@@ -190,7 +194,8 @@ test("a person is invited, adds an authenticator app and a passkey, and is asked
 		const cached = (await context.cookies()).filter((c) => c.name.includes("session_data"));
 		await context.clearCookies({ name: cached[0]?.name ?? "none" });
 
-		await ada.goto("/account/security");
+		// A place can lead to one line of the page, open.
+		await ada.goto("/account/security?open=app");
 		await ada.getByRole("button", { name: "Turn off" }).click();
 		await ada.getByLabel("Your password").fill(ADA.password);
 		await ada.getByRole("button", { name: "Turn off the second step" }).click();

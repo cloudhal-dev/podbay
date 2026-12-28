@@ -285,7 +285,7 @@ export default function EmailPanelToolbar({
 							/>
 						}
 					/>
-					<DropdownMenu.Content>
+					<DropdownMenu.Content align="center">
 						{phone && (
 							<>
 								{!waiting && (

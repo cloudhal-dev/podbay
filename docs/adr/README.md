@@ -49,3 +49,4 @@ Decisions are immutable once accepted. A later ADR supersedes an earlier one; th
 | [0043](0043-a-default-text-style-for-new-messages.md) | A person chooses the font, size and colour their new messages start in, from short fixed lists | Accepted, 2026-11-30 |
 | [0044](0044-a-picture-in-the-text-of-a-message.md) | A picture put into the text of a message leaves as a part of the message that the text points to | Accepted, 2026-11-30 |
 | [0045](0045-the-release-manifest.md) | A release carries one manifest, in JSON, that installers read, attested and signed with the build | Proposed, 2026-11-30 |
+| [0046](0046-a-persons-photo.md) | A person may have a photo, made small in their browser, kept in R2 and seen only on their instance | Proposed, 2026-12-28 |

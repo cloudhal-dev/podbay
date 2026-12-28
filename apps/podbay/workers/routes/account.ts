@@ -4,13 +4,14 @@
 import { AuthNotConfigured, authFor } from "@podbay/auth/instance";
 import type { ApiContext } from "@podbay/auth/middleware";
 import { MIN_PASSWORD_LENGTH } from "@podbay/auth/options";
+import { PersonNameSchema, renamePerson } from "@podbay/auth/person";
 import { placeAnswer, placeState } from "@podbay/auth/place";
 import { recoveryOf } from "@podbay/auth/reset";
 import { secondStepAnswer, secondStepState } from "@podbay/auth/second-step";
 import { sameSecret, secret } from "@podbay/auth/secrets";
 import { claimFirstOwner, mailboxesOf, ownerExists } from "@podbay/auth/store";
 import { parsePlace } from "@podbay/contract/place";
-import { MAILBOX_SCHEMA, noticeSender } from "@podbay/mail/worker";
+import { bodyWithin, MAILBOX_SCHEMA, noticeSender } from "@podbay/mail/worker";
 import { errorFields, log } from "@podbay/platform/log";
 /** Sign-in, the guarded first-owner call, health, and the signed-in person's own view. */
 import { Hono } from "hono";
@@ -18,14 +19,20 @@ import { z } from "zod";
 // The version is fixed when the Worker is built: the bundler takes this one field of the
 // manifest into the code, and nothing is read at runtime.
 import { version } from "../../../../package.json";
+import { JsonTextSchema } from "../lib/json-text";
 import type { Env } from "../types";
 
 const OwnerBody = z.object({
 	token: z.string().min(1).max(512),
-	name: z.string().trim().min(1).max(120),
+	name: PersonNameSchema,
 	email: z.string().trim().toLowerCase().email().max(254),
 	password: z.string().min(MIN_PASSWORD_LENGTH).max(256),
 });
+
+/** `{ "name": "…" }` and nothing else. */
+const NameBodySchema = JsonTextSchema.pipe(z.strictObject({ name: PersonNameSchema }));
+/** The longest name there is, with every character written as an escape, and room around it. */
+const MAX_NAME_BODY = 2048;
 
 export const account = new Hono<ApiContext<Env>>();
 
@@ -161,12 +168,18 @@ account.get("/api/v1/me", async (c) => {
 	const [mailboxes, security, sender, stored] = await Promise.all([
 		mailboxesOf(c.env.DB, c.var.user.id),
 		c.env.DB.prepare(
-			`select (select coalesce("twoFactorEnabled", 0) from "user" where "id" = ?1) as "app",
+			`select (select "name" from "user" where "id" = ?1) as "name",
+			        (select coalesce("twoFactorEnabled", 0) from "user" where "id" = ?1) as "app",
 			        (select count(*) from "passkey" where "userId" = ?1) as "passkeys",
 			        (select "until" from "second_step_grace" where "user_id" = ?1) as "graceUntil"`,
 		)
 			.bind(c.var.user.id)
-			.first<{ app: number; passkeys: number; graceUntil: string | null }>(),
+			.first<{
+				name: string | null;
+				app: number;
+				passkeys: number;
+				graceUntil: string | null;
+			}>(),
 		noticeSender(c.env),
 		recoveryOf(c.env.DB, c.var.user.id),
 	]);
@@ -182,7 +195,8 @@ account.get("/api/v1/me", async (c) => {
 	const recovery =
 		sender === null ? null : (stored ?? { address: null, proven: false, unreachable: false });
 	return c.json({
-		user: c.var.user,
+		// The name from the table: the session's copy in the cookie keeps an old one for a minute.
+		user: { ...c.var.user, name: security?.name ?? c.var.user.name },
 		role: c.var.instanceRole,
 		// How this person signs in, for their own security page. Nothing secret. Whether they must
 		// have the authenticator app, and until when they are spared, is the Worker's answer
@@ -199,4 +213,19 @@ account.get("/api/v1/me", async (c) => {
 			? []
 			: mailboxes.map((m) => ({ address: m.address, name: m.displayName, role: m.role })),
 	});
+});
+
+/**
+ * The signed-in person's own name. The person is the session's and no other: nothing in the path,
+ * the query or the body names one. It is what others on the instance see beside the address; mail
+ * leaves under the mailbox's name, never under this one.
+ */
+account.put("/api/v1/me/name", async (c) => {
+	const text = await bodyWithin(c.req.raw, MAX_NAME_BODY);
+	const body = NameBodySchema.safeParse(text);
+	if (text === null) return c.json({ error: "The request is too large.", code: "TOO_LARGE" }, 413);
+	if (!body.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
+	const { name } = body.data;
+	await renamePerson(c.env.DB, { userId: c.var.user.id, name, now: Date.now() });
+	return c.json({ name });
 });

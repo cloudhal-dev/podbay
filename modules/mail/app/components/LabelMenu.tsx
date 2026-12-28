@@ -45,7 +45,7 @@ export default function LabelMenu({
 					/>
 				}
 			/>
-			<DropdownMenu.Content>
+			<DropdownMenu.Content align="center">
 				<DropdownMenu.Group>
 					<DropdownMenu.Label>{t("Label as")}</DropdownMenu.Label>
 					{labels.length === 0 && (

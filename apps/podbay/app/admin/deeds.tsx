@@ -25,9 +25,7 @@ const DeedsContext = createContext<Deeds>({ invite: () => {}, recover: () => {} 
 export const useDeeds = () => useContext(DeedsContext);
 
 type Asked =
-	| { deed: "invite"; invited?: Invited }
-	| { deed: "mailbox" }
-	| { deed: "recover"; person: Person };
+	{ deed: "invite"; invited?: Invited } | { deed: "mailbox" } | { deed: "recover"; person: Person };
 
 export function DeedsProvider({ children }: { children: ReactNode }) {
 	const { data: config } = useQuery({

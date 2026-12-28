@@ -3,37 +3,20 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified by the Podbay contributors.
 
-import { Button, Loader } from "@cloudflare/kumo";
-import { EnvelopeIcon } from "@phosphor-icons/react";
-import { rich } from "@podbay/i18n/rich";
+import { LinkButton, Loader } from "@cloudflare/kumo";
+import { EnvelopeIcon, GearSixIcon } from "@phosphor-icons/react";
 import { api, queryKeys, useMailboxes } from "@podbay/mail/app";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link as RouterLink, useNavigate } from "@tanstack/react-router";
-import { Fragment, useEffect, useRef } from "react";
-import { dateLanguage, t } from "~/i18n";
-import { addressBreaks } from "~/lib/address-breaks";
-import { signOut, useMe } from "~/lib/session";
+import { useQuery } from "@tanstack/react-query";
+import { Link as RouterLink } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
+import AccountMenu from "~/components/AccountMenu";
+import Breakable from "~/components/Breakable";
+import GraceNotice from "~/components/GraceNotice";
+import { t } from "~/i18n";
+import { useMe } from "~/lib/session";
 
 export function meta() {
 	return [{ title: "Podbay" }];
-}
-
-/**
- * A name or an address that goes on to a second row where its row is too narrow, at the `@`
- * and the dots of a domain first (#52), and anywhere after that: nothing is cut off.
- */
-function Breakable({ text }: { text: string }) {
-	let at = 0;
-	return addressBreaks(text).map((part) => {
-		const key = at;
-		at += part.length;
-		return (
-			<Fragment key={key}>
-				{key > 0 && <wbr />}
-				{part}
-			</Fragment>
-		);
-	});
 }
 
 export default function HomeRoute() {
@@ -53,8 +36,6 @@ export default function HomeRoute() {
 	const emailAddresses = configData?.emailAddresses ?? [];
 
 	const { data: me } = useMe();
-	const queryClient = useQueryClient();
-	const navigate = useNavigate();
 
 	// Auto-create mailboxes from config (run once when both data sources are ready)
 	const autoCreateDone = useRef(false);
@@ -97,61 +78,32 @@ export default function HomeRoute() {
 
 	return (
 		<div className="min-h-screen bg-kumo-recessed">
-			<div className="mx-auto max-w-2xl px-4 py-8 md:px-6 md:py-16">
+			<header className="flex h-14 items-center justify-between border-b border-kumo-line bg-kumo-base px-4">
+				<span className="text-base font-semibold text-kumo-default">Podbay</span>
+				<AccountMenu />
+			</header>
+			<div className="mx-auto max-w-2xl px-4 py-8 md:px-6 md:py-12">
 				<div className="mb-8">
-					<div className="flex items-center justify-between">
-						<h1 className="text-2xl font-bold text-kumo-default">{t("Mailboxes")}</h1>
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<h1 className="m-0 text-2xl font-bold text-kumo-default">{t("Mailboxes")}</h1>
+						{/* People and the mailboxes of the instance are managed in an area of their own (#127). */}
+						{canManage && (
+							<LinkButton href="/admin" icon={GearSixIcon} size="sm" variant="secondary">
+								{t("Administration")}
+							</LinkButton>
+						)}
 					</div>
 					{me && (
-						<div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-kumo-subtle">
-							<span>{t("Signed in as {email}.", { email: me.user.email })}</span>
-							<RouterLink to="/account/security" className="underline">
-								{t("Sign-in and security")}
-							</RouterLink>
-							{/* People and, next, the mailboxes of the instance are managed in an area of
-							    their own (#127). */}
-							{canManage && (
-								<RouterLink to="/admin" className="underline">
-									{t("Administration")}
-								</RouterLink>
-							)}
-							<Button
-								size="sm"
-								onClick={async () => {
-									await signOut();
-									queryClient.clear();
-									await navigate({ to: "/sign-in" });
-								}}
-							>
-								{t("Sign out")}
-							</Button>
-						</div>
-					)}
-					{domains.length > 0 && (
-						<p className="text-sm text-kumo-subtle mt-1">{domains.join(", ")}</p>
-					)}
-					{/* An owner or administrator in their grace (ADR-0041, decision 14): the Worker gives
-					    the date; after it, only setting up the app is open to them. */}
-					{me?.security.graceUntil && (
-						<p
-							role="status"
-							className="mt-3 rounded-md bg-kumo-tint px-3 py-2 text-sm text-kumo-strong"
-						>
-							{rich(
-								"Owners and administrators must have an authenticator app. Set one up before {date}; after that day you can do nothing else until you have. {link}",
-								{
-									date: new Date(me.security.graceUntil).toLocaleDateString(dateLanguage(), {
-										dateStyle: "long",
-									}),
-									link: (
-										<RouterLink to="/account/security" className="underline">
-											{t("Set it up now")}
-										</RouterLink>
-									),
-								},
-							)}
+						<p className="m-0 mt-1 text-sm text-kumo-subtle wrap-anywhere">
+							{t("Signed in as {email}.", { email: me.user.email })}
 						</p>
 					)}
+					{domains.length > 0 && (
+						<p className="m-0 mt-1 text-sm text-kumo-subtle">{domains.join(", ")}</p>
+					)}
+					<div className="mt-3">
+						<GraceNotice />
+					</div>
 				</div>
 
 				{isLoading ? (

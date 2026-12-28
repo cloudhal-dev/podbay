@@ -4,7 +4,7 @@
 /**
  * Tier 6: a person looks after their own account (rule S10): they see where they are signed
  * in, end a browser they no longer use, and change their password, which signs every other
- * browser out and retires the old password.
+ * browser out and retires the old password. They change their name, which the app shows at once.
  */
 import type { Page } from "@playwright/test";
 import { expect, ownerSignsIn, test } from "./fixtures.ts";
@@ -56,8 +56,28 @@ test("a person sees where they are signed in, ends another browser, and changes 
 	await signInWithPassword(phone, GRACE.email, GRACE.password);
 	await expect(phone.getByText(`Signed in as ${GRACE.email}`)).toBeVisible();
 
+	await test.step("a name that could turn a line around is refused, and a new one is shown at once", async () => {
+		await laptop.getByRole("button", { name: "Your account" }).click();
+		await laptop.getByRole("menuitem", { name: "Manage your account" }).click();
+		await expect(laptop.getByRole("heading", { name: GRACE.name, level: 1 })).toBeVisible();
+		await laptop
+			.getByRole("navigation", { name: "Account" })
+			.getByRole("link", { name: "Personal info" })
+			.click();
+		const name = laptop.getByLabel("Your name");
+		await name.fill("Grace\u202eHopper");
+		await laptop.getByRole("button", { name: "Save" }).click();
+		await expect(laptop.getByRole("alert")).toContainText("no hidden characters");
+		await name.fill("Grace Hopper");
+		await laptop.getByRole("button", { name: "Save" }).click();
+		await expect(laptop.getByText("Your name is changed.")).toBeVisible();
+		await laptop.getByRole("button", { name: "Your account" }).click();
+		await expect(laptop.getByRole("menu").getByText("Grace Hopper")).toBeVisible();
+		await laptop.keyboard.press("Escape");
+	});
+
 	await test.step("the sessions are listed, this browser marked, and the other one ended", async () => {
-		await laptop.goto("/account/security");
+		await laptop.goto("/account/devices");
 		await laptop.getByRole("button", { name: "Show my sessions" }).click();
 		const sessions = laptop.getByRole("listitem").filter({ hasText: "Signed in" });
 		await expect(sessions).toHaveCount(2);
@@ -80,6 +100,8 @@ test("a person sees where they are signed in, ends another browser, and changes 
 		await signInWithPassword(phone, GRACE.email, GRACE.password);
 		await expect(phone.getByText(`Signed in as ${GRACE.email}`)).toBeVisible();
 
+		await laptop.goto("/account/security");
+		await laptop.getByRole("button", { name: "Password", exact: true }).click();
 		// Two passwords that differ are caught before anything is sent.
 		await laptop.getByLabel("Current password").fill(GRACE.password);
 		await laptop.getByLabel("New password", { exact: true }).fill(NEW_PASSWORD);

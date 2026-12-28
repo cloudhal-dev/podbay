@@ -33,7 +33,9 @@ import {
 	useRouter,
 } from "@tanstack/react-router";
 import { forwardRef, useEffect, useState } from "react";
+import { accountRoutes } from "~/account/routes";
 import { adminRoutes } from "~/admin/routes";
+import AccountMenu from "~/components/AccountMenu";
 import { FreshProofProvider, useFreshProof } from "~/components/FreshProof";
 import { useChoicesSync, useDisplay } from "~/hooks/useDisplay";
 import { currentLanguage, t } from "~/i18n";
@@ -47,7 +49,6 @@ import NotFoundRoute from "~/routes/not-found";
 import OwnerRecoveryRoute from "~/routes/owner-recovery";
 import RecoverRoute from "~/routes/recover";
 import ResetRoute from "~/routes/reset";
-import SecurityRoute from "~/routes/security";
 import SetupRoute from "~/routes/setup";
 import SignInRoute from "~/routes/sign-in";
 
@@ -59,6 +60,7 @@ hostMail({
 	meKey: sessionKeys.me,
 	readStorageLimit,
 	useFreshProof,
+	AccountMenu,
 	changeText,
 });
 
@@ -285,12 +287,6 @@ const membersRoute = createRoute({
 	component: MembersRoute,
 });
 
-const securityRoute = createRoute({
-	getParentRoute: () => rootRoute,
-	path: "/account/security",
-	component: SecurityRoute,
-});
-
 const mailboxRoute = createRoute({
 	getParentRoute: () => rootRoute,
 	path: "/mailbox/$mailboxId",
@@ -364,9 +360,9 @@ const routeTree = rootRoute.addChildren([
 	recoverRoute,
 	ownerRecoveryRoute,
 	resetRoute,
-	securityRoute,
 	membersRoute,
 	mailboxRoute.addChildren([mailboxIndexRoute, emailListRoute, settingsRoute, searchRoute]),
+	accountRoutes(rootRoute),
 	adminRoutes(rootRoute),
 ]);
 

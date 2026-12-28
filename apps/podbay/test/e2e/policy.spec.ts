@@ -54,7 +54,11 @@ test("no page of the app breaks its own content policy", async ({ page, app }) =
 		["/admin/audit", "Audit log"],
 		["/admin/settings", "Settings"],
 		[`/members/${mailbox}`, "Who has access"],
+		["/account", "Security"],
+		["/account/personal", "Personal info"],
 		["/account/security", "Sign-in and security"],
+		["/account/devices", "Devices"],
+		["/account/mailboxes", "Your mailboxes"],
 		// Asking for a link to the recovery address (ADR-0042), a page without a session.
 		["/reset", "Forgot your password?"],
 	];

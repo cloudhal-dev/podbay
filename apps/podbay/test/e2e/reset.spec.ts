@@ -65,7 +65,7 @@ test("a person gives a recovery address and is asked for the code mailed to it",
 }) => {
 	const stamp = Date.now();
 	await aMember(page, stamp);
-	await page.goto("/account/security");
+	await page.goto("/account/security?open=recovery");
 	const section = page.locator("section").filter({ hasText: "Recovery address" });
 	// An address of the instance's own domain is refused: a recovery address is outside Podbay.
 	await section.getByLabel("An address outside Podbay").fill(`inside-${stamp}@example.com`);
@@ -75,6 +75,7 @@ test("a person gives a recovery address and is asked for the code mailed to it",
 	await section.getByLabel("An address outside Podbay").fill(`rae-${stamp}@elsewhere.test`);
 	await section.getByRole("button", { name: "Mail a code" }).click();
 	await expect(section.getByText(`rae-${stamp}@elsewhere.test`)).toBeVisible();
+	await expect(section.getByText("Not proved", { exact: true })).toBeVisible();
 	await expect(section.getByText("Not proved yet.", { exact: false })).toBeVisible();
 	// A wrong code is said in the app's words and proves nothing.
 	await section.getByLabel("Code from the mail").fill("00000000");

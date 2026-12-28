@@ -326,7 +326,7 @@ export default function MessageHeader({
 									/>
 								}
 							/>
-							<DropdownMenu.Content>
+							<DropdownMenu.Content align="center">
 								<DropdownMenu.Item icon={ArrowBendUpLeftIcon} onClick={actions.onReply}>
 									{t("Reply")}
 								</DropdownMenu.Item>

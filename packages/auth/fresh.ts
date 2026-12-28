@@ -67,6 +67,9 @@ export const SECOND_STEP_VERIFY_PATHS: ReadonlySet<string> = new Set([
  * - Better Auth's own reset of a password (ADR-0042, decision 12): it mails the sign-in address
  *   and keeps its token as it is. Podbay's reset, to a recovery address outside Podbay, is the
  *   one way (`apps/podbay/workers/routes/reset.ts`).
+ * - Better Auth's change of the person's own record: it takes any string as a name and any
+ *   address as a picture. `PUT /api/v1/me/name` is the one way to change a name
+ *   (`packages/auth/person.ts`), and there is no picture.
  */
 export const REFUSED_AUTH_PATHS: ReadonlySet<string> = new Set([
 	"/two-factor/send-otp",
@@ -74,4 +77,5 @@ export const REFUSED_AUTH_PATHS: ReadonlySet<string> = new Set([
 	"/request-password-reset",
 	"/reset-password",
 	"/reset-password/:token",
+	"/update-user",
 ]);

@@ -73,7 +73,7 @@ export default function SendLater({
 						</Button>
 					}
 				/>
-				<DropdownMenu.Content>
+				<DropdownMenu.Content align="center">
 					<DropdownMenu.Group>
 						<DropdownMenu.Label>{label}</DropdownMenu.Label>
 						{laterChoices(now).map((choice) => (

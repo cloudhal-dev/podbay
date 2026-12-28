@@ -29,6 +29,7 @@ export const KIND_LABEL: Record<AuditKind, string> = {
 	"recovery_address.removed": m("Recovery address removed"),
 	"reset.sent": m("Link to choose a password mailed"),
 	"reset.used": m("New password chosen by a mailed link"),
+	"person.renamed": m("Name changed"),
 	"instance.storage_limit_changed": m("Size of a mailbox changed"),
 	"mailbox.known_addresses_forgotten": m("Known addresses forgotten"),
 	"mailbox.rules_changed": m("Filters changed"),
@@ -150,6 +151,8 @@ export function auditSentence(row: AuditRow): string {
 			return t("{person} chose a new password with a link mailed to their recovery address", {
 				person: own,
 			});
+		case "person.renamed":
+			return t("{person} changed their name", { person: own });
 		case "instance.storage_limit_changed":
 			return detail.storageLimit === STORAGE_LIMITS.paid
 				? t("{by} set the size of a mailbox to the Workers Paid plan's, 10 GB", { by })

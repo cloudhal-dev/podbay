@@ -17,15 +17,30 @@ updates:
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # The Vite plugin stays on 1.x, which reads wrangler.jsonc; 2.x reads only its own
+      # configuration file. Its pin exception in package.json says why.
+      - dependency-name: "@cloudflare/vite-plugin"
+        update-types: ["version-update:semver-major"]
     groups:
       cloudflare:
         patterns: ["wrangler", "@cloudflare/*"]
+        exclude-patterns: ["@cloudflare/ai-chat"]
       # Better Auth's packages are released together, and sign-in runs them as a pair (the
       # core and the passkey plugin): they are updated in one pull request, never apart.
       auth:
         patterns: ["better-auth", "@better-auth/*"]
+      # The chat library is built on the internals of `agents` and names the releases it works
+      # with, so the two are updated in one pull request.
       agent:
-        patterns: ["agents", "ai", "@ai-sdk/*", "@modelcontextprotocol/*", "workers-ai-provider"]
+        patterns:
+          [
+            "agents",
+            "@cloudflare/ai-chat",
+            "ai",
+            "@ai-sdk/*",
+            "@modelcontextprotocol/*",
+            "workers-ai-provider",
+          ]
       react:
         patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
       tanstack:

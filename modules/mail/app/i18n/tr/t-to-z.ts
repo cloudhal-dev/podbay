@@ -233,6 +233,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Olabilecek en çok anahtara sahipsiniz. Önce birini iptal edin.",
 	"You have no export of this mailbox.": "Bu posta kutusunun hiçbir dışa aktarması sizde yok.",
 	"You have no templates yet.": "Henüz şablonunuz yok.",
+	"Your account": "Hesabınız",
 	"Your exports": "Dışa aktarmalarınız",
 	"Your exports could not be loaded": "Dışa aktarmalarınız yüklenemedi",
 	"Updating status": "Durum güncelleniyor",
@@ -276,8 +277,11 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"Your inbox is empty": "Gelen kutunuz boş",
 	"Your keys": "Anahtarlarınız",
 	"Your keys could not be loaded.": "Anahtarlarınız yüklenemedi.",
-	"Your password, your passkeys, your authenticator app, and the browsers you are signed in with.":
-		"Parolanız, geçiş anahtarlarınız, kimlik doğrulama uygulamanız ve oturum açtığınız tarayıcılar.",
+	"Your mailboxes": "Posta kutularınız",
+	"Your name, the language and appearance of the app, and how you sign in.":
+		"Adınız, uygulamanın dili ve görünümü ve nasıl oturum açtığınız.",
+	"Your password, your passkeys, your authenticator app and your recovery address.":
+		"Parolanız, geçiş anahtarlarınız, kimlik doğrulama uygulamanız ve kurtarma adresiniz.",
 	"Your templates could not be loaded.": "Şablonlarınız yüklenemedi.",
 	"to {names}": "alıcı: {names}",
 	"to {names} and {count} more": "alıcı: {names} ve {count} kişi daha",

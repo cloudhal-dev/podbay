@@ -21,6 +21,7 @@ import {
 	revokeInvitation,
 	setMember,
 } from "@podbay/auth/people";
+import { PersonNameSchema } from "@podbay/auth/person";
 import { personByEmail } from "@podbay/auth/recovery";
 import { listAllMailboxes } from "@podbay/auth/store";
 import { closeLiveOf } from "@podbay/mail/worker";
@@ -41,7 +42,7 @@ const InviteBody = z.object({
 	role: z.enum(["admin", "member"]),
 });
 const AcceptBody = z.object({
-	name: z.string().trim().min(1).max(120),
+	name: PersonNameSchema,
 	password: z.string().min(MIN_PASSWORD_LENGTH).max(256),
 });
 const MemberBody = z.object({ role: z.string() });

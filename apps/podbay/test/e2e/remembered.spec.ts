@@ -566,7 +566,8 @@ test("a reader is offered no address and nothing is asked; past searches are not
 	await expect(offer(page, `readers-${stamp}`)).toBeVisible();
 	await expect(offer(page, `owners-${stamp}`)).toHaveCount(0);
 	await page.goto("/");
-	await page.getByRole("button", { name: "Sign out" }).click();
+	await page.getByRole("button", { name: "Your account" }).click();
+	await page.getByRole("menuitem", { name: "Sign out" }).click();
 	await expect(page).toHaveURL(/\/sign-in/);
 	expect(await keptSearches(page)).toEqual([]);
 	await readerSignsIn();

@@ -6,7 +6,17 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	" (you)": " (siz)",
 	"404 -- Page Not Found": "404 -- Sayfa bulunamadı",
 	"A browser or a program": "Bir tarayıcı ya da program",
+	"A code from your phone after your password.": "Parolanızdan sonra telefonunuzdan bir kod.",
 	"A mailbox must keep an owner.": "Bir posta kutusunun bir sahibi kalmalıdır.",
+	"A name has a letter or a number in it, at most {count} characters, and no hidden characters.":
+		"Bir adda en az bir harf ya da rakam bulunur; ad en fazla {count} karakterdir ve gizli karakter içermez.",
+	"About you": "Hakkınızda",
+	"All mailboxes": "Tüm posta kutuları",
+	Account: "Hesap",
+	"After your password you type a code from your phone.":
+		"Parolanızdan sonra telefonunuzdaki kodu yazıyorsunuz.",
+	"An AI client opens your mailboxes with a key of its own. Your keys are beside your mail: open a mailbox on a wide screen, then MCP in the panel on the right. There you make a key, see what it opens and revoke it.":
+		"Bir yapay zekâ istemcisi posta kutularınızı kendi anahtarıyla açar. Anahtarlarınız postanızın yanındadır: geniş bir ekranda bir posta kutusu açın, sonra sağdaki panelde MCP sekmesine geçin. Orada anahtar oluşturur, neyi açtığını görür ve iptal edersiniz.",
 	"An export of {mailbox} for {by} expired and was deleted":
 		"{by} için {mailbox} posta kutusunun dışa aktarmasının süresi doldu ve silindi",
 	"An export of {mailbox} for {by} failed":
@@ -17,7 +27,12 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"{by} için {mailbox} posta kutusunun dışa aktarması {count} iletiyle hazır",
 	"An export of {mailbox} for {by} was deleted":
 		"{by} için {mailbox} posta kutusunun dışa aktarması silindi",
+	"An owner manages the mailbox, a sender reads and sends, and a reader only reads.":
+		"Sahip posta kutusunu yönetir, gönderen okur ve gönderir, okuyucu yalnızca okur.",
 	"Confirm it is you to continue.": "Devam etmek için siz olduğunuzu doğrulayın.",
+	Devices: "Cihazlar",
+	"Each signs you in once, without the app.": "Her biri uygulama olmadan bir kez oturum açar.",
+	"Everything offered here is on.": "Burada sunulan her şey açık.",
 	"Export deleted": "Dışa aktarma silindi",
 	"Export downloaded": "Dışa aktarma indirildi",
 	"Export expired": "Dışa aktarmanın süresi doldu",
@@ -114,10 +129,14 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"{email} için. Bu işlem her yerde oturumunuzu kapatır; kimlik doğrulama uygulamanızı, geçiş anahtarlarınızı ve anahtarlarınızı kaldırır. Böylece hesabı yalnızca yeni parola açar.",
 	"Give this link to {email} yourself, by a channel you trust. It works once, until {date}, and is shown only now. Using it ends their sessions and removes their authenticator app, passkeys and keys.":
 		"Bu bağlantıyı {email} adresinin sahibine, güvendiğiniz bir kanaldan kendiniz iletin. {date} tarihine kadar, bir kez çalışır ve yalnızca şimdi gösterilir. Kullanıldığında kişinin oturumları sonlanır; kimlik doğrulama uygulaması, geçiş anahtarları ve anahtarları kaldırılır.",
+	"Given by whoever manages the instance.": "Kurulumu yönetenler verir.",
 	"Go Home": "Ana sayfaya git",
 	"Go to sign in": "Oturum açmaya git",
 	"Hide the menu": "Menüyü gizle",
 	History: "Geçmiş",
+	Home: "Ana sayfa",
+	"How you sign in, and how you come back if you lose a phone or forget a password.":
+		"Nasıl oturum açtığınız ve telefonunuzu kaybeder ya da parolanızı unutursanız nasıl geri döneceğiniz.",
 	"I have saved them": "Kaydettim",
 	"Images always shown for a sender": "Bir gönderenin görselleri her zaman gösterilecek",
 	"Images no longer always shown for a sender":
@@ -131,11 +150,15 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Invitations waiting": "Bekleyen davetler",
 	"Invite a person": "Kişi davet et",
 	Invited: "Davet edilen",
+	"It says who you are to others and to the sign-in page, so it cannot be changed here.":
+		"Başkaları ve oturum açma sayfası sizi bununla tanır; bu yüzden buradan değiştirilemez.",
 	"Join Podbay": "Podbay'e katılın",
 	"Key made": "Anahtar oluşturuldu",
 	"Key revoked": "Anahtar iptal edildi",
+	"Keys for programs": "Programlar için anahtarlar",
 	Kind: "Tür",
 	"Known addresses forgotten": "Bilinen adresler unutuldu",
+	"Language and appearance": "Dil ve görünüm",
 	"Links not used yet": "Henüz kullanılmamış bağlantılar",
 	Mailbox: "Posta kutusu",
 	"Mailbox created": "Posta kutusu oluşturuldu",
@@ -144,6 +167,7 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Mailbox settings changed": "Posta kutusu ayarları değiştirildi",
 	Mailboxes: "Posta kutuları",
 	"Mailboxes in Administration": "Yönetim'deki posta kutuları",
+	"Manage your account": "Hesabınızı yönetin",
 	"Many conversations changed": "Birçok yazışma değiştirildi",
 	Member: "Üye",
 	"Member added or changed": "Üye eklendi ya da değiştirildi",
@@ -259,7 +283,6 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Manages the instance, and invites administrators.": "Kurulumu yönetir ve yönetici davet eder.",
 	"Manages the instance: people, mailboxes and settings.":
 		"Kurulumu yönetir: kişiler, posta kutuları ve ayarlar.",
-	Account: "Hesap",
 	"If they cannot sign in any more, make them a recovery link.":
 		"Artık oturum açamıyorsa ona bir kurtarma bağlantısı oluşturun.",
 	Close: "Kapat",
@@ -285,4 +308,10 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"A model that reads mail and drafts answers. Off unless it is switched on where the instance is deployed.":
 		"Postayı okuyup yanıt taslağı yazan bir model. Kurulumun yayına alındığı yerde açılmadıkça kapalıdır.",
 	"Access for programs (MCP)": "Programların erişimi (MCP)",
+	"Missing. With one, you can choose a new password by yourself if you forget it.":
+		"Eksik. Eklerseniz parolanızı unuttuğunuzda yenisini kendiniz seçebilirsiniz.",
+	"Missing. With one, you sign in with your fingerprint, face or PIN.":
+		"Eksik. Eklerseniz parmak iziniz, yüzünüz ya da PIN ile oturum açarsınız.",
+	"Missing. Your password alone opens your account.":
+		"Eksik. Hesabınızı yalnızca parolanız açıyor.",
 };

@@ -44,7 +44,7 @@ export default function MoveMenu({
 					/>
 				}
 			/>
-			<DropdownMenu.Content>
+			<DropdownMenu.Content align="center">
 				<DropdownMenu.Group>
 					<DropdownMenu.Label>{t("Move to")}</DropdownMenu.Label>
 					{folders.map((folder) => (
