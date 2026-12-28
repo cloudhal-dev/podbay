@@ -1,16 +1,12 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import { Button, Sidebar, Tooltip, useSidebar } from "@cloudflare/kumo";
-import {
-	ArrowLeftIcon,
-	CloudIcon,
-	MagnifyingGlassIcon,
-	ShieldCheckIcon,
-} from "@phosphor-icons/react";
+import { Button, Sidebar, useSidebar } from "@cloudflare/kumo";
+import { ArrowLeftIcon, CloudIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+import { Outlet, useLocation } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
+import AccountMenu from "~/components/AccountMenu";
 import { plural, t } from "~/i18n";
 import { listInvitations, useMe } from "~/lib/session";
 import NotFoundRoute from "~/routes/not-found";
@@ -131,7 +127,6 @@ function Rail({ onSearch }: { onSearch: () => void }) {
  */
 export default function AdminLayout() {
 	const { data: me, isPending } = useMe();
-	const navigate = useNavigate();
 	const [searching, setSearching] = useState(false);
 	// Where a page's head draws the way to the page.
 	const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -155,16 +150,7 @@ export default function AdminLayout() {
 								aria-label={t("Quick search")}
 							/>
 						</span>
-						{/* The person's own account, as the mail screens' bar has it. */}
-						<Tooltip content={t("Sign-in and security")} side="bottom" asChild>
-							<Button
-								variant="ghost"
-								shape="square"
-								icon={<ShieldCheckIcon size={20} />}
-								onClick={() => void navigate({ to: "/account/security" })}
-								aria-label={t("Sign-in and security")}
-							/>
-						</Tooltip>
+						<AccountMenu />
 					</header>
 					<main className="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 md:p-8">
 						<div className="mx-auto max-w-6xl">

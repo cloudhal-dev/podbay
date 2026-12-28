@@ -63,7 +63,7 @@ test("an owner opens the administration area from their mailboxes, and it lists 
 	await expect(page.getByRole("heading", { name: "People", level: 1 })).toBeVisible();
 	await expect(page).toHaveTitle("People - Administration - Podbay");
 	// The person's own account is in the area's bar, as it is in the mail screens'.
-	await expect(page.getByRole("button", { name: "Sign-in and security" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Your account" })).toBeVisible();
 	const rail = page.getByRole("navigation", { name: "Administration" });
 	await expect(rail.getByRole("link", { name: "People" })).toHaveAttribute("aria-current", "page");
 

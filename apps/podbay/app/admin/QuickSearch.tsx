@@ -196,8 +196,7 @@ export default function QuickSearch({
 												) : (
 													<Button
 														variant="ghost"
-														size="sm"
-														className="w-full justify-start"
+														className="w-full justify-start font-normal"
 														icon={<hit.icon size={16} className="text-kumo-subtle" />}
 														onClick={() => take(hit)}
 													>
