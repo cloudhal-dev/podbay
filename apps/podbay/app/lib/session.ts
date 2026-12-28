@@ -265,6 +265,19 @@ export function listPeople(): Promise<Person[]> {
 	return call("/api/v1/users");
 }
 
+/** A mailbox a person is a member of: its address, its name, as what, and since when. */
+export interface PersonMailbox {
+	address: string;
+	name: string;
+	role: "owner" | "sender" | "reader";
+	addedAt: string;
+}
+
+/** The mailboxes a person is a member of. For owners and administrators; no mail. */
+export function listMailboxesOf(userId: string): Promise<PersonMailbox[]> {
+	return call(`/api/v1/users/${encodeURIComponent(userId)}/mailboxes`);
+}
+
 /** The instance's figures (ADR-0019): counts, and its activity by kind and day. No mail. */
 export function readInstanceFigures(): Promise<InstanceFigures> {
 	return call("/api/v1/instance/figures");
@@ -289,6 +302,8 @@ export interface AuditFilter {
 	mailbox?: string;
 	action?: string;
 	before?: string;
+	/** How many rows, 1 to 50; 50 when it does not say. */
+	limit?: string;
 }
 
 /** One page of the instance's audit log, newest first. For owners and administrators. */

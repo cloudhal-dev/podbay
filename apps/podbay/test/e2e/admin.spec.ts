@@ -3,10 +3,12 @@
 
 /**
  * Tier 6: the administration area (#127). Whoever may manage the instance finds it from their
- * mailboxes, with a rail of its parts and the way back to mail; People lists everyone and the
- * invitations, invites a person and withdraws an invitation; Mailboxes lists every mailbox, makes
- * one, and has a page for each with its members, the record of their changes and deleting it;
- * the Audit log lists what was done, newest first, and filters it by kind. A person who only has
+ * mailboxes, with a rail of its parts, a quick search and the way back to mail; People lists
+ * everyone and invites a person, each person has a page with the mailboxes they are a member of
+ * and the way to make them a recovery link; Invitations lists and withdraws; Mailboxes lists
+ * every mailbox, makes one, and has a page for each with its members, the record of their changes
+ * and deleting it; the Audit log lists what was done, newest first, and filters it by kind. A
+ * list is searched, filtered and ordered, and says so when nothing matches. A person who only has
  * a mailbox sees no way in, and the area's addresses answer as not found; the old members
  * address keeps working for a mailbox's own owner. When whoever manages the instance adds
  * themselves to a mailbox they are not an owner of, its owners are told above its mail until
@@ -18,14 +20,25 @@ import { BASE, choose, expect, makeMailbox, test } from "./fixtures.ts";
 /** The path of the page now, decoded, to compare as text. */
 const pathNow = (page: Page) => decodeURIComponent(new URL(page.url()).pathname);
 
-/** Invites a person from People and returns the link shown once. */
+/** Invites a person from the page's head and returns the link shown once. */
 async function invite(page: Page, email: string): Promise<string> {
-	await page.locator("#invite-email").fill(email);
-	await page.getByRole("button", { name: "Create invitation" }).click();
-	return (await page.locator("code", { hasText: "/accept/" }).textContent()) ?? "";
+	await page.getByRole("button", { name: "Invite a person" }).click();
+	const dialog = page.getByRole("dialog", { name: "Invite a person" });
+	await dialog.locator("#invite-email").fill(email);
+	await dialog.getByRole("button", { name: "Create invitation" }).click();
+	const link = (await dialog.locator("code", { hasText: "/accept/" }).textContent()) ?? "";
+	await dialog.getByRole("button", { name: "Done" }).click();
+	await expect(dialog).toBeHidden();
+	return link;
 }
 
-test("an owner opens the administration area from their mailboxes, and People lists, invites and withdraws", async ({
+/** Opens the menu of a row and gives it. */
+async function menuOf(page: Page, name: string) {
+	await page.getByRole("button", { name: `Actions for ${name}`, exact: true }).click();
+	return page.getByRole("menu");
+}
+
+test("an owner opens the administration area from their mailboxes, and it lists people, invites one and withdraws", async ({
 	page,
 	app,
 }) => {
@@ -50,7 +63,7 @@ test("an owner opens the administration area from their mailboxes, and People li
 	await expect(page.getByRole("heading", { name: "People", level: 1 })).toBeVisible();
 	await expect(page).toHaveTitle("People - Administration - Podbay");
 	// The person's own account is in the area's bar, as it is in the mail screens'.
-	await expect(page.getByRole("button", { name: "Sign-in and security" })).toBeVisible();
+	await expect(page.getByRole("button", { name: "Your account" })).toBeVisible();
 	const rail = page.getByRole("navigation", { name: "Administration" });
 	await expect(rail.getByRole("link", { name: "People" })).toHaveAttribute("aria-current", "page");
 
@@ -61,15 +74,24 @@ test("an owner opens the administration area from their mailboxes, and People li
 
 	const invited = `invited-${Date.now()}@example.com`;
 	expect(await invite(page, invited)).toContain("/accept/");
+	await rail.getByRole("link", { name: "Invitations" }).click();
+	await expect(page).toHaveURL(/\/admin\/invitations$/);
 	const invitations = page.getByRole("table", { name: "Invitations" });
 	const line = invitations.getByRole("row").filter({ hasText: invited });
 	await expect(line).toContainText("Waiting");
 
-	await line.getByRole("button", { name: `Withdraw the invitation of ${invited}` }).click();
+	await (await menuOf(page, invited)).getByRole("menuitem", { name: "Withdraw" }).click();
 	const asking = page.getByRole("alertdialog", { name: "Withdraw the invitation?" });
 	await asking.getByRole("button", { name: "Withdraw" }).click();
 	await expect(line).toContainText("Withdrawn");
-	await expect(line.getByRole("button")).toHaveCount(0);
+	// It cannot be withdrawn twice; it can be made again, with the address filled in.
+	const menu = await menuOf(page, invited);
+	await expect(menu.getByRole("menuitem", { name: "Withdraw" })).toHaveCount(0);
+	await menu.getByRole("menuitem", { name: "Invite again" }).click();
+	const again = page.getByRole("dialog", { name: "Invite a person" });
+	await expect(again.locator("#invite-email")).toHaveValue(invited);
+	await again.getByRole("button", { name: "Cancel" }).click();
+	await expect(again).toBeHidden();
 
 	// The way back to mail is always there.
 	await page.getByRole("link", { name: "Back to mail" }).click();
@@ -99,7 +121,15 @@ test("a person who only has a mailbox sees no way into the area, and its address
 	await expect(theirs.getByText(`Signed in as ${person.email}`)).toBeVisible();
 
 	await expect(theirs.getByRole("link", { name: "Administration" })).toHaveCount(0);
-	for (const address of ["/admin", "/admin/people", "/admin/mailboxes", "/admin/audit"]) {
+	for (const address of [
+		"/admin",
+		"/admin/people",
+		"/admin/people/someone",
+		"/admin/invitations",
+		"/admin/mailboxes",
+		"/admin/audit",
+		"/admin/settings",
+	]) {
 		await theirs.goto(address);
 		await expect(theirs.getByText("404 -- Page Not Found"), address).toBeVisible();
 		await expect(theirs.getByRole("table")).toHaveCount(0);
@@ -132,9 +162,13 @@ test("Mailboxes lists every mailbox, makes one, and has a page for each with its
 	await expect(page).toHaveURL(/\/admin\/mailboxes$/);
 	await expect(page).toHaveTitle("Mailboxes - Administration - Podbay");
 	const list = page.getByRole("table", { name: "Mailboxes" });
-	await expect(list.getByRole("row").filter({ hasText: app.account.mailbox })).toContainText(
-		"You are a member",
-	);
+	// What the viewer is in it, in its own cell.
+	await expect(
+		list
+			.getByRole("row")
+			.filter({ hasText: app.account.mailbox })
+			.getByRole("cell", { name: "Owner", exact: true }),
+	).toBeVisible();
 
 	// Making one.
 	const prefix = `made-${Date.now()}`;
@@ -160,7 +194,8 @@ test("Mailboxes lists every mailbox, makes one, and has a page for each with its
 	await expect(page.getByRole("heading", { name: "Record of changes" })).toBeVisible();
 	await page.reload();
 	await expect(page.getByRole("heading", { name: "Record of changes" })).toBeVisible();
-	await page.getByRole("tab", { name: "Details" }).click();
+	await page.getByRole("tab", { name: "Overview" }).click();
+	await expect(page.getByRole("heading", { name: "Danger area" })).toBeVisible();
 	await page.getByRole("button", { name: "Delete mailbox" }).click();
 	const asking = page.getByRole("alertdialog", { name: "Delete this mailbox?" });
 	await asking.getByRole("button", { name: "Delete" }).click();
@@ -173,6 +208,111 @@ test("Mailboxes lists every mailbox, makes one, and has a page for each with its
 	await expect.poll(() => pathNow(page)).toBe(`/admin/mailboxes/${app.account.mailbox}`);
 	expect(new URL(page.url()).searchParams.get("tab")).toBe("members");
 	await expect(page.getByRole("heading", { name: "Who has access" })).toBeVisible();
+});
+
+test("a list is searched, filtered and ordered, says when nothing matches, and leads to a person's page", async ({
+	page,
+	app,
+}) => {
+	await app.signIn();
+	const mailbox = await makeMailbox(page, `known-${Date.now()}@example.com`, "Known");
+	await page.goto("/admin/people");
+	const people = page.getByRole("table", { name: "People" });
+	const mine = people.getByRole("row").filter({ hasText: app.account.email });
+	await expect(mine).toBeVisible();
+
+	// Nothing matches: it says so, and one press brings the list back.
+	const search = page.getByRole("searchbox", { name: "Search by name or address" });
+	await search.fill("no such person anywhere");
+	await expect(page.getByText("Nothing matches.")).toBeVisible();
+	await expect(people).toHaveCount(0);
+	await page.getByRole("button", { name: "Clear filters" }).first().click();
+	await expect(search).toHaveValue("");
+	await expect(mine).toBeVisible();
+
+	// A filter is in the address, so a reload keeps it.
+	await choose(page.getByRole("combobox", { name: "Role" }), "Owner");
+	await expect(page).toHaveURL(/[?&]role=owner\b/);
+	await page.reload();
+	await expect(mine).toBeVisible();
+	await expect(people.getByRole("cell", { name: "Member", exact: true })).toHaveCount(0);
+
+	// A heading orders the list, and says which way.
+	const heading = people.getByRole("columnheader", { name: "Person" });
+	await heading.getByRole("button").click();
+	await expect(heading).toHaveAttribute("aria-sort", "ascending");
+	await heading.getByRole("button").click();
+	await expect(heading).toHaveAttribute("aria-sort", "descending");
+
+	// The person's page: the mailboxes they are a member of, and nobody makes their own link.
+	await (await menuOf(page, app.account.email)).getByRole("menuitem", { name: "Open" }).click();
+	await expect(page).toHaveURL(/\/admin\/people\/[^/?]+$/);
+	await expect(page.getByRole("heading", { name: "Account", exact: true })).toBeVisible();
+	await expect(
+		page.getByRole("table", { name: "Mailboxes" }).getByRole("link", { name: mailbox }),
+	).toBeVisible();
+	await expect(page.getByRole("button", { name: "Create a recovery link" })).toHaveCount(0);
+});
+
+test("a recovery link is made on a person's page and shown once", async ({ page, app }) => {
+	await app.signIn();
+	await page.goto("/admin/people");
+	const email = `lost-${Date.now()}@example.com`;
+	const token = (await invite(page, email)).split("/").pop() ?? "";
+	// Asked outside the browser: accepting signs the new person in, and the page stays the owner's.
+	const accepted = await fetch(`${BASE}/api/invitations/${token}/accept`, {
+		method: "POST",
+		headers: { "content-type": "application/json", origin: BASE },
+		body: JSON.stringify({ name: "Someone lost", password: "a long passphrase here" }),
+	});
+	expect(accepted.ok, "the invited person has an account").toBe(true);
+	await page.reload();
+	await page.getByRole("searchbox", { name: "Search by name or address" }).fill(email);
+	await page.getByRole("table", { name: "People" }).getByRole("link").click();
+	await page.getByRole("button", { name: "Create a recovery link" }).click();
+	const dialog = page.getByRole("dialog", { name: `A recovery link for ${email}` });
+	await dialog.getByRole("button", { name: "Create the link" }).click();
+	await expect(dialog.locator("code", { hasText: "/recover/" })).toBeVisible();
+	// A press beside it does not lose the link; closing it does, for good.
+	await page.mouse.click(5, 5);
+	await expect(dialog).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(dialog).toBeHidden();
+	await expect(page.locator("code", { hasText: "/recover/" })).toHaveCount(0);
+});
+
+test("the quick search opens by its key and goes to a page, a person and a mailbox", async ({
+	page,
+	app,
+}) => {
+	await app.signIn();
+	await page.goto("/admin");
+	await expect(page.getByRole("heading", { name: "Overview", level: 1 })).toBeVisible();
+	const dialog = page.getByRole("dialog", { name: "Quick search" });
+	const field = dialog.getByRole("textbox", { name: "Go to a page, a person or a mailbox" });
+
+	await page.keyboard.press("ControlOrMeta+k");
+	await expect(field).toBeFocused();
+	await field.fill(app.account.mailbox);
+	await expect(dialog.getByRole("region", { name: "Mailboxes" }).getByRole("link")).toContainText(
+		app.account.mailbox,
+	);
+	await field.fill("audit");
+	await page.keyboard.press("Enter");
+	await expect(dialog).toBeHidden();
+	await expect(page).toHaveURL(/\/admin\/audit$/);
+
+	// By a click, and through what was found with the arrows.
+	await page.getByRole("button", { name: "Quick search" }).click();
+	await expect(field).toHaveValue("");
+	await field.fill(app.account.email);
+	const person = dialog.getByRole("region", { name: "People" }).getByRole("link").first();
+	await expect(person).toBeVisible();
+	await page.keyboard.press("ArrowDown");
+	await expect(person).toBeFocused();
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/admin\/people\/[^/]+$/);
+	expect(await app.contacted(), "hosts the browser tried to reach").toEqual([]);
 });
 
 test("the Overview counts people, mailboxes and invitations waiting, and leads to each list", async ({

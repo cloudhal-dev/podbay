@@ -11,6 +11,7 @@ import {
 	createInvitation,
 	emailHasAccount,
 	listInvitations,
+	listMailboxesOf,
 	listMembers,
 	listPeople,
 	type MemberActorKind,
@@ -61,6 +62,12 @@ const NO_INVITATION = {
 export const people = new Hono<ApiContext<Env>>();
 
 people.get("/api/v1/users", async (c) => c.json(await listPeople(c.env.DB)));
+
+/** The mailboxes a person is a member of: who has access, never what is in them. */
+people.get("/api/v1/users/:userId/mailboxes", async (c) => {
+	const mailboxes = await listMailboxesOf(c.env.DB, c.req.param("userId"));
+	return mailboxes ? c.json(mailboxes) : c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
+});
 
 people.get("/api/v1/invitations", async (c) => c.json(await listInvitations(c.env.DB)));
 

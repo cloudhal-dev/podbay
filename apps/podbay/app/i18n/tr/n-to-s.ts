@@ -9,7 +9,6 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"New Mailbox": "Yeni posta kutusu",
 	"New password": "Yeni parola",
 	"New recovery codes could not be made.": "Yeni kurtarma kodları oluşturulamadı.",
-	"No invitation is waiting.": "Bekleyen davet yok.",
 	"No mailboxes yet": "Henüz posta kutusu yok",
 	"No one has been invited yet.": "Henüz kimse davet edilmedi.",
 	"No owner has that address.": "Bu adresi kullanan bir sahip yok.",
@@ -17,7 +16,6 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Not a member": "Üye değilsiniz",
 	"Not proved": "Kanıtlanmadı",
 	"Nothing has changed yet.": "Henüz bir değişiklik yok.",
-	"Nothing in the log matches.": "Kayıtta eşleşen bir şey yok.",
 	Off: "Kapalı",
 	On: "Açık",
 	"Only an owner can invite an administrator.":
@@ -47,7 +45,6 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Recover an owner": "Bir sahibi kurtar",
 	"Recovery code": "Kurtarma kodu",
 	"Recovery codes": "Kurtarma kodları",
-	"Recovery link": "Kurtarma bağlantısı",
 	"Recovery link made": "Kurtarma bağlantısı oluşturuldu",
 	"Recovery link used": "Kurtarma bağlantısı kullanıldı",
 	Remove: "Kaldır",
@@ -137,4 +134,31 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"On the Workers Free plan your account writes at most 100,000 rows a day to all its mailboxes together, and deleting counts. When they are used, no mailbox takes new mail and nothing can be deleted until 00:00 UTC.":
 		"Workers Free planında hesabınız tüm posta kutularına birlikte günde en çok 100.000 satır yazar ve silmek de sayılır. Bunlar tükendiğinde 00:00 UTC'ye kadar hiçbir posta kutusu yeni posta almaz ve hiçbir şey silinemez.",
 	"Size of a mailbox changed": "Bir posta kutusunun boyutu değiştirildi",
+	"Set up your authenticator app by {date}: whoever manages the instance must have one.":
+		"Kimlik doğrulama uygulamanızı {date} tarihine kadar kurun: kurulumu yöneten herkesin bir uygulaması olmalıdır.",
+	"Needs attention": "İlgi bekleyenler",
+	"Not everything could be read, so something may be missing here.":
+		"Her şey okunamadı; burada bir eksik olabilir.",
+	"Nothing needs you now.": "Şu anda sizi bekleyen bir şey yok.",
+	"Search by address": "Adrese göre ara",
+	"Nothing matches.": "Eşleşen bir şey yok.",
+	"Show more": "Daha fazla göster",
+	none: "yok",
+	Since: "Başlangıç",
+	"Only an owner can make them a recovery link.":
+		"Bu kişiye kurtarma bağlantısını yalnızca bir sahip oluşturabilir.",
+	Pages: "Sayfalar",
+	"Quick search": "Hızlı arama",
+	"Open {name}": "{name} sayfasını aç",
+	"Only what this person did": "Yalnızca bu kişinin yaptıkları",
+	"Only this mailbox": "Yalnızca bu posta kutusu",
+	"Only this kind": "Yalnızca bu tür",
+	"Read its mail": "Postasını oku",
+	"Search by address, name or owner": "Adres, ad ya da sahibe göre ara",
+	Open: "Aç",
+	"Newest entries": "En yeni kayıtlar",
+	"Search by name or address": "Ada ya da adrese göre ara",
+	"Programs reach a mailbox with a person's key. Off unless it is switched on where the instance is deployed.":
+		"Programlar bir posta kutusuna bir kişinin anahtarıyla erişir. Kurulumun yayına alındığı yerde açılmadıkça kapalıdır.",
+	"Required for owners and administrators": "Sahipler ve yöneticiler için zorunlu",
 };

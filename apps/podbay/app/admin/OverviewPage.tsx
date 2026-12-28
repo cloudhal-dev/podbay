@@ -1,8 +1,8 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import { Badge, Empty, Grid } from "@cloudflare/kumo";
-import { EnvelopeOpenIcon } from "@phosphor-icons/react";
+import { Button, Empty, Grid } from "@cloudflare/kumo";
+import { PlusIcon, UserPlusIcon } from "@phosphor-icons/react";
 import {
 	api,
 	mailboxesToSum,
@@ -15,33 +15,33 @@ import {
 import { LazyDailyChart } from "@podbay/ui/charts";
 import Tile from "@podbay/ui/tile";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
 import { type ActivityDay, isCountedKind } from "shared/figures";
-import { dateLanguage, plural, t } from "~/i18n";
+import { plural, t } from "~/i18n";
 import { activityByKind, activityPoints } from "~/lib/activity";
 import { KIND_LABEL } from "~/lib/audit-words";
-import { listInvitations, readInstanceFigures } from "~/lib/session";
+import { readInstanceFigures } from "~/lib/session";
+import Attention from "./Attention";
 import Card from "./Card";
+import { useDeeds } from "./deeds";
 import Figure from "./Figure";
-import { INVITATIONS } from "./Invitations";
 import PageHead from "./PageHead";
+import RecentEntries from "./RecentEntries";
 import { useAdminTitle } from "./useAdminTitle";
 
 /**
- * The Overview (#127, ADR-0019): the instance at a glance. Its figures come from the accounts
- * database through `GET /api/v1/instance/figures`: how many people, mailboxes and invitations
- * waiting, and the instance's activity, the audit log's entries about the instance by kind and
- * day; never mail, and nothing by mailbox. The mail of the viewer's own mailboxes is summed here,
- * in the browser, from each mailbox's own figures, asked one mailbox at a time and only of the
- * mailboxes the viewer is a member of, at most twenty.
+ * The Overview (#127, ADR-0019): what needs someone who manages the instance first, then the
+ * instance at a glance. Its figures come from the accounts database through
+ * `GET /api/v1/instance/figures`: how many people, mailboxes and invitations waiting, and the
+ * instance's activity, the audit log's entries about the instance by kind and day; never mail,
+ * and nothing by mailbox. The mail of the viewer's own mailboxes is summed here, in the browser,
+ * from each mailbox's own figures, asked one mailbox at a time and only of the mailboxes the
+ * viewer is a member of, at most twenty.
  */
 export default function OverviewPage() {
 	useAdminTitle(t("Overview"));
+	const { invite, createMailbox } = useDeeds();
 	const figures = useQuery({ queryKey: queryKeys.figures.instance, queryFn: readInstanceFigures });
 	const mailboxes = useQuery({ queryKey: queryKeys.registry, queryFn: api.listRegistry });
-	const invitations = useQuery({ queryKey: INVITATIONS, queryFn: listInvitations });
-	const waiting = (invitations.data ?? []).filter((one) => one.state === "pending");
-	const recent = [...(mailboxes.data ?? [])].slice(0, 5);
 	const people = figures.data?.people;
 	// Each count in a variable of its own: the words check reads what `plural` is given only when
 	// its first argument is plain.
@@ -56,9 +56,22 @@ export default function OverviewPage() {
 				crumbs={[{ label: t("Overview") }]}
 				title={t("Overview")}
 				description={t("The instance at a glance, and what waits for you.")}
+				actions={
+					<>
+						{createMailbox && (
+							<Button icon={<PlusIcon size={16} />} onClick={createMailbox}>
+								{t("New Mailbox")}
+							</Button>
+						)}
+						<Button variant="primary" icon={<UserPlusIcon size={16} />} onClick={() => invite()}>
+							{t("Invite a person")}
+						</Button>
+					</>
+				}
 			/>
-			<div className="space-y-6">
-				<Grid variant="3up" gap="base">
+			<div className="space-y-4">
+				<Attention />
+				<Grid variant="3up" gap="sm">
 					<Figure
 						label={t("People")}
 						value={people ? owners + admins + members : undefined}
@@ -87,63 +100,13 @@ export default function OverviewPage() {
 						label={t("Invitations waiting")}
 						value={figures.data?.invitationsWaiting}
 						detail={t("Links not used yet")}
-						to="/admin/people"
+						to="/admin/invitations"
 						linkLabel={t("See invitations")}
 					/>
 				</Grid>
 				<InstanceActivity activity={figures.data?.activity} failed={figures.isError} />
 				<YourMail mailboxes={mailboxes.data} />
-				<Grid variant="2-1" gap="base" className="items-start">
-					<Card title={t("Mailboxes and their members")}>
-						{(mailboxes.data ?? []).length === 0 ? (
-							<Empty size="sm" title={t("There are no mailboxes yet.")} />
-						) : (
-							<ul className="m-0 list-none divide-y divide-kumo-line rounded-lg border border-kumo-line p-0">
-								{recent.map((mailbox) => (
-									<li key={mailbox.address} className="flex items-center gap-3 px-3 py-2">
-										<Link
-											to="/admin/mailboxes/$mailboxId"
-											params={{ mailboxId: mailbox.address }}
-											className="min-w-0 flex-1 truncate text-sm text-kumo-default underline"
-										>
-											{mailbox.address}
-										</Link>
-										<span className="shrink-0 text-xs text-kumo-subtle">
-											{plural(mailbox.members, "{count} member", "{count} members")}
-										</span>
-									</li>
-								))}
-							</ul>
-						)}
-					</Card>
-					<Card title={t("Who is invited")}>
-						{waiting.length === 0 ? (
-							<Empty
-								size="sm"
-								icon={<EnvelopeOpenIcon size={32} />}
-								title={t("No invitation is waiting.")}
-							/>
-						) : (
-							<ul className="m-0 list-none space-y-2 p-0">
-								{waiting.slice(0, 5).map((invitation) => (
-									<li key={invitation.id} className="min-w-0">
-										<p className="m-0 truncate text-sm text-kumo-default">{invitation.email}</p>
-										<p className="m-0 text-xs text-kumo-subtle">
-											<Badge variant="outline">
-												{invitation.role === "admin" ? t("Administrator") : t("Member")}
-											</Badge>{" "}
-											{t("until {date}", {
-												date: new Date(invitation.expiresAt).toLocaleDateString(dateLanguage(), {
-													dateStyle: "medium",
-												}),
-											})}
-										</p>
-									</li>
-								))}
-							</ul>
-						)}
-					</Card>
-				</Grid>
+				<RecentEntries title={t("Newest entries")} none={t("Nothing has changed yet.")} />
 			</div>
 		</>
 	);
@@ -178,6 +141,7 @@ function InstanceActivity({
 					<LazyDailyChart
 						label={t("Changes to the instance each day of the last 30 days")}
 						type="bar"
+						height={170}
 						series={[{ name: t("Changes"), points: activityPoints(activity) }]}
 					/>
 					{kinds.length === 0 ? (

@@ -3,6 +3,7 @@
 		"test/**/*",
 		"apps/podbay/test/**/*",
 		"apps/podbay/app/i18n/**/*.ts",
+		"apps/podbay/app/admin/find.ts",
 		"apps/podbay/app/lib/activity.ts",
 		"apps/podbay/app/lib/audit-words.ts",
 		"apps/podbay/app/lib/address-breaks.ts",

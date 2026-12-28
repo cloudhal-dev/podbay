@@ -146,6 +146,7 @@ describe("route table", () => {
 			"POST /api/v1/keys session fresh",
 			"DELETE /api/v1/keys/:keyId session",
 			"GET /api/v1/users instance.manage",
+			"GET /api/v1/users/:userId/mailboxes instance.manage",
 			"POST /api/v1/users/:userId/recovery instance.manage fresh",
 			"GET /api/v1/invitations instance.manage",
 			"POST /api/v1/invitations instance.manage fresh",

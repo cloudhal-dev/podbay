@@ -12,6 +12,7 @@
 // The screens and what the frame keeps.
 export { ComposeSession } from "./components/ComposeSession";
 export { default as MailboxFigures } from "./components/figures/MailboxFigures";
+export { default as StorageMeter } from "./components/StorageMeter";
 // A line of the settings, and the two choices about the whole app, for the person's account.
 export { default as LanguageAndAppearance } from "./components/settings/LanguageAndAppearance";
 export { default as SettingsRow } from "./components/settings/Row";

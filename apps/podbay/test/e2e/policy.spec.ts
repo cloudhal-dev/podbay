@@ -42,6 +42,8 @@ test("no page of the app breaks its own content policy", async ({ page, app }) =
 		// The administration area (#127); a manager's old members address leads to the mailbox's page.
 		["/admin", "Overview"],
 		["/admin/people", "People"],
+		["/admin/people/nobody", "Person"],
+		["/admin/invitations", "Invitations"],
 		["/admin/mailboxes", "Mailboxes"],
 		[`/admin/mailboxes/${mailbox}`, "Details"],
 		[`/admin/mailboxes/${mailbox}?tab=members`, "Who has access"],
@@ -50,6 +52,7 @@ test("no page of the app breaks its own content policy", async ({ page, app }) =
 		[`/admin/mailboxes/${mailbox}?tab=figures`, "Received"],
 		[`/mailbox/${mailbox}/settings?tab=figures`, "Received"],
 		["/admin/audit", "Audit log"],
+		["/admin/settings", "Settings"],
 		[`/members/${mailbox}`, "Who has access"],
 		["/account", "Security"],
 		["/account/personal", "Personal info"],
