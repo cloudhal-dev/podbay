@@ -128,6 +128,9 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 
 	// People: owners and administrators
 	{ method: "GET", path: "/api/v1/users", right: "instance.manage" },
+	// The mailboxes a person is a member of, and as what: the members lists this right already
+	// reads one mailbox at a time, asked by the person. No mail, and it gives no membership.
+	{ method: "GET", path: "/api/v1/users/:userId/mailboxes", right: "instance.manage" },
 	{ method: "POST", path: "/api/v1/users/:userId/recovery", right: "instance.manage", fresh: true },
 	{ method: "GET", path: "/api/v1/invitations", right: "instance.manage" },
 	{ method: "POST", path: "/api/v1/invitations", right: "instance.manage", fresh: true },

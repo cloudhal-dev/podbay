@@ -40,6 +40,8 @@ const setRole = (who: string, target: string, role: string) =>
 const remove = (who: string, target: string) =>
 	as(who).fetch(`${M}/members/${ids[target]}`, { method: "DELETE" });
 const history = (who: string) => as(who).fetch(`${M}/members/history`);
+const mailboxesOf = (who: string, userId: string) =>
+	as(who).fetch(`/api/v1/users/${encodeURIComponent(userId)}/mailboxes`);
 const inbox = (who: string) => as(who).fetch(`${M}/emails?folder=inbox`);
 
 async function signedIn(email: string): Promise<Browser> {
@@ -123,6 +125,19 @@ describe("the other members and everyone else", () => {
 		expect((await history("outsider")).status).toBe(404);
 		expect((await as("outsider").fetch("/api/v1/registry/mailboxes")).status).toBe(403);
 	});
+
+	it("nobody who does not manage the instance reads which mailboxes a person is in, not even their own", async () => {
+		// The mailbox's own owner, a member of it, and someone in none.
+		for (const who of ["lead", "ada", "outsider"]) {
+			for (const whose of ["ada", who, "nobody"]) {
+				const res = await mailboxesOf(who, ids[whose] ?? whose);
+				expect(res.status, `${who} asks of ${whose}`).toBe(403);
+				expect(await res.text()).not.toContain(MAILBOX);
+			}
+		}
+		const signedOut = await new Browser().fetch(`/api/v1/users/${ids.ada}/mailboxes`);
+		expect(signedOut.status).toBe(401);
+	});
 });
 
 describe("whoever manages the instance", () => {
@@ -146,6 +161,29 @@ describe("whoever manages the instance", () => {
 		});
 		expect(settings.status).toBe(404);
 		expect((await as("admin").fetch(M, { method: "DELETE" })).status).toBe(404);
+	});
+
+	it("reads which mailboxes a person is a member of, as the members lists say, and nothing of the mailbox", async () => {
+		for (const who of ["admin", "owner"]) {
+			const res = await mailboxesOf(who, ids.ada ?? "");
+			expect(res.status, who).toBe(200);
+			const list = await json<{ addedAt: string }[]>(res);
+			// Whole rows: a field added to the answer is seen here.
+			expect(list, who).toEqual([
+				{ address: MAILBOX, name: "Team", role: "sender", addedAt: list[0]?.addedAt },
+			]);
+			const inList = (await json<(Member & { addedAt: string })[]>(await members(who))).find(
+				(one) => one.userId === ids.ada,
+			);
+			expect(list[0]?.addedAt, who).toBe(inList?.addedAt);
+		}
+		// Someone in no mailbox has an empty list; nobody with that id is not found.
+		expect(await json(await mailboxesOf("admin", ids.outsider ?? ""))).toEqual([]);
+		for (const nobody of ["nobody", "' or 1=1 --"]) {
+			expect((await mailboxesOf("admin", nobody)).status, nobody).toBe(404);
+		}
+		// Asking opened nothing.
+		expect((await inbox("admin")).status).toBe(404);
 	});
 
 	it("gives themselves a membership, which opens the mailbox and is on record for its owners", async () => {

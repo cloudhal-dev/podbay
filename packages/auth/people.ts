@@ -214,6 +214,49 @@ export async function listPeople(db: D1Database): Promise<PersonView[]> {
 	return out;
 }
 
+/** A mailbox a person is a member of, as whoever manages the instance sees it. */
+export interface PersonMailbox {
+	readonly address: string;
+	readonly name: string;
+	readonly role: MailboxRole;
+	readonly addedAt: string;
+}
+
+/**
+ * The mailboxes a person is a member of, or null when nobody with that id is on the instance.
+ * For owners and administrators: the members of every mailbox, which they read one mailbox at a
+ * time (`listMembers`), asked by the person. Nothing of a mailbox's mail or settings.
+ */
+export async function listMailboxesOf(
+	db: D1Database,
+	userId: string,
+): Promise<PersonMailbox[] | null> {
+	const person = await db
+		.prepare(`select 1 from "instance_roles" where "user_id" = ?1`)
+		.bind(userId)
+		.first();
+	if (person === null) return null;
+	const result = await db
+		.prepare(
+			`select m."address", m."display_name", s."role", s."created_at"
+			 from "memberships" s join "mailboxes" m on m."id" = s."mailbox_id"
+			 where s."user_id" = ?1 order by m."address" limit 500`,
+		)
+		.bind(userId)
+		.all<{ address: string; display_name: string; role: string; created_at: string }>();
+	const out: PersonMailbox[] = [];
+	for (const row of result.results) {
+		if (isMailboxRole(row.role))
+			out.push({
+				address: row.address,
+				name: row.display_name,
+				role: row.role,
+				addedAt: row.created_at,
+			});
+	}
+	return out;
+}
+
 export interface MemberView {
 	readonly userId: string;
 	readonly name: string;
