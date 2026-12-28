@@ -18,14 +18,14 @@ allowBuilds:
 # here once, exactly; a package names it as "catalog:". scripts/pins.ts holds both.
 catalog:
   "@ai-sdk/provider": 4.0.43
-  "@ai-sdk/react": 4.0.210
+  "@ai-sdk/react": 4.0.216
   "@better-auth/passkey": 1.7.29
   "@biomejs/biome": 2.6.11
-  "@cloudflare/ai-chat": 0.12.6
+  "@cloudflare/ai-chat": 0.13.0
   "@cloudflare/kumo": 2.20.0
   "@cloudflare/vite-plugin": 1.72.2
   "@cloudflare/vitest-plugin": 1.11.3
-  "@modelcontextprotocol/sdk": 1.32.2
+  "@modelcontextprotocol/sdk": 1.32.3
   "@modelcontextprotocol/server": 2.6.0
   "@phosphor-icons/react": 2.1.10
   "@playwright/test": 1.66.0
@@ -47,8 +47,8 @@ catalog:
   "@types/react": 19.3.3
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.3.1
-  agents: 0.37.1
-  ai: 7.1.14
+  agents: 0.38.1
+  ai: 7.1.20
   better-auth: 1.7.29
   dompurify: 3.5.1
   drizzle-orm: 0.45.4
