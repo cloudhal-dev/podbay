@@ -105,12 +105,14 @@ test("the home page of an instance with configured addresses links to the person
 	await page.goto("/");
 	await expect(page.getByText(mailbox).first()).toBeVisible();
 	await expect.poll(() => made).toEqual([theirs]);
-	const links = page.locator('a[href^="/mailbox/"]');
-	expect(await links.evaluateAll((all) => all.map((link) => link.getAttribute("href")))).toEqual([
-		`/mailbox/${mailboxId}`,
-	]);
+	// Other tests of the run make mailboxes for this person too: each is there by its id.
+	const links = await page
+		.locator('a[href^="/mailbox/"]')
+		.evaluateAll((all) => all.map((link) => link.getAttribute("href") ?? ""));
+	expect(links).toContain(`/mailbox/${mailboxId}`);
+	expect(links.filter((href) => !/^\/mailbox\/mbx_[0-9a-f-]+$/.test(href))).toEqual([]);
 	await expect(page.getByText(theirs)).toHaveCount(0);
-	await links.click();
+	await page.locator(`a[href="/mailbox/${mailboxId}"]`).click();
 	await expect.poll(() => new URL(page.url()).pathname).toBe(`/mailbox/${mailboxId}/emails/inbox`);
 });
 
