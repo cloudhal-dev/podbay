@@ -106,10 +106,13 @@ test("an answer starts with the signature for answers, above the quoted text, an
 	page,
 }) => {
 	const subject = `Behaviour: signed answer ${Date.now().toString(36)}`;
-	const res = await fetch(`${BASE}/cdn-cgi/local/email?from=ada@sender.test&to=${encodeURIComponent(MAILBOX)}`, {
-		method: "POST",
-		body: mime({ subject, to: MAILBOX, html: "<p>A question for the desk</p>" }),
-	});
+	const res = await fetch(
+		`${BASE}/cdn-cgi/local/email?from=ada@sender.test&to=${encodeURIComponent(MAILBOX)}`,
+		{
+			method: "POST",
+			body: mime({ subject, to: MAILBOX, html: "<p>A question for the desk</p>" }),
+		},
+	);
 	expect(res.status, "delivering a message").toBe(200);
 	await page.goto(`/mailbox/${box()}/emails/inbox`);
 	await row(page, subject).click();
