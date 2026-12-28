@@ -66,13 +66,7 @@ export const RETRY_SECONDS_PER_ATTEMPT = 30;
 
 /** What became of one pointer. */
 export type Consumed =
-	| "filed"
-	| "gone"
-	| "no_mailbox"
-	| "busy"
-	| "dropped"
-	| "interrupted"
-	| "unparsed";
+	"filed" | "gone" | "no_mailbox" | "busy" | "dropped" | "interrupted" | "unparsed";
 
 /** What the assistant is told about a new message, when it is switched on. */
 interface Wake {

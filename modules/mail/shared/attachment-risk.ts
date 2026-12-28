@@ -12,13 +12,7 @@
  */
 
 export type AttachmentRiskKind =
-	| "program"
-	| "script"
-	| "macro"
-	| "active"
-	| "shortcut"
-	| "container"
-	| "deceptive";
+	"program" | "script" | "macro" | "active" | "shortcut" | "container" | "deceptive";
 
 export interface AttachmentRisk {
 	readonly kind: AttachmentRiskKind;
