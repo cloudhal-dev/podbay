@@ -71,6 +71,9 @@ interface UIState {
 	// Agent panel
 	isAgentPanelOpen: boolean;
 	toggleAgentPanel: () => void;
+
+	/** Lets go of everything that is one person's mail: what is written, answered, open or dragged. */
+	forgetMail: () => void;
 }
 
 export const useUIStore = create<UIState>((set, get) => ({
@@ -113,4 +116,14 @@ export const useUIStore = create<UIState>((set, get) => ({
 	setShortcutHelpOpen: (open) => set({ isShortcutHelpOpen: open }),
 
 	toggleAgentPanel: () => set({ isAgentPanelOpen: !get().isAgentPanelOpen }),
+
+	forgetMail: () =>
+		set({
+			selectedEmailId: null,
+			lastUndo: null,
+			dragged: [],
+			isComposing: false,
+			composePlacement: "window",
+			composeOptions: { mode: "new", originalEmail: null },
+		}),
 }));
