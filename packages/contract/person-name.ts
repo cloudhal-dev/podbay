@@ -14,13 +14,14 @@ export const MAX_PERSON_NAME = 120;
 
 /** Controls, format characters but the two joiners, lone surrogates, private use, separators. */
 const REFUSED = /(?![\u200c\u200d])[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}]/u;
+/** Letters and a mark that are never drawn: with one, two names look the same and are not. */
+const UNSEEN = /\u115f|\u1160|\u3164|\uffa0|\u034f/u;
 /** A letter or a number that is drawn: a name of nothing else would look empty. */
 const SEEN = /(?!\p{Default_Ignorable_Code_Point})[\p{L}\p{N}]/u;
 
 /** The name as it is kept, or `null` when it is not one. */
 export function personName(given: string): string | null {
 	const name = given.trim();
-	return [...name].length <= MAX_PERSON_NAME && SEEN.test(name) && !REFUSED.test(name)
-		? name
-		: null;
+	const refused = REFUSED.test(name) || UNSEEN.test(name) || !SEEN.test(name);
+	return refused || [...name].length > MAX_PERSON_NAME ? null : name;
 }

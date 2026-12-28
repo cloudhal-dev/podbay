@@ -61,6 +61,11 @@ describe("a person's name", () => {
 			["a tag character", "\u{e0041}"],
 			["a lone surrogate", "\ud800"],
 			["a private character", "\ue000"],
+			["a Hangul filler", "\u3164"],
+			["a halfwidth Hangul filler", "\uffa0"],
+			["a filler of an initial", "\u115f"],
+			["a filler of a vowel", "\u1160"],
+			["a grapheme joiner", "\u034f"],
 		];
 		for (const [what, character] of refused) {
 			expect(personName(`Ada${character}Lovelace`), what).toBeNull();
