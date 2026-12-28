@@ -236,8 +236,8 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "GET", path: `${M}/emails/:id/original`, right: "mailbox.read" },
 	{ method: "POST", path: `${M}/emails/:id/original/download`, right: "mailbox.read" },
 
-	{ method: "GET", path: `${M}/threads/:threadId`, right: "mailbox.read" },
-	{ method: "POST", path: `${M}/threads/:threadId/read`, right: "mailbox.write" },
+	{ method: "GET", path: `${M}/emails/:id/thread`, right: "mailbox.read" },
+	{ method: "POST", path: `${M}/emails/:id/thread/read`, right: "mailbox.write" },
 
 	// The places of a mailbox are fixed: nobody makes, renames or removes one (ADR-0007).
 	{ method: "GET", path: `${M}/folders`, right: "mailbox.read" },

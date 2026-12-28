@@ -164,7 +164,7 @@ export default function MailboxesPage() {
 							)}
 							<DropdownMenu.LinkItem
 								icon={ListMagnifyingGlassIcon}
-								render={<Link to="/admin/audit" search={{ mailbox: mailbox.address }} />}
+								render={<Link to="/admin/audit" search={{ mailbox: mailbox.id }} />}
 							>
 								{t("Audit log")}
 							</DropdownMenu.LinkItem>

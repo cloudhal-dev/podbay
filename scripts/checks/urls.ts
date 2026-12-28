@@ -7,6 +7,8 @@
  *   token of a link. An address, a name or a search is sent in the body.
  * - A query parameter the Worker reads is one of `ASKED_FOR`. It is read by its name written out,
  *   so that this check can see it; the helpers that take the name are called with one.
+ * - A path the app asks for is written with `at` (`packages/client/paths.ts`), which makes every
+ *   value one segment of it: the path that is asked for is the one written in the code.
  */
 import { type Check, read, repoFiles } from "./lib.ts";
 
@@ -27,7 +29,6 @@ export const NAMED_BY: ReadonlySet<string> = new Set([
 	"mailbox",
 	"mailboxId",
 	"templateId",
-	"threadId",
 	// The proof in an invitation or a recovery link.
 	"token",
 	"userId",
@@ -39,7 +40,6 @@ export const ASKED_FOR: ReadonlySet<string> = new Set([
 	"limit",
 	"order",
 	"page",
-	"thread_id",
 	"threaded",
 ]);
 
@@ -47,6 +47,11 @@ const TABLE = "packages/auth/route-table.ts";
 
 /** The one file with helpers that are handed a parameter's name, and those helpers. */
 const HELPERS = { file: "modules/mail/worker/router.ts", named: "intQuery|boolQuery" } as const;
+
+const HELPER_BODIES = new RegExp(
+	`^(?:function (?:${HELPERS.named})\\(|const (?:${HELPERS.named}) = )[\\s\\S]*?^\\}`,
+	"gm",
+);
 
 const WORKER =
 	/^(apps\/podbay\/(workers|shared)|packages\/(auth|contract|platform)|modules\/[^/]+\/(worker|shared))\/.*\.ts$/;
@@ -81,11 +86,12 @@ export function queryProblems(file: string, text: string): string[] {
 		if (!ASKED_FOR.has(name))
 			say(`reads \`${name}\` from the URL; what a person asks for is sent in the body`);
 	};
-	for (const [, asked = ""] of text.matchAll(/\breq\s*\.\s*query\(\s*([^)]*?)\s*\)/g)) {
+	// The helpers' own reading of the name they are handed: their calls are looked at below.
+	const outside = file === HELPERS.file ? text.replace(HELPER_BODIES, "") : text;
+	for (const [, asked = ""] of outside.matchAll(/\breq\s*\.\s*query\(\s*([^)]*?)\s*\)/g)) {
 		const name = /^["'`](\w+)["'`]$/.exec(asked)?.[1];
 		if (name !== undefined) allowed(name);
-		else if (!(file === HELPERS.file && asked === "key"))
-			say("reads the URL's query without the parameter's name written out");
+		else say("reads the URL's query without the parameter's name written out");
 	}
 	if (/\breq\s*\.\s*queries\(|\bsearchParams\b/.test(text))
 		say("reads the URL's query past `req.query`");
@@ -100,12 +106,33 @@ export function queryProblems(file: string, text: string): string[] {
 	return problems;
 }
 
+const APP = /^(apps\/podbay\/app|packages\/client|modules\/[^/]+\/app)\/.*\.tsx?$/;
+
+/** The paths of the Worker a file of the app makes with a value in them and without `at`. */
+export function appProblems(file: string, text: string): string[] {
+	if (!APP.test(file)) return [];
+	const made = [
+		...text.matchAll(/(?<!\bat)`[^`\n]*?\/(?:api|agents|mcp)\/[^`]*?\$\{[^`]*`/g),
+		...text.matchAll(/["']\/(?:api|agents|mcp)\/[^"'\n]*["']\s*\+/g),
+	];
+	return made.map(
+		([written]) =>
+			`${file}: ${written.slice(0, 60)} puts a value into a path by hand; write it with \`at\` of @podbay/client/paths`,
+	);
+}
+
 export const check: Check = {
 	name: "urls",
 	run() {
 		return [
 			...pathProblems(pathsIn(read(TABLE))),
-			...repoFiles().flatMap((file) => (WORKER.test(file) ? queryProblems(file, read(file)) : [])),
+			...repoFiles().flatMap((file) =>
+				WORKER.test(file)
+					? queryProblems(file, read(file))
+					: APP.test(file)
+						? appProblems(file, read(file))
+						: [],
+			),
 		];
 	},
 };

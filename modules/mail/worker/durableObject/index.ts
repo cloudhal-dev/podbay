@@ -46,7 +46,7 @@ import type { AttachmentData, EmailData, GetEmailsOptions } from "./shapes";
 import * as snooze from "./snooze";
 import * as storing from "./storing";
 import * as submissions from "./submissions";
-import { threadOfReferences, threadOfSubject } from "./threads";
+import { threadOf, threadOfReferences, threadOfSubject } from "./threads";
 
 /** What a method answers for a message that waits to leave: nothing else changes it. */
 const SCHEDULED = "scheduled" as const;
@@ -185,8 +185,8 @@ export class MailboxDO extends DurableObject<Env> {
 	}
 
 	/** Count total emails matching the given filters (for pagination). */
-	async countEmails(options: { folder?: string; thread_id?: string } = {}) {
-		const { folder, thread_id } = options;
+	async countEmails(options: { folder?: string } = {}) {
+		const { folder } = options;
 		const conditions: string[] = [];
 		const params: (string | number)[] = [];
 
@@ -195,10 +195,6 @@ export class MailboxDO extends DurableObject<Env> {
 			params.push(folder);
 		}
 
-		if (thread_id) {
-			conditions.push(`thread_id = ?${params.length + 1}`);
-			params.push(thread_id);
-		}
 
 		const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 		const row = [
@@ -240,6 +236,10 @@ export class MailboxDO extends DurableObject<Env> {
 		// The key of the original stays here: the answer says `has_original` (ADR-0015).
 		const one = originals.shownMessage({ ...email, read: !!email.read, starred: !!email.starred });
 		return this.#shown([{ ...one, attachments: emailAttachments }])[0] ?? null;
+	}
+
+	async threadOf(emailId: string) {
+		return threadOf(this.ctx.storage.sql, emailId);
 	}
 
 	/** A thread's messages with their bodies and files, in two queries rather than one a message. */

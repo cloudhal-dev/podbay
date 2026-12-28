@@ -69,6 +69,7 @@ export const READING: readonly string[] = [
 	"rowsLeft",
 	"searchEmails",
 	"searchIndexing",
+	"threadOf",
 	"waitingArrivals",
 	"webSocketClose",
 	"webSocketMessage",

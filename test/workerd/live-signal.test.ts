@@ -225,7 +225,7 @@ describe("what is told", () => {
 				"/emails?folder=inbox&threaded=true",
 				`/emails/${first}`,
 				`/emails/${first}/original`,
-				`/threads/${first}`,
+				`/emails/${first}/thread`,
 				"/folders",
 				"/labels",
 				`/search?query=${MARK}`,
@@ -240,17 +240,11 @@ describe("what is told", () => {
 		await step("marked read", ["mail"], () => ok(put(`/emails/${first}`, { read: true })));
 		await step("starred", ["mail"], () => ok(put(`/emails/${first}`, { starred: true })));
 		await step("a change that names nothing", [], () => ok(put(`/emails/${first}`, {})));
-		const thread = await inObject(address, (state) =>
-			String(
-				[...state.storage.sql.exec(`SELECT thread_id FROM emails WHERE id = ?`, filed)][0]
-					?.thread_id,
-			),
-		);
 		await step("a conversation read", ["mail"], () =>
-			ok(owner.post(`${base}/threads/${thread}/read`)),
+			ok(owner.post(`${base}/emails/${filed}/thread/read`)),
 		);
 		await step("a conversation that is read already", [], () =>
-			ok(owner.post(`${base}/threads/${thread}/read`)),
+			ok(owner.post(`${base}/emails/${filed}/thread/read`)),
 		);
 		await step("moved", ["mail"], () =>
 			ok(owner.post(`${base}/emails/${first}/move`, { folderId: "archive" })),
@@ -459,11 +453,13 @@ describe("what is told", () => {
 		await step("a message that is not there", [], () => ok(del(`/emails/${doomed}`), 404));
 		await step("Trash emptied", ["mail"], async () => {
 			const emptied = await json<{ deleted: number }>(
-				await ok(owner.post(`${base}/folders/trash/empty`)),
+				await ok(owner.post(`${base}/folders/trash/empty`, {})),
 			);
 			expect(emptied.deleted).toBeGreaterThan(0);
 		});
-		await step("an empty place emptied", [], () => ok(owner.post(`${base}/folders/trash/empty`)));
+		await step("an empty place emptied", [], () =>
+			ok(owner.post(`${base}/folders/trash/empty`, {})),
+		);
 
 		// ── Settings, and what is not one of the four kinds ──
 		await step("the settings saved", ["settings"], async () =>

@@ -110,7 +110,6 @@ app.get("/api/v1/config", (c) => {
 
 app.get("/api/v1/mailboxes/:mailboxId/emails", async (c: AppContext) => {
 	const folder = c.req.query("folder");
-	const thread_id = c.req.query("thread_id");
 	const threaded = boolQuery(c, "threaded");
 	const page = intQuery(c, "page");
 	const limit = intQuery(c, "limit");
@@ -126,13 +125,12 @@ app.get("/api/v1/mailboxes/:mailboxId/emails", async (c: AppContext) => {
 	}
 	const emails = await stub.getEmails({
 		folder,
-		thread_id,
 		page,
 		limit,
 		order,
 	});
 	if (folder) {
-		const totalCount = await stub.countEmails({ folder, thread_id });
+		const totalCount = await stub.countEmails({ folder });
 		return c.json({ emails, totalCount });
 	}
 	return c.json(emails);
@@ -201,14 +199,18 @@ app.post("/api/v1/mailboxes/:mailboxId/emails/:id/move", async (c: AppContext) =
 
 // -- Threads --------------------------------------------------------
 
-app.get("/api/v1/mailboxes/:mailboxId/threads/:threadId", async (c: AppContext) => {
+// A conversation is named by a message in it: its own name can be a text its first sender chose,
+// which is no part of a path (ADR-0049, decision 4).
+app.get("/api/v1/mailboxes/:mailboxId/emails/:id/thread", async (c: AppContext) => {
 	const stub = c.var.mailboxStub;
-	const messages = await mailboxQueries(stub).getThreadEmails(c.req.param("threadId") ?? "");
+	const thread = await stub.threadOf(c.req.param("id") ?? "");
+	const messages = thread === null ? [] : await mailboxQueries(stub).getThreadEmails(thread);
 	return c.json(await withRemoteImages(stub, messages.map(withoutFileKeys)));
 });
 
-app.post("/api/v1/mailboxes/:mailboxId/threads/:threadId/read", async (c: AppContext) => {
-	await c.var.mailboxStub.markThreadRead(c.req.param("threadId") ?? "");
+app.post("/api/v1/mailboxes/:mailboxId/emails/:id/thread/read", async (c: AppContext) => {
+	const thread = await c.var.mailboxStub.threadOf(c.req.param("id") ?? "");
+	if (thread !== null) await c.var.mailboxStub.markThreadRead(thread);
 	return c.json({ status: "marked_read" });
 });
 

@@ -196,7 +196,7 @@ describe("the mark", () => {
 			);
 			expect(one.phishing, who).toEqual({ at });
 			const thread = await json<{ id: string; phishing: unknown }[]>(
-				await as(who).fetch(`${M}/threads/${one.thread_id}`),
+				await as(who).fetch(`${M}/emails/${id}/thread`),
 			);
 			expect(thread.find((message) => message.id === id)?.phishing).toEqual({ at });
 			const lines = await json<{ emails: { id: string; subject: string; phishing: unknown }[] }>(
@@ -227,9 +227,8 @@ describe("the mark", () => {
 		expect(body).not.toContain("phishing_reported_by");
 		expect(body).not.toContain("phishing_reported_at");
 		// The conversation is read row by row, every column of each: the route a person reads it by.
-		const thread = (JSON.parse(body) as { thread_id: string }).thread_id;
 		for (const route of [
-			`${M}/threads/${thread}`,
+			`${M}/emails/${id}/thread`,
 			`${M}/emails?folder=spam`,
 			`${M}/emails?folder=spam&threaded=true`,
 			`${M}/search?query=${encodeURIComponent("Who reported me")}&folder=spam`,
@@ -320,7 +319,7 @@ describe("B2: a reported message's remote images are never shown by the list", (
 		);
 		expect(one.remote_images).toBeUndefined();
 		const thread = await json<{ id: string; remote_images?: string }[]>(
-			await as("owner").fetch(`${M}/threads/${one.thread_id}`),
+			await as("owner").fetch(`${M}/emails/${id}/thread`),
 		);
 		expect(thread.find((message) => message.id === id)?.remote_images).toBeUndefined();
 		await as("owner").fetch(`${M}/image-senders`, {

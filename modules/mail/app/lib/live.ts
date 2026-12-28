@@ -20,6 +20,7 @@
  * - a refetch at once for the first message, then at most once a second;
  * - a version it does not know: no connection, and the app goes on asking.
  */
+import { at } from "@podbay/client/paths";
 import {
 	LIVE_CLOSED,
 	LIVE_LIMITS,
@@ -62,7 +63,7 @@ export function liveWait(failures: number, random: number): number {
 /** The address of a mailbox's connection: the app's own host, and never a token. */
 export function liveUrl(mailboxId: string, page: { protocol: string; host: string }): string {
 	const scheme = page.protocol === "https:" ? "wss:" : "ws:";
-	return `${scheme}//${page.host}/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/live`;
+	return `${scheme}//${page.host}${at`/api/v1/mailboxes/${mailboxId}/live`}`;
 }
 
 /** As much of a WebSocket as the connection uses. */

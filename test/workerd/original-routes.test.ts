@@ -213,15 +213,13 @@ describe("showing the original", () => {
 	});
 
 	it("never puts the key of an original into an answer", async () => {
-		const thread = String((await rowOf(SUBJECT)).thread_id);
 		const answers = await Promise.all(
 			[
 				`${M}/emails/${id}`,
 				`${M}/emails/${id}/original`,
 				`${M}/emails?folder=inbox&limit=100`,
 				`${M}/emails?folder=inbox&threaded=true&limit=100`,
-				`${M}/emails?thread_id=${encodeURIComponent(thread)}`,
-				`${M}/threads/${encodeURIComponent(thread)}`,
+				`${M}/emails/${id}/thread`,
 				`${M}/search?query=${encodeURIComponent("Shown as")}`,
 				`${M}/folders`,
 			].map(async (path) => {

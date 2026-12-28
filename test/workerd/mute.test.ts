@@ -115,7 +115,7 @@ describe("muting", () => {
 			const one = await json<{ muted: boolean }>(await as(who).fetch(`${M}/emails/${first}`));
 			expect(one.muted, who).toBe(true);
 			const thread = await json<{ id: string; muted: boolean }[]>(
-				await as(who).fetch(`${M}/threads/${first}`),
+				await as(who).fetch(`${M}/emails/${first}/thread`),
 			);
 			expect(thread.every((message) => message.muted)).toBe(true);
 			const found = await json<{ emails: { id: string }[]; totalCount: number }>(

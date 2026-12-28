@@ -93,3 +93,9 @@ export function threadOfSubject(
 	}
 	return null;
 }
+
+/** The conversation a message is in, or `null` for no such message or one without a name. */
+export function threadOf(sql: SqlStorage, emailId: string): string | null {
+	const name = [...sql.exec(`SELECT thread_id FROM emails WHERE id = ?1`, emailId)][0]?.thread_id;
+	return name == null ? null : String(name);
+}

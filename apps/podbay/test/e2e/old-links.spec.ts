@@ -12,7 +12,7 @@
  * - no request carries the address: the fixture holds that for every test, and it is seen here
  *   to fail for one that would.
  */
-import { expect, saysTooMuch, test } from "./fixtures.ts";
+import { expect, mime, saysTooMuch, test } from "./fixtures.ts";
 
 test("a page saved with the mailbox's address opens under its id, and Back does not return to it", async ({
 	page,
@@ -74,4 +74,31 @@ test("an address of no mailbox of the person's opens nothing, and is sent nowher
 	expect(saysTooMuch("/api/v1/mailboxes/nobody%40example.com/folders")).toBe(true);
 	expect(saysTooMuch("/api/v1/mailboxes/mbx_1/search?query=plan")).toBe(true);
 	expect(saysTooMuch("/api/v1/mailboxes/mbx_1/emails?folder=inbox&page=1")).toBe(false);
+});
+
+test("a conversation the mailbox never held the start of is asked for by a message in it", async ({
+	page,
+	app,
+}) => {
+	await app.signIn();
+	// Its name in the mailbox is the id its first sender's program gave it, here an address.
+	for (const nth of ["first", "second"])
+		await app.deliver(
+			mime({
+				subject: "Re: Something from elsewhere",
+				to: app.account.mailbox,
+				text: `The ${nth} answer.`,
+				inReplyTo: "jane@elsewhere.test",
+			}),
+		);
+	await expect(async () => {
+		await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
+		await expect(page.getByText("The second answer.").first()).toBeVisible({ timeout: 2_000 });
+	}).toPass();
+	await app.openMessage("Something from elsewhere");
+	const read = /\/emails\/[0-9a-f-]+\/thread\/read$/;
+	await expect
+		.poll(() => app.watch.asked.some((asked) => read.test(asked)), "marked read")
+		.toBe(true);
+	expect(app.watch.asked.filter((asked) => asked.includes("elsewhere"))).toEqual([]);
 });

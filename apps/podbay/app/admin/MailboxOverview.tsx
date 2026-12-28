@@ -96,6 +96,7 @@ export default function MailboxOverview({
 					<RecentEntries
 						title={t("What was last done to it")}
 						filter={{ mailbox: address }}
+						page={{ mailbox: mailbox.id }}
 						none={t("The audit log has nothing about it.")}
 					/>
 				</div>

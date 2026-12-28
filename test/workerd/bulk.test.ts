@@ -678,7 +678,7 @@ describe("taking a deed back", () => {
 		expect(await recorded()).toEqual(["emptied", "stays"]);
 
 		await box.sql((sql) => sql.exec(`UPDATE emails SET folder_id = 'inbox' WHERE id = 'stays'`));
-		expect((await as("owner").post(`${box.base}/folders/trash/empty`)).status).toBe(200);
+		expect((await as("owner").post(`${box.base}/folders/trash/empty`, {})).status).toBe(200);
 		expect(await recorded()).toEqual(["stays"]);
 		// What is left of the record is the place and the marks a message had: no content.
 		expect(

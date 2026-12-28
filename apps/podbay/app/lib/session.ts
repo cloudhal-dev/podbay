@@ -1,6 +1,7 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { at } from "@podbay/client/paths";
 import { ApiError } from "@podbay/client/requests";
 import type { StorageLimit, StorageLimitSetting } from "@podbay/contract/storage-limit";
 import { closeLive, forgetAllSearches, useUIStore } from "@podbay/mail/app";
@@ -239,7 +240,7 @@ export function invite(email: string, role: "admin" | "member"): Promise<Created
 /** The address an invitation link is for, or null when the link is not valid any more. */
 export async function invitationFor(token: string): Promise<{ email: string } | null> {
 	try {
-		return await call<{ email: string }>(`/api/invitations/${encodeURIComponent(token)}`);
+		return await call<{ email: string }>(at`/api/invitations/${token}`);
 	} catch (error) {
 		if (error instanceof ApiError && error.status === 404) return null;
 		throw error;
@@ -247,7 +248,7 @@ export async function invitationFor(token: string): Promise<{ email: string } | 
 }
 
 export function acceptInvitation(token: string, name: string, password: string): Promise<unknown> {
-	return call(`/api/invitations/${encodeURIComponent(token)}/accept`, {
+	return call(at`/api/invitations/${token}/accept`, {
 		method: "POST",
 		body: JSON.stringify({ name, password }),
 	});
@@ -276,7 +277,7 @@ export interface PersonMailbox {
 
 /** The mailboxes a person is a member of. For owners and administrators; no mail. */
 export function listMailboxesOf(userId: string): Promise<PersonMailbox[]> {
-	return call(`/api/v1/users/${encodeURIComponent(userId)}/mailboxes`);
+	return call(at`/api/v1/users/${userId}/mailboxes`);
 }
 
 /** The instance's figures (ADR-0019): counts, and its activity by kind and day. No mail. */
@@ -331,7 +332,7 @@ export function listInvitations(): Promise<Invitation[]> {
 
 /** Withdraws an invitation that waits: its link stops working. */
 export function withdrawInvitation(id: string): Promise<unknown> {
-	return call(`/api/v1/invitations/${encodeURIComponent(id)}`, { method: "DELETE" });
+	return call(at`/api/v1/invitations/${id}`, { method: "DELETE" });
 }
 
 export interface RecoveryLink {
@@ -343,7 +344,7 @@ export interface RecoveryLink {
 
 /** A recovery link for another person, to pass on by a channel you trust. */
 export function issueRecovery(userId: string): Promise<RecoveryLink> {
-	return call(`/api/v1/users/${encodeURIComponent(userId)}/recovery`, {
+	return call(at`/api/v1/users/${userId}/recovery`, {
 		method: "POST",
 		body: "{}",
 	});
@@ -357,7 +358,7 @@ export function issueOwnerRecovery(token: string, email: string): Promise<Recove
 /** The address a recovery link is for, or null when the link is not valid any more. */
 export async function recoveryFor(token: string): Promise<{ email: string } | null> {
 	try {
-		return await call<{ email: string }>(`/api/recovery/${encodeURIComponent(token)}`);
+		return await call<{ email: string }>(at`/api/recovery/${token}`);
 	} catch (error) {
 		if (error instanceof ApiError && error.status === 404) return null;
 		throw error;
@@ -365,7 +366,7 @@ export async function recoveryFor(token: string): Promise<{ email: string } | nu
 }
 
 export function redeemRecovery(token: string, password: string): Promise<unknown> {
-	return call(`/api/recovery/${encodeURIComponent(token)}`, {
+	return call(at`/api/recovery/${token}`, {
 		method: "POST",
 		body: JSON.stringify({ password }),
 	});

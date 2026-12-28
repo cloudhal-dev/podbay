@@ -39,7 +39,8 @@ places.post(`${M}/folders/:folderId/empty`, async (c) => {
 	if (!EMPTIABLE.includes(place)) {
 		return c.json({ error: "Only Trash and Spam can be emptied.", code: "NOT_EMPTIABLE" }, 400);
 	}
-	const body = EmptyRequestSchema.safeParse(await c.req.json().catch(() => ({})));
+	// Everything in the place is asked for in words, `{}`: a request without a body deletes nothing.
+	const body = EmptyRequestSchema.safeParse(await c.req.json().catch(() => null));
 	if (!body.success) return c.json(INVALID, 400);
 	const { ids, unit, filter, expect } = body.data;
 	if (ids !== undefined && filter !== undefined) return c.json(INVALID, 400);

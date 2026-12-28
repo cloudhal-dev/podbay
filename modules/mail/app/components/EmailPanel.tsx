@@ -79,7 +79,7 @@ export default function EmailPanel({
 }: EmailPanelProps) {
 	const { mailboxId, folder } = useParams({ strict: false });
 	const asked = useEmail(mailboxId, emailId);
-	const askedThread = useThreadReplies(mailboxId, (asked.data as Email | undefined)?.thread_id);
+	const askedThread = useThreadReplies(mailboxId, asked.data as Email | undefined);
 	/**
 	 * Whether the mailbox has answered for this conversation since it was opened (ADR-0034): a copy
 	 * the app kept from before may predate a report, so the pictures of a sender wait for a fresh

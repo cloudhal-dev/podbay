@@ -115,6 +115,8 @@ describe("emptying a place", () => {
 		expect((await empty("reader", "trash")).status).toBe(403);
 		expect((await empty("outsider", "trash")).status).toBe(404);
 		expect((await empty("owner", "trash", { before: "yesterday" })).status).toBe(400);
+		// Everything there is asked for in words, `{}`: a request that says nothing deletes nothing.
+		expect((await as("owner").post(`${M}/folders/trash/empty`)).status).toBe(400);
 
 		expect(await count("emails", "folder_id = 'inbox'")).toBe(3);
 		expect(await count("emails", "folder_id = 'trash'")).toBe(2);

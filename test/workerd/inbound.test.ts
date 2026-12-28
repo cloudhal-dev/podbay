@@ -167,6 +167,33 @@ describe("conversations", () => {
 		]);
 	});
 
+	it("gives a conversation by the id of a message in it, and marks that one read", async () => {
+		// Its name is a text its sender wrote, which no path carries (ADR-0049, decision 4).
+		const base = `/api/v1/mailboxes/{${THREADS}}`;
+		const list = await request(`${base}/emails?folder=inbox`, { cookie });
+		const { emails } = (await list.json()) as {
+			emails: { id: string; subject: string; thread_id: string; read: boolean }[];
+		};
+		const [one, other] = emails.filter((row) => row.subject === "Re: Elsewhere");
+		expect(one?.thread_id).toBe("never-here@sender.test");
+		const asked = (id: string) => request(`${base}/emails/${id}/thread`, { cookie });
+		const thread = (await (await asked(one?.id ?? "")).json()) as { id: string }[];
+		expect(thread.map((row) => row.id).sort()).toEqual([one?.id, other?.id].sort());
+		// Its own name is not a message's id, and names nothing.
+		expect(await (await asked(encodeURIComponent("never-here@sender.test"))).json()).toEqual([]);
+
+		const res = await request(`${base}/emails/${other?.id}/thread/read`, {
+			method: "POST",
+			cookie,
+		});
+		expect(res.status).toBe(200);
+		const after = (await (await request(`${base}/emails?folder=inbox`, { cookie })).json()) as {
+			emails: { subject: string; read: boolean }[];
+		};
+		for (const row of after.emails)
+			expect(row.read, row.subject).toBe(row.subject === "Re: Elsewhere");
+	});
+
 	it("takes a flood of references without failing", async () => {
 		const many = Array.from({ length: 400 }, (_v, n) => `<flood-${n}@evil.test>`).join(" ");
 		await send({ Subject: "Flood", "Message-ID": "<flood@evil.test>", References: many });

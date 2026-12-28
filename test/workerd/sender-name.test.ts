@@ -185,21 +185,16 @@ describe("B1: the name in From is kept once, cleaned, when the message is filed"
 
 describe("the answers carry the name, asked again", () => {
 	let id = "";
-	let thread = "";
 
 	beforeAll(async () => {
 		id = await arrives(`"Ilse Brandt" <${ILSE}>`, "Quarterly figures");
-		thread = String(
-			(await rows<{ thread_id: string }>(`SELECT thread_id FROM emails WHERE id = ?1`, DESK, id))[0]
-				?.thread_id,
-		);
 	});
 
 	it("a message, its conversation, a list and a search all say it, to every member", async () => {
 		for (const who of ["owner", "reader"]) {
 			const one = await json<Answer>(await as(who).fetch(`${M}/emails/${id}`));
 			expect(one.sender_name, who).toBe("Ilse Brandt");
-			const conversation = await json<Answer[]>(await as(who).fetch(`${M}/threads/${thread}`));
+			const conversation = await json<Answer[]>(await as(who).fetch(`${M}/emails/${id}/thread`));
 			expect(conversation.find((message) => message.id === id)?.sender_name).toBe("Ilse Brandt");
 			const list = await json<{ emails: Answer[] }>(
 				await as(who).fetch(`${M}/emails?folder=inbox`),
@@ -218,7 +213,7 @@ describe("the answers carry the name, asked again", () => {
 	});
 
 	it("no answer carries the stored column under another form", async () => {
-		const text = await (await as("owner").fetch(`${M}/threads/${thread}`)).text();
+		const text = await (await as("owner").fetch(`${M}/emails/${id}/thread`)).text();
 		expect(text.match(/"sender_name"/g)).toHaveLength(1);
 	});
 
@@ -234,7 +229,7 @@ describe("the answers carry the name, asked again", () => {
 		expect(lines.emails.find((one) => one.subject === "Quarterly figures")?.sender_names).toEqual(
 			{},
 		);
-		const raw = await (await as("owner").fetch(`${M}/threads/${thread}`)).text();
+		const raw = await (await as("owner").fetch(`${M}/emails/${id}/thread`)).text();
 		expect(raw).not.toContain("\\u202e");
 		expect(raw).not.toContain("‮");
 		await inMailbox((sql) =>

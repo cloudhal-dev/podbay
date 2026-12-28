@@ -468,7 +468,7 @@ describe("deleting", () => {
 		}
 		let answer = { more: true, deleted: 0 };
 		for (let calls = 0; answer.more && calls < 10; calls++) {
-			answer = await json<typeof answer>(await as("owner").post(`${M}/folders/trash/empty`));
+			answer = await json<typeof answer>(await as("owner").post(`${M}/folders/trash/empty`, {}));
 		}
 		expect(answer.more).toBe(false);
 		expect(await left([...first.keys, ...second.keys])).toEqual([]);
