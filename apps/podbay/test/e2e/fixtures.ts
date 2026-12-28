@@ -171,8 +171,10 @@ function record(): void {
 	});
 	window.addEventListener("message", (event) => {
 		const data = event.data as { __emailIframeHeight?: boolean } | null;
-		// The one message the mail frame is meant to send is its height.
-		if (data && typeof data === "object" && data.__emailIframeHeight === true) return;
+		// The one message the mail frame is meant to send is its height. The frame is sandboxed, so
+		// its origin says "null": the same message from any other origin is written down.
+		const height = data !== null && typeof data === "object" && data.__emailIframeHeight === true;
+		if (event.origin === "null" && height) return;
 		state.messages.push(event.data);
 	});
 }

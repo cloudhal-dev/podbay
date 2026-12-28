@@ -9,8 +9,7 @@
  */
 
 export type Unsubscribe =
-	| { kind: "web"; url: string; host: string }
-	| { kind: "mail"; address: string; subject: string };
+	{ kind: "web"; url: string; host: string } | { kind: "mail"; address: string; subject: string };
 
 const LONGEST = 2000;
 const ADDRESS = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;

@@ -142,7 +142,7 @@ export default function SnoozeMenu({
 						/>
 					}
 				/>
-				<DropdownMenu.Content>
+				<DropdownMenu.Content align="center">
 					<DropdownMenu.Group>
 						<DropdownMenu.Label>{t("Snooze until")}</DropdownMenu.Label>
 						<SnoozeChoices onSnooze={onSnooze} onPick={() => setPicking(true)} />

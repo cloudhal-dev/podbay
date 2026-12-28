@@ -13,9 +13,7 @@ import { type ComposeOptions, useUIStore } from "./useUIStore";
 
 /** How a message is sent: as a new one, or as an answer to or a forward of another. */
 export type SendRoute =
-	| { kind: "new" }
-	| { kind: "reply"; emailId: string }
-	| { kind: "forward"; emailId: string };
+	{ kind: "new" } | { kind: "reply"; emailId: string } | { kind: "forward"; emailId: string };
 
 export interface SendRequest {
 	route: SendRoute;
