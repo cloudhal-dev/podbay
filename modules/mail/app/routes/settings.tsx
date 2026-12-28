@@ -67,6 +67,10 @@ export default function SettingsRoute() {
 						variant="segmented"
 						// As wide as its sections, and never wider than the column: past that it scrolls.
 						className="w-fit max-w-full"
+						// Kumo 2.22 lets the row scroll only once it has measured that it is too long, which is
+						// after it asked for the section in use to be brought into view: asked of a row that
+						// does not scroll, nothing moves. So it may scroll from the start.
+						listClassName="overflow-x-auto overflow-y-hidden"
 						value={current}
 						labels={{ scrollStart: t("Earlier sections"), scrollEnd: t("Later sections") }}
 						tabs={tabs.map((tab) => ({
