@@ -14,7 +14,7 @@ import { env } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { MailboxStorage } from "../../modules/mail/shared/storage.ts";
 import { STORAGE_LIMITS } from "../../packages/contract/storage-limit.ts";
-import { fill, makeRoom, sizeAt } from "./full-helpers.ts";
+import { clearSeen, fill, makeRoom, seamOf, seen, sizeAt } from "./full-helpers.ts";
 import { createMailbox, json, mime, seedMembership } from "./helpers.ts";
 import { as, deliver, ids, inMailbox, path, people, rows } from "./rules-helpers.ts";
 
@@ -159,6 +159,48 @@ describe("what a mailbox keeps in the bucket (ADR-0047)", () => {
 		await fill(address);
 		expect((await read(address)).files).toBe(0);
 		await makeRoom(address);
+	});
+
+	it("that the database has no room to index stays not known, is tried once, and refuses no mail", async () => {
+		const { address, base } = await mailbox();
+		await seed(address, "one");
+		// The object reads as almost empty, and yet the database is full.
+		await sizeAt(address, 10);
+		await fill(address);
+		await clearSeen(address);
+		for (let n = 0; n < 3; n++) {
+			expect(await read(address)).toMatchObject({ files: null, state: "ok" });
+		}
+		const tried = (await seen(address)).statements.filter((one) => one.startsWith("CREATE INDEX"));
+		expect(tried).toHaveLength(1);
+		// Nothing was remembered of it: a write is tried as soon as there is room.
+		await seamOf(address, { failWith: null });
+		expect((await as("owner").post(`${base}/emails/one/move`, { folderId: "trash" })).status).toBe(
+			200,
+		);
+	});
+
+	it("writes a row of the index for each message with an original, once", async () => {
+		const { address } = await mailbox();
+		await inMailbox((sql) => {
+			for (let n = 0; n < 500; n++) {
+				sql.exec(
+					`INSERT INTO emails (id, folder_id, subject, sender, recipient, date, read, starred, body, thread_id, raw_key, raw_size)
+					 VALUES (?1, 'inbox', 's', 'ada@sender.test', ?2, ?3, 0, 0, ?4, ?1, ?1, 10)`,
+					`m${n}`,
+					address,
+					new Date().toISOString(),
+					"x".repeat(100_000),
+				);
+			}
+		}, address);
+		await clearSeen(address);
+		expect((await read(address)).files).toBe(5000);
+		const { written } = await seen(address);
+		expect(written).toBeLessThanOrEqual(502);
+		await clearSeen(address);
+		await read(address);
+		expect((await seen(address)).written).toBe(0);
 	});
 
 	it("that cannot be read costs the figure and not the answer", async () => {

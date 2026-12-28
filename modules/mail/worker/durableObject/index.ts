@@ -331,7 +331,7 @@ export class MailboxDO extends DurableObject<Env> {
 		return kept.bucketBytes(this.ctx.storage.sql);
 	}
 	async indexSizes() {
-		return kept.indexSizes(this.ctx.storage.sql);
+		return kept.indexSizes(this.ctx);
 	}
 	/**
 	 * The second call after a delete for good (ADR-0040, decision 3): the `mail` counter moves and

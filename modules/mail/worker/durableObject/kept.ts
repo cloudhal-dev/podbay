@@ -14,6 +14,9 @@
  * made the first time the size is asked for while there is room (`indexSizes`, called by
  * `../lib/room`), and until then the answer is `null`: not known, and never zero.
  */
+import { errorFields, log } from "@podbay/platform/log";
+import { isFullError } from "../../shared/storage";
+
 const INDEX = "idx_emails_raw_size";
 
 function indexed(sql: SqlStorage): boolean {
@@ -37,8 +40,25 @@ export function bucketBytes(sql: SqlStorage): number | null {
 	return Number(row?.n ?? 0);
 }
 
-/** Makes the index, once, and answers the size. Asked for only while the mailbox has room. */
-export function indexSizes(sql: SqlStorage): number | null {
-	sql.exec(`CREATE INDEX IF NOT EXISTS ${INDEX} ON emails(raw_size) WHERE raw_size IS NOT NULL`);
+/** The objects that tried to make the index since they woke. In memory only. */
+const TRIED = new WeakSet<DurableObjectState>();
+
+/**
+ * Makes the index and answers the size. Asked for only while the mailbox has room, and tried once
+ * in each time the object is awake. When the database has no room for it after all (the instance's
+ * limit set higher than the account's), the size stays not known and nothing else follows: it is
+ * not remembered as a full mailbox, since no mail and no person's write was refused.
+ */
+export function indexSizes(ctx: DurableObjectState): number | null {
+	const { sql } = ctx.storage;
+	if (TRIED.has(ctx)) return bucketBytes(sql);
+	TRIED.add(ctx);
+	try {
+		sql.exec(`CREATE INDEX IF NOT EXISTS ${INDEX} ON emails(raw_size) WHERE raw_size IS NOT NULL`);
+	} catch (error) {
+		if (!isFullError(error)) throw error;
+		log.error("storage.sizes_not_indexed", errorFields(error));
+		return null;
+	}
 	return bucketBytes(sql);
 }
