@@ -17,6 +17,10 @@ updates:
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # The Vite plugin stays on 1.x, which reads wrangler.jsonc; 2.x reads only its own
+      # configuration file. Its pin exception in package.json says why.
+      - dependency-name: "@cloudflare/vite-plugin"
+        update-types: ["version-update:semver-major"]
     groups:
       cloudflare:
         patterns: ["wrangler", "@cloudflare/*"]
