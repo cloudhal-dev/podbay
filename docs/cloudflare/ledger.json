@@ -45,12 +45,24 @@
 		{
 			"id": "wrangler.observability",
 			"kind": "config",
-			"relies": "`observability.enabled` makes the Worker write its logs to Workers Logs.",
+			"relies": "`observability.logs.enabled` makes the Worker write its logs to Workers Logs, and `invocation_logs: false` leaves out the line the platform writes for each call.",
 			"source": "https://developers.cloudflare.com/workers/observability/logs/workers-logs/",
-			"pageUpdated": "2026-11-12",
-			"verifiedAt": "2026-11-17",
-			"evidence": "You must add the observability setting for your Worker to write logs to Workers Logs.",
-			"code": ["wrangler.jsonc"]
+			"pageUpdated": null,
+			"verifiedAt": "2026-12-28",
+			"evidence": "To turn off invocation logs, set `invocation_logs` to `false` in your configuration",
+			"code": ["wrangler.jsonc", "scripts/checks/outward.ts"],
+			"note": "The page's text form shows no date. It says of the other fields: `observability.enabled` is shorthand for `logs.enabled` and does not turn on traces; `traces.enabled` defaults to `false`."
+		},
+		{
+			"id": "runtime.invocation_logs.contents",
+			"kind": "runtime",
+			"relies": "The line the platform writes for each call holds what a mailbox's address can be in: the request's URL for `fetch`, the recipient for `email`.",
+			"source": "https://developers.cloudflare.com/workers/observability/logs/workers-logs/",
+			"pageUpdated": null,
+			"verifiedAt": "2026-12-28",
+			"evidence": "`request.url`: the request URL, including any query string, after redaction",
+			"code": ["wrangler.jsonc", "scripts/checks/outward.ts"],
+			"note": "Its table of messages gives `<Email Recipient>` for the Email handler and `<Method> <URL>` for Fetch. The page does not say whether the Worker's own log lines carry the event's fields once invocation logs are off; that is to be seen on the live instance (#234)."
 		},
 		{
 			"id": "wrangler.assets.not_found_handling",

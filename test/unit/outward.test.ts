@@ -13,6 +13,7 @@ import {
 	OUTWARD,
 	outwardBindings,
 	outwardProblems,
+	platformLogProblems,
 } from "../../scripts/checks/outward.ts";
 
 const config = parseJsonc(readFileSync("wrangler.jsonc", "utf8"));
@@ -115,6 +116,32 @@ describe("the check refuses a new outward request", () => {
 		expect(
 			configProblems({ ...(config as object), env: { production: { hyperdrive: [] } } }),
 		).toHaveLength(1);
+	});
+});
+
+describe("the platform keeps the Worker's own log lines and nothing else (rule S7)", () => {
+	const own = { logs: { enabled: true, invocation_logs: false } };
+
+	it("in the configuration, and in an environment that says nothing of its own", () => {
+		expect(platformLogProblems(config)).toEqual([]);
+		expect(
+			platformLogProblems({ observability: own, env: { a: {}, b: { observability: own } } }),
+		).toEqual([]);
+	});
+
+	it.each([
+		["not said", undefined],
+		["the platform's line for each call, by default", { enabled: true }],
+		["the same, said", { logs: { enabled: true, invocation_logs: true } }],
+		["traces", { ...own, traces: { enabled: true } }],
+		["a destination outside", { logs: { ...own.logs, destinations: ["elsewhere"] } }],
+	])("refuses %s", (_name, observability) => {
+		expect(platformLogProblems({ observability })).toHaveLength(1);
+		if (observability !== undefined) {
+			expect(
+				platformLogProblems({ observability: own, env: { a: { observability } } }),
+			).toHaveLength(1);
+		}
 	});
 });
 

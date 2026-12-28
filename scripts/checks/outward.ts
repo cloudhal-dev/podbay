@@ -18,7 +18,9 @@
  *   does not name for it.
  *
  * And in `wrangler.jsonc` it refuses a key this list does not class as outward or local, so a
- * new kind of binding (a service, a browser, a queue) is named here before the Worker has it.
+ * new kind of binding (a service, a browser, a queue) is named here before the Worker has it. It
+ * also holds `observability` to one form, which keeps the platform's own line for each call off
+ * (rule S7).
  *
  * What a dependency does inside itself is not read here: a dependency's own requests are named
  * when the code that calls it is (`createRemoteJWKSet`), and by review.
@@ -234,6 +236,34 @@ export function outwardBindings(config: unknown): Record<string, string[]> {
 	return names;
 }
 
+/**
+ * Rule S7 for the lines the platform writes by itself (#234): a call's own line holds the
+ * request's URL, with a mailbox's address and the words of a search in it, and the recipient of
+ * each message. So the platform keeps the Worker's own log lines, inside the account, and nothing
+ * else: no line for each call, no trace, and no destination outside. `observability` is written
+ * in one way only, at the top and in an environment that names it.
+ */
+export function platformLogProblems(config: unknown, where = "wrangler.jsonc"): string[] {
+	const { observability, env } = (config ?? {}) as {
+		observability?: unknown;
+		env?: Record<string, unknown>;
+	};
+	const problems: string[] = [];
+	const top = where === "wrangler.jsonc";
+	if (
+		(top || observability !== undefined) &&
+		JSON.stringify(observability) !== '{"logs":{"enabled":true,"invocation_logs":false}}'
+	) {
+		problems.push(
+			`${where}: \`observability\` must be { "logs": { "enabled": true, "invocation_logs": false } }: the platform's own lines and traces name mailboxes by address (rule S7)`,
+		);
+	}
+	for (const [name, one] of Object.entries(top ? (env ?? {}) : {})) {
+		problems.push(...platformLogProblems(one, `wrangler.jsonc, env.${name}`));
+	}
+	return problems;
+}
+
 /** Keys of `wrangler.jsonc` this list does not class, also in each environment. */
 export function configProblems(config: unknown, where = "wrangler.jsonc"): string[] {
 	if (typeof config !== "object" || config === null) return [`${where}: not an object`];
@@ -327,7 +357,7 @@ export const check: Check = {
 	name: "outward",
 	run() {
 		const config = parseJsonc(read("wrangler.jsonc"));
-		const problems = configProblems(config);
+		const problems = [...configProblems(config), ...platformLogProblems(config)];
 		const bindings = outwardBindings(config);
 		for (const outward of OUTWARD) {
 			if ("binding" in outward.by && (bindings[outward.by.binding] ?? []).length === 0) {
