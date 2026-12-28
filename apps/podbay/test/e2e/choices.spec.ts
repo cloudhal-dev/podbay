@@ -293,7 +293,11 @@ test("the sender's name opens what can be done with the sender, and the settings
 	await expect(page.getByText(app.account.email)).toBeVisible();
 	await page.getByRole("link", { name: "Open sign-in and security" }).click();
 	await expect(page.getByRole("heading", { name: "Sign-in and security" })).toBeVisible();
-	await expect(page.getByRole("heading", { name: "Where you are signed in" })).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Authenticator app" })).toBeVisible();
+	await page.goto(`${base}/settings?tab=account`);
+	await page.getByRole("link", { name: "Manage your account" }).click();
+	await expect(page).toHaveURL(/\/account$/);
+	await expect(page).toHaveTitle("Account - Podbay");
 	expect(app.watch.errors).toEqual([]);
 });
 
