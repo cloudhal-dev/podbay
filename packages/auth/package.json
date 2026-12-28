@@ -16,6 +16,7 @@
 		"./options": "./options.ts",
 		"./path-param": "./path-param.ts",
 		"./people": "./people.ts",
+		"./person": "./person.ts",
 		"./place": "./place.ts",
 		"./public-limits": "./public-limits.ts",
 		"./recovery": "./recovery.ts",

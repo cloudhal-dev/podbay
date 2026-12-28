@@ -19,6 +19,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"The account could not be created.": "Hesap oluşturulamadı.",
 	"The audit log could not be loaded.": "Denetim kaydı yüklenemedi.",
 	"The authenticator app could not be set up.": "Kimlik doğrulama uygulaması kurulamadı.",
+	"The browsers that can open your mail.": "Postanızı açabilen tarayıcılar.",
 	"The connection could not be opened. Reload the page.":
 		"Bağlantı açılamadı. Sayfayı yeniden yükleyin.",
 	"The instance at a glance, and what waits for you.":
@@ -30,9 +31,12 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"The link sent to {email} stops working. You can invite them again.":
 		"{email} adresine gönderilen bağlantı artık çalışmaz. Bu kişiyi yeniden davet edebilirsiniz.",
 	"The list of people could not be loaded.": "Kişi listesi yüklenemedi.",
+	"The mail you can open.": "Açabildiğiniz postalar.",
 	"The mailbox and every message in it are deleted. This cannot be undone.":
 		"Posta kutusu ve içindeki her ileti silinir. Bu geri alınamaz.",
 	"The mailboxes could not be loaded.": "Posta kutuları yüklenemedi.",
+	"The mailboxes you can open. Their owners decide who can.":
+		"Açabildiğiniz posta kutuları. Kimin açabileceğine sahipleri karar verir.",
 	"The member could not be removed.": "Üye çıkarılamadı.",
 	"The operator": "Bu kurulumu yapan kişi",
 	"The owner account could not be created.": "Sahip hesabı oluşturulamadı.",
@@ -60,6 +64,10 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Kişi bu kurulumda bir hesap edinir. Bir posta kutusu sahibi ekleyene kadar hiçbir posta kutusunu görmez.",
 	"They need an account on this instance first; an owner or administrator invites them.":
 		"Kişinin önce bu kurulumda bir hesabı olmalıdır; bir sahip ya da yönetici davet eder.",
+	"They take effect at once and go with your account to every browser.":
+		"Hemen geçerli olur ve hesabınızla birlikte her tarayıcıya gelir.",
+	"They were shown when you turned the app on. If you lost them or used most of them, make new ones: the old ones stop working.":
+		"Uygulamayı açtığınızda gösterildiler. Kaybettiyseniz ya da çoğunu kullandıysanız yenilerini oluşturun: eskileri artık çalışmaz.",
 	"This browser": "Bu tarayıcı",
 	"This browser cannot use passkeys.": "Bu tarayıcı geçiş anahtarlarını kullanamıyor.",
 	"This change needs you to sign in again. It is asked once every few minutes.":
@@ -83,14 +91,30 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"Turn off": "Kapat",
 	"Turn off the second step": "İkinci adımı kapat",
 	"Turn on": "Aç",
+	"What else belongs to your account.": "Hesabınıza ait diğer şeyler.",
+	"What you type to sign in without a passkey.":
+		"Geçiş anahtarı olmadan oturum açarken yazdığınız parola.",
+	"Where you are signed in, and signing out from afar.":
+		"Nerelerde oturum açtığınız ve uzaktan oturum kapatma.",
+	"Who you are here, and the language and look of the app.":
+		"Burada kim olduğunuz, uygulamanın dili ve görünümü.",
+	"You and your browsers": "Siz ve tarayıcılarınız",
+	"You are still signed in. Try again.": "Oturumunuz hâlâ açık. Yeniden deneyin.",
 	"You are not allowed to do that here.": "Burada bunu yapma izniniz yok.",
 	"You are signed out. Sign in again.": "Oturumunuz kapandı. Yeniden oturum açın.",
 	"You cannot make a recovery link for yourself. Ask another owner.":
 		"Kendiniz için kurtarma bağlantısı oluşturamazsınız. Başka bir sahipten isteyin.",
 	"You have a template with this name. Choose another name.":
 		"Bu adla bir şablonunuz var. Başka bir ad seçin.",
+	"You have given none.": "Henüz bir adres vermediniz.",
 	"You have {templates} templates, as many as you can keep. Delete one first.":
 		"{templates} şablonunuz var; tutabileceğiniz en fazla sayı bu. Önce birini silin.",
+	"You manage the instance's people and mailboxes.":
+		"Kurulumun kişilerini ve posta kutularını yönetiyorsunuz.",
+	"You manage the instance: its people, its mailboxes and its administrators.":
+		"Kurulumu siz yönetiyorsunuz: kişileri, posta kutularını ve yöneticileri.",
+	"You use the mailboxes you were added to.": "Eklendiğiniz posta kutularını kullanıyorsunuz.",
+	"Your account": "Hesabınız",
 	"Your choices were saved by a newer version of Podbay and are left as they are.":
 		"Seçimleriniz Podbay'in daha yeni bir sürümüyle kaydedilmiş; olduğu gibi bırakıldı.",
 	"until {date}": "{date} tarihine kadar",
@@ -125,7 +149,11 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"You were invited as {email}.": "{email} olarak davet edildiniz.",
 	"Your email routing is configured but no mailboxes have been created yet. They will appear here automatically.":
 		"E-posta yönlendirmeniz ayarlı, ancak henüz posta kutusu oluşturulmadı. Oluşturulduklarında burada kendiliğinden görünürler.",
+	"Your mailboxes": "Posta kutularınız",
 	"Your name": "Adınız",
+	"Your name could not be changed.": "Adınız değiştirilemedi.",
+	"Your name is changed.": "Adınız değiştirildi.",
+	"Your name, and the language and look of the app.": "Adınız, uygulamanın dili ve görünümü.",
 	"Your password": "Parolanız",
 	"Your password is changed. Every other browser was signed out.":
 		"Parolanız değiştirildi. Diğer tüm tarayıcılardaki oturumlar kapatıldı.",
@@ -297,4 +325,11 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"{rows} satır ve saklanan {count} dosya kaldırıldı.",
 	"{rows} rows and {count} stored files were removed.":
 		"{rows} satır ve saklanan {count} dosya kaldırıldı.",
+	"{person} changed their name": "{person} adını değiştirdi",
+	"{address} refuses mail.": "{address} postayı reddediyor.",
+	"{address} is not proved yet.": "{address} henüz kanıtlanmadı.",
+	"{count} passkey": "{count} geçiş anahtarı",
+	"{count} passkeys": "{count} geçiş anahtarı",
+	"{count} thing is missing.": "{count} eksik var.",
+	"{count} things are missing.": "{count} eksik var.",
 };

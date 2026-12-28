@@ -21,6 +21,7 @@ import {
 import { bodyWithin, storageLimit } from "@podbay/mail/worker";
 import { Hono } from "hono";
 import { z } from "zod";
+import { JsonTextSchema } from "../lib/json-text";
 import type { Env } from "../types";
 
 const PATH = "/api/v1/instance/storage-limit";
@@ -32,19 +33,9 @@ const INVALID = { error: "Invalid request.", code: "INVALID" } as const;
 const TOO_LARGE = { error: "The request is too large.", code: "TOO_LARGE" } as const;
 
 /** The body's text as JSON: `{ "limit": <one of the two, as a number> }`, and nothing else. */
-const LimitBodySchema = z
-	.string()
-	.transform((text, context) => {
-		try {
-			return JSON.parse(text) as unknown;
-		} catch {
-			context.addIssue({ code: "custom", message: "not JSON" });
-			return z.NEVER;
-		}
-	})
-	.pipe(
-		z.object({ limit: z.number().refine((value) => parseStorageLimit(value) !== null) }).strict(),
-	);
+const LimitBodySchema = JsonTextSchema.pipe(
+	z.object({ limit: z.number().refine((value) => parseStorageLimit(value) !== null) }).strict(),
+);
 
 export const storageLimitRoutes = new Hono<ApiContext<Env>>();
 

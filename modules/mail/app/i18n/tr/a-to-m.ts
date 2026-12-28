@@ -404,6 +404,7 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Make the compose window larger": "Yazma penceresini büyüt",
 	"Make the compose window smaller": "Yazma penceresini küçült",
 	"Manage members": "Üyeleri yönet",
+	"Manage your account": "Hesabınızı yönetin",
 	"Mark as read": "Okundu olarak işaretle",
 	"Mark as read or unread": "Okundu ya da okunmadı olarak işaretle",
 	"Mark as unread": "Okunmadı olarak işaretle",

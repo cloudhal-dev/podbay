@@ -69,6 +69,8 @@ test("an administrator without the authenticator app is led to set it up, and ca
 		await expect(page.getByRole("button", { name: "Set up an authenticator app" })).toBeVisible();
 		await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 		await expect(page.getByRole("link", { name: "Mailboxes" })).toHaveCount(0);
+		await expect(page.getByRole("navigation", { name: "Account" })).toHaveCount(0);
+		await expect(page.getByRole("button", { name: "Your account" })).toHaveCount(0);
 		await expect(page.getByRole("heading", { name: "Passkeys" })).toHaveCount(0);
 		// Going anywhere else leads back.
 		await page.goto("/");
@@ -85,8 +87,8 @@ test("an administrator without the authenticator app is led to set it up, and ca
 		const line = page.getByRole("status").filter({ hasText: "must have an authenticator app" });
 		await expect(line).toBeVisible();
 		await line.getByRole("link", { name: "Set it up now" }).click();
-		await expect(page).toHaveURL(/\/account\/security$/);
-		// Not held: the whole page.
+		await expect(page).toHaveURL(/\/account\/security\?open=app$/);
+		// Not held: the whole page, with the line that is missing open.
 		await expect(page.getByRole("heading", { name: "Passkeys" })).toBeVisible();
 	});
 

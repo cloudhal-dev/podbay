@@ -100,7 +100,7 @@ export default function Sessions() {
 				</Button>
 			) : (
 				<>
-					<ul className="m-0 list-none divide-y divide-kumo-line p-0">
+					<ul className="mt-0 list-none divide-y divide-kumo-line p-0">
 						{sessions.map((session) => (
 							<li key={session.id} className="flex items-center gap-3 py-2">
 								<div className="min-w-0 flex-1">

@@ -78,6 +78,9 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 
 	// The signed-in person
 	{ method: "GET", path: "/api/v1/me", right: "session" },
+	// The person's own name (`person.ts`), and nobody else's: no id in the path. It gives and takes
+	// no access, so no fresh proof; the audit log says that it was changed.
+	{ method: "PUT", path: "/api/v1/me/name", right: "session" },
 	// The person's own choices (ADR-0012). No id in the path: the session says whose they are,
 	// and no other route reads or sets them.
 	{ method: "GET", path: "/api/v1/me/choices", right: "session" },

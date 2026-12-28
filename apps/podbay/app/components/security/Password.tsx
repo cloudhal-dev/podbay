@@ -6,7 +6,7 @@ import { type FormEvent, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
 import { t } from "~/i18n";
 import { authClient, unwrap } from "~/lib/auth-client";
-import { message, Problem, Section } from "./parts";
+import { message, Problem } from "./parts";
 
 /** The shortest password the Worker takes; it decides, this only says so beforehand. */
 const MIN_PASSWORD_LENGTH = 12;
@@ -56,57 +56,50 @@ export default function Password() {
 	}
 
 	return (
-		<Section
-			title={t("Password")}
-			about={t(
-				"Changing it signs you out of every other browser. Keys for programs, your authenticator app and your passkeys stay as they are.",
-			)}
-		>
-			<form className="space-y-3" onSubmit={submit}>
+		<form className="space-y-3" onSubmit={submit}>
+			<Input
+				label={t("Current password")}
+				type="password"
+				size="sm"
+				autoComplete="current-password"
+				value={current}
+				onChange={(event) => setCurrent(event.target.value)}
+				required
+			/>
+			<div>
 				<Input
-					label={t("Current password")}
-					type="password"
-					size="sm"
-					autoComplete="current-password"
-					value={current}
-					onChange={(event) => setCurrent(event.target.value)}
-					required
-				/>
-				<div>
-					<Input
-						label={t("New password")}
-						type="password"
-						size="sm"
-						autoComplete="new-password"
-						minLength={MIN_PASSWORD_LENGTH}
-						value={next}
-						onChange={(event) => setNext(event.target.value)}
-						required
-					/>
-					<p className="text-xs text-kumo-subtle mt-1">
-						{t("At least {count} characters.", { count: MIN_PASSWORD_LENGTH })}
-					</p>
-				</div>
-				<Input
-					label={t("The same password again")}
+					label={t("New password")}
 					type="password"
 					size="sm"
 					autoComplete="new-password"
 					minLength={MIN_PASSWORD_LENGTH}
-					value={again}
-					onChange={(event) => setAgain(event.target.value)}
+					value={next}
+					onChange={(event) => setNext(event.target.value)}
 					required
 				/>
-				<Problem text={error} />
-				{done && (
-					<p role="status" className="text-sm text-kumo-default">
-						{t("Your password is changed. Every other browser was signed out.")}
-					</p>
-				)}
-				<Button type="submit" variant="secondary" size="sm" loading={busy}>
-					{t("Change password")}
-				</Button>
-			</form>
-		</Section>
+				<p className="text-xs text-kumo-subtle mt-1">
+					{t("At least {count} characters.", { count: MIN_PASSWORD_LENGTH })}
+				</p>
+			</div>
+			<Input
+				label={t("The same password again")}
+				type="password"
+				size="sm"
+				autoComplete="new-password"
+				minLength={MIN_PASSWORD_LENGTH}
+				value={again}
+				onChange={(event) => setAgain(event.target.value)}
+				required
+			/>
+			<Problem text={error} />
+			{done && (
+				<p role="status" className="text-sm text-kumo-default">
+					{t("Your password is changed. Every other browser was signed out.")}
+				</p>
+			)}
+			<Button type="submit" variant="secondary" size="sm" loading={busy}>
+				{t("Change password")}
+			</Button>
+		</form>
 	);
 }

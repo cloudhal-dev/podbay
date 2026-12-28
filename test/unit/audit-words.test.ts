@@ -23,7 +23,8 @@ function rowOf(action: (typeof AUDIT_KINDS)[number]): AuditRow {
 		action === "setup.owner_created" ||
 		action.startsWith("recovery.") ||
 		action.startsWith("recovery_address.") ||
-		action.startsWith("reset.")
+		action.startsWith("reset.") ||
+		action.startsWith("person.")
 	) {
 		return { ...base, target: { kind: "person", person: bo }, detail: {} };
 	}

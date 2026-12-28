@@ -4,10 +4,10 @@
 /** Turkish, the messages that begin with "N" to "S". One of the parts of `../tr.ts`. */
 export const trNtoS: Readonly<Record<string, string>> = {
 	Name: "Ad",
+	"Name changed": "Ad değişti",
 	"Name for a new passkey": "Yeni geçiş anahtarının adı",
 	"New Mailbox": "Yeni posta kutusu",
 	"New password": "Yeni parola",
-	"New recovery codes": "Yeni kurtarma kodları",
 	"New recovery codes could not be made.": "Yeni kurtarma kodları oluşturulamadı.",
 	"No invitation is waiting.": "Bekleyen davet yok.",
 	"No mailboxes yet": "Henüz posta kutusu yok",
@@ -15,8 +15,10 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"No owner has that address.": "Bu adresi kullanan bir sahip yok.",
 	"Nobody with that address has an account here.": "Burada bu adresle hesabı olan kimse yok.",
 	"Not a member": "Üye değilsiniz",
+	"Not proved": "Kanıtlanmadı",
 	"Nothing has changed yet.": "Henüz bir değişiklik yok.",
 	"Nothing in the log matches.": "Kayıtta eşleşen bir şey yok.",
+	Off: "Kapalı",
 	On: "Açık",
 	"Only an owner can invite an administrator.":
 		"Yönetici davet etmeyi yalnızca bir sahip yapabilir.",
@@ -27,6 +29,8 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Open this link, or give it to {email}. It works once and is shown only now.":
 		"Bu bağlantıyı açın ya da {email} adresinin sahibine verin. Bir kez çalışır ve yalnızca şimdi gösterilir.",
 	"Or enter this key by hand:": "Ya da bu anahtarı elle girin:",
+	"Others on this instance see your name beside your address. Mail does not carry it.":
+		"Bu kurulumdaki diğer kişiler adınızı adresinizin yanında görür. Gönderdiğiniz postada yer almaz.",
 	Overview: "Genel bakış",
 	Owner: "Sahip",
 	Owners: "Sahipler",
@@ -35,12 +39,14 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	Password: "Parola",
 	People: "Kişiler",
 	Person: "Kişi",
+	"Personal info": "Kişisel bilgiler",
 	"Please fill in all fields": "Lütfen tüm alanları doldurun",
 	"QR code for your authenticator app": "Kimlik doğrulama uygulamanız için QR kodu",
 	Reader: "Okuyucu",
 	"Record of changes": "Değişiklik kaydı",
 	"Recover an owner": "Bir sahibi kurtar",
 	"Recovery code": "Kurtarma kodu",
+	"Recovery codes": "Kurtarma kodları",
 	"Recovery link": "Kurtarma bağlantısı",
 	"Recovery link made": "Kurtarma bağlantısı oluşturuldu",
 	"Recovery link used": "Kurtarma bağlantısı kullanıldı",
@@ -75,6 +81,7 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Sign in with it. Your authenticator app, passkeys and keys were removed; set them up again on the sign-in and security page.":
 		"Onunla oturum açın. Kimlik doğrulama uygulamanız, geçiş anahtarlarınız ve anahtarlarınız kaldırıldı; oturum açma ve güvenlik sayfasından yeniden kurun.",
 	"Sign out": "Oturumu kapat",
+	"Sign-in address": "Oturum açma adresi",
 	"Sign-in and security": "Oturum açma ve güvenlik",
 	"Sign-in is not set up on this instance yet.": "Bu kurulumda oturum açma henüz ayarlanmadı.",
 	"Signed in as {email}.": "{email} olarak oturum açıldı.",

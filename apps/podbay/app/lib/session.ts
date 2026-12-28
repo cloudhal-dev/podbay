@@ -3,7 +3,7 @@
 
 import { ApiError } from "@podbay/client/requests";
 import type { StorageLimit, StorageLimitSetting } from "@podbay/contract/storage-limit";
-import { closeLive, forgetAllSearches } from "@podbay/mail/app";
+import { closeLive, forgetAllSearches, useUIStore } from "@podbay/mail/app";
 /**
  * Sign-in, sign-out, setup and the signed-in person. Plain requests to the Worker: the session
  * lives in a cookie that scripts cannot read, so there is nothing to keep in the browser.
@@ -45,6 +45,11 @@ export interface RecoveryGiven {
 	mailed: boolean;
 	/** The service's code (or `instance-full`, `unknown`) when the code could not be mailed. */
 	reason?: string;
+}
+
+/** Changes the person's own name. The answer is the name as it is kept. */
+export function changeName(name: string): Promise<{ name: string }> {
+	return call("/api/v1/me/name", { method: "PUT", body: JSON.stringify({ name }) });
 }
 
 /** Gives a recovery address and mails it a code; the same address again mails a new code. */
@@ -134,12 +139,24 @@ export const sessionKeys = {
  * screen, an accepted invitation, the first owner's setup), a recovery, which ends every session,
  * and confirming who one is or changing the second step, which change what the session may do
  * (`only`: the person alone). Signing out clears everything instead (`queryClient.clear()`),
- * which no answer on its way can reach. A session that ends by itself or in another browser is
+ * which no answer on its way can reach.
+ *
+ * Without `only` someone may have signed in who is not the person before them, in a tab that was
+ * never loaded again. What the one before had read is dropped, not asked again: every answer no
+ * screen is showing, and the message they were writing or answering, whose text the mail screens
+ * hold outside the query library. Here and not at signing out, because a session can also end by
+ * itself, and because here the message's form is surely gone and cannot put it back.
+ *
+ * A session that ends by itself or in another browser is
  * not a change the app makes: nothing here is called for it.
  */
 export async function sessionChanged(client: QueryClient, only?: QueryKey): Promise<void> {
 	const filters = only === undefined ? {} : { queryKey: only };
 	await client.cancelQueries(filters);
+	if (only === undefined) {
+		client.removeQueries({ type: "inactive" });
+		useUIStore.getState().forgetMail();
+	}
 	await client.invalidateQueries(filters);
 }
 
