@@ -112,11 +112,10 @@ test("an administrator without the authenticator app is led to set it up, and ca
 	});
 
 	await test.step("they read the mailbox the owner shares with them", async () => {
-		const shared = await asOwner(
-			`/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}/members`,
-			"POST",
-			{ email: person.email, role: "reader" },
-		);
+		const shared = await asOwner(`/api/v1/mailboxes/${app.account.mailboxId}/members`, "POST", {
+			email: person.email,
+			role: "reader",
+		});
 		expect(shared.status).toBe(201);
 		await page.goto("/");
 		await expect(page.getByRole("status").filter({ hasText: "authenticator app" })).toHaveCount(0);

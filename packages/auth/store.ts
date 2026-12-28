@@ -218,28 +218,29 @@ export async function mailboxAccess(
 }
 
 /**
- * A mailbox by address, with the user's membership or null when they have none. For the guard
+ * A mailbox by its id, with the user's membership or null when they have none. For the guard
  * only: what a person without a membership may do with the result is decided by `authorize`,
  * and for everything but the member list that is nothing.
  */
 export async function mailboxFor(
 	db: D1Database,
 	userId: string,
-	address: string,
+	id: string,
 ): Promise<{ readonly row: MailboxRow; readonly role: MailboxRole | null } | null> {
 	const raw = await db
 		.prepare(
 			`select m."id", m."address", m."display_name", m."settings", m."rev", m."object_name", s."role"
 			 from "mailboxes" m left join "memberships" s on s."mailbox_id" = m."id" and s."user_id" = ?2
-			 where m."address" = ?1`,
+			 where m."id" = ?1`,
 		)
-		.bind(address, userId)
+		.bind(id, userId)
 		.first<Omit<RawMailbox, "role"> & { role: string | null }>();
 	if (!raw) return null;
 	return { row: toRow(raw), role: isMailboxRole(raw.role) ? raw.role : null };
 }
 
 export interface RegistryEntry {
+	readonly id: string;
 	readonly address: string;
 	readonly name: string;
 	readonly members: number;
@@ -249,13 +250,13 @@ export interface RegistryEntry {
 }
 
 /**
- * Every mailbox on the instance, for owners and administrators: its address, who owns it and
+ * Every mailbox on the instance, for owners and administrators: its id, its address, who owns it and
  * how many members it has. No settings and nothing about its mail.
  */
 export async function listAllMailboxes(db: D1Database, userId: string): Promise<RegistryEntry[]> {
 	const result = await db
 		.prepare(
-			`select m."address", m."display_name",
+			`select m."id", m."address", m."display_name",
 			        (select count(*) from "memberships" s where s."mailbox_id" = m."id") as "members",
 			        (select s."role" from "memberships" s where s."mailbox_id" = m."id" and s."user_id" = ?1) as "role",
 			        (select group_concat(u."email", char(10)) from "memberships" s join "user" u on u."id" = s."user_id"
@@ -264,6 +265,7 @@ export async function listAllMailboxes(db: D1Database, userId: string): Promise<
 		)
 		.bind(userId)
 		.all<{
+			id: string;
 			address: string;
 			display_name: string;
 			members: number;
@@ -271,6 +273,7 @@ export async function listAllMailboxes(db: D1Database, userId: string): Promise<
 			owners: string | null;
 		}>();
 	return result.results.map((raw) => ({
+		id: raw.id,
 		address: raw.address,
 		name: raw.display_name,
 		members: raw.members,

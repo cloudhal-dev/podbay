@@ -8,10 +8,12 @@ import CopyButton from "@podbay/ui/copy-button";
 import { useParams } from "@tanstack/react-router";
 import { MCP_TOOLS } from "../../shared/index";
 import { t } from "../i18n/index";
+import { useMailbox } from "../queries/mailboxes";
 import AccessKeys from "./AccessKeys";
 
 export default function MCPPanel() {
 	const { mailboxId } = useParams({ strict: false });
+	const { data: mailbox } = useMailbox(mailboxId);
 	const mcpUrl = `${window.location.origin}/mcp`;
 
 	return (
@@ -48,7 +50,7 @@ export default function MCPPanel() {
 					</div>
 				</div>
 
-				<AccessKeys currentMailbox={mailboxId} />
+				<AccessKeys currentMailbox={mailbox?.email} />
 
 				<div className="space-y-2">
 					<h4 className="text-xs uppercase tracking-wider font-semibold text-kumo-subtle">

@@ -12,6 +12,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { SECOND_STEP_REQUIRED } from "../../packages/auth/second-step.ts";
 import {
 	Browser,
+	byId,
 	createMailbox,
 	enableApp,
 	migrate,
@@ -21,7 +22,7 @@ import {
 } from "../workerd/helpers.ts";
 
 const MAILBOX = "team@example.com";
-const AGENT_PATH = `/agents/email-agent/${encodeURIComponent(MAILBOX)}`;
+const AGENT_PATH = `/agents/email-agent/{${MAILBOX}}`;
 const owner = new Browser();
 let ownerId = "";
 let token = "";
@@ -97,8 +98,8 @@ describe("an owner held for want of the app", () => {
 
 	it("has the assistant's connection refused, before the mailbox is looked up", async () => {
 		await turnAppOff(ownerId);
-		for (const path of [AGENT_PATH, "/agents/email-agent/ghost%40example.com"]) {
-			const res = await SELF.fetch(`${ORIGIN}${path}`, {
+		for (const path of [AGENT_PATH, "/agents/email-agent/{ghost@example.com}"]) {
+			const res = await SELF.fetch(`${ORIGIN}${await byId(path)}`, {
 				headers: { cookie: owner.cookie, origin: ORIGIN, upgrade: "websocket" },
 			});
 			expect(res.status, path).toBe(403);

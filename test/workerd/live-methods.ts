@@ -42,6 +42,8 @@ export const READS = [
 	"rowsLeft",
 	"searchEmails",
 	"searchIndexing",
+	// The conversation a message is in, by the message's id (ADR-0049).
+	"threadOf",
 	"waitingArrivals",
 ];
 /** The connection itself: taking one, ending one. They change no row either. */
@@ -154,5 +156,6 @@ export const READ_CALLS: Record<string, unknown[]> = {
 	rowsLeft: [],
 	searchEmails: [{ query: "seed" }],
 	searchIndexing: [],
+	threadOf: ["seed-1"],
 	waitingArrivals: [],
 };

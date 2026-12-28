@@ -18,7 +18,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { AUTHENTICATION_SHOWN, ORIGINAL_SHOWN_BYTES } from "../../modules/mail/shared/original.ts";
 import { AUTH_RESULTS_MAX } from "../../modules/mail/worker/lib/original.ts";
 import { API_CONTENT_POLICY, API_HEADERS } from "../../packages/platform/security-headers.ts";
-import { json, ORIGIN } from "./helpers.ts";
+import { byId, json, ORIGIN } from "./helpers.ts";
 import {
 	as,
 	bucket,
@@ -133,12 +133,14 @@ describe("showing the original", () => {
 			(await as("outsider").post(`${M}/emails/${id}/original/download`, { acknowledged: true }))
 				.status,
 		).toBe(404);
-		expect((await SELF.fetch(`${ORIGIN}${M}/emails/${id}/original`)).status).toBe(401);
+		expect((await SELF.fetch(`${ORIGIN}${await byId(`${M}/emails/${id}/original`)}`)).status).toBe(
+			401,
+		);
 	});
 
 	it("does not find a message of another mailbox", async () => {
 		// The owner is a member of both; the id looks a row up in the mailbox of the address.
-		const elsewhere = `/api/v1/mailboxes/${encodeURIComponent(OTHER)}/emails/${id}/original`;
+		const elsewhere = `/api/v1/mailboxes/{${OTHER}}/emails/${id}/original`;
 		const shown = await as("owner").fetch(elsewhere);
 		expect(shown.status).toBe(404);
 		expect(await json<Record<string, unknown>>(shown)).toEqual({
@@ -186,7 +188,7 @@ describe("showing the original", () => {
 			body: JSON.stringify({ acknowledged: true }),
 		});
 		expect(elsewhere.status).toBe(403);
-		const nowhere = await SELF.fetch(`${ORIGIN}${path}`, {
+		const nowhere = await SELF.fetch(`${ORIGIN}${await byId(path)}`, {
 			method: "POST",
 			headers: { cookie: as("owner").cookie, "content-type": "application/json" },
 			body: JSON.stringify({ acknowledged: true }),
@@ -211,19 +213,17 @@ describe("showing the original", () => {
 	});
 
 	it("never puts the key of an original into an answer", async () => {
-		const thread = String((await rowOf(SUBJECT)).thread_id);
 		const answers = await Promise.all(
 			[
 				`${M}/emails/${id}`,
 				`${M}/emails/${id}/original`,
 				`${M}/emails?folder=inbox&limit=100`,
 				`${M}/emails?folder=inbox&threaded=true&limit=100`,
-				`${M}/emails?thread_id=${encodeURIComponent(thread)}`,
-				`${M}/threads/${encodeURIComponent(thread)}`,
+				`${M}/emails/${id}/thread`,
 				`${M}/search?query=${encodeURIComponent("Shown as")}`,
 				`${M}/folders`,
 			].map(async (path) => {
-				const res = await as("owner").fetch(path);
+				const res = await as("owner").read(path);
 				expect(res.status, path).toBe(200);
 				return res.text();
 			}),
@@ -237,7 +237,7 @@ describe("showing the original", () => {
 			).text(),
 		);
 		expect(answers[0]).toContain(SUBJECT);
-		expect(answers[5]).toContain(SUBJECT);
+		expect(answers[4]).toContain(SUBJECT);
 		for (const answer of answers) {
 			expect(answer).not.toContain("raw_key");
 			expect(answer).not.toContain("auth_results");
@@ -251,7 +251,7 @@ describe("showing the original", () => {
 			raw_size: new TextEncoder().encode(raw).length,
 			unparsed: null,
 		});
-		const inThread = (JSON.parse(answers[5] ?? "[]") as Record<string, unknown>[])[0];
+		const inThread = (JSON.parse(answers[4] ?? "[]") as Record<string, unknown>[])[0];
 		expect(inThread).toMatchObject({ has_original: true, unparsed: null });
 	});
 

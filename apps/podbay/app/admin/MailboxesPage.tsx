@@ -53,7 +53,7 @@ export default function MailboxesPage() {
 				failed={mailboxes.isError && t("The mailboxes could not be loaded.")}
 				searchLabel={t("Search by address, name or owner")}
 				text={(mailbox) => `${mailbox.address} ${mailbox.name} ${mailbox.owners.join(" ")}`}
-				keyOf={(mailbox) => mailbox.address}
+				keyOf={(mailbox) => mailbox.id}
 				choices={[
 					{
 						key: "you",
@@ -86,7 +86,7 @@ export default function MailboxesPage() {
 							<>
 								<Link
 									to="/admin/mailboxes/$mailboxId"
-									params={{ mailboxId: mailbox.address }}
+									params={{ mailboxId: mailbox.id }}
 									className="block truncate text-sm font-medium text-kumo-default underline"
 								>
 									{mailbox.address}
@@ -133,7 +133,7 @@ export default function MailboxesPage() {
 					},
 				]}
 				menu={(mailbox) => {
-					const params = { mailboxId: mailbox.address };
+					const params = { mailboxId: mailbox.id };
 					return (
 						<RowMenu of={mailbox.address}>
 							<DropdownMenu.LinkItem
@@ -164,7 +164,7 @@ export default function MailboxesPage() {
 							)}
 							<DropdownMenu.LinkItem
 								icon={ListMagnifyingGlassIcon}
-								render={<Link to="/admin/audit" search={{ mailbox: mailbox.address }} />}
+								render={<Link to="/admin/audit" search={{ mailbox: mailbox.id }} />}
 							>
 								{t("Audit log")}
 							</DropdownMenu.LinkItem>

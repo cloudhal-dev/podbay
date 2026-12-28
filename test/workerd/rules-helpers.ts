@@ -26,7 +26,7 @@ import { receive } from "./queue-helpers.ts";
 
 export const DESK = "desk@example.com";
 export const OTHER = "other@example.com";
-export const path = (mailbox: string) => `/api/v1/mailboxes/${encodeURIComponent(mailbox)}`;
+export const path = (mailbox: string) => `/api/v1/mailboxes/{${mailbox}}`;
 export const M = path(DESK);
 
 const browsers: Record<string, Browser> = {};

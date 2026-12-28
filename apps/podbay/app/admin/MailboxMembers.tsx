@@ -73,7 +73,7 @@ export default function MailboxMembers({
 	const queryClient = useQueryClient();
 	const withFreshProof = useFreshProof();
 	const { data: me } = useMe();
-	const myRole = me?.mailboxes.find((m) => m.address === mailboxId)?.role ?? null;
+	const myRole = me?.mailboxes.find((m) => m.id === mailboxId)?.role ?? null;
 	const manager = me?.role === "owner" || me?.role === "admin";
 	const canManage = manager || myRole === "owner";
 

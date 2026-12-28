@@ -37,9 +37,7 @@ import { json } from "./helpers.ts";
 beforeAll(people);
 
 const exportsOf = async (who: string, address: string) =>
-	json<ExportAnswer[]>(
-		await as(who).fetch(`/api/v1/mailboxes/${encodeURIComponent(address)}/exports`),
-	);
+	json<ExportAnswer[]>(await as(who).fetch(`/api/v1/mailboxes/{${address}}/exports`));
 const download = (who: string, base: string, id: string) =>
 	as(who).fetch(`${base}/exports/${id}/download`, {
 		method: "POST",

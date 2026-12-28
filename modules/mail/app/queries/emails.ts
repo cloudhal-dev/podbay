@@ -69,8 +69,10 @@ export function useEmail(mailboxId: string | undefined, emailId: string | undefi
 
 export function useThreadReplies(
 	mailboxId: string | undefined,
-	threadId: string | undefined | null,
+	/** The message that is open: its conversation is asked for by its id, and kept once. */
+	email: Pick<Email, "id" | "thread_id"> | undefined,
 ) {
+	const threadId = email?.thread_id;
 	const qc = useQueryClient();
 
 	return useQuery<Email[]>({
@@ -82,7 +84,7 @@ export function useThreadReplies(
 			// Single request returns all thread emails with full bodies +
 			// attachments. Eliminates the previous N+1 pattern that fired
 			// a separate getEmail call per thread message.
-			const emails = (await api.getThread(defined(mailboxId), defined(threadId), {
+			const emails = (await api.getThread(defined(mailboxId), defined(email?.id), {
 				signal,
 			})) as Email[];
 
@@ -184,8 +186,8 @@ export function useUpdateEmail() {
 export function useMarkThreadRead() {
 	const qc = useQueryClient();
 	return useMutation({
-		mutationFn: ({ mailboxId, threadId }: { mailboxId: string; threadId: string }) =>
-			api.markThreadRead(mailboxId, threadId),
+		mutationFn: ({ mailboxId, emailId }: { mailboxId: string; emailId: string }) =>
+			api.markThreadRead(mailboxId, emailId),
 		onSuccess: (_data, { mailboxId }) => {
 			qc.invalidateQueries({ queryKey: ["emails", mailboxId] });
 			qc.invalidateQueries({

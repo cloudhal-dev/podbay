@@ -8,7 +8,7 @@
  * saved itself (2.5 s after the last key).
  */
 import type { Page } from "@playwright/test";
-import { expect, makeMailbox, mime, test } from "./fixtures.ts";
+import { expect, idOf, makeMailbox, mime, test } from "./fixtures.ts";
 
 // Names are matched as text they contain, never as a pattern made from them.
 const row = (page: Page, subject: string) => page.getByRole("button", { name: subject });
@@ -115,7 +115,7 @@ for (const [index, second] of SECOND.entries()) {
 		await app.deliver(
 			mime({ subject: conversation, to: app.account.mailbox, html: "<p>A question.</p>" }),
 		);
-		await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+		await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 		await row(page, conversation).click();
 		await page.getByRole("button", { name: "Compose" }).first().click();
 
@@ -135,7 +135,7 @@ test("a message being written is kept in Drafts with every word when a draft is 
 	page,
 	app,
 }) => {
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails`;
+	const base = `/mailbox/${app.account.mailboxId}/emails`;
 	// A draft to open: written, and closed, which saves it.
 	await page.goto(`${base}/inbox`);
 	await page.getByRole("button", { name: "Compose" }).first().click();
@@ -158,7 +158,7 @@ test("opening from Drafts the draft that is being written keeps the words writte
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await goToDrafts(page);
 	await page.getByRole("button", { name: "Compose" }).first().click();
 	await writeFirst(page, "Second: the draft being written", "Saved words.");
@@ -209,7 +209,7 @@ test("when the message being written cannot be saved, it stays open and the seco
 			? route.fulfill({ status: 503, contentType: "application/json", body: '{"error":"down"}' })
 			: route.fallback(),
 	);
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).first().click();
 	await writeFirst(page, "Second: a message that cannot be saved", "Words kept on the screen.");
 	await page.getByRole("button", { name: "Compose" }).first().click();
@@ -237,14 +237,14 @@ const anotherMailbox = (page: Page, name: string) =>
 async function openMailbox(page: Page, email: string): Promise<void> {
 	await page.getByRole("link", { name: "All mailboxes" }).click();
 	await page.getByRole("link", { name: email }).click();
-	await expect.poll(() => pathNow(page)).toContain(`/mailbox/${encodeURIComponent(email)}`);
+	await expect.poll(() => pathNow(page)).toContain(`/mailbox/${idOf(email)}`);
 }
 
 test("a message being written is saved in its own mailbox when another opens, and nothing of it reaches the other", async ({
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const other = await anotherMailbox(page, "second");
 	await page.getByRole("button", { name: "Compose" }).first().click();
 	await writeFirst(page, "Second: written in the first mailbox", "Words for the first mailbox.");
@@ -272,7 +272,7 @@ test("a message being written is saved in its own mailbox when another opens, an
 			};
 			new MutationObserver(look).observe(document.body, { childList: true, subtree: true });
 		},
-		`/mailbox/${encodeURIComponent(other)}`,
+		`/mailbox/${idOf(other)}`,
 	);
 	await openMailbox(page, other);
 
@@ -303,7 +303,7 @@ test("a message being written is still open, with every word, after the list of 
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).first().click();
 	await writeFirst(page, "Second: there and back", "Words that go nowhere.");
 	await openMailbox(page, app.account.mailbox);
@@ -316,7 +316,7 @@ test("when the message cannot be saved as another mailbox opens, the person is t
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const other = await anotherMailbox(page, "third");
 	await page.route(/\/api\/v1\/mailboxes\/[^/]+\/drafts(?:\/[^/]+)?$/, (route) =>
 		["POST", "PUT"].includes(route.request().method())
@@ -333,9 +333,7 @@ test("when the message cannot be saved as another mailbox opens, the person is t
 	await page.getByRole("link", { name: other }).click();
 
 	// Back in the message's own mailbox, with the message open, every word, and why.
-	await expect
-		.poll(() => pathNow(page))
-		.toBe(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await expect.poll(() => pathNow(page)).toBe(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	// The app's own words for a save that failed, never the server's ("down").
 	await expect(compose(page).getByText("Failed to save draft.", { exact: true })).toBeVisible();
 	await expect(compose(page).getByText("down", { exact: true })).toHaveCount(0);
@@ -363,7 +361,7 @@ test("a file still on its way keeps the message open until it has arrived, and t
 		await held;
 		await route.continue().catch(() => {});
 	});
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).first().click();
 	await writeFirst(page, "Second: a message with a file on its way", "Words and a file.");
 	await compose(page)

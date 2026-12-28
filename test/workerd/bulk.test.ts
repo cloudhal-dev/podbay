@@ -32,7 +32,7 @@ import {
 	type Refusal,
 	type Seed,
 } from "./bulk-helpers.ts";
-import { json, seedMembership } from "./helpers.ts";
+import { asked as bodyOf, json, seedMembership } from "./helpers.ts";
 
 beforeAll(people);
 
@@ -407,7 +407,7 @@ describe("everything a filter finds", () => {
 
 		// What the deed takes is what the search route lists for the same words.
 		const listed = await json<{ emails: { id: string }[] }>(
-			await as("owner").fetch(`${box.base}/search?query=Invoice`),
+			await as("owner").post(`${box.base}/search`, bodyOf("query=Invoice")),
 		);
 		expect(listed.emails.map((row) => row.id).sort()).toEqual(["filed", "solo", "t-1", "t-2"]);
 
@@ -678,7 +678,7 @@ describe("taking a deed back", () => {
 		expect(await recorded()).toEqual(["emptied", "stays"]);
 
 		await box.sql((sql) => sql.exec(`UPDATE emails SET folder_id = 'inbox' WHERE id = 'stays'`));
-		expect((await as("owner").post(`${box.base}/folders/trash/empty`)).status).toBe(200);
+		expect((await as("owner").post(`${box.base}/folders/trash/empty`, {})).status).toBe(200);
 		expect(await recorded()).toEqual(["stays"]);
 		// What is left of the record is the place and the marks a message had: no content.
 		expect(
@@ -752,7 +752,7 @@ describe("the order of a list", () => {
 			{ id: "read-new", ago: 10, read: true },
 		]);
 		const ids = async (path: string) => {
-			const res = await as("owner").fetch(`${box.base}/${path}`);
+			const res = await as("owner").read(`${box.base}/${path}`);
 			expect(res.status, path).toBe(200);
 			const body = await json<{ emails: { id: string }[] } | { id: string }[]>(res);
 			return (Array.isArray(body) ? body : body.emails).map((row) => row.id);
@@ -787,7 +787,7 @@ describe("the order of a list", () => {
 		// A value that names no order is refused, not guessed.
 		for (const list of [lines, "emails?folder=inbox", "search?folder=inbox"]) {
 			for (const bad of ["oldest", "date", "NEWEST", "starred%20DESC"]) {
-				const res = await as("owner").fetch(`${box.base}/${list}&order=${bad}`);
+				const res = await as("owner").read(`${box.base}/${list}&order=${bad}`);
 				expect(res.status, `${list} ${bad}`).toBe(400);
 			}
 		}

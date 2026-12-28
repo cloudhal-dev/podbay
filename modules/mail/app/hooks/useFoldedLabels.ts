@@ -4,12 +4,12 @@
 import { useState } from "react";
 
 /** One list for each mailbox: the ids of the labels folded in its rail. */
-const keyOf = (mailboxId: string) => `podbay.folded.${mailboxId}`;
+export const foldedKey = (mailboxId: string) => `podbay.folded.${mailboxId}`;
 
 /** The labels the reader left folded last time. A convenience kept in this browser only. */
 function foldedBefore(mailboxId: string): ReadonlySet<string> {
 	try {
-		const saved: unknown = JSON.parse(window.localStorage.getItem(keyOf(mailboxId)) ?? "[]");
+		const saved: unknown = JSON.parse(window.localStorage.getItem(foldedKey(mailboxId)) ?? "[]");
 		return new Set(
 			Array.isArray(saved) ? saved.filter((id): id is string => typeof id === "string") : [],
 		);
@@ -20,8 +20,8 @@ function foldedBefore(mailboxId: string): ReadonlySet<string> {
 
 function rememberFolded(mailboxId: string, folded: ReadonlySet<string>): void {
 	try {
-		if (folded.size === 0) window.localStorage.removeItem(keyOf(mailboxId));
-		else window.localStorage.setItem(keyOf(mailboxId), JSON.stringify([...folded]));
+		if (folded.size === 0) window.localStorage.removeItem(foldedKey(mailboxId));
+		else window.localStorage.setItem(foldedKey(mailboxId), JSON.stringify([...folded]));
 	} catch {
 		// Private windows and blocked storage: the tree simply opens unfolded next time.
 	}

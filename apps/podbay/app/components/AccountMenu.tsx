@@ -71,12 +71,12 @@ export default function AccountMenu() {
 							<DropdownMenu.Label className="text-xs text-kumo-subtle">
 								{t("Mailboxes")}
 							</DropdownMenu.Label>
-							{me.mailboxes.slice(0, MAILBOXES_SHOWN).map(({ address }) => (
+							{me.mailboxes.slice(0, MAILBOXES_SHOWN).map(({ id, address }) => (
 								<DropdownMenu.LinkItem
-									key={address}
+									key={id}
 									closeOnClick
 									icon={EnvelopeSimpleIcon}
-									render={<Link to="/mailbox/$mailboxId" params={{ mailboxId: address }} />}
+									render={<Link to="/mailbox/$mailboxId" params={{ mailboxId: id }} />}
 								>
 									<span className="truncate">{address}</span>
 								</DropdownMenu.LinkItem>

@@ -15,7 +15,7 @@ const SENDER = "it-desk@lookalike.test";
 const HOST = "phish.images.test";
 
 test.afterEach(async ({ app }) => {
-	const box = encodeURIComponent(app.account.mailbox);
+	const box = app.account.mailboxId;
 	// The list is the mailbox's, which the other tests share: what this test put on it comes off.
 	const res = await asOwner(`/api/v1/mailboxes/${box}/image-senders`, "DELETE", { sender: SENDER });
 	expect([204, 404]).toContain(res.status);
@@ -26,7 +26,7 @@ test("a reported message opens under the warning with no link and no picture unt
 	context,
 	app,
 }) => {
-	const box = encodeURIComponent(app.account.mailbox);
+	const box = app.account.mailboxId;
 	const subject = `Your password expires today ${Date.now()}`;
 	await app.deliver(
 		mime({
@@ -106,6 +106,11 @@ test("a reported message opens under the warning with no link and no picture unt
 		await page.getByRole("alertdialog").getByRole("button", { name: "Turn them on" }).click();
 		await expect(page.getByText("You turned its links and pictures on for now.")).toBeVisible();
 		await expect.poll(() => app.contacted(), { timeout: 10_000 }).toContain(HOST);
+		// The message is a new document now: a click before it stands at its size is lost (#43).
+		await expect(page.locator('iframe[title="Email content"]')).toHaveAttribute(
+			"data-sized",
+			"true",
+		);
 		const lure = page.frameLocator('iframe[title="Email content"]').locator("#lure");
 		await expect(lure).toHaveAttribute("href", "https://canary.test/sign-in");
 		const opened = context.waitForEvent("page");

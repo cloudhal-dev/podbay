@@ -53,7 +53,7 @@ const first = new Browser();
 
 function concrete(path: string, mailbox = MAILBOX): string {
 	return path
-		.replace(":mailboxId", encodeURIComponent(mailbox))
+		.replace(":mailboxId", `{${mailbox}}`)
 		.replace(":emailId", "e-1")
 		.replace(":attachmentId", "a-1")
 		.replace(":threadId", "t-1")
@@ -279,9 +279,7 @@ describe("an owner without the app", () => {
 	it("turns the app on and is then served", async () => {
 		await enableApp(held);
 		expect((await held.fetch("/api/v1/users")).status).toBe(200);
-		expect(
-			(await held.fetch(`/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}/emails`)).status,
-		).toBe(200);
+		expect((await held.fetch(`/api/v1/mailboxes/{${MAILBOX}}/emails`)).status).toBe(200);
 	});
 });
 

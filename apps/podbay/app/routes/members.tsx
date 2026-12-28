@@ -38,7 +38,9 @@ export default function MembersRoute() {
 						<ArrowLeftIcon size={14} /> {t("Mailboxes")}
 					</Link>
 					<h1 className="mt-2 text-2xl font-bold text-kumo-default">{t("Members")}</h1>
-					<p className="mt-1 break-all text-sm text-kumo-subtle">{mailboxId}</p>
+					<p className="mt-1 break-all text-sm text-kumo-subtle">
+						{me?.mailboxes.find((one) => one.id === mailboxId)?.address}
+					</p>
 				</div>
 				<MailboxMembers mailboxId={mailboxId} />
 			</div>

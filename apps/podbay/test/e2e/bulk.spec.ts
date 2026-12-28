@@ -50,7 +50,7 @@ test("a ticked page is acted on with one request, and every deed can be taken ba
 		await app.deliver(mime({ subject: `Bulk: page ${name}`, to: app.account.mailbox, text: name }));
 	}
 	const sent = changes(page);
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const tick = async () => {
 		for (const name of ["one", "two", "three"]) await select(page, `Bulk: page ${name}`).check();
 		await expect(page.getByText("3 selected")).toBeVisible();
@@ -96,7 +96,7 @@ test("everything in a place or a search is chosen from a line, asked with its co
 	for (let n = 0; n < many; n++) {
 		await app.deliver(mime({ subject: `Bulk: many ${n}`, to: app.account.mailbox, text: "x" }));
 	}
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	await page.goto(`${base}/settings`);
 	await choose(page.getByRole("combobox", { name: "Conversations on a page" }), "10");
 
@@ -164,11 +164,12 @@ test("archiving a conversation of several messages empties the inbox of it", asy
 			}),
 		);
 	}
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	const inPlace = async (place: string) => {
-		const found = await page.request.get(
-			`/api/v1/mailboxes/${encodeURIComponent(app.account.mailbox)}/search?subject=${encodeURIComponent("Bulk: whole line")}&folder=${place}`,
-		);
+		const found = await page.request.post(`/api/v1/mailboxes/${app.account.mailboxId}/search`, {
+			data: { subject: "Bulk: whole line", folder: place },
+			headers: { origin: BASE },
+		});
 		return ((await found.json()) as { totalCount: number }).totalCount;
 	};
 	await page.goto(`${base}/emails/inbox`);
@@ -198,7 +199,7 @@ test("Newer and Older step across the end of a page, and are offered after a rel
 		const subject = `Bulk: step ${tag} ${String(n).padStart(2, "0")}`;
 		await app.deliver(mime({ subject, to: app.account.mailbox, text: "x" }));
 	}
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	await page.goto(`${base}/settings`);
 	await choose(page.getByRole("combobox", { name: "Conversations on a page" }), "10");
 	const lines = row(page, `Bulk: step ${tag}`);
@@ -251,7 +252,7 @@ test("a person puts unread conversations first, and the choice stays", async ({ 
 			mime({ subject: `Bulk: order ${name}`, to: app.account.mailbox, text: name }),
 		);
 	}
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	const search = `${base}/search?q=${encodeURIComponent('subject:"Bulk: order"')}`;
 	const order = async () =>
 		(await row(page, "Bulk: order").allTextContents()).map((text) =>
@@ -267,7 +268,11 @@ test("a person puts unread conversations first, and the choice stays", async ({ 
 	await page.goto(search);
 	await expect(row(page, "Bulk: order")).toHaveCount(2);
 	expect(await order()).toEqual(["newer", "older"]);
-	const asked = page.waitForRequest((request) => /\/search\?.*order=unread/.test(request.url()));
+	const asked = page.waitForRequest(
+		(request) =>
+			/^\/api\/.*\/search$/.test(new URL(request.url()).pathname) &&
+			(request.postDataJSON() as { order?: string }).order === "unread",
+	);
 	await page.getByRole("button", { name: "Display" }).click();
 	await page.getByRole("menuitemradio", { name: "Unread first" }).click();
 	await asked;
@@ -297,7 +302,7 @@ test("a line is snoozed from its quick actions, waits in Snoozed with its time, 
 	app,
 }) => {
 	await app.deliver(mime({ subject: "Snooze: later", to: app.account.mailbox, text: "Not now" }));
-	const box = encodeURIComponent(app.account.mailbox);
+	const box = app.account.mailboxId;
 	await page.goto(`/mailbox/${box}/emails/inbox`);
 	// The line is the parent of its own button: an outer element may carry the same class.
 	const line = row(page, "Snooze: later").locator("xpath=..");
@@ -346,7 +351,7 @@ test("a muted conversation leaves the Inbox, says so, and its later mail goes to
 }) => {
 	const first = mime({ subject: "Mute: noisy thread", to: app.account.mailbox, text: "First" });
 	await app.deliver(first);
-	const box = encodeURIComponent(app.account.mailbox);
+	const box = app.account.mailboxId;
 	await page.goto(`/mailbox/${box}/emails/inbox`);
 	await row(page, "Mute: noisy thread").click({ button: "right" });
 	await page.getByRole("menuitem", { name: "Mute" }).click();
@@ -387,7 +392,7 @@ test("Trash deletes whole lines in one request, a search in Trash goes as counte
 	app,
 }) => {
 	const tag = Date.now();
-	const box = encodeURIComponent(app.account.mailbox);
+	const box = app.account.mailboxId;
 	const api = `/api/v1/mailboxes/${box}`;
 	const many = 12;
 	for (const text of ["first", "second", "third"]) {
@@ -411,10 +416,10 @@ test("Trash deletes whole lines in one request, a search in Trash goes as counte
 		);
 	}
 	const found = async (subject: string, place?: string) => {
-		const where = place === undefined ? "" : `&folder=${place}`;
-		const answer = await page.request.get(
-			`${api}/search?subject=${encodeURIComponent(subject)}${where}`,
-		);
+		const answer = await page.request.post(`${api}/search`, {
+			data: { subject, ...(place === undefined ? {} : { folder: place }) },
+			headers: { origin: BASE },
+		});
 		return (await answer.json()) as { totalCount: number; emails: { id: string }[] };
 	};
 	const toTrash = [

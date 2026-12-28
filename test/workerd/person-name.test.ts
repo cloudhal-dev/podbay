@@ -14,6 +14,7 @@ import { MAX_RENAMES_PER_DAY } from "../../packages/auth/person.ts";
 import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import {
 	AUTH,
+	asked,
 	Browser,
 	createMailbox,
 	json,
@@ -100,12 +101,12 @@ describe("a person's own name", () => {
 		);
 		expect(people.find((one) => one.email === "member@example.com")?.name).toBe("Second member");
 		const members = await (
-			await as("owner").fetch("/api/v1/mailboxes/desk%40example.com/members")
+			await as("owner").fetch("/api/v1/mailboxes/{desk@example.com}/members")
 		).text();
 		expect(members).toContain("Second member");
 		// The mailbox's own name, which mail leaves under, is another thing and stays.
 		const mailbox = await json<{ name: string }>(
-			await as("owner").fetch("/api/v1/mailboxes/desk%40example.com"),
+			await as("owner").fetch("/api/v1/mailboxes/{desk@example.com}"),
 		);
 		expect(mailbox.name).toBe("desk");
 	});
@@ -124,7 +125,7 @@ describe("a person's own name", () => {
 		});
 		// The log the managers read says who, by their address and their name now.
 		const page = await json<{ rows: { action: string; target: unknown }[] }>(
-			await as("owner").fetch("/api/v1/audit?action=person.renamed"),
+			await as("owner").post("/api/v1/audit", asked("action=person.renamed")),
 		);
 		expect(page.rows[0]?.target).toEqual({
 			kind: "person",

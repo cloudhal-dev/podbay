@@ -23,7 +23,7 @@ import {
 } from "./helpers.ts";
 
 const MAILBOX = "bin@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 const bucket = (env as unknown as { BUCKET: R2Bucket }).BUCKET;
 /** Where the mailbox's files are in the bucket: under its id (ADR-0029), set once it is made. */
 let FILES = "";
@@ -115,6 +115,9 @@ describe("emptying a place", () => {
 		expect((await empty("reader", "trash")).status).toBe(403);
 		expect((await empty("outsider", "trash")).status).toBe(404);
 		expect((await empty("owner", "trash", { before: "yesterday" })).status).toBe(400);
+		// Everything there is asked for in words, `{}`: a request that says nothing deletes nothing.
+		const silent = { method: "POST" };
+		expect((await as("owner").fetch(`${M}/folders/trash/empty`, silent)).status).toBe(400);
 
 		expect(await count("emails", "folder_id = 'inbox'")).toBe(3);
 		expect(await count("emails", "folder_id = 'trash'")).toBe(2);

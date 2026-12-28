@@ -3,6 +3,7 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified by the Podbay contributors.
 
+import { isMailboxId } from "@podbay/contract/mailbox-id";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { sessionKeys } from "../host";
 import { saveOnTop } from "../lib/mailbox-settings";
@@ -22,7 +23,8 @@ export function useMailbox(mailboxId: string | undefined) {
 	return useQuery<Mailbox>({
 		queryKey: mailboxId ? queryKeys.mailboxes.detail(mailboxId) : ["mailboxes", "_disabled"],
 		queryFn: () => api.getMailbox(defined(mailboxId)) as Promise<Mailbox>,
-		enabled: !!mailboxId,
+		// A page saved with an address is replaced by its id's first (ADR-0049): nothing is asked by it.
+		enabled: isMailboxId(mailboxId),
 	});
 }
 

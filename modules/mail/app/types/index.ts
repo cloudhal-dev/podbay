@@ -73,6 +73,7 @@ export interface ManagerChanges {
 
 /** A mailbox as whoever manages the instance sees it: who owns it, never its mail. */
 export interface RegistryMailbox {
+	id: string;
 	address: string;
 	name: string;
 	members: number;

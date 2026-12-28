@@ -7,7 +7,7 @@
  * and an answer is written under the conversation it answers.
  */
 import type { Locator, Page } from "@playwright/test";
-import { BASE, expect, makeMailbox, mime, SENT_WITHIN, test } from "./fixtures.ts";
+import { BASE, expect, idOf, makeMailbox, mime, SENT_WITHIN, test } from "./fixtures.ts";
 
 const row = (page: Page, subject: string) =>
 	page.getByRole("button", { name: new RegExp(subject) });
@@ -99,7 +99,7 @@ test("a file taken away while it travels stays away, though the draft is closed 
 		await route.continue().catch(() => {});
 	});
 
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).click();
 	const compose = page.getByRole("region", { name: "Compose" });
 	await compose.getByLabel("To", { exact: true }).fill("someone@elsewhere.test");
@@ -189,7 +189,7 @@ test("a message waits for a file taken away to leave its draft, and goes without
 		await removal.opened;
 		await route.continue();
 	});
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const subject = `Behaviour: sent without the file taken away ${Date.now()}`;
 	const { compose, attached } = await withTwoFiles(page, subject);
 	await expect(attached.getByRole("listitem").filter({ hasText: "notes.txt" })).toContainText(
@@ -223,7 +223,7 @@ test("two presses of Send while it waits send the message once", async ({ page, 
 	page.on("request", (request) => {
 		if (SENDS(request)) sends += 1;
 	});
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const { compose, attached } = await withTwoFiles(
 		page,
 		`Behaviour: one press counts ${Date.now()}`,
@@ -256,7 +256,7 @@ test("a failed upload of a message left behind does not keep the next message fr
 		await bytes.opened;
 		await route.fulfill({ status: 500, contentType: "application/json", body: "{}" });
 	});
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).first().click();
 	let compose = page.getByRole("region", { name: "Compose" });
 	await compose.getByLabel("To", { exact: true }).fill("someone@elsewhere.test");
@@ -298,7 +298,7 @@ test("a file that could not be taken out stops the message, comes back, and says
 	page.on("request", (request) => {
 		if (SENDS(request)) sends += 1;
 	});
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const { compose, attached } = await withTwoFiles(
 		page,
 		`Behaviour: a removal that fails ${Date.now()}`,
@@ -321,7 +321,7 @@ test("files are attached to a message, kept by its draft, held to what a message
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).click();
 	const compose = page.getByRole("region", { name: "Compose" });
 	await compose.getByLabel("To", { exact: true }).fill("someone@elsewhere.test");
@@ -390,7 +390,7 @@ test("an address is completed from the mail this mailbox has already exchanged",
 	await app.deliver(
 		mime({ subject: "Behaviour: known sender", to: app.account.mailbox, text: "x" }),
 	);
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await expect(row(page, "Behaviour: known sender")).toBeVisible();
 	await page.getByRole("button", { name: "Compose" }).click();
 	const compose = page.getByRole("region", { name: "Compose" });
@@ -434,7 +434,7 @@ test("an answer is written under its conversation, and moves to the window witho
 	await app.deliver(
 		mime({ subject: "Behaviour: answer inline", to: app.account.mailbox, html: "<p>Question</p>" }),
 	);
-	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const inbox = `/mailbox/${app.account.mailboxId}/emails/inbox`;
 	await page.goto(inbox);
 	await row(page, "Behaviour: answer inline").click();
 	await page.getByRole("button", { name: "Reply", exact: true }).click();
@@ -477,7 +477,7 @@ test("a forward carries the files of the message, and what can do harm only when
 			],
 		}),
 	);
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await row(page, "Behaviour: forward my files").click();
 	await page.getByRole("button", { name: "Forward", exact: true }).click();
 	const compose = page.getByRole("region", { name: "Compose" });
@@ -521,7 +521,7 @@ test("what is written is saved by itself, and sending or discarding leaves no dr
 	page,
 	app,
 }) => {
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	const drafts = async () => {
 		await page
 			.getByRole("navigation", { name: "Folders" })
@@ -572,7 +572,7 @@ test("the formatting bar sizes, colours, aligns and indents, in plain markup, an
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).click();
 	const compose = page.getByRole("region", { name: "Compose" });
 	const bar = compose.getByRole("toolbar", { name: "Formatting" });
@@ -637,7 +637,7 @@ test("the formatting bar stays one row: what has no room is in More, by name and
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).click();
 	const compose = page.getByRole("region", { name: "Compose" });
 	const bar = compose.getByRole("toolbar", { name: "Formatting" });
@@ -704,10 +704,10 @@ test("a line of Drafts says whom it is to, a draft is never unread, and Drafts c
 	// A mailbox of its own, so the number beside Drafts is these drafts' alone.
 	const mailbox = await makeMailbox(page, `drafts-${Date.now()}@example.com`, "Drafts");
 	const write = async (data: Record<string, string>) => {
-		const made = await page.request.post(
-			`${BASE}/api/v1/mailboxes/${encodeURIComponent(mailbox)}/drafts`,
-			{ data: { body: "<p>x</p>", ...data }, headers: { origin: BASE } },
-		);
+		const made = await page.request.post(`${BASE}/api/v1/mailboxes/${idOf(mailbox)}/drafts`, {
+			data: { body: "<p>x</p>", ...data },
+			headers: { origin: BASE },
+		});
 		expect(made.status()).toBe(201);
 	};
 	await write({ subject: "Drafts: to someone", to: "ada@elsewhere.test" });
@@ -715,7 +715,7 @@ test("a line of Drafts says whom it is to, a draft is never unread, and Drafts c
 
 	for (const width of [1280, 390]) {
 		await page.setViewportSize({ width, height: 800 });
-		await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/draft`);
+		await page.goto(`/mailbox/${idOf(mailbox)}/emails/draft`);
 		const to = page.getByRole("button", { name: "Drafts: to someone" });
 		const nobody = page.getByRole("button", { name: "Drafts: to nobody yet" });
 		await expect(to, `${width}`).toContainText("To: ada");

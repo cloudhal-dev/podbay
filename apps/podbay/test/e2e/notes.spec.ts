@@ -60,7 +60,7 @@ for (const [width, viewport] of [
 	}) => {
 		await app.signIn();
 		await page.setViewportSize(viewport);
-		await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+		await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 		if (width === "phone") await page.getByRole("button", { name: "Main menu" }).click();
 		await page.getByRole("button", { name: "Compose" }).first().click();
 		const compose = page.getByRole("region", { name: "Compose" });

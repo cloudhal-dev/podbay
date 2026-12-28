@@ -28,6 +28,7 @@ import { upgradeRefusal } from "../../packages/auth/middleware.ts";
 import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
 import {
 	Browser,
+	byId,
 	createMailbox,
 	migrate,
 	ORIGIN,
@@ -50,7 +51,7 @@ import {
 } from "./live-helpers.ts";
 
 const MAILBOX = "live@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 
 const browsers: Record<string, Browser> = {};
 const ids: Record<string, string> = {};
@@ -61,7 +62,7 @@ async function ownMailbox(name: string) {
 	const address = `${name}@example.com`;
 	expect((await createMailbox(as("owner").cookie, address)).status).toBe(201);
 	await seedMembership(address, ids.reader ?? "", "reader");
-	return { address, base: `/api/v1/mailboxes/${encodeURIComponent(address)}` };
+	return { address, base: `/api/v1/mailboxes/{${address}}` };
 }
 
 /** Something that changes the mailbox, so that it has something to tell. */
@@ -126,12 +127,12 @@ describe("the route", () => {
 		// Nothing in the address is ever looked at as proof: not a session token, not a key.
 		const token = as("owner").cookie.split("=").slice(1).join("=").split(";")[0] ?? "";
 		for (const query of [`?token=${token}`, `?session=${token}`, `?access_token=${token}`]) {
-			const withToken = await SELF.fetch(`${ORIGIN}${livePath(MAILBOX)}${query}`, {
+			const withToken = await SELF.fetch(`${ORIGIN}${await byId(`${livePath(MAILBOX)}${query}`)}`, {
 				headers: { upgrade: "websocket", origin: ORIGIN },
 			});
 			expect(withToken.status, query.split("=")[0]).toBe(401);
 		}
-		const bearer = await SELF.fetch(`${ORIGIN}${livePath(MAILBOX)}`, {
+		const bearer = await SELF.fetch(`${ORIGIN}${await byId(`${livePath(MAILBOX)}`)}`, {
 			headers: { upgrade: "websocket", origin: ORIGIN, authorization: `Bearer ${token}` },
 		});
 		expect(bearer.status).toBe(401);
@@ -148,7 +149,7 @@ describe("the route", () => {
 		// One answer for all three: it says nothing about a session or a mailbox.
 		expect(new Set(answers).size).toBe(1);
 		// A request that only claims another protocol is no handshake either.
-		const other = await SELF.fetch(`${ORIGIN}${livePath(MAILBOX)}`, {
+		const other = await SELF.fetch(`${ORIGIN}${await byId(`${livePath(MAILBOX)}`)}`, {
 			headers: { upgrade: "h2c", origin: ORIGIN, cookie: as("owner").cookie },
 		});
 		expect(other.status).toBe(426);

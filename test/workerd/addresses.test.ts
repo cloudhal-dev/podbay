@@ -14,7 +14,7 @@
  *   alias, is refused, and so is making a mailbox at an alias;
  * - mail for an alias, in capitals and with a +tag, is filed in its mailbox by the envelope; a
  *   `To:` header naming an alias moves nothing; mail for a removed alias is refused;
- * - an alias in a mailbox's path names no mailbox (404);
+ * - an address in a mailbox's path, its own or an alias, names no mailbox (404);
  * - an alias taken from one mailbox may be given to another at once, and the record says so;
  * - deleting a mailbox takes its aliases with it.
  */
@@ -23,9 +23,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { AddressesAnswer, AliasGiven } from "../../modules/mail/shared/addresses.ts";
 import {
 	ageSessions,
+	asked,
 	createMailbox,
 	inbound,
 	json,
+	mailboxName,
 	mime,
 	seedMembership,
 	seedUser,
@@ -47,12 +49,11 @@ import {
 	stored,
 } from "./rules-helpers.ts";
 
-const R = (mailbox: string) =>
-	`/api/v1/registry/mailboxes/${encodeURIComponent(mailbox)}/addresses`;
+const R = (mailbox: string) => `/api/v1/registry/mailboxes/{${mailbox}}/addresses`;
 const give = (mailbox: string, address: string, who = "admin") =>
 	as(who).post(R(mailbox), { address });
 const take = (mailbox: string, address: string, who = "admin") =>
-	as(who).fetch(`${R(mailbox)}/${encodeURIComponent(address)}`, { method: "DELETE" });
+	as(who).fetch(R(mailbox), { method: "DELETE", body: JSON.stringify({ address }) });
 const listed = async (mailbox: string, who = "admin") =>
 	json<AddressesAnswer>(await as(who).fetch(R(mailbox)));
 const codeOf = async (res: Response) => (await json<{ code: string }>(res)).code;
@@ -312,16 +313,16 @@ describe("mail for an alias (decision 4, B1)", () => {
 	});
 
 	it("names no mailbox in a path: an alias there is not found, for a member too", async () => {
-		const alias = path("help@example.com");
+		const alias = `/api/v1/mailboxes/${encodeURIComponent("help@example.com")}`;
 		for (const who of ["owner", "boxowner", "reader"]) {
 			expect((await as(who).fetch(alias)).status, who).toBe(404);
 			expect((await as(who).fetch(`${alias}/emails?folder=inbox`)).status, who).toBe(404);
 		}
-		// The mailbox keeps one name everywhere: its own address.
+		// The mailbox has one name in a path: its id.
 		const box = await json<{ id: string; email: string; addresses: string[] }>(
 			await as("reader").fetch(M),
 		);
-		expect(box.id).toBe(DESK);
+		expect(box.id).toBe((await mailboxName(DESK)).id);
 		expect(box.addresses).toEqual([DESK, "help@example.com"]);
 	});
 
@@ -464,7 +465,7 @@ describe("a mailbox whose own address has no row", () => {
 describe("the instance's audit log", () => {
 	it("answers an address row with its address and whether it was another's, nothing more", async () => {
 		const answer = await json<{ rows: { action: string; detail: Record<string, unknown> }[] }>(
-			await as("admin").fetch("/api/v1/audit?action=mailbox.address_added"),
+			await as("admin").post("/api/v1/audit", asked("action=mailbox.address_added")),
 		);
 		expect(answer.rows.length).toBeGreaterThan(0);
 		for (const row of answer.rows) {

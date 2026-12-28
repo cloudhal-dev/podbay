@@ -14,7 +14,7 @@
  * Worker takes names only, `test/workerd/choices.test.ts`.
  */
 import type { Page } from "@playwright/test";
-import { choose, expect, test } from "./fixtures.ts";
+import { choose, expect, idOf, test } from "./fixtures.ts";
 
 const compose = (page: Page) => page.getByRole("region", { name: "Compose" });
 const row = (page: Page, subject: string) => page.getByRole("button", { name: subject });
@@ -29,7 +29,7 @@ async function stored(
 	mailbox: string,
 	subject: string,
 ): Promise<{ id: string; body: string } | undefined> {
-	const base = `/api/v1/mailboxes/${encodeURIComponent(mailbox)}`;
+	const base = `/api/v1/mailboxes/${idOf(mailbox)}`;
 	for (const folder of ["scheduled", "sent", "draft"]) {
 		const listed = (await (await page.request.get(`${base}/emails?folder=${folder}`)).json()) as {
 			emails: { id: string; subject: string }[];
@@ -53,7 +53,7 @@ async function chooseStyle(
 	size: string,
 	colour: string,
 ) {
-	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/settings`);
+	await page.goto(`/mailbox/${idOf(mailbox)}/settings`);
 	await choose(page.getByRole("combobox", { name: "Font", exact: true }), font);
 	await choose(page.getByRole("combobox", { name: "Size", exact: true }), size);
 	await choose(page.getByRole("combobox", { name: "Colour", exact: true }), colour);
@@ -85,7 +85,7 @@ test("a message written after a style is chosen is one block with the chosen lit
 	await expect(sample).toHaveCSS("font-size", "18px");
 	await expect(sample).toHaveCSS("color", "rgb(21, 101, 192)");
 
-	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${idOf(mailbox)}/emails/inbox`);
 	await write(page, "Style: chosen and sent", "Words in the chosen style.");
 	// What is seen while writing is what leaves: the words stand in the block.
 	const block = compose(page).locator(".ProseMirror > [data-text-style]");
@@ -142,7 +142,7 @@ test("with all three back to the default a message has no block", async ({ page,
 	}
 	await expect(page.getByRole("button", { name: "Back to the default style" })).toBeDisabled();
 
-	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${idOf(mailbox)}/emails/inbox`);
 	await write(page, "Style: none at all", "Words in no style.");
 	await expect(compose(page).locator("[data-text-style]")).toHaveCount(0);
 	await compose(page).getByRole("button", { name: "Send", exact: true }).click();
@@ -161,7 +161,7 @@ test("a draft opened again keeps the style it began in, whatever the choice says
 }) => {
 	const mailbox = app.account.mailbox;
 	await chooseStyle(page, mailbox, "Serif", "Large", "Blue");
-	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${idOf(mailbox)}/emails/inbox`);
 	await write(page, "Style: a draft in its style", "Words kept as a draft.");
 	await compose(page).getByRole("button", { name: "Save and close" }).click();
 	await expect(compose(page)).toHaveCount(0);
@@ -170,7 +170,7 @@ test("a draft opened again keeps the style it began in, whatever the choice says
 
 	// The choice changes; the draft does not.
 	await chooseStyle(page, mailbox, "Fixed width", "Huge", "Green");
-	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/draft`);
+	await page.goto(`/mailbox/${idOf(mailbox)}/emails/draft`);
 	await row(page, "Style: a draft in its style").click();
 	await page.getByRole("button", { name: "Edit", exact: true }).first().click();
 	const block = compose(page).locator(".ProseMirror > [data-text-style]");

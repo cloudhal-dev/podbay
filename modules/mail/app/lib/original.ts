@@ -5,6 +5,7 @@
  * The original of a received message in the app (ADR-0015, decisions 14 to 16): how much of
  * it is shown, and saving the whole of it. How it is drawn is in `./original-text.ts`.
  */
+import { at } from "@podbay/client/paths";
 import { ORIGINAL_SHOWN_BYTES, type OriginalAnswer, originalFileName } from "../../shared/index";
 import { t } from "../i18n/index";
 import { ApiError } from "../services/api";
@@ -31,14 +32,11 @@ export async function downloadOriginal(
 	mailboxId: string,
 	email: Pick<Email, "id" | "date">,
 ): Promise<void> {
-	const res = await fetch(
-		`/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/emails/${encodeURIComponent(email.id)}/original/download`,
-		{
-			method: "POST",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ acknowledged: true }),
-		},
-	);
+	const res = await fetch(at`/api/v1/mailboxes/${mailboxId}/emails/${email.id}/original/download`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ acknowledged: true }),
+	});
 	if (!res.ok) {
 		const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
 		throw new ApiError(res.status, body);

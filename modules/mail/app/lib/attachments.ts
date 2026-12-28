@@ -5,6 +5,7 @@
  * Attachments in the app (rule S5): downloading one the reader has acknowledged, and showing
  * the images a message embeds.
  */
+import { at } from "@podbay/client/paths";
 import { useQuery } from "@tanstack/react-query";
 import { servedContentType } from "../../shared/index";
 import { ApiError } from "../services/api";
@@ -17,7 +18,7 @@ import {
 } from "./inline-images";
 
 export function attachmentUrl(mailboxId: string, emailId: string, attachmentId: string): string {
-	return `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/emails/${encodeURIComponent(emailId)}/attachments/${encodeURIComponent(attachmentId)}`;
+	return at`/api/v1/mailboxes/${mailboxId}/emails/${emailId}/attachments/${attachmentId}`;
 }
 
 /**

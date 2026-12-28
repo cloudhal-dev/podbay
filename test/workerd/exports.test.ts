@@ -47,14 +47,12 @@ import {
 	seed,
 	uploadIsOpen,
 } from "./export-helpers.ts";
-import { ageSessions, json, ORIGIN, request } from "./helpers.ts";
+import { ageSessions, byId, json, ORIGIN, request } from "./helpers.ts";
 
 beforeAll(people);
 
 const exportsOf = async (who: string, address: string) =>
-	json<ExportAnswer[]>(
-		await as(who).fetch(`/api/v1/mailboxes/${encodeURIComponent(address)}/exports`),
-	);
+	json<ExportAnswer[]>(await as(who).fetch(`/api/v1/mailboxes/{${address}}/exports`));
 const download = (who: string, base: string, id: string, init: RequestInit = {}) =>
 	as(who).fetch(`${base}/exports/${id}/download`, {
 		method: "POST",
@@ -263,15 +261,18 @@ describe("who reaches an export", () => {
 		// The same browser's words with no Origin at all (a program, an older browser): refused. The
 		// request helper names the app's origin by itself, so this one is sent as it is.
 		const { origin: _named, ...unnamed } = form("same-origin");
-		const noOrigin = await SELF.fetch(`${ORIGIN}${box.base}/exports/${mine.id}/download`, {
-			method: "POST",
-			headers: {
-				...unnamed,
-				cookie: as("owner").cookie,
-				"cf-connecting-ip": as("owner").address,
+		const noOrigin = await SELF.fetch(
+			`${ORIGIN}${await byId(`${box.base}/exports/${mine.id}/download`)}`,
+			{
+				method: "POST",
+				headers: {
+					...unnamed,
+					cookie: as("owner").cookie,
+					"cf-connecting-ip": as("owner").address,
+				},
+				body: "download=1",
 			},
-			body: "download=1",
-		});
+		);
 		expect(noOrigin.status).toBe(403);
 		expect(await json<{ code: string }>(noOrigin)).toMatchObject({ code: "CROSS_ORIGIN" });
 		// A sign-in older than ten minutes: asked to prove itself, and the check says so in JSON.

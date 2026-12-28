@@ -19,7 +19,17 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { AUTHENTICATION_SHOWN } from "../../../../modules/mail/shared/original.ts";
-import { type App, asOwner, deliverToRun, expect, mime, runAccount, test } from "./fixtures.ts";
+import {
+	type App,
+	asOwner,
+	BASE,
+	deliverToRun,
+	expect,
+	idOf,
+	mime,
+	runAccount,
+	test,
+} from "./fixtures.ts";
 
 /** A script that reports itself in every way a script could. */
 const BEACON =
@@ -228,11 +238,12 @@ test("the bytes are never a page: a link to them gives nothing a browser would s
 	app,
 }) => {
 	await app.signIn();
-	const mailbox = encodeURIComponent(app.account.mailbox);
+	const mailbox = app.account.mailboxId;
 	const listed = (await (
-		await page.request.get(
-			`/api/v1/mailboxes/${mailbox}/search?query=${encodeURIComponent(HOSTILE)}`,
-		)
+		await page.request.post(`/api/v1/mailboxes/${mailbox}/search`, {
+			data: { query: HOSTILE },
+			headers: { origin: BASE },
+		})
 	).json()) as { emails: { id: string }[] };
 	const id = listed.emails[0]?.id ?? "";
 	expect(id).not.toBe("");
@@ -254,7 +265,7 @@ test("the bytes are never a page: a link to them gives nothing a browser would s
 
 test("a message Podbay could not read says so and offers its original", async ({ page, app }) => {
 	await app.signIn();
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	// It has no subject and no text: only who the envelope said it was from.
 	await page.getByText("(no subject)").first().click();
 	const note = page.getByRole("note");
@@ -284,7 +295,7 @@ test("a message Podbay could not read says so and offers its original", async ({
 test("a sent message offers neither, and says what its headers are", async ({ page, app }) => {
 	await app.signIn();
 	const mailbox = app.account.mailbox;
-	const sent = await asOwner(`/api/v1/mailboxes/${encodeURIComponent(mailbox)}/emails`, "POST", {
+	const sent = await asOwner(`/api/v1/mailboxes/${idOf(mailbox)}/emails`, "POST", {
 		to: "someone@elsewhere.test",
 		from: mailbox,
 		subject: "Original: sent from here",
@@ -292,7 +303,7 @@ test("a sent message offers neither, and says what its headers are", async ({ pa
 	});
 	expect(sent.status).toBe(202);
 
-	await page.goto(`/mailbox/${encodeURIComponent(mailbox)}/emails/sent`);
+	await page.goto(`/mailbox/${idOf(mailbox)}/emails/sent`);
 	await page.getByText("Original: sent from here").first().click();
 	await messageMenu(page);
 	await expect(page.getByRole("menuitem", { name: "Show headers" })).toBeVisible();
@@ -313,9 +324,7 @@ test("a sent message offers neither, and says what its headers are", async ({ pa
 
 	// Asked for directly, the Worker says the same.
 	const id = ((await sent.json()) as { id: string }).id;
-	const asked = await page.request.get(
-		`/api/v1/mailboxes/${encodeURIComponent(mailbox)}/emails/${id}/original`,
-	);
+	const asked = await page.request.get(`/api/v1/mailboxes/${idOf(mailbox)}/emails/${id}/original`);
 	expect(asked.status()).toBe(404);
 	expect(((await asked.json()) as { code: string }).code).toBe("NO_ORIGINAL");
 });

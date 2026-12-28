@@ -20,6 +20,7 @@ import { mailboxQueries } from "./lib/mailbox-rpc";
 import { deleteMessage } from "./lib/messages";
 import { sendRequest, takeMessage, WAITS } from "./lib/outgoing";
 import { withRemoteImages } from "./lib/remote-images";
+import { SearchSchema } from "./lib/schemas";
 import { withoutFileKeys } from "./lib/storage-keys";
 import { addresses } from "./routes/addresses";
 import { bulk } from "./routes/bulk";
@@ -109,7 +110,6 @@ app.get("/api/v1/config", (c) => {
 
 app.get("/api/v1/mailboxes/:mailboxId/emails", async (c: AppContext) => {
 	const folder = c.req.query("folder");
-	const thread_id = c.req.query("thread_id");
 	const threaded = boolQuery(c, "threaded");
 	const page = intQuery(c, "page");
 	const limit = intQuery(c, "limit");
@@ -125,13 +125,12 @@ app.get("/api/v1/mailboxes/:mailboxId/emails", async (c: AppContext) => {
 	}
 	const emails = await stub.getEmails({
 		folder,
-		thread_id,
 		page,
 		limit,
 		order,
 	});
 	if (folder) {
-		const totalCount = await stub.countEmails({ folder, thread_id });
+		const totalCount = await stub.countEmails({ folder });
 		return c.json({ emails, totalCount });
 	}
 	return c.json(emails);
@@ -200,14 +199,18 @@ app.post("/api/v1/mailboxes/:mailboxId/emails/:id/move", async (c: AppContext) =
 
 // -- Threads --------------------------------------------------------
 
-app.get("/api/v1/mailboxes/:mailboxId/threads/:threadId", async (c: AppContext) => {
+// A conversation is named by a message in it: its own name can be a text its first sender chose,
+// which is no part of a path (ADR-0049, decision 4).
+app.get("/api/v1/mailboxes/:mailboxId/emails/:id/thread", async (c: AppContext) => {
 	const stub = c.var.mailboxStub;
-	const messages = await mailboxQueries(stub).getThreadEmails(c.req.param("threadId") ?? "");
+	const thread = await stub.threadOf(c.req.param("id") ?? "");
+	const messages = thread === null ? [] : await mailboxQueries(stub).getThreadEmails(thread);
 	return c.json(await withRemoteImages(stub, messages.map(withoutFileKeys)));
 });
 
-app.post("/api/v1/mailboxes/:mailboxId/threads/:threadId/read", async (c: AppContext) => {
-	await c.var.mailboxStub.markThreadRead(c.req.param("threadId") ?? "");
+app.post("/api/v1/mailboxes/:mailboxId/emails/:id/thread/read", async (c: AppContext) => {
+	const thread = await c.var.mailboxStub.threadOf(c.req.param("id") ?? "");
+	if (thread !== null) await c.var.mailboxStub.markThreadRead(thread);
 	return c.json({ status: "marked_read" });
 });
 
@@ -232,34 +235,18 @@ app.get("/api/v1/mailboxes/:mailboxId/arrivals", async (c: AppContext) => {
 
 // -- Search ---------------------------------------------------------
 
-app.get("/api/v1/mailboxes/:mailboxId/search", async (c: AppContext) => {
-	const searchOpts: SearchFilterOptions = {
-		query: c.req.query("query") || "",
-		folder: c.req.query("folder"),
-		from: c.req.query("from"),
-		to: c.req.query("to"),
-		subject: c.req.query("subject"),
-		date_start: c.req.query("date_start"),
-		date_end: c.req.query("date_end"),
-		is_read: boolQuery(c, "is_read"),
-		is_starred: boolQuery(c, "is_starred"),
-		has_attachment: boolQuery(c, "has_attachment"),
-		is_muted: boolQuery(c, "is_muted"),
-		label: isLabelId(c.req.query("label")) ? c.req.query("label") : undefined,
-	};
+app.post("/api/v1/mailboxes/:mailboxId/search", async (c: AppContext) => {
+	// What is searched for is in the body: a URL never carries a word of mail (ADR-0049).
+	const parsed = SearchSchema.safeParse(await c.req.json().catch(() => null));
+	if (!parsed.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
+	const { page, limit, order: wanted, label, ...fields } = parsed.data;
 	// A label that is asked for and is not one finds nothing, never everything.
-	if (c.req.query("label") !== undefined && searchOpts.label === undefined) {
-		return c.json({ emails: [], totalCount: 0 });
-	}
-	const order = orderQuery(c);
-	if (order === null) return c.json(BAD_ORDER, 400);
+	if (label !== undefined && !isLabelId(label)) return c.json({ emails: [], totalCount: 0 });
+	const order = wanted === undefined ? undefined : parseListOrder(wanted);
+	if (wanted !== undefined && order === undefined) return c.json(BAD_ORDER, 400);
+	const searchOpts: SearchFilterOptions = { ...fields, query: fields.query ?? "", label };
 	const stub = mailboxQueries(c.var.mailboxStub);
-	const emails = await stub.searchEmails({
-		...searchOpts,
-		page: intQuery(c, "page"),
-		limit: intQuery(c, "limit"),
-		order,
-	});
+	const emails = await stub.searchEmails({ ...searchOpts, page, limit, order });
 	const totalCount = await stub.countSearchResults(searchOpts);
 	// How many messages the index has not reached yet: they are found the old way meanwhile, and
 	// the app says that older mail is still being prepared for search (ADR-0031, decision 11).

@@ -47,8 +47,38 @@ export function freshAddress(): string {
 	return `2001:db8:${(nextCaller >> 16).toString(16)}:${(nextCaller & 0xffff).toString(16)}::1`;
 }
 
+/** An id of the shape every mailbox has, of a mailbox that is not there. */
+export const NO_MAILBOX = "mbx_00000000-0000-4000-8000-00000000dead";
+
+/**
+ * A path with each `{address}` put as the id of the mailbox at that address, which is what names
+ * a mailbox in a path (ADR-0049); of none, an id that names none. So a test speaks of a mailbox
+ * by its address and asks by its id, and an address written without the braces is sent as it is.
+ */
+export async function byId(path: string): Promise<string> {
+	let named = path;
+	for (const [marked, address = ""] of path.matchAll(/\{([^{}]*@[^{}]*)\}/g)) {
+		const row = await testEnv.DB.prepare(`select "id" from "mailboxes" where "address" = ?1`)
+			.bind(address)
+			.first<{ id: string }>();
+		named = named.replace(marked, row?.id ?? NO_MAILBOX);
+	}
+	return named;
+}
+
+/** The body of a search, a completion or an audit filter, written as a query: `query=a&page=2`. */
+export function asked(query: string): Record<string, string | number | boolean> {
+	const body: Record<string, string | number | boolean> = {};
+	for (const [name, value] of new URLSearchParams(query)) {
+		if (value === "true" || value === "false") body[name] = value === "true";
+		else if (name === "page" || name === "limit") body[name] = Number(value);
+		else body[name] = value;
+	}
+	return body;
+}
+
 /** A request from the app's own origin, as the browser sends it. */
-export function request(
+export async function request(
 	path: string,
 	init: RequestInit & { cookie?: string } = {},
 ): Promise<Response> {
@@ -59,7 +89,7 @@ export function request(
 	if (init.body !== undefined && !headers.has("content-type")) {
 		headers.set("content-type", "application/json");
 	}
-	return SELF.fetch(`${ORIGIN}${path}`, { ...init, headers });
+	return SELF.fetch(`${ORIGIN}${await byId(path)}`, { ...init, headers });
 }
 
 export async function setupOwner(email = "owner@example.com"): Promise<Response> {
@@ -198,6 +228,17 @@ export class Browser {
 			else this.jar.set(name, value);
 		}
 		return res;
+	}
+
+	/**
+	 * Reads `path` as the app does: what follows the `?` of a search or a completion goes in the
+	 * body, since no URL carries a word of mail or an address (ADR-0049).
+	 */
+	read(path: string): Promise<Response> {
+		const [route = "", query = ""] = path.split("?");
+		return /\/(search|known-addresses)$/.test(route)
+			? this.post(route, asked(query))
+			: this.fetch(path);
 	}
 
 	post(path: string, body: unknown = {}): Promise<Response> {

@@ -18,9 +18,12 @@ import { plural, t } from "~/i18n";
  */
 export default function DeleteMailbox({
 	mailboxId,
+	address,
 	isOwner,
 }: {
 	mailboxId: string;
+	/** The mailbox's own address, which the question names. */
+	address: string;
 	isOwner: boolean;
 }) {
 	const toasts = useKumoToastManager();
@@ -82,7 +85,7 @@ export default function DeleteMailbox({
 					<LayerDialog.Body>
 						<p className="text-sm text-kumo-strong">
 							{rich("{mailbox} and every message in it will be deleted. This cannot be undone.", {
-								mailbox: <strong className="text-kumo-default">{mailboxId}</strong>,
+								mailbox: <strong className="text-kumo-default">{address}</strong>,
 							})}
 						</p>
 						{waiting > 0 && (

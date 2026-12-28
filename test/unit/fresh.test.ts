@@ -60,7 +60,7 @@ describe("the routes that need fresh proof", () => {
 				"DELETE /api/v1/me/recovery-address",
 				// An address is a way to receive a mailbox's mail and to send as it (ADR-0036, decision 7).
 				"POST /api/v1/registry/mailboxes/:mailbox/addresses",
-				"DELETE /api/v1/registry/mailboxes/:mailbox/addresses/:address",
+				"DELETE /api/v1/registry/mailboxes/:mailbox/addresses",
 				// The limit every mailbox is weighed against (ADR-0027, decision 4).
 				"PUT /api/v1/instance/storage-limit",
 				// The whole mailbox leaving at once: asking for it and taking it (ADR-0032, decision 9).

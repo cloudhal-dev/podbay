@@ -25,7 +25,7 @@ import {
 	applyMigrations,
 	mailboxMigrations,
 } from "../../modules/mail/worker/durableObject/migrations.ts";
-import { createMailbox, json, mime } from "./helpers.ts";
+import { asked, createMailbox, json, mime } from "./helpers.ts";
 import { as, DESK, deliver, inMailbox, M, people, rows } from "./rules-helpers.ts";
 import { type FakeSender, fakeSender, letLeave } from "./sending-helpers.ts";
 
@@ -185,21 +185,16 @@ describe("B1: the name in From is kept once, cleaned, when the message is filed"
 
 describe("the answers carry the name, asked again", () => {
 	let id = "";
-	let thread = "";
 
 	beforeAll(async () => {
 		id = await arrives(`"Ilse Brandt" <${ILSE}>`, "Quarterly figures");
-		thread = String(
-			(await rows<{ thread_id: string }>(`SELECT thread_id FROM emails WHERE id = ?1`, DESK, id))[0]
-				?.thread_id,
-		);
 	});
 
 	it("a message, its conversation, a list and a search all say it, to every member", async () => {
 		for (const who of ["owner", "reader"]) {
 			const one = await json<Answer>(await as(who).fetch(`${M}/emails/${id}`));
 			expect(one.sender_name, who).toBe("Ilse Brandt");
-			const conversation = await json<Answer[]>(await as(who).fetch(`${M}/threads/${thread}`));
+			const conversation = await json<Answer[]>(await as(who).fetch(`${M}/emails/${id}/thread`));
 			expect(conversation.find((message) => message.id === id)?.sender_name).toBe("Ilse Brandt");
 			const list = await json<{ emails: Answer[] }>(
 				await as(who).fetch(`${M}/emails?folder=inbox`),
@@ -211,14 +206,14 @@ describe("the answers carry the name, asked again", () => {
 			const line = lines.emails.find((one) => one.subject === "Quarterly figures");
 			expect(line?.sender_names).toEqual({ [ILSE]: "Ilse Brandt" });
 			const found = await json<{ emails: Answer[] }>(
-				await as(who).fetch(`${M}/search?query=${encodeURIComponent("Quarterly")}`),
+				await as(who).post(`${M}/search`, asked(`query=${encodeURIComponent("Quarterly")}`)),
 			);
 			expect(found.emails.find((one) => one.id === id)?.sender_name).toBe("Ilse Brandt");
 		}
 	});
 
 	it("no answer carries the stored column under another form", async () => {
-		const text = await (await as("owner").fetch(`${M}/threads/${thread}`)).text();
+		const text = await (await as("owner").fetch(`${M}/emails/${id}/thread`)).text();
 		expect(text.match(/"sender_name"/g)).toHaveLength(1);
 	});
 
@@ -234,7 +229,7 @@ describe("the answers carry the name, asked again", () => {
 		expect(lines.emails.find((one) => one.subject === "Quarterly figures")?.sender_names).toEqual(
 			{},
 		);
-		const raw = await (await as("owner").fetch(`${M}/threads/${thread}`)).text();
+		const raw = await (await as("owner").fetch(`${M}/emails/${id}/thread`)).text();
 		expect(raw).not.toContain("\\u202e");
 		expect(raw).not.toContain("‮");
 		await inMailbox((sql) =>
@@ -248,7 +243,10 @@ describe("ADR-0012: a sender's name teaches the mailbox nothing", () => {
 		await arrives(`"Ilse Brandt" <${ILSE}>`);
 		expect(await rows(`SELECT * FROM known_addresses`)).toEqual([]);
 		for (const typed of ["Ilse", "ilse", "Brandt"]) {
-			const res = await as("owner").fetch(`${M}/known-addresses?q=${encodeURIComponent(typed)}`);
+			const res = await as("owner").post(
+				`${M}/known-addresses`,
+				asked(`q=${encodeURIComponent(typed)}`),
+			);
 			expect((await json<{ addresses: unknown[] }>(res)).addresses, typed).toEqual([]);
 		}
 	});
@@ -325,7 +323,7 @@ describe("the column", () => {
 			address,
 		);
 		expect(row).toEqual({ sender_name: null });
-		const base = `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+		const base = `/api/v1/mailboxes/{${address}}`;
 		const shown = await json<Answer>(await as("owner").fetch(`${base}/emails/before-names`));
 		expect(shown).toMatchObject({ sender: ILSE, sender_name: null });
 	});

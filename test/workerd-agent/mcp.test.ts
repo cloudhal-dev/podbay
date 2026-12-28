@@ -94,12 +94,9 @@ async function newKey(
 }
 
 async function folder(mailbox: string, name: string): Promise<{ subject: string }[]> {
-	const res = await request(
-		`/api/v1/mailboxes/${encodeURIComponent(mailbox)}/emails?folder=${name}`,
-		{
-			cookie: cookies.owner,
-		},
-	);
+	const res = await request(`/api/v1/mailboxes/{${mailbox}}/emails?folder=${name}`, {
+		cookie: cookies.owner,
+	});
 	return ((await res.json()) as { emails: { subject: string }[] }).emails;
 }
 
@@ -326,14 +323,11 @@ describe("a key never does more than its access and its owner's membership allow
 
 		// Once a person gave the draft a file, no tool changes it: a tool that could change its
 		// recipient would be one click away from sending that file to a stranger.
-		const declared = await request(
-			`/api/v1/mailboxes/${encodeURIComponent(TEAM)}/drafts/${newDraftId}/attachments`,
-			{
-				method: "POST",
-				cookie: cookies.owner,
-				body: JSON.stringify({ filename: "contract.pdf", type: "application/pdf", size: 4 }),
-			},
-		);
+		const declared = await request(`/api/v1/mailboxes/{${TEAM}}/drafts/${newDraftId}/attachments`, {
+			method: "POST",
+			cookie: cookies.owner,
+			body: JSON.stringify({ filename: "contract.pdf", type: "application/pdf", size: 4 }),
+		});
 		expect(declared.status).toBe(201);
 		const held = await tool(key, "update_draft", {
 			mailboxId: TEAM,
@@ -405,7 +399,7 @@ describe("the shared tool list and the server agree on what changes a mailbox", 
 });
 
 describe("labels through a key (ADR-0007)", () => {
-	const api = (mailbox: string) => `/api/v1/mailboxes/${encodeURIComponent(mailbox)}`;
+	const api = (mailbox: string) => `/api/v1/mailboxes/{${mailbox}}`;
 	const makeLabel = async (mailbox: string, name: string) => {
 		const res = await request(`${api(mailbox)}/labels`, {
 			method: "POST",
@@ -699,10 +693,11 @@ describe("a key and its tools reach neither the known addresses nor a person's c
 		expect(changed.isError).toBe(false);
 		// Nothing in this suite sent mail as a person, and nothing else teaches an address.
 		expect(await known()).toBe(0);
-		const offered = await request(
-			`/api/v1/mailboxes/${encodeURIComponent(TEAM)}/known-addresses?q=planted`,
-			{ cookie: cookies.owner },
-		);
+		const offered = await request(`/api/v1/mailboxes/{${TEAM}}/known-addresses`, {
+			method: "POST",
+			cookie: cookies.owner,
+			body: `{"q":"planted"}`,
+		});
 		expect(await offered.json()).toEqual({ addresses: [] });
 	});
 
@@ -714,8 +709,8 @@ describe("a key and its tools reach neither the known addresses nor a person's c
 		).toEqual([]);
 		const key = (await newKey("owner", [TEAM], "write")).body.token;
 		for (const [method, path] of [
-			["GET", `/api/v1/mailboxes/${encodeURIComponent(TEAM)}/known-addresses?q=a`],
-			["DELETE", `/api/v1/mailboxes/${encodeURIComponent(TEAM)}/known-addresses`],
+			["POST", `/api/v1/mailboxes/{${TEAM}}/known-addresses`],
+			["DELETE", `/api/v1/mailboxes/{${TEAM}}/known-addresses`],
 			["GET", "/api/v1/me/choices"],
 			["PUT", "/api/v1/me/choices"],
 		] as const) {
@@ -741,13 +736,10 @@ describe("a key stops working when what it was made from goes away", () => {
 		const key = (await newKey("sender", [TEAM], "write")).body.token;
 		expect((await tool(key, "list_emails", { mailboxId: TEAM })).isError).toBe(false);
 
-		const removed = await request(
-			`/api/v1/mailboxes/${encodeURIComponent(TEAM)}/members/${userIds.sender}`,
-			{
-				method: "DELETE",
-				cookie: cookies.owner,
-			},
-		);
+		const removed = await request(`/api/v1/mailboxes/{${TEAM}}/members/${userIds.sender}`, {
+			method: "DELETE",
+			cookie: cookies.owner,
+		});
 		expect(removed.status).toBe(204);
 
 		expect((await tool(key, "list_mailboxes")).value).toEqual([]);
@@ -779,7 +771,7 @@ describe("a key stops working when what it was made from goes away", () => {
 		expect((await tool(key, "list_mailboxes")).value).toEqual([
 			{ id: PRIVATE, email: PRIVATE, canChange: false },
 		]);
-		const deleted = await request(`/api/v1/mailboxes/${encodeURIComponent(PRIVATE)}`, {
+		const deleted = await request(`/api/v1/mailboxes/{${PRIVATE}}`, {
 			method: "DELETE",
 			cookie: cookies.owner,
 		});

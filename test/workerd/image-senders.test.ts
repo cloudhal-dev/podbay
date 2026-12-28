@@ -73,13 +73,8 @@ async function answered(id: string, mailbox = DESK, who = "owner") {
 	const one = await as(who).fetch(`${path(mailbox)}/emails/${id}`);
 	expect(one.status).toBe(200);
 	const email = await json<{ remote_images?: unknown; folder_id: string }>(one);
-	const [thread] = await rows<{ thread_id: string | null }>(
-		`SELECT thread_id FROM emails WHERE id = ?1`,
-		mailbox,
-		id,
-	);
 	const inThread = await json<{ id: string; remote_images?: unknown }[]>(
-		await as(who).fetch(`${path(mailbox)}/threads/${thread?.thread_id ?? id}`),
+		await as(who).fetch(`${path(mailbox)}/emails/${id}/thread`),
 	);
 	const same = inThread.find((message) => message.id === id);
 	expect(same, "the message is in its conversation").toBeDefined();

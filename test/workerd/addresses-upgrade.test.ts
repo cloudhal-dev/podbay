@@ -19,7 +19,7 @@ import { fakeSender, letLeave } from "./sending-helpers.ts";
 
 const BEFORE = "before@example.com";
 const owner = new Browser();
-const base = `/api/v1/mailboxes/${encodeURIComponent(BEFORE)}`;
+const base = `/api/v1/mailboxes/{${BEFORE}}`;
 
 const hasTable = async () =>
 	(

@@ -14,7 +14,7 @@
  * (`test/unit/line-swipe.test.ts`); that the Worker refuses a reader is `test/workerd/bulk.test.ts`.
  */
 import type { Locator, Page } from "@playwright/test";
-import { BASE, expect, mime, test } from "./fixtures.ts";
+import { BASE, expect, idOf, mime, test } from "./fixtures.ts";
 
 // A finger: the context has a touch screen.
 test.use({ hasTouch: true });
@@ -104,7 +104,7 @@ async function chooseSwipe(page: Page, base: string, option: string): Promise<vo
 /** Nothing comes: waited for longer than a deed takes to be asked for here. */
 const settle = (page: Page) => page.waitForTimeout(1500);
 
-const mailboxBase = (mailbox: string) => `/mailbox/${encodeURIComponent(mailbox)}`;
+const mailboxBase = (mailbox: string) => `/mailbox/${idOf(mailbox)}`;
 
 test.beforeEach(async ({ page, app }) => {
 	// The shared person's choices go back to the defaults: a swipe archives (question 1).
@@ -292,7 +292,7 @@ test("a swipe the mailbox refuses changes nothing, and the line is back where it
 
 test("in Scheduled a swipe does nothing: its lines have no deeds", async ({ page, app }) => {
 	const mailbox = app.account.mailbox;
-	const api = `${BASE}/api/v1/mailboxes/${encodeURIComponent(mailbox)}`;
+	const api = `${BASE}/api/v1/mailboxes/${idOf(mailbox)}`;
 	const subject = "Swipe: waiting to leave";
 	const later = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
 	const made = await page.request.post(`${api}/emails`, {

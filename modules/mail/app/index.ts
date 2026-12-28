@@ -19,9 +19,10 @@ export { default as SettingsRow } from "./components/settings/Row";
 export { useUIStore } from "./hooks/useUIStore";
 // The shell's parts mail uses, handed in once (./host.ts).
 export { type DisplayStore, hostMail, type MailDisplay, type MailHost, type Signed } from "./host";
+// What the shell does for mail when the session changes.
+export { keptUnderAddresses, moveToIds } from "./lib/entries-by-id";
 // Figures the administration area sums, and the words of a refusal of the sending service.
 export { mailboxesToSum, pointsOf, SUM_BOUND, sumFigures, totalOf } from "./lib/figures";
-// What the shell does for mail when the session changes.
 export { closeLive } from "./lib/live";
 export { forgetAllSearches, keepSearchesOf } from "./lib/past-searches";
 export { reasonWords } from "./lib/sending-words";

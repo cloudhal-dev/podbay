@@ -55,6 +55,7 @@ export interface RouteEntry {
 	readonly limit?: LimitGroup;
 }
 
+/** `:mailboxId` is a mailbox's id and never its address (ADR-0049). */
 const M = "/api/v1/mailboxes/:mailboxId";
 
 export const ROUTE_TABLE: readonly RouteEntry[] = [
@@ -119,7 +120,7 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	},
 	{
 		method: "DELETE",
-		path: "/api/v1/registry/mailboxes/:mailbox/addresses/:address",
+		path: "/api/v1/registry/mailboxes/:mailbox/addresses",
 		right: "instance.manage",
 		fresh: true,
 	},
@@ -139,8 +140,9 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "POST", path: "/api/v1/invitations", right: "instance.manage", fresh: true },
 	{ method: "DELETE", path: "/api/v1/invitations/:invitationId", right: "instance.manage" },
 	// The instance's audit log (#11): read only, a projection of each row with no secret and no
-	// word of mail (apps/podbay/workers/lib/audit.ts).
-	{ method: "GET", path: "/api/v1/audit", right: "instance.manage" },
+	// word of mail (apps/podbay/workers/lib/audit.ts). A `POST`, since its filter names a mailbox
+	// by its address, which no URL carries (ADR-0049).
+	{ method: "POST", path: "/api/v1/audit", right: "instance.manage" },
 	// The instance's figures (ADR-0019, decision 1): counts from the accounts database, and the
 	// audit log's entries about the instance by kind and day. No mail, and nothing by mailbox.
 	{ method: "GET", path: "/api/v1/instance/figures", right: "instance.manage" },
@@ -234,8 +236,8 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "GET", path: `${M}/emails/:id/original`, right: "mailbox.read" },
 	{ method: "POST", path: `${M}/emails/:id/original/download`, right: "mailbox.read" },
 
-	{ method: "GET", path: `${M}/threads/:threadId`, right: "mailbox.read" },
-	{ method: "POST", path: `${M}/threads/:threadId/read`, right: "mailbox.write" },
+	{ method: "GET", path: `${M}/emails/:id/thread`, right: "mailbox.read" },
+	{ method: "POST", path: `${M}/emails/:id/thread/read`, right: "mailbox.write" },
 
 	// The places of a mailbox are fixed: nobody makes, renames or removes one (ADR-0007).
 	{ method: "GET", path: `${M}/folders`, right: "mailbox.read" },
@@ -257,12 +259,13 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "DELETE", path: `${M}/labels/:labelId`, right: "mailbox.write" },
 	{ method: "PUT", path: `${M}/emails/:emailId/labels`, right: "mailbox.write" },
 
-	{ method: "GET", path: `${M}/search`, right: "mailbox.read" },
+	// What is searched for is in the body and never in the URL (ADR-0049, decision 4).
+	{ method: "POST", path: `${M}/search`, right: "mailbox.read" },
 
 	// The addresses a mailbox has written to (ADR-0012). Completing one is part of writing, so
 	// a reader gets none; forgetting them all is the owner's. (The automatic reply's answer tells
 	// a reader one yes or no, whether any is known: ADR-0023, decision 6.)
-	{ method: "GET", path: `${M}/known-addresses`, right: "mailbox.write" },
+	{ method: "POST", path: `${M}/known-addresses`, right: "mailbox.write" },
 	{ method: "DELETE", path: `${M}/known-addresses/:knownId`, right: "mailbox.write" },
 	{ method: "DELETE", path: `${M}/known-addresses`, right: "mailbox.manage" },
 

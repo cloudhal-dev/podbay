@@ -16,6 +16,7 @@ import { writeAudit } from "@podbay/auth/store";
  * calls any of this.
  */
 import { Hono } from "hono";
+import { z } from "zod";
 import {
 	isKnownId,
 	KNOWN_LIMITS,
@@ -28,10 +29,13 @@ const M = "/api/v1/mailboxes/:mailboxId";
 
 export const knownAddresses = new Hono<MailContext>();
 
-knownAddresses.get(`${M}/known-addresses`, async (c) => {
+/** What is typed, in the body: a URL never carries an address (ADR-0049, decision 4). */
+const TypedBody = z.strictObject({ q: z.string().max(KNOWN_LIMITS.typed * 8) });
+
+knownAddresses.post(`${M}/known-addresses`, async (c) => {
 	// What is typed: something, and no more than the completion takes. It is never a pattern.
-	const q = c.req.query("q");
-	const typed = q === undefined || q.length > KNOWN_LIMITS.typed * 8 ? null : typedForCompletion(q);
+	const parsed = TypedBody.safeParse(await c.req.json().catch(() => null));
+	const typed = parsed.success ? typedForCompletion(parsed.data.q) : null;
 	if (typed === null) {
 		return c.json(
 			{

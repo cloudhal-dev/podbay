@@ -33,6 +33,7 @@ import { check as schemas } from "./checks/schemas.ts";
 import { check as secrets } from "./checks/secrets.ts";
 import { check as sender } from "./checks/sender.ts";
 import { check as storage } from "./checks/storage.ts";
+import { check as urls } from "./checks/urls.ts";
 import { check as vendored } from "./checks/vendored-skills.ts";
 import { check as workflows } from "./checks/workflows.ts";
 import { checkPins, readAll } from "./pins.ts";
@@ -71,6 +72,7 @@ const ALL: Check[] = [
 	inbound,
 	storage,
 	outward,
+	urls,
 	inputs,
 	html,
 	charts,

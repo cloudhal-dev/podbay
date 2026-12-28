@@ -5,7 +5,7 @@
 
 import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ListOrder } from "../../shared/index";
-import { filterOf, filterParams } from "../lib/search-filter";
+import { filterOf } from "../lib/search-filter";
 import { parseSearchQuery } from "../lib/search-parser";
 import api from "../services/api";
 import type { Email } from "../types/index";
@@ -52,14 +52,12 @@ export function searchQuery(
 							queryKey: queryKeys.labels.list(defined(mailboxId)),
 							queryFn: () => api.listLabels(defined(mailboxId)),
 						});
-			const params: Record<string, string> = {
-				...filterParams(filterOf(query, labels)),
-				page: String(page),
-				limit: String(pageSize),
-			};
-			if (order !== "newest") params.order = order;
-
-			const data = (await api.searchEmails(defined(mailboxId), params)) as SearchResponse | Email[];
+			const data = (await api.searchEmails(defined(mailboxId), {
+				...filterOf(query, labels),
+				page,
+				limit: pageSize,
+				...(order === "newest" ? {} : { order }),
+			})) as SearchResponse | Email[];
 			if (data && typeof data === "object" && "emails" in data) {
 				return {
 					results: (data as SearchResponse).emails ?? [],

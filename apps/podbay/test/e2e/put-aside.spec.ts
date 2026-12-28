@@ -11,7 +11,7 @@
  * because that one closes every note that comes into view, and here the note is pressed.
  */
 import type { Page } from "@playwright/test";
-import { BASE, expect, makeMailbox, test } from "./fixtures.ts";
+import { BASE, expect, idOf, makeMailbox, test } from "./fixtures.ts";
 
 // Names are matched as text they contain, never as a pattern made from them.
 const row = (page: Page, subject: string) => page.getByRole("button", { name: subject });
@@ -69,7 +69,7 @@ test("Open on the note brings back the message put aside, with every word, and t
 	page,
 	app,
 }) => {
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).first().click();
 	await write(page, "Aside: the first message", "Words of the first, put aside.");
 
@@ -110,15 +110,13 @@ test("Open brings the message back in its own mailbox, named with an @ in the pa
 	});
 	expect(chosen.status()).toBe(200);
 	const address = app.account.mailbox;
-	expect(address).toContain("@");
 	// The style chosen above reaches this browser with the account's choices, which the page asks
 	// for once it knows who is signed in; a message begun before that starts in the device's style.
 	const choicesRead = page.waitForResponse(
 		(response) => response.url().endsWith("/api/v1/me/choices") && response.status() === 200,
 	);
-	await page.goto(`/mailbox/${encodeURIComponent(address)}/emails/inbox`);
+	await page.goto(`/mailbox/${idOf(address)}/emails/inbox`);
 	await choicesRead;
-	expect(page.url()).toContain("%40");
 	await page.getByRole("button", { name: "Compose" }).first().click();
 
 	// A press in the empty part of the body's panel, below the text, puts the cursor in the text.
@@ -159,7 +157,7 @@ test("Open on the note after a move to another mailbox opens nothing of the firs
 }) => {
 	const own = app.account.mailbox;
 	const other = await makeMailbox(page, `aside-${Date.now()}@example.com`, "aside");
-	await page.goto(`/mailbox/${encodeURIComponent(own)}/emails/inbox`);
+	await page.goto(`/mailbox/${idOf(own)}/emails/inbox`);
 	await page.getByRole("button", { name: "Compose" }).first().click();
 	await write(page, "Aside: written in the first mailbox", "Words of the first mailbox.");
 	await page.getByRole("button", { name: "Compose" }).first().click();
@@ -169,12 +167,12 @@ test("Open on the note after a move to another mailbox opens nothing of the firs
 	// To the other mailbox, as the rail does, while the note is still there.
 	await page.getByRole("link", { name: "All mailboxes" }).click();
 	await page.getByRole("link", { name: other }).click();
-	await expect.poll(() => pathNow(page)).toContain(`/mailbox/${encodeURIComponent(other)}`);
+	await expect.poll(() => pathNow(page)).toContain(`/mailbox/${idOf(other)}`);
 	await kept.getByRole("button", { name: "Open" }).click();
 
 	// Nothing opens there, and that mailbox's Drafts stays without the draft.
 	await expect(compose(page)).toHaveCount(0);
-	await expect.poll(() => pathNow(page)).toContain(`/mailbox/${encodeURIComponent(other)}`);
+	await expect.poll(() => pathNow(page)).toContain(`/mailbox/${idOf(other)}`);
 	await closeNotesInTheWay(page);
 	await goToDrafts(page);
 	await expect(page.getByRole("heading", { name: "No drafts" })).toBeVisible();
@@ -184,6 +182,6 @@ test("Open on the note after a move to another mailbox opens nothing of the firs
 	// The draft is where it belongs, in the first mailbox's Drafts.
 	await page.getByRole("link", { name: "All mailboxes" }).click();
 	await page.getByRole("link", { name: own }).click();
-	await expect.poll(() => pathNow(page)).toContain(`/mailbox/${encodeURIComponent(own)}`);
+	await expect.poll(() => pathNow(page)).toContain(`/mailbox/${idOf(own)}`);
 	await expectDraft(page, "Aside: written in the first mailbox", "Words of the first mailbox.");
 });

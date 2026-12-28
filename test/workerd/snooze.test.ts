@@ -20,7 +20,7 @@ import {
 	mailboxMigrations,
 } from "../../modules/mail/worker/durableObject/migrations.ts";
 import { ROUTE_TABLE } from "../../packages/auth/route-table.ts";
-import { createMailbox, json, mime, request } from "./helpers.ts";
+import { asked, createMailbox, json, mime, request } from "./helpers.ts";
 import { counters } from "./live-helpers.ts";
 import {
 	as,
@@ -291,7 +291,7 @@ describe("snoozing", () => {
 		const id = await arrives("Found where it waits");
 		await snooze(id, at(HOUR));
 		const found = await json<{ emails: { id: string; folder_id: string }[] }>(
-			await as("owner").fetch(`${M}/search?folder=snoozed&query=waits`),
+			await as("owner").post(`${M}/search`, asked(`folder=snoozed&query=waits`)),
 		);
 		expect(found.emails.map((line) => line.id)).toEqual([id]);
 		await unsnooze(id);

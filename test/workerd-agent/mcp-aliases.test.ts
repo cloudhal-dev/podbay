@@ -67,7 +67,7 @@ beforeAll(async () => {
 	await seedMembership(TEAM, sender, "sender");
 	cookies.sender = await signIn("sender@example.com");
 	// Someone who manages the instance gives the mailbox an alias, with fresh proof.
-	const given = await request(`/api/v1/registry/mailboxes/${encodeURIComponent(TEAM)}/addresses`, {
+	const given = await request(`/api/v1/registry/mailboxes/{${TEAM}}/addresses`, {
 		method: "POST",
 		cookie: cookies.owner,
 		body: JSON.stringify({ address: ALIAS }),

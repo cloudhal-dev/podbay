@@ -50,7 +50,7 @@ import {
 } from "../workerd/sending-helpers.ts";
 
 const MAILBOX = "guarded@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 const LABEL = "lbl_000000000000000000000001";
 const SENDS = /send|schedul|resched|unsend|undo|later|cancel|deliver|forward|dispatch|outbox/i;
 

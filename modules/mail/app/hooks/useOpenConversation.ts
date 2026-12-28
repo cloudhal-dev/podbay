@@ -42,7 +42,7 @@ export function useOpenConversation(
 		}
 		if (!mailboxId || !hasUnread(email) || !sendsReadMarks(storage)) return;
 		if (email.thread_id && (email.thread_count ?? 1) > 1) {
-			markThreadRead.mutate({ mailboxId, threadId: email.thread_id });
+			markThreadRead.mutate({ mailboxId, emailId: email.id });
 		} else {
 			updateEmail.mutate({ mailboxId, id: email.id, data: { read: true } });
 		}

@@ -30,7 +30,7 @@ test("the list shows the name, with the whole address in the line's name and too
 	await app.deliver(from(`"Ilse Brandt" <${address}>`, subject, app.account.mailbox));
 	await app.signIn();
 	await page.setViewportSize({ width: 1280, height: 800 });
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 
 	const line = page.getByRole("button", { name: new RegExp(subject) });
 	await expect(line).toBeVisible();
@@ -76,7 +76,7 @@ test("a name shaped like an address shows the address alone", async ({ page, app
 	await app.deliver(from(`"billing@yourbank.example" <${address}>`, subject, app.account.mailbox));
 	await app.signIn();
 	await page.setViewportSize({ width: 1280, height: 800 });
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const line = page.getByRole("button", { name: new RegExp(subject) });
 	await expect(line).toContainText(`real-${stamp}`);
 	await expect(line).not.toContainText("yourbank");
@@ -105,7 +105,7 @@ test("markup in a name is never drawn and asks for nothing: the address is shown
 	);
 	await app.signIn();
 	await page.setViewportSize({ width: 1280, height: 800 });
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const line = page.getByRole("button", { name: new RegExp(subject) });
 	await expect(line).toContainText(`markup-${stamp}`);
 	await app.openMessage(subject);

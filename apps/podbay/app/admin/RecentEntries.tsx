@@ -17,22 +17,25 @@ import { moment } from "./words";
 export default function RecentEntries({
 	title,
 	filter = {},
+	page = filter,
 	none,
 }: {
 	title: string;
 	filter?: Pick<AuditFilter, "actor" | "mailbox">;
+	/** The same filter as the log's own page writes it: a mailbox by its id (ADR-0049). */
+	page?: Pick<AuditFilter, "actor" | "mailbox">;
 	/** What to say when there is nothing. */
 	none: string;
 }) {
 	const log = useQuery({
 		queryKey: ["audit", "recent", filter],
-		queryFn: () => readAuditLog({ ...filter, limit: "8" }),
+		queryFn: () => readAuditLog({ ...filter, limit: 8 }),
 	});
 	return (
 		<Card
 			title={title}
 			action={
-				<Link to="/admin/audit" search={filter} className="text-sm text-kumo-default underline">
+				<Link to="/admin/audit" search={page} className="text-sm text-kumo-default underline">
 					{t("Audit log")}
 				</Link>
 			}

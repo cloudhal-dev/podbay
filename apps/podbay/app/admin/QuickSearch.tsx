@@ -107,12 +107,12 @@ export default function QuickSearch({
 		params: { personId: person.id },
 	}));
 	const boxes: Hit[] = (mailboxes.data ?? []).map((mailbox) => ({
-		key: mailbox.address,
+		key: mailbox.id,
 		label: mailbox.address,
 		detail: mailbox.name,
 		icon: EnvelopeSimpleIcon,
 		to: "/admin/mailboxes/$mailboxId",
-		params: { mailboxId: mailbox.address },
+		params: { mailboxId: mailbox.id },
 	}));
 	const found = (hits: Hit[]) =>
 		hits.filter((hit) => finds(typed, `${hit.label} ${hit.detail ?? ""}`)).slice(0, MOST);

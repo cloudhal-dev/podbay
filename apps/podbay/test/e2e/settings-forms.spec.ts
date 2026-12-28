@@ -7,11 +7,11 @@
  * what the person typed stays. These tests hold the answer back until the person has typed.
  */
 import type { Page, Route } from "@playwright/test";
-import { expect, makeMailbox, test } from "./fixtures.ts";
+import { expect, idOf, makeMailbox, test } from "./fixtures.ts";
 
 const MAILBOX = "forms@example.com";
-const box = encodeURIComponent(MAILBOX);
-const settings = (tab: string) => `/mailbox/${box}/settings?tab=${tab}`;
+const box = () => idOf(MAILBOX);
+const settings = (tab: string) => `/mailbox/${box()}/settings?tab=${tab}`;
 
 test.beforeEach(async ({ page, app }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
@@ -62,7 +62,7 @@ test("a name typed while it is being saved is not written over when the mailbox 
 	await expect(name).toBeEnabled();
 	// The save is over when the mailbox has been read again; that read is held until more has
 	// been typed.
-	const reads = await holdReads(page, /\/api\/v1\/mailboxes\/forms(%40|@)example\.com$/, 1);
+	const reads = await holdReads(page, new RegExp(`/api/v1/mailboxes/${box()}$`), 1);
 	const saved = `Forms ${Date.now()}`;
 	await name.fill(saved);
 	await name.press("Enter");

@@ -6,11 +6,20 @@
  */
 import { createExecutionContext, env, waitOnExecutionContext } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
-import { Browser, createMailbox, inbound, json, migrate, mime, setupOwner } from "./helpers.ts";
+import {
+	asked,
+	Browser,
+	createMailbox,
+	inbound,
+	json,
+	migrate,
+	mime,
+	setupOwner,
+} from "./helpers.ts";
 import { receive } from "./queue-helpers.ts";
 
 const MAILBOX = "search@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 
 interface Row {
 	id: string;
@@ -40,7 +49,7 @@ beforeAll(async () => {
 
 describe("a search that names no place", () => {
 	const found = async (query: string) =>
-		json<{ emails: Row[]; totalCount: number }>(await owner.fetch(`${M}/search?${query}`));
+		json<{ emails: Row[]; totalCount: number }>(await owner.post(`${M}/search`, asked(`${query}`)));
 	const deliver = async (subject: string) => {
 		const { message, rejections } = inbound(
 			MAILBOX,

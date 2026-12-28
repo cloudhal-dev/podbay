@@ -212,7 +212,7 @@ account.get("/api/v1/me", async (c) => {
 		recovery: recovery !== null && held ? { ...recovery, address: null } : recovery,
 		mailboxes: held
 			? []
-			: mailboxes.map((m) => ({ address: m.address, name: m.displayName, role: m.role })),
+			: mailboxes.map((m) => ({ id: m.id, address: m.address, name: m.displayName, role: m.role })),
 	});
 });
 

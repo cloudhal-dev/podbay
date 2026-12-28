@@ -26,7 +26,13 @@ import { moment } from "./words";
  */
 export default function AuditPage() {
 	useAdminTitle(t("Audit log"));
-	const [{ actor, mailbox, action }, narrow] = useFilters();
+	const [{ actor, mailbox: named, action }, narrow] = useFilters();
+	const { data: people = [] } = useQuery({ queryKey: PEOPLE, queryFn: listPeople });
+	const registry = useQuery({ queryKey: queryKeys.registry, queryFn: api.listRegistry });
+	const mailboxes = registry.data ?? [];
+	// The page's own address names a mailbox by its id (ADR-0049), and the log by its address. One
+	// that was deleted has entries and no id any more: its filter is its address.
+	const mailbox = mailboxes.find((one) => one.id === named)?.address ?? named;
 	const filter: AuditFilter = { actor, mailbox, action };
 	const log = useInfiniteQuery({
 		queryKey: ["audit", filter],
@@ -34,16 +40,14 @@ export default function AuditPage() {
 			readAuditLog(pageParam === null ? filter : { ...filter, before: pageParam }),
 		initialPageParam: null as string | null,
 		getNextPageParam: (last) => last.next,
+		// An id is read as an address only once the list of mailboxes is here.
+		enabled: named === undefined || !registry.isPending,
 	});
-	const { data: people = [] } = useQuery({ queryKey: PEOPLE, queryFn: listPeople });
-	const { data: mailboxes = [] } = useQuery({
-		queryKey: queryKeys.registry,
-		queryFn: api.listRegistry,
-	});
+	const idOf = (address: string) => mailboxes.find((one) => one.address === address)?.id;
 	const rows = log.data?.pages.flatMap((page) => page.rows) ?? [];
-	// A mailbox that was deleted has entries and is in no list: its filter names it still.
-	const addresses = mailboxes.map((one) => one.address);
-	if (mailbox && !addresses.includes(mailbox)) addresses.push(mailbox);
+	const boxes = mailboxes.map((one) => ({ label: one.address, value: one.id }));
+	if (mailbox && !registry.isPending && idOf(mailbox) === undefined)
+		boxes.push({ label: mailbox, value: mailbox });
 	const choices: FilterChoice[] = [
 		{
 			key: "actor",
@@ -55,7 +59,7 @@ export default function AuditPage() {
 			key: "mailbox",
 			label: t("Mailbox"),
 			all: t("Every mailbox"),
-			options: addresses.map((address) => ({ label: address, value: address })),
+			options: boxes,
 		},
 		{
 			key: "action",
@@ -110,7 +114,7 @@ export default function AuditPage() {
 							</Table.Header>
 							<Table.Body>
 								{rows.map((row) => (
-									<Entry key={row.id} row={row} narrow={narrow} />
+									<Entry key={row.id} row={row} narrow={narrow} idOf={idOf} />
 								))}
 							</Table.Body>
 						</Table>
@@ -133,10 +137,20 @@ export default function AuditPage() {
 }
 
 /** One entry of the log: its sentence, its kind, its time, and where it leads. */
-function Entry({ row, narrow }: { row: AuditRow; narrow: ReturnType<typeof useFilters>[1] }) {
+function Entry({
+	row,
+	narrow,
+	idOf,
+}: {
+	row: AuditRow;
+	narrow: ReturnType<typeof useFilters>[1];
+	/** The id of the mailbox at an address, which names its page; none once it was deleted. */
+	idOf: (address: string) => string | undefined;
+}) {
 	const sentence = auditSentence(row);
 	const target = row.target;
 	const mailbox = target?.kind === "mailbox" ? target.address : null;
+	const mailboxId = mailbox === null ? undefined : idOf(mailbox);
 	const actor = row.actor;
 	// The person it is about, when it is about one who still has an account.
 	const person = target?.kind === "person" && target.person?.email ? target.person : null;
@@ -180,10 +194,10 @@ function Entry({ row, narrow }: { row: AuditRow; narrow: ReturnType<typeof useFi
 							{t("Open {name}", { name: person.email ?? "" })}
 						</DropdownMenu.LinkItem>
 					)}
-					{mailbox && (
+					{mailbox && mailboxId && (
 						<DropdownMenu.LinkItem
 							icon={EnvelopeSimpleIcon}
-							render={<Link to="/admin/mailboxes/$mailboxId" params={{ mailboxId: mailbox }} />}
+							render={<Link to="/admin/mailboxes/$mailboxId" params={{ mailboxId }} />}
 						>
 							{t("Open {name}", { name: mailbox })}
 						</DropdownMenu.LinkItem>
@@ -195,7 +209,10 @@ function Entry({ row, narrow }: { row: AuditRow; narrow: ReturnType<typeof useFi
 						</DropdownMenu.Item>
 					)}
 					{mailbox && (
-						<DropdownMenu.Item icon={FunnelIcon} onClick={() => narrow({ mailbox })}>
+						<DropdownMenu.Item
+							icon={FunnelIcon}
+							onClick={() => narrow({ mailbox: mailboxId ?? mailbox })}
+						>
 							{t("Only this mailbox")}
 						</DropdownMenu.Item>
 					)}

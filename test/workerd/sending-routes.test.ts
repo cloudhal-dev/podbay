@@ -22,6 +22,7 @@ import {
 	mailboxMigrations,
 } from "../../modules/mail/worker/durableObject/migrations.ts";
 import {
+	asked,
 	Browser,
 	createMailbox,
 	json,
@@ -65,7 +66,7 @@ interface Refusal {
 	code?: string;
 }
 
-const base = (address: string) => `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+const base = (address: string) => `/api/v1/mailboxes/{${address}}`;
 const message = (address: string, more: Record<string, unknown> = {}) => ({
 	to: "to@elsewhere.test",
 	from: address,
@@ -381,7 +382,7 @@ describe("Scheduled is entered and left only by sending", () => {
 		const found = async (query: string) =>
 			(
 				await json<{ emails: { id: string }[] }>(
-					await as("owner").fetch(`${base(DESK)}/search?${query}`),
+					await as("owner").post(`${base(DESK)}/search`, asked(`${query}`)),
 				)
 			).emails.map((one) => one.id);
 		expect(await found("folder=scheduled&query=Findable")).toEqual([taken.id]);

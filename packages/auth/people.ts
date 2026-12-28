@@ -216,6 +216,7 @@ export async function listPeople(db: D1Database): Promise<PersonView[]> {
 
 /** A mailbox a person is a member of, as whoever manages the instance sees it. */
 export interface PersonMailbox {
+	readonly id: string;
 	readonly address: string;
 	readonly name: string;
 	readonly role: MailboxRole;
@@ -238,16 +239,17 @@ export async function listMailboxesOf(
 	if (person === null) return null;
 	const result = await db
 		.prepare(
-			`select m."address", m."display_name", s."role", s."created_at"
+			`select m."id", m."address", m."display_name", s."role", s."created_at"
 			 from "memberships" s join "mailboxes" m on m."id" = s."mailbox_id"
 			 where s."user_id" = ?1 order by m."address" limit 500`,
 		)
 		.bind(userId)
-		.all<{ address: string; display_name: string; role: string; created_at: string }>();
+		.all<{ id: string; address: string; display_name: string; role: string; created_at: string }>();
 	const out: PersonMailbox[] = [];
 	for (const row of result.results) {
 		if (isMailboxRole(row.role))
 			out.push({
+				id: row.id,
 				address: row.address,
 				name: row.display_name,
 				role: row.role,

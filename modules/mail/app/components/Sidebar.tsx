@@ -289,9 +289,7 @@ export default function Sidebar() {
 					)}
 				</Item>
 				{!collapsed && (
-					<p className="mt-1 truncate pl-4 text-xs text-kumo-subtle">
-						{currentMailbox?.email || mailboxId}
-					</p>
+					<p className="mt-1 truncate pl-4 text-xs text-kumo-subtle">{currentMailbox?.email}</p>
 				)}
 			</div>
 		</aside>

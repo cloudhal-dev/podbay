@@ -37,7 +37,7 @@ import {
 import { letLeave } from "./sending-helpers.ts";
 
 const MAILBOX = "writer@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 const bucket = (env as unknown as { BUCKET: R2Bucket }).BUCKET;
 
 interface Shown {
@@ -660,7 +660,7 @@ describe("a line says whether its conversation carries files (#114)", () => {
 				.map((line) => [line.id, line.has_files]),
 		);
 	const lines = async (path: string) => {
-		const body = await json<{ emails: Line[] } | Line[]>(await as("owner").fetch(`${M}${path}`));
+		const body = await json<{ emails: Line[] } | Line[]>(await as("owner").read(`${M}${path}`));
 		return Array.isArray(body) ? body : body.emails;
 	};
 

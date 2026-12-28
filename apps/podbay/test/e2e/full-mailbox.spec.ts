@@ -65,7 +65,7 @@ test("the rail shows how full the mailbox is, and at 80 percent every member is 
 }) => {
 	await app.signIn();
 	await sizeIs(page, 80, "warn");
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 
 	// All it keeps: 800 MB of text and 3 GB in the bucket. The bar is the text's alone.
 	await expect(page.getByText("3.8 GB", { exact: true })).toBeVisible();
@@ -101,7 +101,7 @@ test("from 95 percent the note says new mail is refused, and emptying Trash asks
 }) => {
 	await app.signIn();
 	await sizeIs(page, 95, "refusing");
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 
 	await expect(page.getByText("This mailbox is refusing new mail")).toBeVisible();
 	await expect(
@@ -161,7 +161,7 @@ test("while full a message's menu offers Delete forever in the Inbox and no move
 
 	// Gone for good: in neither the Inbox nor Trash.
 	for (const place of ["inbox", "trash"]) {
-		await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/${place}`);
+		await page.goto(`/mailbox/${app.account.mailboxId}/emails/${place}`);
 		await expect(page.getByText(subject)).toHaveCount(0);
 	}
 	expect(app.watch.dialogs).toEqual([]);

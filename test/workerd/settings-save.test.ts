@@ -29,7 +29,7 @@ import {
 } from "./helpers.ts";
 
 const MAILBOX = "team@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 const STALE = {
 	error: "The settings were changed in the meantime. Read them again and save on top.",
 	code: "STALE",

@@ -52,7 +52,7 @@ interface Taken {
 	send_at: string;
 }
 
-const base = (address: string) => `/api/v1/mailboxes/${encodeURIComponent(address)}`;
+const base = (address: string) => `/api/v1/mailboxes/{${address}}`;
 
 let made = 0;
 /** A mailbox of its own for a test, with a member who may send. */

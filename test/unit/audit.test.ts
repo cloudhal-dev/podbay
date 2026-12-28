@@ -189,21 +189,22 @@ describe("what a detail gives", () => {
 });
 
 describe("a request", () => {
-	const read = (query: string) => readAuditQuery(new URLSearchParams(query));
+	const read = readAuditQuery;
 
 	it("takes its values as they are written, an address in lower case", () => {
-		expect(read("")).toEqual({ limit: AUDIT_PAGE });
-		expect(read("actor=' or 1=1&mailbox=Desk@Example.com&action=key.created&limit=5")).toEqual({
+		expect(read({})).toEqual({ limit: AUDIT_PAGE });
+		const asked = {
 			actor: "' or 1=1",
-			mailbox: "desk@example.com",
+			mailbox: "Desk@Example.com",
 			action: "key.created",
 			limit: 5,
-		});
+		};
+		expect(read(asked)).toEqual({ ...asked, mailbox: "desk@example.com" });
 	});
 
 	it("pages after the cursor of a row, and refuses any other", () => {
 		const row = { at: "2026-11-29T10:00:00.000Z", id: "0f8fad5b-d9cb-469f-a165-70867728950e" };
-		expect(read(`before=${cursorOf(row)}`)).toEqual({ before: row, limit: AUDIT_PAGE });
+		expect(read({ before: cursorOf(row) })).toEqual({ before: row, limit: AUDIT_PAGE });
 		for (const before of [
 			"",
 			row.at,
@@ -212,25 +213,28 @@ describe("a request", () => {
 			`${row.at}_${row.id.toUpperCase()}`,
 			`2026-11-29 10:00:00_${row.id}`,
 		]) {
-			expect(read(`before=${encodeURIComponent(before)}`), before).toBe("invalid");
+			expect(read({ before }), before).toBe("invalid");
 		}
 	});
 
 	it("answers at most a page, and refuses a value out of its form", () => {
-		expect(read(`limit=${AUDIT_PAGE}`)).toEqual({ limit: AUDIT_PAGE });
-		for (const query of [
-			`limit=${AUDIT_PAGE + 1}`,
-			"limit=0",
-			"limit=01",
-			"limit= 5",
-			"action=key",
-			"action=",
-			"mailbox=",
-			"actor=",
-			"limit=1&limit=2",
-			"page=2",
+		expect(read({ limit: AUDIT_PAGE })).toEqual({ limit: AUDIT_PAGE });
+		for (const asked of [
+			{ limit: AUDIT_PAGE + 1 },
+			{ limit: 0 },
+			{ limit: 1.5 },
+			{ limit: "5" },
+			{ action: "key" },
+			{ action: "" },
+			{ mailbox: "" },
+			{ mailbox: ["desk@example.com"] },
+			{ actor: "" },
+			{ page: 2 },
+			[],
+			null,
+			"actor",
 		]) {
-			expect(read(query), query).toBe("invalid");
+			expect(read(asked), JSON.stringify(asked)).toBe("invalid");
 		}
 	});
 });

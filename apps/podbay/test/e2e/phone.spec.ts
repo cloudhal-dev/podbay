@@ -26,7 +26,7 @@ test("on a phone in Turkish every action under the text is in reach, and Delete 
 }) => {
 	await page.setViewportSize({ width: WIDTH, height: 812 });
 	await app.signIn();
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	await chooseLanguage(page, base, "Language", "Türkçe");
 	await expect(page.locator("html")).toHaveAttribute("lang", "tr");
 	try {
@@ -109,7 +109,7 @@ test("on a phone writing is one tap away from the list and from a conversation, 
 	await app.signIn();
 	const subject = "Phone: write from here";
 	await app.deliver(mime({ subject, to: app.account.mailbox, text: "Hello from a phone." }));
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 
 	// The rail, with its own Compose, is closed off the screen; the button to write is in the mail.
 	const main = page.getByRole("main");
@@ -221,7 +221,7 @@ test("on a phone the box and the star of a line and every button of a conversati
 	await app.signIn();
 	const subject = "Phone: room for a finger";
 	await app.deliver(mime({ subject, to: app.account.mailbox, text: "Press me." }));
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 
 	const main = page.getByRole("main");
 	const conversation = main.locator('[id^="conversation-"]').filter({ hasText: subject }).first();
@@ -330,7 +330,7 @@ test("a reading pane the screen has no room for is not offered as if it could op
 		"This screen has no room for a reading pane, so a conversation opens in place of the list.";
 	await page.setViewportSize({ width: WIDTH, height: 667 });
 	await app.signIn();
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 
 	// A phone: the Display menu is not in its bar, and the settings dim both panes.
 	await page.goto(`${base}/emails/inbox`);
@@ -458,7 +458,7 @@ test("on a phone the rail slides over the mail from the main menu, and a place, 
 }) => {
 	await page.setViewportSize({ width: WIDTH, height: 812 });
 	await app.signIn();
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	await page.goto(`${base}/emails/inbox`);
 	await expect(page.getByPlaceholder("Search mail")).toBeVisible();
 
@@ -504,7 +504,7 @@ test("on a phone the administration area fits, its menu closes behind a page, an
 }) => {
 	await page.setViewportSize({ width: WIDTH, height: 812 });
 	await app.signIn();
-	const mailbox = encodeURIComponent(app.account.mailbox);
+	const mailbox = app.account.mailboxId;
 	for (const path of [
 		"/admin",
 		"/admin/people",

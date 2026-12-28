@@ -9,10 +9,19 @@
  * - every change needs fresh proof and is recorded with who made it and in which capacity.
  */
 import { beforeAll, describe, expect, it } from "vitest";
-import { ageSessions, Browser, json, migrate, seedUser, setupOwner, testEnv } from "./helpers.ts";
+import {
+	ageSessions,
+	Browser,
+	json,
+	mailboxName,
+	migrate,
+	seedUser,
+	setupOwner,
+	testEnv,
+} from "./helpers.ts";
 
 const MAILBOX = "team@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 const ids: Record<string, string> = {};
 const browsers: Record<string, Browser> = {};
 
@@ -145,7 +154,14 @@ describe("whoever manages the instance", () => {
 		const res = await as("admin").fetch("/api/v1/registry/mailboxes");
 		expect(res.status).toBe(200);
 		expect(await res.json()).toEqual([
-			{ address: MAILBOX, name: "Team", members: 2, owners: ["lead@example.com"], role: null },
+			{
+				id: (await mailboxName(MAILBOX)).id,
+				address: MAILBOX,
+				name: "Team",
+				members: 2,
+				owners: ["lead@example.com"],
+				role: null,
+			},
 		]);
 	});
 
@@ -170,7 +186,13 @@ describe("whoever manages the instance", () => {
 			const list = await json<{ addedAt: string }[]>(res);
 			// Whole rows: a field added to the answer is seen here.
 			expect(list, who).toEqual([
-				{ address: MAILBOX, name: "Team", role: "sender", addedAt: list[0]?.addedAt },
+				{
+					id: (await mailboxName(MAILBOX)).id,
+					address: MAILBOX,
+					name: "Team",
+					role: "sender",
+					addedAt: list[0]?.addedAt,
+				},
 			]);
 			const inList = (await json<(Member & { addedAt: string })[]>(await members(who))).find(
 				(one) => one.userId === ids.ada,

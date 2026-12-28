@@ -15,7 +15,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createMailbox, migrate, ORIGIN, request, setupOwner, signIn } from "../workerd/helpers.ts";
 
 const TEAM = "team@example.com";
-const M = `/api/v1/mailboxes/${encodeURIComponent(TEAM)}`;
+const M = `/api/v1/mailboxes/{${TEAM}}`;
 const JANE = "jane@example.test";
 const OTHER = "other@example.test";
 let cookie = "";

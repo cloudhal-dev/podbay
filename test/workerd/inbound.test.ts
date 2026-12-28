@@ -26,12 +26,9 @@ async function deliver(to: string, raw: string) {
 }
 
 async function inbox(mailbox: string): Promise<{ subject: string; recipient: string }[]> {
-	const res = await request(
-		`/api/v1/mailboxes/${encodeURIComponent(mailbox)}/emails?folder=inbox`,
-		{
-			cookie,
-		},
-	);
+	const res = await request(`/api/v1/mailboxes/{${mailbox}}/emails?folder=inbox`, {
+		cookie,
+	});
 	expect(res.status).toBe(200);
 	const body = (await res.json()) as { emails: { subject: string; recipient: string }[] };
 	return body.emails;
@@ -111,10 +108,9 @@ describe("conversations", () => {
 	const THREADS = "threads@example.com";
 	/** The lines of the inbox as conversations: the newest subject and how many messages. */
 	async function conversations(): Promise<[string, number][]> {
-		const res = await request(
-			`/api/v1/mailboxes/${encodeURIComponent(THREADS)}/emails?folder=inbox&threaded=true`,
-			{ cookie },
-		);
+		const res = await request(`/api/v1/mailboxes/{${THREADS}}/emails?folder=inbox&threaded=true`, {
+			cookie,
+		});
 		const body = (await res.json()) as { emails: { subject: string; thread_count: number }[] };
 		return body.emails.map((row): [string, number] => [row.subject, row.thread_count]).sort();
 	}
@@ -169,6 +165,33 @@ describe("conversations", () => {
 			"Re: Elsewhere",
 			2,
 		]);
+	});
+
+	it("gives a conversation by the id of a message in it, and marks that one read", async () => {
+		// Its name is a text its sender wrote, which no path carries (ADR-0049, decision 4).
+		const base = `/api/v1/mailboxes/{${THREADS}}`;
+		const list = await request(`${base}/emails?folder=inbox`, { cookie });
+		const { emails } = (await list.json()) as {
+			emails: { id: string; subject: string; thread_id: string; read: boolean }[];
+		};
+		const [one, other] = emails.filter((row) => row.subject === "Re: Elsewhere");
+		expect(one?.thread_id).toBe("never-here@sender.test");
+		const asked = (id: string) => request(`${base}/emails/${id}/thread`, { cookie });
+		const thread = (await (await asked(one?.id ?? "")).json()) as { id: string }[];
+		expect(thread.map((row) => row.id).sort()).toEqual([one?.id, other?.id].sort());
+		// Its own name is not a message's id, and names nothing.
+		expect(await (await asked(encodeURIComponent("never-here@sender.test"))).json()).toEqual([]);
+
+		const res = await request(`${base}/emails/${other?.id}/thread/read`, {
+			method: "POST",
+			cookie,
+		});
+		expect(res.status).toBe(200);
+		const after = (await (await request(`${base}/emails?folder=inbox`, { cookie })).json()) as {
+			emails: { subject: string; read: boolean }[];
+		};
+		for (const row of after.emails)
+			expect(row.read, row.subject).toBe(row.subject === "Re: Elsewhere");
 	});
 
 	it("takes a flood of references without failing", async () => {

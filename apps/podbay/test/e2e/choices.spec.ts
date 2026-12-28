@@ -36,7 +36,7 @@ test("conversations and snippets can be turned off, and the lines change at once
 			}),
 		);
 	}
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	await page.goto(`${base}/emails/inbox`);
 	await expect(row(page, "Re: Choices: together")).toHaveCount(1);
 	await expect(row(page, "Re: Choices: together")).toContainText("the second words");
@@ -61,7 +61,7 @@ test("an answer is sent and its conversation archived in one press, when the per
 	await app.deliver(
 		mime({ subject: "Choices: send and file", to: app.account.mailbox, html: "<p>Question</p>" }),
 	);
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	await page.goto(`${base}/emails/inbox`);
 	await row(page, "Choices: send and file").click();
 	await page.getByRole("button", { name: "Reply", exact: true }).click();
@@ -108,7 +108,7 @@ test("new mail is announced by the device, only when asked for and with the send
 	});
 	const notes = () =>
 		page.evaluate(() => (window as unknown as { notes: [string, string][] }).notes);
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	await page.goto(`${base}/settings`);
 	await choose(page, "Notifications", "For new mail");
 	await page.goto(`${base}/emails/inbox`);
@@ -138,7 +138,7 @@ test("the keyboard takes back a move, and archives a conversation on the way to 
 			mime({ subject: `Choices: keys ${name}`, to: app.account.mailbox, text: name }),
 		);
 	}
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	await expect(row(page, "Choices: keys newer")).toBeVisible();
 
 	// `e` archives the line the cursor is on, and `z` takes it back while the note is there.
@@ -164,7 +164,7 @@ test("Enter on a place of the rail goes to that place, and on a line of the list
 	app,
 }) => {
 	await app.deliver(mime({ subject: "Choices: enter", to: app.account.mailbox, text: "Hello" }));
-	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const inbox = `/mailbox/${app.account.mailboxId}/emails/inbox`;
 	await page.goto(inbox);
 	await expect(row(page, "Choices: enter")).toBeVisible();
 
@@ -203,7 +203,7 @@ test("mail from a list can be left the way the list says, and only when the pers
 		}),
 	);
 	await app.deliver(mime({ subject: "Choices: a letter", to: app.account.mailbox, text: "Hello" }));
-	const inbox = `/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`;
+	const inbox = `/mailbox/${app.account.mailboxId}/emails/inbox`;
 
 	// Ordinary mail offers nothing.
 	await page.goto(inbox);
@@ -240,7 +240,7 @@ test("holding Shift selects every line between the last box used and this one", 
 			mime({ subject: `Choices: range ${name}`, to: app.account.mailbox, text: name }),
 		);
 	}
-	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
+	await page.goto(`/mailbox/${app.account.mailboxId}/emails/inbox`);
 	const box = (name: string) =>
 		page.getByRole("checkbox", {
 			name: new RegExp(`Select the conversation "Choices: range ${name}`),
@@ -268,7 +268,7 @@ test("the sender's name opens what can be done with the sender, and the settings
 	await app.deliver(
 		mime({ subject: "Choices: about the sender", to: app.account.mailbox, html: "<p>Hello</p>" }),
 	);
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	await page.goto(`${base}/emails/inbox`);
 	await row(page, "Choices: about the sender").click();
 
@@ -305,7 +305,7 @@ test("Trash is emptied in one step, after a question that says how much goes", a
 	page,
 	app,
 }) => {
-	const base = `/mailbox/${encodeURIComponent(app.account.mailbox)}`;
+	const base = `/mailbox/${app.account.mailboxId}`;
 	for (const name of ["one", "two"]) {
 		await app.deliver(
 			mime({ subject: `Choices: thrown away ${name}`, to: app.account.mailbox, text: name }),

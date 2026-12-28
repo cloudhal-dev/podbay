@@ -1,7 +1,6 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import { errorFields, log } from "@podbay/platform/log";
 /**
  * The guard in front of every API route (rules S1, S2 and S11).
  *
@@ -9,8 +8,9 @@ import { errorFields, log } from "@podbay/platform/log";
  * 2. A request that changes state must come from the app's own origin. A route marked `form`
  *    also takes a top-level form post the browser says is this origin's (`formFromThisOrigin`).
  * 3. Unless the route is public, there must be a session.
- * 4. A mailbox route resolves the mailbox through the index, with the caller's membership. A
- *    caller who is not a member gets 404, whatever their instance role.
+ * 4. A mailbox route names the mailbox by its id and nothing else (ADR-0049): the guard looks its
+ *    row up in the index, with the caller's membership. A caller who is not a member gets 404,
+ *    whatever their instance role, and so does an address, also a member's own.
  * 5. A route marked `fresh` needs a session that signed in a few minutes ago, read from the
  *    database and not from the cookie. It is checked last, so it never tells a caller anything
  *    about a route they may not use.
@@ -28,10 +28,11 @@ import { errorFields, log } from "@podbay/platform/log";
  *    function (`mailboxStub`), never from the request.
  *
  * This package imports no module (ADR-0018, decision 2), so what the guard needs of mail is
- * handed to it by the shell that composes them (`guardWith`, in `apps/podbay/workers/index.ts`): how an
- * address in a path is read (mail's `mailboxAddressFor`, hard rule 4) and what a member's
- * request is given to reach the mailbox's storage (mail's `enterMailbox`).
+ * handed to it by the shell that composes them (`guardWith`, in `apps/podbay/workers/index.ts`): what
+ * a member's request is given to reach the mailbox's storage (mail's `enterMailbox`).
  */
+import { isMailboxId } from "@podbay/contract/mailbox-id";
+import { errorFields, log } from "@podbay/platform/log";
 import type { Context, Next } from "hono";
 import { createMiddleware } from "hono/factory";
 import {
@@ -58,7 +59,7 @@ import {
 	secondStepState,
 } from "./second-step";
 import { secret } from "./secrets";
-import { type MailboxAccess, type MailboxRow, mailboxAccess, mailboxFor } from "./store";
+import { type MailboxAccess, type MailboxRow, mailboxFor } from "./store";
 
 export interface SessionUser {
 	readonly id: string;
@@ -109,11 +110,6 @@ export type ApiVariables = {
  * (ADR-0018, decision 1): a package imports no module.
  */
 export interface GuardParts<Bindings extends GuardEnv, Extra extends object> {
-	/**
-	 * The address a route's `:mailboxId` names, as the index keys it, or null when it is none
-	 * (mail's `mailboxAddressFor`: a name from a request goes through it, hard rule 4).
-	 */
-	readonly mailboxAddress: (raw: string) => string | null;
 	/**
 	 * A member's mailbox was found in the index: give the request what reaches its storage, from
 	 * the row and never from the request (rule S2; mail's `enterMailbox`). Called only when the
@@ -202,17 +198,24 @@ export async function sessionActor(env: GuardEnv, request: Request): Promise<Ses
 }
 
 /**
+ * The mailbox a path names by its id, with the person's membership or null, or null when there is
+ * none (ADR-0049). Whatever has not the exact shape of an id, an address too, is not looked up.
+ */
+function mailboxNamedBy(db: D1Database, userId: string, named: string | undefined) {
+	return isMailboxId(named) ? mailboxFor(db, userId, named) : null;
+}
+
+/**
  * The decision for a request about one mailbox that does not go through the API guard (the agent
  * connection). `unauthorized` means there is no session; `held`, that the person must set up the
  * authenticator app first (ADR-0041, decision 8), asked before the mailbox is looked up. When it
  * is `allow`, `mailbox` is the caller's mailbox from the index, which its objects are reached
- * from (ADR-0029). `address` is the one the path names, read by mail's `mailboxAddressFor`
- * (hard rule 4), or null when it names none.
+ * from (ADR-0029). `named` is what the path names it by, which must be its id (ADR-0049).
  */
 export async function mailboxDecision(
 	env: GuardEnv,
 	request: Request,
-	address: string | null,
+	named: string | undefined,
 	right: Action,
 ): Promise<
 	| { readonly decision: "allow"; readonly mailbox: MailboxAccess }
@@ -230,13 +233,14 @@ export async function mailboxDecision(
 		log.info(SECOND_STEP_EVENT, { user: actor.user.id, route: "/agents/*" });
 		return { decision: "held" };
 	}
-	const access = address === null ? null : await mailboxAccess(env.DB, actor.user.id, address);
+	const found = await mailboxNamedBy(env.DB, actor.user.id, named);
+	const mailboxRole = found?.role ?? null;
 	const decision = authorize(
-		{ userId: actor.user.id, instanceRole: actor.instanceRole, mailboxRole: access?.role ?? null },
+		{ userId: actor.user.id, instanceRole: actor.instanceRole, mailboxRole },
 		right,
 	);
-	return decision === "allow" && access !== null
-		? { decision, mailbox: access }
+	return decision === "allow" && found !== null && mailboxRole !== null
+		? { decision, mailbox: { ...found.row, role: mailboxRole } }
 		: { decision: decision === "allow" ? "not_found" : decision };
 }
 
@@ -355,11 +359,10 @@ async function guard<Bindings extends GuardEnv, Extra extends object>(
 		}
 	}
 	if (pattern?.includes(":mailboxId")) {
-		// The address from the URL is only ever a lookup key in the index. The Durable Object is
-		// named from the row stored there (ADR-0029), never from the request.
-		const rawMailbox = pathParam(pattern, new URL(c.req.url).pathname, "mailboxId");
-		const address = rawMailbox === undefined ? null : parts.mailboxAddress(rawMailbox);
-		const found = address === null ? null : await mailboxFor(c.env.DB, user.id, address);
+		// The id from the URL is only ever a lookup key in the index. The Durable Object is named
+		// from the row stored there (ADR-0029), never from the request.
+		const named = pathParam(pattern, new URL(c.req.url).pathname, "mailboxId");
+		const found = await mailboxNamedBy(c.env.DB, user.id, named);
 		if (found === null) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
 		actor = { ...actor, mailboxRole: found.role };
 		own.set("mailboxRow", found.row);

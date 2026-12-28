@@ -4,7 +4,7 @@
 /**
  * The answer for a message says whether its remote images are shown (ADR-0021, decision 6):
  * `remote_images: "sender"` when `imagesShownFor` says so, and nothing when it does not. Only
- * the routes a person reads a message by (`GET …/emails/:id`, `GET …/threads/:threadId`) put it
+ * the routes a person reads a message by (`GET …/emails/:id`, `GET …/emails/:id/thread`) put it
  * there: the mailbox's own reads stay as they are, so no tool of the assistant or of MCP is told
  * anything of the list (decision 12), and the handle they get cannot read it either.
  */

@@ -135,3 +135,29 @@ export const RescheduleRequestSchema = z.strictObject({
 export const SnoozeRequestSchema = z.strictObject({
 	until: z.string().max(40).datetime(),
 });
+
+/** Characters in each text of a search: more than anyone types, and an end to it. */
+const SEARCH_TEXT = 10_000;
+const searchText = z.string().max(SEARCH_TEXT).optional();
+
+/**
+ * What a search asks for, in its body (ADR-0049, decision 4): the fields the route always took,
+ * each with its own type. `order` is held to its closed set by the route, which says so.
+ */
+export const SearchSchema = z.strictObject({
+	query: searchText,
+	folder: searchText,
+	from: searchText,
+	to: searchText,
+	subject: searchText,
+	date_start: searchText,
+	date_end: searchText,
+	is_read: z.boolean().optional(),
+	is_starred: z.boolean().optional(),
+	has_attachment: z.boolean().optional(),
+	is_muted: z.boolean().optional(),
+	label: searchText,
+	page: z.number().int().optional(),
+	limit: z.number().int().optional(),
+	order: z.string().max(20).optional(),
+});

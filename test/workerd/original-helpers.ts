@@ -26,7 +26,7 @@ import { receive } from "./queue-helpers.ts";
 
 export const MAILBOX = "kept@example.com";
 export const OTHER = "other@example.com";
-export const M = `/api/v1/mailboxes/${encodeURIComponent(MAILBOX)}`;
+export const M = `/api/v1/mailboxes/{${MAILBOX}}`;
 export type TestEnv = Parameters<typeof worker.email>[1];
 export const real = env as unknown as TestEnv;
 export const bucket = real.BUCKET;
