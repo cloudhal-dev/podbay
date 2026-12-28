@@ -68,6 +68,7 @@ test("a person is invited, adds an authenticator app and a passkey, and is asked
 			await expect(page.getByRole("heading", { name: "Mailboxes", exact: true })).toBeVisible();
 			// People are invited in the administration area (#127).
 			await page.goto("/admin/people");
+			await page.getByRole("button", { name: "Invite a person" }).click();
 			await page.locator("#invite-email").fill(ADA.email);
 			await page.getByRole("button", { name: "Create invitation" }).click();
 			const link = (await page.locator("code", { hasText: "/accept/" }).textContent()) ?? "";

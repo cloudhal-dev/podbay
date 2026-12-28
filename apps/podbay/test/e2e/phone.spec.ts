@@ -497,3 +497,48 @@ test("on a phone the rail slides over the mail from the main menu, and a place, 
 	await compose.getByRole("button", { name: "Discard" }).click();
 	await expect(compose).toHaveCount(0);
 });
+
+test("on a phone the administration area fits, its menu closes behind a page, and a row's menu is in reach", async ({
+	page,
+	app,
+}) => {
+	await page.setViewportSize({ width: WIDTH, height: 812 });
+	await app.signIn();
+	const mailbox = encodeURIComponent(app.account.mailbox);
+	for (const path of [
+		"/admin",
+		"/admin/people",
+		"/admin/invitations",
+		"/admin/mailboxes",
+		`/admin/mailboxes/${mailbox}`,
+		"/admin/audit",
+		"/admin/settings",
+	]) {
+		await page.goto(path);
+		await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+		const wide = await page.evaluate(() => {
+			const main = document.querySelector("main") as HTMLElement;
+			return Math.max(
+				document.documentElement.scrollWidth - document.documentElement.clientWidth,
+				main.scrollWidth - main.clientWidth,
+			);
+		});
+		expect(wide, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
+	}
+
+	// The menu is a sheet over the page, and a page chosen from it puts it away.
+	await page.getByRole("button", { name: "Show the menu" }).click();
+	const rail = page.getByRole("navigation", { name: "Administration" });
+	await rail.getByRole("link", { name: "People" }).click();
+	await expect(page).toHaveURL(/\/admin\/people$/);
+	await expect(rail).not.toBeInViewport();
+
+	// The button at the end of a row is wholly on the screen, and so is its menu.
+	const button = page.getByRole("button", {
+		name: `Actions for ${app.account.email}`,
+		exact: true,
+	});
+	await expect(button).toBeInViewport({ ratio: 1 });
+	await button.click();
+	await expect(page.getByRole("menu")).toBeInViewport({ ratio: 1 });
+});
