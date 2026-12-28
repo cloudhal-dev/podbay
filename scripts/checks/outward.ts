@@ -254,7 +254,8 @@ export function platformLogProblems(config: unknown, where = "wrangler.jsonc"): 
 	const top = where === "wrangler.jsonc";
 	if (
 		(top || observability !== undefined) &&
-		JSON.stringify(observability) !== '{"redact_query_string":true,"logs":{"enabled":true,"invocation_logs":false}}'
+		JSON.stringify(observability) !==
+			'{"redact_query_string":true,"logs":{"enabled":true,"invocation_logs":false}}'
 	) {
 		problems.push(
 			`${where}: \`observability\` must be { "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } }: what the platform writes of a request holds addresses and searches (rule S7)`,
