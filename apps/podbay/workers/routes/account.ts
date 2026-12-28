@@ -6,6 +6,7 @@ import type { ApiContext } from "@podbay/auth/middleware";
 import { MIN_PASSWORD_LENGTH } from "@podbay/auth/options";
 import { PersonNameSchema, renamePerson } from "@podbay/auth/person";
 import { placeAnswer, placeState } from "@podbay/auth/place";
+import { LIMITED } from "@podbay/auth/public-limits";
 import { recoveryOf } from "@podbay/auth/reset";
 import { secondStepAnswer, secondStepState } from "@podbay/auth/second-step";
 import { sameSecret, secret } from "@podbay/auth/secrets";
@@ -226,6 +227,6 @@ account.put("/api/v1/me/name", async (c) => {
 	if (text === null) return c.json({ error: "The request is too large.", code: "TOO_LARGE" }, 413);
 	if (!body.success) return c.json({ error: "Invalid request", code: "INVALID" }, 400);
 	const { name } = body.data;
-	await renamePerson(c.env.DB, { userId: c.var.user.id, name, now: Date.now() });
-	return c.json({ name });
+	const renamed = await renamePerson(c.env.DB, { userId: c.var.user.id, name, now: Date.now() });
+	return renamed ? c.json({ name }) : c.json(LIMITED, 429);
 });

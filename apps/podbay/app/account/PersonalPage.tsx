@@ -2,6 +2,7 @@
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
 import { Button, Input } from "@cloudflare/kumo";
+import { ApiError } from "@podbay/client/requests";
 import { MAX_PERSON_NAME, personName } from "@podbay/contract/person-name";
 import { LanguageAndAppearance, SettingsRow } from "@podbay/mail/app";
 import { useQueryClient } from "@tanstack/react-query";
@@ -46,7 +47,11 @@ function NameForm({ now }: { now: string }) {
 			setName(kept.name);
 			setSaved(true);
 		} catch (caught) {
-			setError(message(caught, t("Your name could not be changed.")));
+			setError(
+				caught instanceof ApiError && caught.status === 429
+					? t("You changed your name too often today. Try again tomorrow.")
+					: message(caught, t("Your name could not be changed.")),
+			);
 		} finally {
 			setBusy(false);
 		}

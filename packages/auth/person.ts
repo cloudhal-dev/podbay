@@ -24,26 +24,49 @@ export const PersonNameSchema = z
 		return z.NEVER;
 	});
 
+/** How often a person changes their name in a day: each time is a row the managers read past. */
+export const MAX_RENAMES_PER_DAY = 10;
+const DAY_MS = 24 * 60 * 60_000;
+
 /**
  * Gives a person another name, with an audit row in the same transaction. The name they have
  * already changes nothing and leaves no row. The row says who and when, and neither name.
+ *
+ * The rows of the last day are what the limit counts, in the statement that writes the next one,
+ * so two requests at once cannot both be the last; and the name follows only where the row was
+ * written. `false` when the limit refused it: then nothing was written.
  */
 export async function renamePerson(
 	db: D1Database,
 	input: { readonly userId: string; readonly name: string; readonly now: number },
-): Promise<void> {
+): Promise<boolean> {
 	const at = new Date(input.now).toISOString();
-	await db.batch([
+	const row = crypto.randomUUID();
+	const [, , kept] = await db.batch<{ name: string }>([
 		// First, while the name it is asked against is still the old one.
 		db
 			.prepare(
 				`insert into "audit" ("id", "at", "actor_user_id", "action", "target")
 				 select ?3, ?4, ?1, 'person.renamed', ?1
-				 where exists (select 1 from "user" where "id" = ?1 and "name" <> ?2)`,
+				 where exists (select 1 from "user" where "id" = ?1 and "name" <> ?2)
+				 and (select count(*) from "audit"
+				      where "at" > ?5 and "actor_user_id" = ?1 and "action" = 'person.renamed') < ?6`,
 			)
-			.bind(input.userId, input.name, crypto.randomUUID(), at),
+			.bind(
+				input.userId,
+				input.name,
+				row,
+				at,
+				new Date(input.now - DAY_MS).toISOString(),
+				MAX_RENAMES_PER_DAY,
+			),
 		db
-			.prepare(`update "user" set "name" = ?2, "updatedAt" = ?3 where "id" = ?1 and "name" <> ?2`)
-			.bind(input.userId, input.name, at),
+			.prepare(
+				`update "user" set "name" = ?2, "updatedAt" = ?3
+				 where "id" = ?1 and exists (select 1 from "audit" where "id" = ?4)`,
+			)
+			.bind(input.userId, input.name, at, row),
+		db.prepare(`select "name" from "user" where "id" = ?1`).bind(input.userId),
 	]);
+	return kept?.results[0]?.name === input.name;
 }
