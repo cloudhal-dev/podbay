@@ -431,8 +431,10 @@ describe("the environment the assistant's tools run with", () => {
 			string,
 			(...args: unknown[]) => Promise<unknown>
 		>;
-		expect([...STORAGE_METHODS]).toEqual(["room"]);
+		expect([...STORAGE_METHODS]).toEqual(["room", "bucketBytes", "indexSizes"]);
 		await expect(stub.room?.()).rejects.toBeInstanceOf(AgentSendRefused);
+		await expect(stub.bucketBytes?.()).rejects.toBeInstanceOf(AgentSendRefused);
+		await expect(stub.indexSizes?.()).rejects.toBeInstanceOf(AgentSendRefused);
 		expect(send.calls).toEqual([]);
 		for (const file of [
 			"modules/mail/worker/mcp/server.ts",

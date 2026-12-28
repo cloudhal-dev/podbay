@@ -10,6 +10,7 @@ import type { MailboxStorage } from "@podbay/mail/shared";
 import { QueryClient } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import {
+	keptIn,
 	offersDeleteForever,
 	offersTrash,
 	onFreePlan,
@@ -28,6 +29,7 @@ const at = (percent: number, state: MailboxStorage["state"]): MailboxStorage => 
 	limit: GB,
 	assumed: true,
 	state,
+	files: 0,
 });
 
 describe("what the app offers at each step (ADR-0040, decision 5)", () => {
@@ -69,6 +71,12 @@ describe("how full is said", () => {
 		expect(sizeText(1_234_567, "en")).toBe("1.2 MB");
 		expect(sizeText(999, "en")).toBe("999 B");
 		expect(sizeText(4_096, "tr")).toBe("4 kB");
+	});
+
+	it("as text and files together, and as not known, never as zero, while the files are not (ADR-0047)", () => {
+		expect(keptIn({ used: 2_000_000, files: 3 * GB })).toBe(3 * GB + 2_000_000);
+		expect(keptIn({ used: 2_000_000, files: 0 })).toBe(2_000_000);
+		expect(keptIn({ used: 2_000_000, files: null })).toBeNull();
 	});
 
 	it("in percent with one decimal, never above 100", () => {

@@ -150,6 +150,8 @@ export const ABOUT: Readonly<
 	purge: NOTHING,
 	// Which mailbox this is (ADR-0029): a row no read of mail shows.
 	identify: NOTHING,
+	// An index over sizes the rows already hold (ADR-0047).
+	indexSizes: NOTHING,
 	// An export (ADR-0032) is its person's alone and is no mail of the mailbox: its own route
 	// answers its state, and the open app is told nothing.
 	askExport: NOTHING,

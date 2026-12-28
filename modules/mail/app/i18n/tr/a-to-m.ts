@@ -525,8 +525,11 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"Tüm spam, içindeki her dosyayla birlikte kalıcı olarak silinecek. Bu geri alınamaz.",
 	"Delete this message forever?": "Bu ileti kalıcı olarak silinsin mi?",
 	"Message deleted forever": "İleti kalıcı olarak silindi",
-	"How full this mailbox is, for everyone who uses it.":
-		"Bu posta kutusunun ne kadar dolu olduğu, onu kullanan herkes için.",
+	"Kept in this instance's storage bucket (R2), which has no size limit. What all mailboxes keep there counts towards the account's Cloudflare bill.":
+		"Bu kurulumun depolama alanında (R2) tutulur; orada boyut sınırı yoktur. Tüm posta kutularının orada tuttuğu, hesabın Cloudflare faturasına yansır.",
+	"Kept in the mailbox's own database, the only part with a limit. Deleting messages for good and emptying Trash and Spam give room in both.":
+		"Posta kutusunun kendi veritabanında tutulur; sınırı olan tek kısım budur. İletileri kalıcı olarak silmek ve Çöp Kutusu ile Spam'i boşaltmak ikisinde de yer açar.",
+	"Messages as they arrived, and files": "Geldiği haliyle iletiler ve dosyalar",
 	// Pictures in the text of a message (ADR-0044)
 	"A picture in the text can be 2 MB, and the pictures of a message 8 MB together.":
 		"Metindeki bir resim en çok 2 MB, bir iletinin resimleri birlikte en çok 8 MB olabilir.",

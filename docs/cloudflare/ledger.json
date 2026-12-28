@@ -1053,6 +1053,16 @@
 			"code": ["modules/mail/worker/lib/messages.ts"]
 		},
 		{
+			"id": "limit.r2.bucket_size",
+			"kind": "limit",
+			"relies": "A bucket has no size limit, so what a mailbox keeps there is shown as a size and never against a limit (ADR-0047).",
+			"source": "https://developers.cloudflare.com/r2/platform/limits/",
+			"pageUpdated": "2026-12-15",
+			"verifiedAt": "2026-12-28",
+			"evidence": "| Data storage per bucket | Unlimited |",
+			"code": ["modules/mail/app/components/StorageMeter.tsx"]
+		},
+		{
 			"id": "limit.r2.upload_size",
 			"kind": "limit",
 			"relies": "One `put` stores up to 5 GiB less 5 MiB, so an original of at most 25 MiB is always written in one call and never needs a multipart upload.",
