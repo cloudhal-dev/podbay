@@ -19,7 +19,7 @@ import {
 } from "../../shared/index";
 import { quoteLanguage, t } from "../i18n/index";
 import { buildReplyAllFields } from "../lib/answer-fields";
-import { mailboxOfPath, sameMailbox } from "../lib/mailbox-path";
+import { mailboxOfPath } from "../lib/mailbox-path";
 import { signatureBlock, startingSignature, withSignature } from "../lib/signatures";
 import { inTextStyle } from "../lib/text-style-block";
 import {
@@ -474,13 +474,11 @@ export function useComposeForm(mailboxId?: string, _folder?: string) {
 		});
 	};
 	/**
-	 * Whether the page on screen shows the mailbox `box`. Asked of the page's address when Open is
-	 * pressed, and compared as addresses: the same mailbox may be named `inbox%40example.com` by one
-	 * part and `inbox@example.com` by another, and in another case. Open must not depend on which
-	 * form each part holds, nor do nothing without a word when they differ.
+	 * Whether the page on screen shows the mailbox `box`, by its id. Asked of the page's path when
+	 * Open is pressed, not when the note was made.
 	 */
 	const showsMailbox = (box: string) =>
-		sameMailbox(mailboxOfPath(router.state.location.pathname) ?? shownMailbox.current, box);
+		(mailboxOfPath(router.state.location.pathname) ?? shownMailbox.current) === box;
 	const openAside = async (box: string, id: string, writing: ComposeOptions) => {
 		if (!showsMailbox(box)) {
 			// Another mailbox's page: nothing of this one opens here (ADR-0038, B4), and it is said.

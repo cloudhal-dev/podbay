@@ -3,46 +3,21 @@
 
 /**
  * Tier 0: which mailbox a page shows, as Open on the note of a message put aside asks it
- * (ADR-0038). A mailbox is named by an address with an `@`, which a page's address may hold as
- * `%40`; the same mailbox must be recognised whichever form each side holds, and another
- * mailbox never.
+ * (ADR-0038): the id in the page's path (ADR-0049), and none outside a mailbox.
  */
 import { describe, expect, it } from "vitest";
-import { mailboxOfPath, sameMailbox } from "../../modules/mail/app/lib/mailbox-path.ts";
+import { mailboxOfPath } from "../../modules/mail/app/lib/mailbox-path.ts";
+
+const ID = "mbx_11111111-2222-4333-8444-555555555555";
 
 describe("the mailbox a page shows", () => {
-	it("is read from the path, decoded", () => {
-		expect(mailboxOfPath("/mailbox/inbox%40example.com/emails/inbox")).toBe("inbox@example.com");
-		expect(mailboxOfPath("/mailbox/inbox@example.com/emails/draft")).toBe("inbox@example.com");
-		expect(mailboxOfPath("/mailbox/inbox%40example.com")).toBe("inbox@example.com");
-		expect(mailboxOfPath("/mailbox/inbox%40example.com/settings")).toBe("inbox@example.com");
+	it("is the id in its path", () => {
+		for (const rest of ["/emails/inbox", "/emails/draft", "/settings", "/", ""])
+			expect(mailboxOfPath(`/mailbox/${ID}${rest}`), rest).toBe(ID);
 	});
 
 	it("is none outside a mailbox", () => {
-		for (const path of ["/", "/mailboxes", "/account", "/mailbox", "/mailbox/", "/x/mailbox/a"]) {
+		for (const path of ["/", "/mailboxes", "/account", "/mailbox", "/mailbox/", "/x/mailbox/a"])
 			expect(mailboxOfPath(path), path).toBeNull();
-		}
-	});
-
-	it("keeps a segment that is not validly encoded as it is", () => {
-		expect(mailboxOfPath("/mailbox/in%E0box/emails/inbox")).toBe("in%E0box");
-	});
-});
-
-describe("the same mailbox", () => {
-	it("is recognised whichever form and case each side holds", () => {
-		expect(sameMailbox("inbox@example.com", "inbox@example.com")).toBe(true);
-		expect(sameMailbox("inbox%40example.com", "inbox@example.com")).toBe(true);
-		expect(sameMailbox("inbox@example.com", "inbox%40example.com")).toBe(true);
-		expect(sameMailbox("Inbox@Example.COM", "inbox%40example.com")).toBe(true);
-	});
-
-	it("is never another mailbox, or nothing", () => {
-		expect(sameMailbox("inbox@example.com", "second@example.com")).toBe(false);
-		expect(sameMailbox("inbox@example.com", "inbox@example.org")).toBe(false);
-		expect(sameMailbox("inbox@example.com", "inbox%40example.com.evil.test")).toBe(false);
-		expect(sameMailbox(null, "inbox@example.com")).toBe(false);
-		expect(sameMailbox("inbox@example.com", undefined)).toBe(false);
-		expect(sameMailbox("", "")).toBe(false);
 	});
 });
