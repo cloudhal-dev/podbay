@@ -16,6 +16,24 @@ describe("redact", () => {
 
 	it("leaves ordinary text alone", () => {
 		expect(redact("Mailbox not found")).toBe("Mailbox not found");
+		expect(redact("100% of a.b-c_d, @home and user@localhost")).toBe(
+			"100% of a.b-c_d, @home and user@localhost",
+		);
+	});
+
+	it("masks addresses written without a space between them", () => {
+		expect(redact("a@b.test_c@d.test")).not.toContain("@");
+		expect(redact("one@@two@three.test")).not.toContain("three.test");
+		expect(redact("<a@b.test>,<c@d.test>")).toBe("<<address>>,<<address>>");
+	});
+
+	it("takes time by the length of a text, not by its square", () => {
+		const started = performance.now();
+		redact("%".repeat(300_000));
+		redact("a@".repeat(150_000));
+		redact(`a@${"b".repeat(300_000)}`);
+		redact(`a@${"b.".repeat(150_000)}`);
+		expect(performance.now() - started).toBeLessThan(2_000);
 	});
 });
 

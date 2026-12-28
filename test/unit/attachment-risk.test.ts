@@ -63,6 +63,14 @@ describe("attachmentRisk", () => {
 		expect(kind("setup.exe. ")).toBe("program");
 		expect(kind("setup.exe...")).toBe("program");
 		expect(kind(".exe")).toBeNull();
+		expect(kind(" . . ")).toBeNull();
+	});
+
+	it("reads a name in time by its length, not by its square", () => {
+		const started = performance.now();
+		expect(kind(`a${" ".repeat(300_000)}b.exe`)).toBe("program");
+		expect(kind(`a.exe${". ".repeat(150_000)}`)).toBe("program");
+		expect(performance.now() - started).toBeLessThan(2_000);
 	});
 
 	it("flags a name with invisible characters that change how it reads", () => {

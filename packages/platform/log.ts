@@ -13,11 +13,24 @@ export type LogFields = Record<string, LogValue>;
 export type LogLevel = "info" | "warn" | "error";
 
 const MAX_STRING = 500;
-const ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
+/** The longest pieces of a text made only of the characters an address is made of. */
+const PIECES = /[A-Za-z0-9._%+@-]+/g;
+/** What stands after an `@` when it is a domain: a name, a dot and more. */
+const DOMAIN = /^[A-Za-z0-9-]+\.[A-Za-z0-9-]/;
+
+/**
+ * A piece that holds an address is masked whole. Each character is read a fixed number of times,
+ * however long the text is: a library's error can quote a text a stranger wrote.
+ */
+function maskPiece(piece: string): string {
+	const parts = piece.split("@");
+	const holds = parts.some((part, at) => at > 0 && parts[at - 1] !== "" && DOMAIN.test(part));
+	return holds ? "<address>" : piece;
+}
 
 /** A string with addresses masked and its length capped. */
 export function redact(value: string): string {
-	const masked = value.replace(ADDRESS, "<address>");
+	const masked = value.replace(PIECES, maskPiece);
 	return masked.length > MAX_STRING ? `${masked.slice(0, MAX_STRING)}…` : masked;
 }
 

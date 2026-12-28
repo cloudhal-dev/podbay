@@ -591,12 +591,23 @@ function isProgram(local: string): boolean {
 
 /** The first token of an `Auto-Submitted` value: what stands before a `;` or a comment. */
 function autoToken(value: string): string {
-	return (
-		fold(value)
-			.replace(/\([^)]*\)/g, " ")
-			.split(";")[0]
-			?.trim() ?? ""
-	);
+	return withoutComments(fold(value)).split(";")[0]?.trim() ?? "";
+}
+
+/**
+ * A field's value with each comment, from a `(` to the next `)`, made a space. A `(` that nothing
+ * closes stays, and so does what follows it: the text is read once, whatever a sender wrote.
+ */
+function withoutComments(value: string): string {
+	let kept = "";
+	let from = 0;
+	for (;;) {
+		const open = value.indexOf("(", from);
+		const close = open < 0 ? -1 : value.indexOf(")", open);
+		if (close < 0) return kept + value.slice(from);
+		kept += `${value.slice(from, open)} `;
+		from = close + 1;
+	}
 }
 
 /**
