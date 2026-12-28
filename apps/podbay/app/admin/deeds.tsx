@@ -3,7 +3,7 @@
 
 import { api, queryKeys } from "@podbay/mail/app";
 import { useQuery } from "@tanstack/react-query";
-import { createContext, type ReactNode, useContext, useState } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 import type { Person } from "~/lib/session";
 import CreateMailbox from "./CreateMailbox";
 import InvitePerson, { type Invited } from "./InvitePerson";
@@ -21,6 +21,9 @@ interface Deeds {
 	recover: (person: Person) => void;
 }
 
+/** Longer than a dialog takes to leave the screen. */
+const CLOSED_AFTER_MS = 500;
+
 const DeedsContext = createContext<Deeds>({ invite: () => {}, recover: () => {} });
 export const useDeeds = () => useContext(DeedsContext);
 
@@ -37,6 +40,12 @@ export function DeedsProvider({ children }: { children: ReactNode }) {
 	const [asked, setAsked] = useState<Asked | null>(null);
 	const [times, setTimes] = useState(0);
 	const [open, setOpen] = useState(false);
+	// Once it has closed it is let go of, and with it a link that is shown once.
+	useEffect(() => {
+		if (open || asked === null) return;
+		const closed = setTimeout(() => setAsked(null), CLOSED_AFTER_MS);
+		return () => clearTimeout(closed);
+	}, [open, asked]);
 	const ask = (next: Asked) => {
 		setAsked(next);
 		setTimes(times + 1);

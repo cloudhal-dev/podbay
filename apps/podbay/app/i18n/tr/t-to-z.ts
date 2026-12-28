@@ -99,6 +99,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"Who you are here, and the language and look of the app.":
 		"Burada kim olduğunuz, uygulamanın dili ve görünümü.",
 	"You and your browsers": "Siz ve tarayıcılarınız",
+	"You are still signed in. Try again.": "Oturumunuz hâlâ açık. Yeniden deneyin.",
 	"You are not allowed to do that here.": "Burada bunu yapma izniniz yok.",
 	"You are signed out. Sign in again.": "Oturumunuz kapandı. Yeniden oturum açın.",
 	"You cannot make a recovery link for yourself. Ask another owner.":
