@@ -297,4 +297,5 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"{rows} satır ve saklanan {count} dosya kaldırıldı.",
 	"{rows} rows and {count} stored files were removed.":
 		"{rows} satır ve saklanan {count} dosya kaldırıldı.",
+	"{person} changed their name": "{person} adını değiştirdi",
 };

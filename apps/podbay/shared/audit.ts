@@ -34,6 +34,8 @@ export const AUDIT_KINDS = [
 	"recovery_address.removed",
 	"reset.sent",
 	"reset.used",
+	// A person changed their own name: that they did, and neither name.
+	"person.renamed",
 	// The instance's setting of a mailbox's limit (ADR-0027, decision 4).
 	"instance.storage_limit_changed",
 	// Mail: what a mailbox's owners and members did to it as a whole.

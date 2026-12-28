@@ -4,6 +4,7 @@
 /** Turkish, the messages that begin with "N" to "S". One of the parts of `../tr.ts`. */
 export const trNtoS: Readonly<Record<string, string>> = {
 	Name: "Ad",
+	"Name changed": "Ad değişti",
 	"Name for a new passkey": "Yeni geçiş anahtarının adı",
 	"New Mailbox": "Yeni posta kutusu",
 	"New password": "Yeni parola",

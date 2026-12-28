@@ -47,6 +47,7 @@ const TARGET_OF: Record<AuditKind, AuditTarget["kind"] | null> = {
 	"recovery_address.removed": "person",
 	"reset.sent": "person",
 	"reset.used": "person",
+	"person.renamed": "person",
 	"instance.storage_limit_changed": null,
 	"mailbox.known_addresses_forgotten": "mailbox",
 	"mailbox.rules_changed": "mailbox",

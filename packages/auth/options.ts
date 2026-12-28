@@ -98,7 +98,8 @@ async function beforeAuthEndpoint(ctx: HookContext, rule?: SecondStepRule): Prom
 
 	// The pattern of an endpoint with a parameter, or the path as asked: refused either way.
 	if (REFUSED_AUTH_PATHS.has(ctx.path) || ctx.path.startsWith("/reset-password/")) {
-		// Codes by mail or text message, and Better Auth's own reset of a password (ADR-0042).
+		// Codes by mail or text message, Better Auth's own reset of a password (ADR-0042), and its
+		// change of a person's name and picture.
 		throw new APIError("NOT_FOUND", { message: "Not found" });
 	}
 	await holdSecondStep(ctx, rule);

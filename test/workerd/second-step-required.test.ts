@@ -252,7 +252,9 @@ describe("an owner without the app", () => {
 		}
 		expect(bodies.size).toBe(1);
 		expect(asked).toContain("/passkey/list-user-passkeys");
-		expect(asked).toContain("/update-user");
+		// Refused to everyone since a name has a route of its own (`person-name.test.ts`).
+		expect(asked).not.toContain("/update-user");
+		expect(asked).toContain("/passkey/update-passkey");
 		expect(asked).toContain("/two-factor/generate-backup-codes");
 		// And the endpoints of the list still answer: the session and the person's own sessions.
 		expect((await held.fetch(`${AUTH}/get-session`)).status).toBe(200);
