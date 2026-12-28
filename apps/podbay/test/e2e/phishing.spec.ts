@@ -106,6 +106,11 @@ test("a reported message opens under the warning with no link and no picture unt
 		await page.getByRole("alertdialog").getByRole("button", { name: "Turn them on" }).click();
 		await expect(page.getByText("You turned its links and pictures on for now.")).toBeVisible();
 		await expect.poll(() => app.contacted(), { timeout: 10_000 }).toContain(HOST);
+		// The message is a new document now: a click before it stands at its size is lost (#43).
+		await expect(page.locator('iframe[title="Email content"]')).toHaveAttribute(
+			"data-sized",
+			"true",
+		);
 		const lure = page.frameLocator('iframe[title="Email content"]').locator("#lure");
 		await expect(lure).toHaveAttribute("href", "https://canary.test/sign-in");
 		const opened = context.waitForEvent("page");
