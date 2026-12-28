@@ -505,6 +505,9 @@ describe("what is told", () => {
 		);
 		await step("known addresses forgotten", [], () => ok(del("/known-addresses"), 204));
 
+		// The first reading makes the index its files are added up from (ADR-0047).
+		await step("how much it keeps, read", [], () => ok(as("reader").fetch(`${base}/storage`)));
+
 		// ── What is refused tells nobody ──
 		await step("a reader's change, refused", [], () =>
 			ok(as("reader").post(`${base}/emails/${first}/move`, { folderId: "trash" }), 403),

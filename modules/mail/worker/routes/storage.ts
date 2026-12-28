@@ -4,7 +4,7 @@
 /**
  * How full a mailbox is, on mail's routes (ADR-0027, decisions 7 and 10; ADR-0040).
  *
- * - `GET …/storage` answers `{ used, limit, assumed, state }`. The guard has already checked the
+ * - `GET …/storage` answers `{ used, limit, assumed, state, files }`. The guard has already checked the
  *   right (`mailbox.read`: every member), so someone who manages the instance and is not a
  *   member is told the mailbox does not exist before this runs: managing is not reading.
  * - A person's write that adds data (a draft, a send, a filter, a label: `ADDS_DATA`) is weighed

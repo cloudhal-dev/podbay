@@ -110,7 +110,7 @@ export const FIGURE_METHODS: readonly string[] = ["figures"];
  * How full a mailbox is (ADR-0027, decision 10): shown to its members in the app, beside its
  * figures, and given to no program's key either.
  */
-export const STORAGE_METHODS: readonly string[] = ["room"];
+export const STORAGE_METHODS: readonly string[] = ["room", "bucketBytes", "indexSizes"];
 
 /**
  * A mailbox's export and its deletion (ADR-0032, decision 13): the whole mailbox leaving, or

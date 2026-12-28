@@ -299,4 +299,8 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	Picture: "Resim",
 	"Picture, sent as it is: its file may say where a photo was taken.":
 		"Resim, olduğu gibi gönderilir: dosyası bir fotoğrafın nerede çekildiğini söyleyebilir.",
+	// What a mailbox keeps (ADR-0047)
+	"not known yet": "henüz bilinmiyor",
+	"Storage: {size}": "Depolama: {size}",
+	"Storage in all": "Toplam depolama",
 };

@@ -28,6 +28,7 @@ import * as figures from "./figures";
 import * as files from "./files";
 import * as identity from "./identity";
 import * as imageSenders from "./image-senders";
+import * as kept from "./kept";
 import * as known from "./known";
 import * as labels from "./labels";
 import * as live from "./live";
@@ -322,9 +323,15 @@ export class MailboxDO extends DurableObject<Env> {
 
 	// ── How full the mailbox is (ADR-0027, ADR-0040; ./room) ───────
 
-	/** The size the object reads of its database, and whether it remembers a full error. */
 	async room() {
 		return room.roomOf(this.ctx, Date.now());
+	}
+	// What it keeps in the bucket, and the index that is read from (ADR-0047, ./kept).
+	async bucketBytes() {
+		return kept.bucketBytes(this.ctx.storage.sql);
+	}
+	async indexSizes() {
+		return kept.indexSizes(this.ctx);
 	}
 	/**
 	 * The second call after a delete for good (ADR-0040, decision 3): the `mail` counter moves and

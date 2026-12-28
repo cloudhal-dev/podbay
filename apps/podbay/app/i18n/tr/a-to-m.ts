@@ -247,8 +247,8 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"an address": "bir adres",
 	"Mail reaches it only once the platform sends it to Podbay, by a catch-all of its domain or a rule for this address.":
 		"Posta bu adrese ancak platform onu Podbay'e gönderdiğinde ulaşır: alan adının tüm adreslerini yakalayan bir kuralla ya da bu adres için bir kuralla.",
-	"How large one mailbox may grow. It depends on the plan of the Cloudflare account this instance runs in, which Podbay cannot read. A mailbox warns its members at 80%, refuses new mail at 95% and refuses new drafts and messages at 98%.":
-		"Bir posta kutusunun ne kadar büyüyebileceği. Bu, kurulumun çalıştığı Cloudflare hesabının planına bağlıdır ve Podbay bunu okuyamaz. Posta kutusu %80'de üyelerini uyarır, %95'te yeni postayı reddeder, %98'de yeni taslakları ve iletileri reddeder.",
+	"How large the text and the search index of one mailbox may grow; files and messages as they arrived are kept in the storage bucket (R2) and do not count. It depends on the plan of the Cloudflare account this instance runs in, which Podbay cannot read. A mailbox warns its members at 80%, refuses new mail at 95% and refuses new drafts and messages at 98%.":
+		"Bir posta kutusunun metninin ve arama dizininin ne kadar büyüyebileceği; dosyalar ve geldiği haliyle iletiler depolama alanında (R2) tutulur ve sayılmaz. Bu, kurulumun çalıştığı Cloudflare hesabının planına bağlıdır ve Podbay bunu okuyamaz. Posta kutusu %80'de üyelerini uyarır, %95'te yeni postayı reddeder, %98'de yeni taslakları ve iletileri reddeder.",
 	Instance: "Kurulum",
 	"{mailbox} has no owner: nobody manages its settings.":
 		"{mailbox} kutusunun sahibi yok: ayarlarını yöneten kimse yok.",

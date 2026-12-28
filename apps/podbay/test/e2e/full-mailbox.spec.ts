@@ -6,7 +6,8 @@
  * decision 5). Written on 2026-11-30 after `figures.spec.ts`; not run on the machine it was
  * written on.
  *
- * - the rail's foot shows how full the mailbox is, and says the limit was assumed;
+ * - the rail's foot shows what the mailbox keeps, text and files together (ADR-0047), and from 80
+ *   percent how full the part with a limit is, and that the limit was assumed;
  * - at 80 percent every member is told what gives room, and can put the note away;
  * - from 95 percent the note says new mail is refused and offers emptying Trash and Spam, with
  *   ADR-0009's question and the Free plan's daily writes;
@@ -34,7 +35,13 @@ async function sizeIs(page: Page, percent: number, state: State): Promise<void> 
 		route.fulfill({
 			status: 200,
 			contentType: "application/json",
-			body: JSON.stringify({ used: (GB * percent) / 100, limit: GB, assumed: true, state }),
+			body: JSON.stringify({
+				used: (GB * percent) / 100,
+				limit: GB,
+				assumed: true,
+				state,
+				files: 3 * GB,
+			}),
 		}),
 	);
 }
@@ -60,10 +67,12 @@ test("the rail shows how full the mailbox is, and at 80 percent every member is 
 	await sizeIs(page, 80, "warn");
 	await page.goto(`/mailbox/${encodeURIComponent(app.account.mailbox)}/emails/inbox`);
 
-	const meter = page.getByRole("meter", { name: "Storage" });
+	// All it keeps: 800 MB of text and 3 GB in the bucket. The bar is the text's alone.
+	await expect(page.getByText("3.8 GB", { exact: true })).toBeVisible();
+	const meter = page.getByRole("meter", { name: "Text and search" });
 	await expect(meter).toBeVisible();
 	await expect(meter).toHaveAttribute("aria-valuenow", "80");
-	await expect(page.getByText("800 MB of 1 GB used")).toBeVisible();
+	await expect(page.getByText("800 MB / 1 GB")).toBeVisible();
 	// Nobody chose the limit: the rail says it was assumed and who can change it.
 	await expect(
 		page.getByText(
