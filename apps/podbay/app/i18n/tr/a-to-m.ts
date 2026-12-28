@@ -33,7 +33,6 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"A recovery link works once and for a limited time. Ask the person who gave it to you for a new one.":
 		"Kurtarma bağlantısı bir kez ve sınırlı bir süre çalışır. Bağlantıyı size veren kişiden yenisini isteyin.",
 	Accepted: "Kabul edildi",
-	Accounts: "Hesaplar",
 	Administration: "Yönetim",
 	Actions: "İşlemler",
 	Add: "Ekle",
@@ -46,7 +45,6 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	Administrator: "Yönetici",
 	"After your password, Podbay asks for a six-digit code from an app on your phone. Recovery codes are the way back in if you lose the phone.":
 		"Podbay, parolanızdan sonra telefonunuzdaki bir uygulamanın ürettiği altı haneli kodu ister. Telefonu kaybederseniz geri dönüş yolunuz kurtarma kodlarıdır.",
-	"All mailboxes": "Tüm posta kutuları",
 	"Already set up": "Kurulum zaten yapılmış",
 	"An invitation works once and for a limited time. Ask the person who invited you for a new one.":
 		"Davet bir kez ve sınırlı bir süre çalışır. Sizi davet eden kişiden yenisini isteyin.",
@@ -100,16 +98,11 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	End: "Sonlandır",
 	"End all other sessions": "Diğer tüm oturumları sonlandır",
 	"End the session of {device}": "{device} oturumunu sonlandır",
-	Entries: "Kayıtlar",
 	"Every browser that is signed in to your account. End one you do not recognise, then change your password.":
 		"Hesabınızda oturumu açık olan her tarayıcı. Tanımadığınız birini sonlandırın, ardından parolanızı değiştirin.",
 	"Every kind": "Tüm türler",
 	"Every mailbox": "Tüm posta kutuları",
 	Everyone: "Herkes",
-	"Everyone with an account here. A recovery link lets a person who cannot sign in choose a new password; make one only when you are sure who is asking.":
-		"Burada hesabı olan herkes. Kurtarma bağlantısı, oturum açamayan bir kişinin yeni parola seçmesini sağlar; yalnızca kimin istediğinden emin olduğunuzda oluşturun.",
-	"Everyone with an account on this instance, and the people invited to it.":
-		"Bu kurulumda hesabı olan herkes ve buraya davet edilen kişiler.",
 	Expired: "Süresi doldu",
 	"Failed to create mailbox": "Posta kutusu oluşturulamadı",
 	"Failed to delete mailbox": "Posta kutusu silinemedi",
@@ -150,7 +143,6 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"Mailbox deleted": "Posta kutusu silindi",
 	"Mailbox settings changed": "Posta kutusu ayarları değiştirildi",
 	Mailboxes: "Posta kutuları",
-	"Mailboxes and their members": "Posta kutuları ve üyeleri",
 	"Mailboxes in Administration": "Yönetim'deki posta kutuları",
 	"Many conversations changed": "Birçok yazışma değiştirildi",
 	Member: "Üye",
@@ -234,4 +226,63 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	"How large one mailbox may grow. It depends on the plan of the Cloudflare account this instance runs in, which Podbay cannot read. A mailbox warns its members at 80%, refuses new mail at 95% and refuses new drafts and messages at 98%.":
 		"Bir posta kutusunun ne kadar büyüyebileceği. Bu, kurulumun çalıştığı Cloudflare hesabının planına bağlıdır ve Podbay bunu okuyamaz. Posta kutusu %80'de üyelerini uyarır, %95'te yeni postayı reddeder, %98'de yeni taslakları ve iletileri reddeder.",
 	Instance: "Kurulum",
+	"{mailbox} has no owner: nobody manages its settings.":
+		"{mailbox} kutusunun sahibi yok: ayarlarını yöneten kimse yok.",
+	"Choose the plan": "Planı seç",
+	"{count} mailbox has no owner: nobody manages its settings.":
+		"{count} posta kutusunun sahibi yok: ayarlarını yöneten kimse yok.",
+	"{count} mailboxes have no owner: nobody manages their settings.":
+		"{count} posta kutusunun sahibi yok: ayarlarını yöneten kimse yok.",
+	"{count} invitations wait to be used. The first runs out on {date}.":
+		"{count} davet kullanılmayı bekliyor. İlkinin süresi {date} tarihinde doluyor.",
+	"Danger area": "Tehlikeli alan",
+	"Every state": "Tüm durumlar",
+	"Every role": "Tüm roller",
+	"Copy the address": "Adresi kopyala",
+	"Invite again": "Yeniden davet et",
+	"{count} invitation": "{count} davet",
+	"{count} invitations": "{count} davet",
+	"Clear filters": "Filtreleri temizle",
+	"Actions for {name}": "{name} için işlemler",
+	"{shown} of {all}": "{shown} / {all}",
+	"Manage the members": "Üyeleri yönet",
+	"It has no members: nobody can read its mail.": "Üyesi yok: postasını kimse okuyamaz.",
+	Aliases: "Takma adresler",
+	"How full it is, its figures and its mail are shown to its members only.":
+		"Ne kadar dolu olduğu, rakamları ve postası yalnızca üyelerine gösterilir.",
+	"and {count} more": "ve {count} kişi daha",
+	"{count} alias": "{count} takma adres",
+	"{count} aliases": "{count} takma adres",
+	"A recovery link lets a person who cannot sign in choose a new password. Make one only when you are sure who is asking.":
+		"Kurtarma bağlantısı, oturum açamayan bir kişinin yeni parola seçmesini sağlar. Yalnızca kimin istediğinden emin olduğunuzda oluşturun.",
+	"Create the link": "Bağlantıyı oluştur",
+	"Manages the instance, and invites administrators.": "Kurulumu yönetir ve yönetici davet eder.",
+	"Manages the instance: people, mailboxes and settings.":
+		"Kurulumu yönetir: kişiler, posta kutuları ve ayarlar.",
+	Account: "Hesap",
+	"If they cannot sign in any more, make them a recovery link.":
+		"Artık oturum açamıyorsa ona bir kurtarma bağlantısı oluşturun.",
+	Close: "Kapat",
+	"Go to a page, a person or a mailbox": "Bir sayfaya, kişiye ya da posta kutusuna git",
+	"{count} result": "{count} sonuç",
+	"{count} results": "{count} sonuç",
+	"{count} waiting": "{count} bekliyor",
+	"{count} entry": "{count} kayıt",
+	"{count} entries": "{count} kayıt",
+	"Copy the invitation link": "Davet bağlantısını kopyala",
+	Done: "Bitti",
+	"Invite another person": "Başka birini davet et",
+	"Any owner": "Sahibi fark etmez",
+	"{count} mailbox": "{count} posta kutusu",
+	"{count} mailboxes": "{count} posta kutusu",
+	"Address copied": "Adres kopyalandı",
+	"Everyone with an account on this instance.": "Bu kurulumda hesabı olan herkes.",
+	"Mailboxes they own": "Sahibi olduğu kutular",
+	"{count} person": "{count} kişi",
+	"{count} people": "{count} kişi",
+	Domains: "Alan adları",
+	Assistant: "Asistan",
+	"A model that reads mail and drafts answers. Off unless it is switched on where the instance is deployed.":
+		"Postayı okuyup yanıt taslağı yazan bir model. Kurulumun yayına alındığı yerde açılmadıkça kapalıdır.",
+	"Access for programs (MCP)": "Programların erişimi (MCP)",
 };

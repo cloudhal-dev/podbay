@@ -6,6 +6,7 @@ import { refusalWords } from "@podbay/client/requests";
 import type { MailboxRole, Member } from "@podbay/mail/app";
 import { api, queryKeys } from "@podbay/mail/app";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useFreshProof } from "~/components/FreshProof";
 import { dateLanguage, m, t } from "~/i18n";
@@ -149,7 +150,17 @@ export default function MailboxMembers({
 									>
 										<div className="min-w-0 flex-1">
 											<p className="truncate text-sm text-kumo-default">
-												{member.name}
+												{manager ? (
+													<Link
+														to="/admin/people/$personId"
+														params={{ personId: member.userId }}
+														className="text-kumo-default underline"
+													>
+														{member.name}
+													</Link>
+												) : (
+													member.name
+												)}
 												{member.userId === me?.user.id ? t(" (you)") : ""}
 											</p>
 											<p className="truncate text-xs text-kumo-subtle">

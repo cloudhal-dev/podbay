@@ -1,53 +1,41 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
+import { Badge, Button, DropdownMenu, Empty } from "@cloudflare/kumo";
 import {
-	Badge,
-	Banner,
-	Button,
-	Empty,
-	Input,
-	LayerDialog,
-	Loader,
-	Select,
-	Table,
-	Text,
-	useKumoToastManager,
-} from "@cloudflare/kumo";
-import { PlusIcon, TrayIcon } from "@phosphor-icons/react";
-import { refusalWords } from "@podbay/client/requests";
-import { api, queryKeys, useCreateMailbox } from "@podbay/mail/app";
+	CopyIcon,
+	EnvelopeSimpleIcon,
+	ListMagnifyingGlassIcon,
+	PlusIcon,
+	TrayIcon,
+	UsersIcon,
+} from "@phosphor-icons/react";
+import { api, queryKeys } from "@podbay/mail/app";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { type FormEvent, useEffect, useState } from "react";
 import { plural, t } from "~/i18n";
-import Card from "./Card";
+import { useDeeds } from "./deeds";
+import Listing, { RowMenu } from "./Listing";
 import PageHead from "./PageHead";
+import { useCopyAddress } from "./PeoplePage";
 import { useAdminTitle } from "./useAdminTitle";
+import { MAILBOX_ROLE } from "./words";
 
 /**
  * Every mailbox of the instance (#127): its address and name, how many members it has and who
- * owns it, and whether you are a member. Each has a page of its own. Managing is not reading:
- * this lists no mail, and a mailbox you are not a member of stays closed to you.
+ * owns it, and what you are in it. Each has a page of its own. Managing is not reading: this
+ * lists no mail, and a mailbox you are not a member of stays closed to you.
  */
 export default function MailboxesPage() {
 	useAdminTitle(t("Mailboxes"));
-	const {
-		data: mailboxes = [],
-		isPending,
-		isError,
-	} = useQuery({
-		queryKey: queryKeys.registry,
-		queryFn: api.listRegistry,
-	});
-	const { data: config } = useQuery({
-		queryKey: queryKeys.config,
-		queryFn: () => api.getConfig(),
-		staleTime: Number.POSITIVE_INFINITY,
-	});
-	// An instance whose addresses are set in its configuration makes its mailboxes by itself.
-	const configured = (config?.emailAddresses ?? []).length > 0;
-	const [creating, setCreating] = useState(false);
+	const { createMailbox } = useDeeds();
+	const copy = useCopyAddress();
+	const mailboxes = useQuery({ queryKey: queryKeys.registry, queryFn: api.listRegistry });
+	const create = createMailbox && (
+		<Button variant="primary" icon={<PlusIcon size={16} />} onClick={createMailbox}>
+			{t("New Mailbox")}
+		</Button>
+	);
 
 	return (
 		<>
@@ -57,189 +45,144 @@ export default function MailboxesPage() {
 				description={t(
 					"You manage who the members of every mailbox are. You read only the mailboxes you are a member of.",
 				)}
-				actions={
-					!configured && (
-						<Button
-							variant="primary"
-							icon={<PlusIcon size={16} />}
-							onClick={() => setCreating(true)}
-						>
-							{t("New Mailbox")}
-						</Button>
-					)
+				actions={create}
+			/>
+			<Listing
+				name={t("Mailboxes")}
+				rows={mailboxes.data}
+				failed={mailboxes.isError && t("The mailboxes could not be loaded.")}
+				searchLabel={t("Search by address, name or owner")}
+				text={(mailbox) => `${mailbox.address} ${mailbox.name} ${mailbox.owners.join(" ")}`}
+				keyOf={(mailbox) => mailbox.address}
+				choices={[
+					{
+						key: "you",
+						label: t("Your membership"),
+						all: t("Yours and others"),
+						options: [
+							{ value: "in", label: t("You are a member") },
+							{ value: "out", label: t("Not a member") },
+						],
+					},
+					{
+						key: "owner",
+						label: t("Owners"),
+						all: t("Any owner"),
+						options: [{ value: "none", label: t("Without an owner") }],
+					},
+				]}
+				holds={(mailbox, key, value) =>
+					key === "owner"
+						? mailbox.owners.length === 0
+						: (mailbox.role !== null) === (value === "in")
+				}
+				count={(all) => plural(all, "{count} mailbox", "{count} mailboxes")}
+				columns={[
+					{
+						label: t("Mailbox"),
+						className: "w-full max-w-0 sm:w-2/5",
+						sort: (mailbox) => mailbox.address,
+						cell: (mailbox) => (
+							<>
+								<Link
+									to="/admin/mailboxes/$mailboxId"
+									params={{ mailboxId: mailbox.address }}
+									className="block truncate text-sm font-medium text-kumo-default underline"
+								>
+									{mailbox.address}
+								</Link>
+								<p className="m-0 truncate text-xs text-kumo-subtle">
+									{mailbox.name}
+									<span className="sm:hidden">
+										{" · "}
+										{plural(mailbox.members, "{count} member", "{count} members")}
+									</span>
+								</p>
+								<p className="m-0 truncate text-xs text-kumo-subtle md:hidden">
+									{t("owned by {owners}", { owners: mailbox.owners.join(", ") || t("nobody") })}
+								</p>
+							</>
+						),
+					},
+					{
+						label: t("Owners"),
+						className: "hidden max-w-0 w-1/4 md:table-cell",
+						sort: (mailbox) => mailbox.owners.join(", "),
+						cell: (mailbox) =>
+							mailbox.owners.length === 0 ? (
+								<Badge variant="warning">{t("nobody")}</Badge>
+							) : (
+								<p className="m-0 truncate text-sm text-kumo-strong">{mailbox.owners.join(", ")}</p>
+							),
+					},
+					{
+						label: t("Members"),
+						className: "hidden sm:table-cell",
+						sort: (mailbox) => mailbox.members,
+						cell: (mailbox) => <span className="text-sm text-kumo-subtle">{mailbox.members}</span>,
+					},
+					{
+						label: t("You"),
+						className: "hidden whitespace-nowrap sm:table-cell",
+						sort: (mailbox) => mailbox.role ?? "",
+						cell: (mailbox) => (
+							<Badge variant="outline">
+								{mailbox.role === null ? t("Not a member") : t(MAILBOX_ROLE[mailbox.role])}
+							</Badge>
+						),
+					},
+				]}
+				menu={(mailbox) => {
+					const params = { mailboxId: mailbox.address };
+					return (
+						<RowMenu of={mailbox.address}>
+							<DropdownMenu.LinkItem
+								icon={TrayIcon}
+								render={<Link to="/admin/mailboxes/$mailboxId" params={params} />}
+							>
+								{t("Open")}
+							</DropdownMenu.LinkItem>
+							<DropdownMenu.LinkItem
+								icon={UsersIcon}
+								render={
+									<Link
+										to="/admin/mailboxes/$mailboxId"
+										params={params}
+										search={{ tab: "members" }}
+									/>
+								}
+							>
+								{t("Members")}
+							</DropdownMenu.LinkItem>
+							{mailbox.role !== null && (
+								<DropdownMenu.LinkItem
+									icon={EnvelopeSimpleIcon}
+									render={<Link to="/mailbox/$mailboxId" params={params} />}
+								>
+									{t("Read its mail")}
+								</DropdownMenu.LinkItem>
+							)}
+							<DropdownMenu.LinkItem
+								icon={ListMagnifyingGlassIcon}
+								render={<Link to="/admin/audit" search={{ mailbox: mailbox.address }} />}
+							>
+								{t("Audit log")}
+							</DropdownMenu.LinkItem>
+							<DropdownMenu.Item icon={CopyIcon} onClick={() => copy(mailbox.address)}>
+								{t("Copy the address")}
+							</DropdownMenu.Item>
+						</RowMenu>
+					);
+				}}
+				empty={
+					<Empty
+						size="sm"
+						icon={<TrayIcon size={32} />}
+						title={t("There are no mailboxes yet.")}
+						contents={create}
+					/>
 				}
 			/>
-			<Card title={t("All mailboxes")}>
-				{isPending ? (
-					<div className="flex justify-center py-6">
-						<Loader />
-					</div>
-				) : isError ? (
-					<Banner variant="error" text={t("The mailboxes could not be loaded.")} />
-				) : mailboxes.length === 0 ? (
-					<Empty size="sm" icon={<TrayIcon size={32} />} title={t("There are no mailboxes yet.")} />
-				) : (
-					<div className="overflow-hidden rounded-lg border border-kumo-line">
-						<Table aria-label={t("Mailboxes")}>
-							<Table.Header>
-								<Table.Row>
-									<Table.Head>{t("Mailbox")}</Table.Head>
-									{/* On a narrow screen who owns it is under the address, not in a column. */}
-									<Table.Head className="hidden md:table-cell">{t("Owners")}</Table.Head>
-									<Table.Head className="hidden sm:table-cell">{t("You")}</Table.Head>
-								</Table.Row>
-							</Table.Header>
-							<Table.Body>
-								{mailboxes.map((mailbox) => {
-									const owners = mailbox.owners.join(", ") || t("nobody");
-									const yours = (
-										<Badge variant={mailbox.role === null ? "outline" : "secondary"}>
-											{mailbox.role === null ? t("Not a member") : t("You are a member")}
-										</Badge>
-									);
-									return (
-										<Table.Row key={mailbox.address}>
-											<Table.Cell className="max-w-0">
-												<Link
-													to="/admin/mailboxes/$mailboxId"
-													params={{ mailboxId: mailbox.address }}
-													className="block truncate text-sm text-kumo-default underline"
-												>
-													{mailbox.address}
-												</Link>
-												<p className="truncate text-xs text-kumo-subtle">
-													{mailbox.name} ·{" "}
-													{plural(mailbox.members, "{count} member", "{count} members")}
-												</p>
-												<p className="truncate text-xs text-kumo-subtle md:hidden">
-													{t("owned by {owners}", { owners })}
-												</p>
-												<div className="mt-1 sm:hidden">{yours}</div>
-											</Table.Cell>
-											<Table.Cell className="hidden max-w-0 md:table-cell">
-												<p className="truncate text-sm text-kumo-strong">{owners}</p>
-											</Table.Cell>
-											<Table.Cell className="hidden sm:table-cell">{yours}</Table.Cell>
-										</Table.Row>
-									);
-								})}
-							</Table.Body>
-						</Table>
-					</div>
-				)}
-			</Card>
-			<CreateMailbox open={creating} onOpenChange={setCreating} domains={config?.domains ?? []} />
 		</>
-	);
-}
-
-/** Making a mailbox: an address on one of the instance's domains, and a name. */
-function CreateMailbox({
-	open,
-	onOpenChange,
-	domains,
-}: {
-	open: boolean;
-	onOpenChange: (open: boolean) => void;
-	domains: string[];
-}) {
-	const toasts = useKumoToastManager();
-	const createMailbox = useCreateMailbox();
-	const [prefix, setPrefix] = useState("");
-	const [domain, setDomain] = useState("");
-	const [name, setName] = useState("");
-	const [error, setError] = useState<string | null>(null);
-
-	useEffect(() => {
-		if (domains.length > 0 && !domain) setDomain(domains[0] ?? "");
-	}, [domains, domain]);
-
-	async function create(event: FormEvent) {
-		event.preventDefault();
-		setError(null);
-		if (!prefix || !domain) {
-			setError(t("Please fill in all fields"));
-			return;
-		}
-		try {
-			await createMailbox.mutateAsync({ email: `${prefix}@${domain}`, name: name || prefix });
-			toasts.add({ title: t("Mailbox created successfully!") });
-			onOpenChange(false);
-			setPrefix("");
-			setName("");
-		} catch (caught) {
-			setError(refusalWords(caught, t("Failed to create mailbox")));
-		}
-	}
-
-	return (
-		<LayerDialog.Root open={open} onOpenChange={onOpenChange}>
-			<LayerDialog.Content size="sm">
-				<LayerDialog.Title>{t("Create a mailbox")}</LayerDialog.Title>
-				<LayerDialog.Body>
-					<form id="create-mailbox" onSubmit={create} className="space-y-4">
-						{error && (
-							<Text variant="error" size="sm">
-								{error}
-							</Text>
-						)}
-						<div>
-							<span className="mb-1.5 block text-sm font-medium text-kumo-default">
-								{t("Email Address")}
-							</span>
-							<div className="flex items-center gap-2">
-								<div className="flex-1">
-									<Input
-										aria-label={t("Address prefix")}
-										placeholder={t("info")}
-										size="sm"
-										value={prefix}
-										onChange={(event) => setPrefix(event.target.value)}
-										required
-									/>
-								</div>
-								<span className="text-sm text-kumo-subtle">@</span>
-								{domains.length > 1 ? (
-									<div className="flex-1">
-										<Select
-											aria-label={t("Domain")}
-											value={domain}
-											onValueChange={(value) => {
-												if (value) setDomain(value);
-											}}
-										>
-											{domains.map((one) => (
-												<Select.Option key={one} value={one}>
-													{one}
-												</Select.Option>
-											))}
-										</Select>
-									</div>
-								) : (
-									<span className="text-sm text-kumo-subtle">{domain || t("no domain")}</span>
-								)}
-							</div>
-						</div>
-						<Input
-							label={t("Display Name (optional)")}
-							placeholder={t("Info")}
-							size="sm"
-							value={name}
-							onChange={(event) => setName(event.target.value)}
-						/>
-					</form>
-				</LayerDialog.Body>
-				<LayerDialog.Actions dismissLabel={t("Cancel")}>
-					<LayerDialog.Action
-						type="submit"
-						form="create-mailbox"
-						loading={createMailbox.isPending}
-						disabled={!domain}
-					>
-						{t("Create")}
-					</LayerDialog.Action>
-				</LayerDialog.Actions>
-			</LayerDialog.Content>
-		</LayerDialog.Root>
 	);
 }

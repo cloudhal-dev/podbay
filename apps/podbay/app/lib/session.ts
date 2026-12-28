@@ -285,6 +285,8 @@ export interface AuditFilter {
 	mailbox?: string;
 	action?: string;
 	before?: string;
+	/** How many rows, 1 to 50; 50 when it does not say. */
+	limit?: string;
 }
 
 /** One page of the instance's audit log, newest first. For owners and administrators. */

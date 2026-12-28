@@ -1,39 +1,33 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import { Badge, Banner, Button, Empty, Loader, Select, Table } from "@cloudflare/kumo";
-import { ListMagnifyingGlassIcon } from "@phosphor-icons/react";
+import { Badge, Banner, Button, DropdownMenu, LayerCard, Loader, Table } from "@cloudflare/kumo";
+import { EnvelopeSimpleIcon, FunnelIcon, UserIcon } from "@phosphor-icons/react";
 import { api, queryKeys } from "@podbay/mail/app";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { AUDIT_KINDS } from "shared/audit";
-import { dateLanguage, t } from "~/i18n";
+import { Link } from "@tanstack/react-router";
+import { AUDIT_KINDS, type AuditRow } from "shared/audit";
+import { plural, t } from "~/i18n";
 import { auditSentence, KIND_LABEL } from "~/lib/audit-words";
 import { type AuditFilter, listPeople, readAuditLog } from "~/lib/session";
-import Card from "./Card";
+import { type FilterChoice, ListTools, NothingMatches, RowMenu, useFilters } from "./Listing";
 import PageHead from "./PageHead";
+import { PEOPLE } from "./PeoplePage";
 import { useAdminTitle } from "./useAdminTitle";
-
-/** The value of a filter that filters nothing. */
-const ALL = "all";
-const when = (value: string) =>
-	new Date(value).toLocaleString(dateLanguage(), { dateStyle: "medium", timeStyle: "short" });
+import { moment } from "./words";
 
 /**
  * The instance's audit log (#11): who did what to accounts, access and mailboxes, newest first,
- * filtered by who did it, which mailbox and which kind. It only reads; the Worker answers each
- * row as its kind and its target, and never with a secret or a word of mail.
+ * filtered by who did it, which mailbox and which kind. The filters are in the address, so other
+ * pages lead to the entries of one person or one mailbox, and a row's menu narrows to what it is
+ * about. There is no search by words: the Worker has none, and one over the rows already loaded
+ * would say "nothing" of a log it did not read. It only reads; the Worker answers each row as
+ * its kind and its target, and never with a secret or a word of mail.
  */
 export default function AuditPage() {
 	useAdminTitle(t("Audit log"));
-	const [actor, setActor] = useState(ALL);
-	const [mailbox, setMailbox] = useState(ALL);
-	const [action, setAction] = useState(ALL);
-	const filter: AuditFilter = {
-		...(actor === ALL ? {} : { actor }),
-		...(mailbox === ALL ? {} : { mailbox }),
-		...(action === ALL ? {} : { action }),
-	};
+	const [{ actor, mailbox, action }, narrow] = useFilters();
+	const filter: AuditFilter = { actor, mailbox, action };
 	const log = useInfiniteQuery({
 		queryKey: ["audit", filter],
 		queryFn: ({ pageParam }) =>
@@ -41,12 +35,35 @@ export default function AuditPage() {
 		initialPageParam: null as string | null,
 		getNextPageParam: (last) => last.next,
 	});
-	const { data: people = [] } = useQuery({ queryKey: ["people"], queryFn: listPeople });
+	const { data: people = [] } = useQuery({ queryKey: PEOPLE, queryFn: listPeople });
 	const { data: mailboxes = [] } = useQuery({
 		queryKey: queryKeys.registry,
 		queryFn: api.listRegistry,
 	});
 	const rows = log.data?.pages.flatMap((page) => page.rows) ?? [];
+	// A mailbox that was deleted has entries and is in no list: its filter names it still.
+	const addresses = mailboxes.map((one) => one.address);
+	if (mailbox && !addresses.includes(mailbox)) addresses.push(mailbox);
+	const choices: FilterChoice[] = [
+		{
+			key: "actor",
+			label: t("Person"),
+			all: t("Everyone"),
+			options: people.map((person) => ({ label: person.email, value: person.id })),
+		},
+		{
+			key: "mailbox",
+			label: t("Mailbox"),
+			all: t("Every mailbox"),
+			options: addresses.map((address) => ({ label: address, value: address })),
+		},
+		{
+			key: "action",
+			label: t("Kind"),
+			all: t("Every kind"),
+			options: AUDIT_KINDS.map((kind) => ({ label: t(KIND_LABEL[kind]), value: kind })),
+		},
+	];
 
 	return (
 		<>
@@ -57,96 +74,136 @@ export default function AuditPage() {
 					"Who did what to accounts, access and mailboxes on this instance, newest first. It cannot be edited, and it holds no mail.",
 				)}
 			/>
-			<Card title={t("Entries")}>
-				<div className="mb-4 grid gap-3 sm:grid-cols-3">
-					<Select
-						label={t("Person")}
-						value={actor}
-						onValueChange={(value) => setActor(String(value ?? ALL))}
-						items={[
-							{ label: t("Everyone"), value: ALL },
-							...people.map((person) => ({ label: person.email, value: person.id })),
-						]}
-					/>
-					<Select
-						label={t("Mailbox")}
-						value={mailbox}
-						onValueChange={(value) => setMailbox(String(value ?? ALL))}
-						items={[
-							{ label: t("Every mailbox"), value: ALL },
-							...mailboxes.map((one) => ({ label: one.address, value: one.address })),
-						]}
-					/>
-					<Select
-						label={t("Kind")}
-						value={action}
-						onValueChange={(value) => setAction(String(value ?? ALL))}
-						items={[
-							{ label: t("Every kind"), value: ALL },
-							...AUDIT_KINDS.map((kind) => ({ label: t(KIND_LABEL[kind]), value: kind })),
-						]}
-					/>
+			<ListTools
+				choices={choices}
+				count={
+					log.data &&
+					(log.hasNextPage
+						? plural(rows.length, "The newest {count} entry", "The newest {count} entries")
+						: plural(rows.length, "{count} entry", "{count} entries"))
+				}
+			/>
+			{log.isPending ? (
+				<div className="flex justify-center py-10">
+					<Loader />
 				</div>
-				{log.isPending ? (
-					<div className="flex justify-center py-6">
-						<Loader />
-					</div>
-				) : log.isError ? (
-					<Banner variant="error" text={t("The audit log could not be loaded.")} />
-				) : rows.length === 0 ? (
-					<Empty
-						size="sm"
-						icon={<ListMagnifyingGlassIcon size={32} />}
-						title={t("Nothing in the log matches.")}
-					/>
-				) : (
-					<>
-						<div className="overflow-hidden rounded-lg border border-kumo-line">
-							<Table aria-label={t("Audit log")}>
-								<Table.Header>
-									<Table.Row>
-										<Table.Head>{t("What happened")}</Table.Head>
-										{/* On a narrow screen the time is under the sentence, not in a column. */}
-										<Table.Head className="hidden sm:table-cell">{t("When")}</Table.Head>
-									</Table.Row>
-								</Table.Header>
-								<Table.Body>
-									{rows.map((row) => (
-										<Table.Row key={row.id}>
-											<Table.Cell className="max-w-0">
-												<p className="m-0 break-words whitespace-normal text-sm text-kumo-default">
-													{auditSentence(row)}
-												</p>
-												<div className="mt-1 flex flex-wrap items-center gap-2">
-													<Badge variant="outline">{t(KIND_LABEL[row.action])}</Badge>
-													{row.detail.asManager && (
-														<Badge variant="secondary">{t("As instance manager")}</Badge>
-													)}
-													<span className="text-xs text-kumo-subtle sm:hidden">{when(row.at)}</span>
-												</div>
-											</Table.Cell>
-											<Table.Cell className="hidden whitespace-nowrap text-sm text-kumo-subtle sm:table-cell">
-												{when(row.at)}
-											</Table.Cell>
-										</Table.Row>
-									))}
-								</Table.Body>
-							</Table>
-						</div>
-						{log.hasNextPage && (
-							<div className="mt-4 flex justify-center">
-								<Button
-									variant="secondary"
-									loading={log.isFetchingNextPage}
-									onClick={() => void log.fetchNextPage()}
-								>
-									{t("Show older entries")}
-								</Button>
-							</div>
-						)}
-					</>
-				)}
-			</Card>
+			) : log.isError ? (
+				<Banner variant="error" text={t("The audit log could not be loaded.")} />
+			) : (
+				<LayerCard className="p-0">
+					{rows.length === 0 ? (
+						<NothingMatches
+							onClear={() => narrow({ actor: undefined, mailbox: undefined, action: undefined })}
+						/>
+					) : (
+						<Table aria-label={t("Audit log")}>
+							<Table.Header variant="compact">
+								<Table.Row>
+									<Table.Head>{t("What happened")}</Table.Head>
+									<Table.Head className="hidden lg:table-cell">{t("Kind")}</Table.Head>
+									{/* On a narrow screen the time is under the sentence, not in a column. */}
+									<Table.Head className="hidden sm:table-cell">{t("When")}</Table.Head>
+									<Table.Head className="w-0">
+										<span className="sr-only">{t("Actions")}</span>
+									</Table.Head>
+								</Table.Row>
+							</Table.Header>
+							<Table.Body>
+								{rows.map((row) => (
+									<Entry key={row.id} row={row} narrow={narrow} />
+								))}
+							</Table.Body>
+						</Table>
+					)}
+				</LayerCard>
+			)}
+			{log.hasNextPage && (
+				<div className="mt-4 flex justify-center">
+					<Button
+						variant="secondary"
+						loading={log.isFetchingNextPage}
+						onClick={() => void log.fetchNextPage()}
+					>
+						{t("Show older entries")}
+					</Button>
+				</div>
+			)}
 		</>
+	);
+}
+
+/** One entry of the log: its sentence, its kind, its time, and where it leads. */
+function Entry({ row, narrow }: { row: AuditRow; narrow: ReturnType<typeof useFilters>[1] }) {
+	const sentence = auditSentence(row);
+	const target = row.target;
+	const mailbox = target?.kind === "mailbox" ? target.address : null;
+	const actor = row.actor;
+	// The person it is about, when it is about one who still has an account.
+	const person = target?.kind === "person" && target.person?.email ? target.person : null;
+	const asManager = row.detail.asManager && (
+		<Badge variant="secondary">{t("As instance manager")}</Badge>
+	);
+	return (
+		<Table.Row>
+			<Table.Cell className="w-full max-w-0">
+				<p className="m-0 text-sm text-kumo-default whitespace-normal wrap-anywhere">{sentence}</p>
+				<div className="mt-1 flex flex-wrap items-center gap-2 lg:hidden">
+					<Badge variant="outline">{t(KIND_LABEL[row.action])}</Badge>
+					{asManager}
+					<span className="text-xs text-kumo-subtle sm:hidden">{moment(row.at)}</span>
+				</div>
+			</Table.Cell>
+			<Table.Cell className="hidden whitespace-nowrap lg:table-cell">
+				<div className="flex items-center gap-2">
+					<Badge variant="outline">{t(KIND_LABEL[row.action])}</Badge>
+					{asManager}
+				</div>
+			</Table.Cell>
+			<Table.Cell className="hidden whitespace-nowrap text-sm text-kumo-subtle sm:table-cell">
+				{moment(row.at)}
+			</Table.Cell>
+			<Table.Cell className="text-right">
+				<RowMenu of={sentence}>
+					{actor?.email && (
+						<DropdownMenu.LinkItem
+							icon={UserIcon}
+							render={<Link to="/admin/people/$personId" params={{ personId: actor.id }} />}
+						>
+							{t("Open {name}", { name: actor.email })}
+						</DropdownMenu.LinkItem>
+					)}
+					{person && person.id !== actor?.id && (
+						<DropdownMenu.LinkItem
+							icon={UserIcon}
+							render={<Link to="/admin/people/$personId" params={{ personId: person.id }} />}
+						>
+							{t("Open {name}", { name: person.email ?? "" })}
+						</DropdownMenu.LinkItem>
+					)}
+					{mailbox && (
+						<DropdownMenu.LinkItem
+							icon={EnvelopeSimpleIcon}
+							render={<Link to="/admin/mailboxes/$mailboxId" params={{ mailboxId: mailbox }} />}
+						>
+							{t("Open {name}", { name: mailbox })}
+						</DropdownMenu.LinkItem>
+					)}
+					{(actor?.email || mailbox || person) && <DropdownMenu.Separator />}
+					{actor && (
+						<DropdownMenu.Item icon={FunnelIcon} onClick={() => narrow({ actor: actor.id })}>
+							{t("Only what this person did")}
+						</DropdownMenu.Item>
+					)}
+					{mailbox && (
+						<DropdownMenu.Item icon={FunnelIcon} onClick={() => narrow({ mailbox })}>
+							{t("Only this mailbox")}
+						</DropdownMenu.Item>
+					)}
+					<DropdownMenu.Item icon={FunnelIcon} onClick={() => narrow({ action: row.action })}>
+						{t("Only this kind")}
+					</DropdownMenu.Item>
+				</RowMenu>
+			</Table.Cell>
+		</Table.Row>
 	);
 }

@@ -12,6 +12,7 @@
 // The screens and what the frame keeps.
 export { ComposeSession } from "./components/ComposeSession";
 export { default as MailboxFigures } from "./components/figures/MailboxFigures";
+export { default as StorageMeter } from "./components/StorageMeter";
 export { useUIStore } from "./hooks/useUIStore";
 // The shell's parts mail uses, handed in once (./host.ts).
 export { type DisplayStore, hostMail, type MailDisplay, type MailHost, type Signed } from "./host";

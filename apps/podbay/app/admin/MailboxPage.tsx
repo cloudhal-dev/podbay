@@ -1,35 +1,29 @@
 // Copyright 2026 Cloudhal and the Podbay contributors
 // Licensed under the Apache 2.0 license found in the LICENSE file.
 
-import { Banner, Button, LayerDialog, Loader, Tabs, useKumoToastManager } from "@cloudflare/kumo";
-import { refusalWords } from "@podbay/client/requests";
-import { rich } from "@podbay/i18n/rich";
-import { api, MailboxFigures, queryKeys, useDeleteMailbox, useFolders } from "@podbay/mail/app";
-import { Folders } from "@podbay/mail/shared";
+import { Banner, Loader, Tabs } from "@cloudflare/kumo";
+import { api, MailboxFigures, queryKeys } from "@podbay/mail/app";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
-import { useState } from "react";
-import { useFreshProof } from "~/components/FreshProof";
-import { plural, t } from "~/i18n";
-import Card from "./Card";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { t } from "~/i18n";
 import MailboxAddresses from "./MailboxAddresses";
 import MailboxMembers from "./MailboxMembers";
+import MailboxOverview from "./MailboxOverview";
 import PageHead from "./PageHead";
 import { useAdminTitle } from "./useAdminTitle";
 
 /**
- * One mailbox of the instance (#127): what it is, its figures when the viewer is a member of it
- * (ADR-0019), who its members are with the record of their changes, the addresses it answers
- * to (ADR-0036), and deleting it. Deleting is its owners' (the Worker's `mailbox.manage`): a manager
- * who is not an owner of it is told so, and does not see the button.
+ * One mailbox of the instance (#127): what it is at a glance, its figures when the viewer is a
+ * member of it (ADR-0019), who its members are with the record of their changes, the addresses it
+ * answers to (ADR-0036), and deleting it, apart from the rest at the foot of its overview.
  */
 /** The parts of a mailbox's page, each a tab. */
-export const MAILBOX_TABS = ["details", "figures", "members", "addresses", "history"] as const;
+export const MAILBOX_TABS = ["overview", "figures", "members", "addresses", "history"] as const;
 export type MailboxTab = (typeof MAILBOX_TABS)[number];
 
 export default function MailboxPage() {
 	const { mailboxId = "" } = useParams({ strict: false });
-	const { tab = "details" } = useSearch({ strict: false }) as { tab?: MailboxTab };
+	const { tab = "overview" } = useSearch({ strict: false }) as { tab?: MailboxTab };
 	const navigate = useNavigate();
 	useAdminTitle(mailboxId, t("Mailboxes"));
 	const { data: registry = [], isPending } = useQuery({
@@ -44,6 +38,17 @@ export default function MailboxPage() {
 				crumbs={[{ label: t("Mailboxes"), to: "/admin/mailboxes" }, { label: mailboxId }]}
 				title={mailboxId}
 				description={mailbox?.name}
+				actions={
+					mailbox?.role && (
+						<Link
+							to="/mailbox/$mailboxId"
+							params={{ mailboxId }}
+							className="text-sm text-kumo-default underline"
+						>
+							{t("Read its mail")}
+						</Link>
+					)
+				}
 				tabs={
 					mailbox && (
 						<Tabs
@@ -53,12 +58,12 @@ export default function MailboxPage() {
 								void navigate({
 									to: "/admin/mailboxes/$mailboxId",
 									params: { mailboxId },
-									search: { tab: next === "details" ? undefined : (next as MailboxTab) },
+									search: { tab: next === "overview" ? undefined : (next as MailboxTab) },
 									replace: true,
 								})
 							}
 							tabs={[
-								{ value: "details", label: t("Details") },
+								{ value: "overview", label: t("Overview") },
 								{ value: "figures", label: t("Figures") },
 								{ value: "members", label: t("Members") },
 								{ value: "addresses", label: t("Addresses") },
@@ -97,109 +102,8 @@ export default function MailboxPage() {
 			) : tab === "history" ? (
 				<MailboxMembers mailboxId={mailboxId} part="history" />
 			) : (
-				<div className="space-y-6">
-					<Card title={t("Details")}>
-						<dl className="m-0 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
-							<dt className="text-kumo-subtle">{t("Name")}</dt>
-							<dd className="m-0 text-kumo-default">{mailbox.name}</dd>
-							<dt className="text-kumo-subtle">{t("Members")}</dt>
-							<dd className="m-0 text-kumo-default">
-								{plural(mailbox.members, "{count} member", "{count} members")}
-							</dd>
-							<dt className="text-kumo-subtle">{t("Owners")}</dt>
-							<dd className="m-0 break-all text-kumo-default">
-								{mailbox.owners.join(", ") || t("nobody")}
-							</dd>
-						</dl>
-					</Card>
-					<DeleteMailbox mailboxId={mailboxId} isOwner={mailbox.role === "owner"} />
-				</div>
+				<MailboxOverview mailbox={mailbox} />
 			)}
 		</>
-	);
-}
-
-/** Deleting the mailbox and all its mail, for an owner of it, after a question. */
-function DeleteMailbox({ mailboxId, isOwner }: { mailboxId: string; isOwner: boolean }) {
-	const toasts = useKumoToastManager();
-	const navigate = useNavigate();
-	const withFreshProof = useFreshProof();
-	const deleteMailbox = useDeleteMailbox();
-	const [asking, setAsking] = useState(false);
-	// What waits to leave the mailbox is said first: a deleted mailbox sends nothing (ADR-0016).
-	const { data: places = [] } = useFolders(asking ? mailboxId : undefined);
-	const waiting = places.find((place) => place.id === Folders.SCHEDULED)?.waiting ?? 0;
-
-	async function remove() {
-		try {
-			const report = await withFreshProof(() => deleteMailbox.mutateAsync(mailboxId));
-			// What went, as the Worker counted it (ADR-0032, decision 15): rows and stored files.
-			const rows = Object.values(report?.rows ?? {}).reduce((sum, n) => sum + n, 0);
-			const files = Object.values(report?.objects ?? {}).reduce((sum, n) => sum + n, 0);
-			toasts.add({
-				title: t("Mailbox deleted"),
-				description: plural(
-					files,
-					"{rows} rows and {count} stored file were removed.",
-					"{rows} rows and {count} stored files were removed.",
-					{ rows },
-				),
-			});
-			setAsking(false);
-			await navigate({ to: "/admin/mailboxes" });
-		} catch (error) {
-			// Not wholly deleted: the Worker says so with `DELETE_UNFINISHED`, and deleting again
-			// goes on from what is left.
-			toasts.add({ title: refusalWords(error, t("Failed to delete mailbox")), variant: "error" });
-		}
-	}
-
-	return (
-		<Card title={t("Delete this mailbox")}>
-			{isOwner ? (
-				<>
-					<p className="m-0 text-sm text-kumo-subtle">
-						{t("The mailbox and every message in it are deleted. This cannot be undone.")}
-					</p>
-					<Button className="mt-3" variant="destructive" onClick={() => setAsking(true)}>
-						{t("Delete mailbox")}
-					</Button>
-				</>
-			) : (
-				<p className="m-0 text-sm text-kumo-subtle">
-					{t("Only an owner of this mailbox can delete it.")}
-				</p>
-			)}
-			<LayerDialog.Alert open={asking} onOpenChange={setAsking}>
-				<LayerDialog.Content size="sm">
-					<LayerDialog.Title>{t("Delete this mailbox?")}</LayerDialog.Title>
-					<LayerDialog.Body>
-						<p className="text-sm text-kumo-strong">
-							{rich("{mailbox} and every message in it will be deleted. This cannot be undone.", {
-								mailbox: <strong className="text-kumo-default">{mailboxId}</strong>,
-							})}
-						</p>
-						{waiting > 0 && (
-							<p className="mt-2 text-sm text-kumo-strong">
-								{plural(
-									waiting,
-									"{count} message is waiting to be sent from it. It will not be sent.",
-									"{count} messages are waiting to be sent from it. They will not be sent.",
-								)}
-							</p>
-						)}
-					</LayerDialog.Body>
-					<LayerDialog.Actions dismissLabel={t("Cancel")}>
-						<LayerDialog.Action
-							variant="destructive"
-							loading={deleteMailbox.isPending}
-							onClick={() => void remove()}
-						>
-							{t("Delete")}
-						</LayerDialog.Action>
-					</LayerDialog.Actions>
-				</LayerDialog.Content>
-			</LayerDialog.Alert>
-		</Card>
 	);
 }
