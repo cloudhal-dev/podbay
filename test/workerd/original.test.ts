@@ -291,10 +291,13 @@ describe("a message arrives", () => {
 describe("an arrival that was left half done (ADR-0015, decision 9; ADR-0030, decision 9)", () => {
 	/** The mailbox's alarm, run now, and the pointers it sent to the queue of the tests. */
 	async function ringNow(queue: HeldQueue): Promise<unknown[]> {
-		await inMailbox((sql) => sql.exec(`UPDATE arrivals SET ring_at = ?1`, old(1)));
+		// An alarm that left something waiting has set the next one for at once, and that one may
+		// have rung by itself: it is put off first, and what it rang for is not counted here.
 		await runInDurableObject(await objectAt(MAILBOX), (_object, state) =>
 			state.storage.setAlarm(Date.now() + 3_600_000),
 		);
+		await inMailbox((sql) => sql.exec(`UPDATE arrivals SET ring_at = ?1`, old(1)));
+		queue.take();
 		expect(await runDurableObjectAlarm(await objectAt(MAILBOX))).toBe(true);
 		return queue.take();
 	}
