@@ -193,7 +193,11 @@ const INVISIBLE = /[​-‏‪-‮⁦-⁩﻿]/;
 
 function lastExtension(filename: string): string {
 	// Trailing dots and spaces are dropped by some systems, which then use the part before them.
-	const name = filename.trim().replace(/[. ]+$/, "");
+	// They are counted from the end, so a long name costs no more than its length.
+	const trimmed = filename.trim();
+	let end = trimmed.length;
+	while (end > 0 && (trimmed[end - 1] === "." || trimmed[end - 1] === " ")) end--;
+	const name = trimmed.slice(0, end);
 	const dot = name.lastIndexOf(".");
 	return dot <= 0 ? "" : name.slice(dot + 1).toLowerCase();
 }

@@ -103,13 +103,24 @@ describe("whether the automatic reply is owed (decision 9; RFC 3834)", () => {
 		"anything-else",
 		"",
 		"(no) yes",
+		"no (never closed",
+		"(a (nested) comment) no",
 	])("never answers a message with Auto-Submitted: %s", (value) => {
 		expect(replyOwed(asked({ facts: factsWith({ autoSubmitted: value }) }))).toEqual({
 			no: "automatic",
 		});
 	});
 
-	it.each(["no", "NO", " no ", "no; x=1", "no (a person)"])(
+	it("reads Auto-Submitted in time by its length, not by its square", () => {
+		const started = performance.now();
+		const value = "(".repeat(300_000);
+		expect(replyOwed(asked({ facts: { ...factsWith({}), autoSubmitted: value } }))).toEqual({
+			no: "automatic",
+		});
+		expect(performance.now() - started).toBeLessThan(2_000);
+	});
+
+	it.each(["no", "NO", " no ", "no; x=1", "no (a person)", "(one) no (two)", "no ((a)"])(
 		"answers a message with Auto-Submitted: %s",
 		(value) => {
 			expect(replyOwed(asked({ facts: factsWith({ autoSubmitted: value }) }))).toEqual({
