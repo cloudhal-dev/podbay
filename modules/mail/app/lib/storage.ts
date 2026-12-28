@@ -42,6 +42,11 @@ export function sizeText(bytes: number, locale: string | undefined): string {
 	return `${new Intl.NumberFormat(locale).format(Math.max(0, Math.floor(bytes)))} B`;
 }
 
+/** All a mailbox keeps, text and files, or `null` while the bucket's part is not known (ADR-0047). */
+export function keptIn(storage: Pick<MailboxStorage, "used" | "files">): number | null {
+	return storage.files === null ? null : storage.used + storage.files;
+}
+
 /** Whether a person's writes that add data are refused now: from 98 percent, or full. */
 export function writesRefused(storage: MailboxStorage): boolean {
 	return !takesAddedData({ used: storage.used, full: storage.state === "full" }, storage.limit);

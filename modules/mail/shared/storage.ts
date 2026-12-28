@@ -36,13 +36,18 @@ export const STORAGE_STEPS = {
 
 /** What `GET …/storage` answers, and what a mailbox's figures carry. */
 export interface MailboxStorage {
-	/** The size the mailbox object read, in bytes. */
+	/** The size of the mailbox's database, as its object read it, in bytes: text and search. */
 	readonly used: number;
 	/** The instance's limit, in bytes. */
 	readonly limit: number;
 	/** Nobody chose the limit: it is the smaller of the two. */
 	readonly assumed: boolean;
 	readonly state: StorageState;
+	/**
+	 * What the mailbox keeps in the bucket, in bytes: originals and files (ADR-0047). It has no
+	 * limit and no part in `state`. `null` while it is not known, which is never shown as zero.
+	 */
+	readonly files: number | null;
 }
 
 /** What the mailbox object says of itself: its size and whether it remembers a full error. */

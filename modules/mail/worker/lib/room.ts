@@ -56,14 +56,36 @@ export interface Weighed {
 	room(): Promise<Room>;
 }
 
+/** What it answers about the bucket as well (ADR-0047). */
+export interface Kept extends Weighed {
+	bucketBytes(): Promise<number | null>;
+	indexSizes(): Promise<number | null>;
+}
+
+/**
+ * What the mailbox keeps in the bucket. The first time it is asked for, the mailbox makes the
+ * index it is read from, and only below the first step: a mailbox that fills up is left alone.
+ * It is a figure and decides nothing, so a failure leaves it not known and fails no answer.
+ */
+async function filesOf(stub: Kept, room: Room, limit: number): Promise<number | null> {
+	try {
+		const files = await stub.bucketBytes();
+		return files === null && stateOf(room, limit) === "ok" ? await stub.indexSizes() : files;
+	} catch (error) {
+		log.error("storage.files_unread", errorFields(error));
+		return null;
+	}
+}
+
 /** How full one mailbox is: what `GET …/storage` answers and its figures carry. */
-export async function storageOf(db: D1Database, stub: Weighed): Promise<MailboxStorage> {
+export async function storageOf(db: D1Database, stub: Kept): Promise<MailboxStorage> {
 	const [setting, room] = await Promise.all([storageLimit(db), stub.room()]);
 	return {
 		used: room.used,
 		limit: setting.limit,
 		assumed: setting.assumed,
 		state: stateOf(room, setting.limit),
+		files: await filesOf(stub, room, setting.limit),
 	};
 }
 

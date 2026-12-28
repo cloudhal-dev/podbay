@@ -11,6 +11,8 @@ export const READS = [
 	"allKeys",
 	"arrivalOf",
 	"batchToEmpty",
+	// What it keeps in the bucket (ADR-0047), added up from its rows.
+	"bucketBytes",
 	"completeAddress",
 	"countEmails",
 	"countSearchResults",
@@ -106,6 +108,8 @@ export const WRITES: Record<string, LiveKind[]> = {
 	forgetAddresses: [],
 	// Which mailbox the object is (ADR-0029), said by the Worker
 	identify: [],
+	// The index those sizes are read from (ADR-0047), made once
+	indexSizes: [],
 	purge: [],
 	// An export (ADR-0032): its person's alone, and no mail
 	askExport: [],
@@ -121,6 +125,7 @@ export const READ_CALLS: Record<string, unknown[]> = {
 	allKeys: [],
 	arrivalOf: ["seed-arrival"],
 	batchToEmpty: ["trash", new Date().toISOString()],
+	bucketBytes: [],
 	completeAddress: ["a"],
 	countEmails: [{ folder: "inbox" }],
 	countSearchResults: [{ query: "seed" }],

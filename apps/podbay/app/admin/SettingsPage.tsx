@@ -109,7 +109,7 @@ export default function SettingsPage() {
 					<Row
 						name={t("Size of a mailbox")}
 						about={t(
-							"How large one mailbox may grow. It depends on the plan of the Cloudflare account this instance runs in, which Podbay cannot read. A mailbox warns its members at 80%, refuses new mail at 95% and refuses new drafts and messages at 98%.",
+							"How large the text and the search index of one mailbox may grow; files and messages as they arrived are kept in the storage bucket (R2) and do not count. It depends on the plan of the Cloudflare account this instance runs in, which Podbay cannot read. A mailbox warns its members at 80%, refuses new mail at 95% and refuses new drafts and messages at 98%.",
 						)}
 					>
 						{limit.isError ? (

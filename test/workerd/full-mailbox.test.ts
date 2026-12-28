@@ -568,6 +568,7 @@ describe("B4: who sees how full a mailbox is (ADR-0027, decision 10)", () => {
 				limit: GB,
 				assumed: true,
 				state,
+				files: 0,
 			});
 		}
 	});
@@ -596,7 +597,13 @@ describe("B4: who sees how full a mailbox is (ADR-0027, decision 10)", () => {
 		const figures = await json<{ storage: MailboxStorage }>(
 			await as("reader").fetch(`${path(address)}/figures`),
 		);
-		expect(Object.keys(figures.storage).sort()).toEqual(["assumed", "limit", "state", "used"]);
+		expect(Object.keys(figures.storage).sort()).toEqual([
+			"assumed",
+			"files",
+			"limit",
+			"state",
+			"used",
+		]);
 	});
 
 	it("is read under mailbox.read, and no program's key reaches the reading", () => {
@@ -604,7 +611,7 @@ describe("B4: who sees how full a mailbox is (ADR-0027, decision 10)", () => {
 			(route) => route.method === "GET" && route.path === "/api/v1/mailboxes/:mailboxId/storage",
 		);
 		expect(entry?.right).toBe("mailbox.read");
-		expect([...STORAGE_METHODS]).toEqual(["room"]);
+		expect([...STORAGE_METHODS]).toEqual(["room", "bucketBytes", "indexSizes"]);
 	});
 });
 

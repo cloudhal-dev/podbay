@@ -95,7 +95,10 @@ export default function MailboxDetails({ mailbox }: { mailbox: Mailbox }) {
 					</p>
 				)}
 			</Row>
-			<Row name={t("Storage")} about={t("How full this mailbox is, for everyone who uses it.")}>
+			<Row
+				name={t("Storage")}
+				about={t("What this mailbox keeps, the same for everyone who uses it.")}
+			>
 				<div className="max-w-md">
 					<StorageMeter mailboxId={mailbox.id} detailed />
 				</div>

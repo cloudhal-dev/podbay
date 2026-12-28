@@ -421,8 +421,10 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"{used} of {limit} used": "{limit} alanın {used} kadarı kullanılıyor",
 	"The limit is assumed to be the Workers Free plan's. An owner or administrator of this instance can change it.":
 		"Sınırın Workers Free planınınki olduğu varsayılıyor. Bu kurulumun bir sahibi ya da yöneticisi bunu değiştirebilir.",
-	"The text of messages fills a mailbox; attached files and originals are kept apart and do not count. Deleting messages for good and emptying Trash and Spam give room.":
-		"Posta kutusunu iletilerin metni doldurur; ekli dosyalar ve özgün iletiler ayrı tutulur ve sayılmaz. İletileri kalıcı olarak silmek ve Çöp Kutusu ile Spam'i boşaltmak yer açar.",
+	"What this mailbox keeps, the same for everyone who uses it.":
+		"Bu posta kutusunun tuttukları; onu kullanan herkes için aynıdır.",
+	"Text and search": "Metin ve arama",
+	"Text and search: {size}": "Metin ve arama: {size}",
 	"This mailbox is full": "Bu posta kutusu dolu",
 	"This mailbox is refusing new mail": "Bu posta kutusu yeni postayı reddediyor",
 	"This mailbox is filling up": "Bu posta kutusu doluyor",

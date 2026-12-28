@@ -38,6 +38,7 @@ export const READING: readonly string[] = [
 	"allKeys",
 	"arrivalOf",
 	"batchToEmpty",
+	"bucketBytes",
 	"closeLive",
 	"completeAddress",
 	"countEmails",
