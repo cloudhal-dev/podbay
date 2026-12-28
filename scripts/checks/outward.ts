@@ -240,7 +240,9 @@ export function outwardBindings(config: unknown): Record<string, string[]> {
  * Rule S7 for the lines the platform writes by itself (#234): a call's own line holds the
  * request's URL, with a mailbox's address and the words of a search in it, and the recipient of
  * each message. So the platform keeps the Worker's own log lines, inside the account, and nothing
- * else: no line for each call, no trace, and no destination outside. `observability` is written
+ * else: no line for each call, no trace, and no destination outside. It adds the request's URL to
+ * the Worker's own lines as well, so the query string is taken out (ADR-0049, decision 10).
+ * `observability` is written
  * in one way only, at the top and in an environment that names it.
  */
 export function platformLogProblems(config: unknown, where = "wrangler.jsonc"): string[] {
@@ -252,10 +254,11 @@ export function platformLogProblems(config: unknown, where = "wrangler.jsonc"): 
 	const top = where === "wrangler.jsonc";
 	if (
 		(top || observability !== undefined) &&
-		JSON.stringify(observability) !== '{"logs":{"enabled":true,"invocation_logs":false}}'
+		JSON.stringify(observability) !==
+			'{"redact_query_string":true,"logs":{"enabled":true,"invocation_logs":false}}'
 	) {
 		problems.push(
-			`${where}: \`observability\` must be { "logs": { "enabled": true, "invocation_logs": false } }: the platform's own lines and traces name mailboxes by address (rule S7)`,
+			`${where}: \`observability\` must be { "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } }: what the platform writes of a request holds addresses and searches (rule S7)`,
 		);
 	}
 	for (const [name, one] of Object.entries(top ? (env ?? {}) : {})) {

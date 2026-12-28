@@ -195,7 +195,6 @@ export class MailboxDO extends DurableObject<Env> {
 			params.push(folder);
 		}
 
-
 		const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 		const row = [
 			...this.ctx.storage.sql.exec(`SELECT COUNT(*) as total FROM emails ${where}`, ...params),
