@@ -670,8 +670,40 @@ describe("the assistant and the original of a message (ADR-0015, decision 21)", 
 		expect(fields.filter((field) => /raw_key|raw_size|original|unparsed|auth/.test(field))).toEqual(
 			[],
 		);
-		// `raw_headers` stays as it was: taking it out is not decided (ADR-0015, decision 21).
+		// The header list stays, without what states a message's authentication (ADR-0048).
 		expect(sharedTools.TOOL_MESSAGE_FIELDS).toContain("raw_headers");
 		expect(AGENT_TOOL_NAMES.filter((name) => /original|download/.test(name))).toEqual([]);
+	});
+
+	it("answers a message's headers without any that states its authentication, whoever wrote it (ADR-0048)", () => {
+		const kept = [
+			{ key: "from", value: "Ada <ada@sender.test>" },
+			{ key: "dkim-signature", value: "v=1; d=sender.test" },
+			{ key: "x-note", value: "authentication-results are not here" },
+		];
+		const headersOf = (raw_headers: unknown) =>
+			sharedTools.toolMessage({ raw_headers }).raw_headers;
+		const stated = [
+			{ key: "authentication-results", value: "mx.cloudflare.net; dmarc=pass" },
+			{ key: "Authentication-Results", value: "mx.cloudflare.net; dmarc=pass" },
+			{ key: " authentication-results ", value: "forged.test; dmarc=pass" },
+			{ key: "arc-authentication-results", value: "i=1; forged.test; dmarc=pass" },
+			{ key: "received-spf", value: "pass" },
+			{ key: "x-authentication-results", value: "mx.cloudflare.net; dmarc=pass" },
+			{ key: "authentication-results-original", value: "mx.cloudflare.net; dmarc=pass" },
+			{ key: "arc-seal", value: "i=1; cv=pass" },
+		];
+		expect(JSON.parse(String(headersOf(JSON.stringify([...stated, ...kept, ...stated]))))).toEqual(
+			kept,
+		);
+		// A list that cannot be read is not passed on as it is, whatever it holds.
+		for (const broken of ['[{"key":"authentication-results"', '{"key":"received-spf"}', '"spf"']) {
+			expect(headersOf(broken), broken).toBeNull();
+		}
+		expect(
+			JSON.parse(String(headersOf(JSON.stringify([null, 7, { value: "x" }, ...kept])))),
+		).toEqual(kept);
+		expect(headersOf(null)).toBeNull();
+		expect(sharedTools.toolMessage({ id: "m" })).toEqual({ id: "m" });
 	});
 });

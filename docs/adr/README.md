@@ -51,3 +51,4 @@ Decisions are immutable once accepted. A later ADR supersedes an earlier one; th
 | [0045](0045-the-release-manifest.md) | A release carries one manifest, in JSON, that installers read, attested and signed with the build | Proposed, 2026-11-30 |
 | [0046](0046-a-persons-photo.md) | A person may have a photo, made small in their browser, kept in R2 and seen only on their instance | Proposed, 2026-12-28 |
 | [0047](0047-storage-shown-is-what-is-kept.md) | The storage a mailbox shows is all it keeps, files in the bucket included, and the bar is only for the part with a limit (amends ADR-0027, decisions 1, 10 and 11) | Proposed, 2026-12-28 |
+| [0048](0048-tools-say-nothing-of-authentication.md) | A tool answers a message's headers without those that state its authentication (amends ADR-0015, decision 21) | Proposed, 2026-12-28 |

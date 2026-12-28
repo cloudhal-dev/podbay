@@ -52,7 +52,8 @@ const WAITING =
  * (ADR-0015, decision 21), so that a new column of the mailbox's database cannot reach a
  * model or an MCP client by accident. No tool returns the original of a message, its text,
  * the key it is stored under, what the platform said about its authentication, or whether it
- * has an original at all. Adding a field here is a decision about boundary B5: the tests pin
+ * has an original at all; and a message's header list is answered without the fields in which a
+ * server, or a sender who writes one, states that authentication (`toolHeaders`, ADR-0048). Adding a field here is a decision about boundary B5: the tests pin
  * these lists (`test/workerd-agent/mcp.test.ts`, `test/unit/agent-no-send.test.ts`).
  */
 export const TOOL_MESSAGE_FIELDS = [
@@ -116,11 +117,48 @@ function named(row: unknown, fields: readonly string[]): Record<string, unknown>
 	return answer;
 }
 
+/**
+ * What the name of a header field holds that states what some server found about a message's
+ * authentication (ADR-0048): the standard names, and any other made from them (`X-…`, `…-Original`). A sender can write each of them, and beside a forged one the platform's own looks
+ * no different, so a tool answers none.
+ */
+export const AUTHENTICATION_HEADERS: readonly string[] = [
+	"authentication-results",
+	"received-spf",
+	"arc-seal",
+];
+
+/**
+ * A stored header list without those fields. A list that cannot be read is not answered at all:
+ * what is in it is then not known.
+ */
+function toolHeaders(stored: unknown): string | null {
+	if (typeof stored !== "string") return null;
+	try {
+		const list: unknown = JSON.parse(stored);
+		if (!Array.isArray(list)) return null;
+		return JSON.stringify(
+			list.filter((one) => {
+				const key: unknown = one?.key;
+				if (typeof key !== "string") return false;
+				const name = key.toLowerCase();
+				return !AUTHENTICATION_HEADERS.some((stating) => name.includes(stating));
+			}),
+		);
+	} catch {
+		return null;
+	}
+}
+
 /** A message for a tool: its named fields, and its files by their named fields. */
-function toolMessage(row: unknown): Record<string, unknown> {
-	const files = (row as { attachments?: unknown }).attachments;
+export function toolMessage(row: unknown): Record<string, unknown> {
+	const { attachments: files, raw_headers: headers } = row as {
+		attachments?: unknown;
+		raw_headers?: unknown;
+	};
 	return {
 		...named(row, TOOL_MESSAGE_FIELDS),
+		...(headers === undefined ? {} : { raw_headers: toolHeaders(headers) }),
 		...(Array.isArray(files)
 			? { attachments: files.map((file) => named(file, TOOL_FILE_FIELDS)) }
 			: {}),
