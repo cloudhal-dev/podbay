@@ -529,6 +529,18 @@ describe("snooze and mute through a key (ADR-0010, decision 9)", () => {
 describe("a tool gets nothing of the original (ADR-0015, decision 21)", () => {
 	const KEY = "raw/0123456789abcdef0123456789abcdef";
 	const STATEMENT = "mx.cloudflare.net; spf=pass; dkim=pass; dmarc=pass";
+	/** The header list as the parser stores it: the platform's field, one a sender forged, and others. */
+	const HEADERS = JSON.stringify([
+		{ key: "authentication-results", value: STATEMENT },
+		{ key: "received", value: "from sender.test by mx.example" },
+		{
+			key: "authentication-results",
+			value: "mx.cloudflare.net; dmarc=pass header.from=forged.test",
+		},
+		{ key: "arc-authentication-results", value: "i=1; mx.cloudflare.net; dmarc=pass" },
+		{ key: "received-spf", value: "pass (mx.cloudflare.net)" },
+		{ key: "x-mailer", value: "THE-MAILER" },
+	]);
 	const BYTES = "Subject: Kept whole\r\n\r\nTHE-ORIGINAL-BYTES";
 
 	beforeAll(async () => {
@@ -540,13 +552,14 @@ describe("a tool gets nothing of the original (ADR-0015, decision 21)", () => {
 						raw_headers, raw_key, raw_size, unparsed, auth_results,
 						sender_name, phishing_reported_at, phishing_reported_by)
 					 VALUES ('with-original', 'inbox', 'Kept whole', 'ada@sender.test', ?1, ?2, 'Parsed text',
-						'thread-original', '[]', ?3, ?4, NULL, ?5,
+						'thread-original', ?6, ?3, ?4, NULL, ?5,
 						'Ada Planted Name', '2026-11-30T10:00:00.000Z', 'reporter-person-id')`,
 				TEAM,
 				new Date().toISOString(),
 				KEY,
 				BYTES.length,
 				STATEMENT,
+				HEADERS,
 			);
 			state.storage.sql.exec(
 				`INSERT INTO attachments (id, email_id, filename, mimetype, size) VALUES ('file-1', 'with-original', 'a.txt', 'text/plain', 1)`,
@@ -618,6 +631,9 @@ describe("a tool gets nothing of the original (ADR-0015, decision 21)", () => {
 			].sort(),
 		);
 
+		// The rest of the message's headers is answered as before.
+		for (const answer of [one, thread]) expect(answer.text).toContain("THE-MAILER");
+
 		// Neither the original, nor its key, nor what the platform said, nor that there is one.
 		for (const answer of [one, thread, lines, found]) {
 			expect(answer.isError).toBe(false);
@@ -631,6 +647,9 @@ describe("a tool gets nothing of the original (ADR-0015, decision 21)", () => {
 				"auth_results",
 				"authentication",
 				"mx.cloudflare.net",
+				"received-spf",
+				"dmarc=",
+				"forged.test",
 				"THE-ORIGINAL-BYTES",
 				// A sender's name (ADR-0033, decision 10) and the phishing mark (ADR-0034, decision
 				// 11) are not among the named fields, so neither reaches a tool.
