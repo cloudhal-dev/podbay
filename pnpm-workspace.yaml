@@ -70,4 +70,4 @@ catalog:
   vitest: 5.1.2
   wrangler: 4.177.0
   zod: 4.6.7
-  zustand: 5.1.0
+  zustand: 5.1.1
