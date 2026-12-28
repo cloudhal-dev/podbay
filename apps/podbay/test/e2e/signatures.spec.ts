@@ -106,7 +106,7 @@ test("an answer starts with the signature for answers, above the quoted text, an
 	page,
 }) => {
 	const subject = `Behaviour: signed answer ${Date.now().toString(36)}`;
-	const res = await fetch(`${BASE}/cdn-cgi/local/email?from=ada@sender.test&to=${box()}`, {
+	const res = await fetch(`${BASE}/cdn-cgi/local/email?from=ada@sender.test&to=${encodeURIComponent(MAILBOX)}`, {
 		method: "POST",
 		body: mime({ subject, to: MAILBOX, html: "<p>A question for the desk</p>" }),
 	});
