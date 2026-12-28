@@ -110,7 +110,7 @@ export default function TemplateMenu({
 						/>
 					}
 				/>
-				<DropdownMenu.Content>
+				<DropdownMenu.Content align="center">
 					<DropdownMenu.Group>
 						<DropdownMenu.Label>{t("Templates")}</DropdownMenu.Label>
 						{templates.length === 0 && (

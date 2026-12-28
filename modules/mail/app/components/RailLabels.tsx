@@ -164,7 +164,7 @@ function RailLabel({
 						/>
 					}
 				/>
-				<DropdownMenu.Content>
+				<DropdownMenu.Content align="center">
 					<DropdownMenu.Item onClick={onEdit}>{t("Edit")}</DropdownMenu.Item>
 					<DropdownMenu.Item variant="danger" onClick={onDelete}>
 						{t("Delete")}

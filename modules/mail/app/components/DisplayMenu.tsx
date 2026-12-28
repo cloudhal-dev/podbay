@@ -57,7 +57,7 @@ export default function DisplayMenu() {
 					/>
 				}
 			/>
-			<DropdownMenu.Content>
+			<DropdownMenu.Content align="center">
 				<DropdownMenu.Group>
 					<DropdownMenu.Label>{t("Density")}</DropdownMenu.Label>
 					<DropdownMenu.RadioGroup
