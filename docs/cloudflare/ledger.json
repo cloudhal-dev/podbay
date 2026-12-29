@@ -974,12 +974,39 @@
 		{
 			"id": "runtime.email.handler.throws",
 			"kind": "runtime",
-			"relies": "The handler throws only before the original of a message is stored: Podbay has not taken the message, and whatever the sending server is told then, nothing of the message is kept. After that point it neither throws nor rejects.",
+			"relies": "The handler throws only before the original of a message is stored: Podbay has not taken the message, nothing of it is kept, and the sending server is told to try again. After that point it neither throws nor rejects.",
 			"source": "https://developers.cloudflare.com/email-service/api/route-emails/email-handler/",
-			"pageUpdated": "2026-11-17",
+			"pageUpdated": "2026-12-28",
+			"verifiedAt": "2026-12-29",
+			"evidence": "Cloudflare returns a temporary `4xx` SMTP response, so the sending mail server can retry according to its own retry policy.",
+			"code": ["apps/podbay/workers/app.ts", "modules/mail/worker/arrival.ts"],
+			"note": "Said of \"a transient failure, such as a database outage or a forwarding timeout\" whose error propagates; the page does not tell one uncaught error from another. How often and for how long a server tries again is its own policy. Not seen on the live instance."
+		},
+		{
+			"id": "runtime.email.event_fields",
+			"kind": "runtime",
+			"relies": "The event of the `email` handler names the sender and the recipient, and the platform adds the event's fields to the lines a handler writes, so that handler writes none (rule S7).",
+			"source": "https://developers.cloudflare.com/workers/observability/logs/workers-logs/",
+			"pageUpdated": "2026-12-22",
 			"verifiedAt": null,
-			"evidence": "needs verification: the pages read on 2026-11-17 do not say what the sending server is told when the `email` handler throws",
-			"code": ["apps/podbay/workers/app.ts", "modules/mail/worker/arrival.ts"]
+			"evidence": "needs verification: the page says the contents of `$workers.event` \"depend on the handler type\" and does not say what they are for `email`",
+			"code": [
+				"apps/podbay/workers/app.ts",
+				"apps/podbay/workers/lib/arrival-lines.ts",
+				"modules/mail/worker/arrival.ts"
+			],
+			"note": "Read on 2026-12-29: the pages on Workers Logs, Logpush, Tail Workers, the tail handler and real-time logs; none names the fields. The runtime's generated types do: `TraceItemEmailEventInfo` has `mailFrom`, `rcptTo` and `rawSize`. For `fetch` the event's fields were seen on Podbay's own lines on the live instance on 2026-12-28 (runtime.invocation_logs.contents). None of the pages says whether an uncaught error is still written with `invocation_logs` off."
+		},
+		{
+			"id": "runtime.ctx_exports",
+			"kind": "runtime",
+			"relies": "`ctx.exports` gives the `email` handler a loopback binding to the Worker's own entrypoint `ArrivalLines`, with nothing in `wrangler.jsonc`, and a call through it is an event of its own.",
+			"source": "https://developers.cloudflare.com/workers/runtime-apis/context/",
+			"pageUpdated": "2026-12-22",
+			"verifiedAt": "2026-12-29",
+			"evidence": "`ctx.exports` provides automatically-configured \"loopback\" bindings for all of your top-level exports.",
+			"code": ["apps/podbay/workers/lib/arrival-lines.ts", "apps/podbay/workers/app.ts"],
+			"note": "On by default from the compatibility date 2025-11-17. The page compares a call to a Service Binding and does not say in so many words that it is a separate event with its own fields in the logs: that is to be read on the live instance (#282)."
 		},
 		{
 			"id": "runtime.email.unauthenticated_rejected",

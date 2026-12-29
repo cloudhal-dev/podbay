@@ -23,9 +23,12 @@ import { API_CACHE_CONTROL, API_HEADERS } from "@podbay/platform/security-header
 import { Hono } from "hono";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { app as apiApp } from "./index";
+import { arrivalLines } from "./lib/arrival-lines";
 import type { Env } from "./types";
 
 export { EmailAgent, MailboxDO } from "@podbay/mail/worker";
+// Writes the lines of the `email` handler in an event that names nobody (rule S7).
+export { ArrivalLines } from "./lib/arrival-lines";
 
 function getAccessUrls(teamDomain: string) {
 	const certsPath = "/cdn-cgi/access/certs";
@@ -168,18 +171,23 @@ app.notFound((c) => c.json({ error: "Not found", code: "NOT_FOUND" }, 404));
 export default {
 	fetch: app.fetch,
 	async email(event: ForwardableEmailMessage, env: Env, ctx: ExecutionContext) {
+		// No line is written in this handler: its event names the sender and the recipient, and the
+		// platform adds the event's fields to every line (./lib/arrival-lines.ts).
+		const lines = arrivalLines(ctx);
 		try {
 			// With another place than the instance's, the message would be filed in an object that
 			// is not the mailbox's: it is not taken, before anything of it is written (ADR-0029).
 			if ((await placeState(env, { record: true })).kind === "mismatch") {
 				throw new Error("The configured data place is not the instance's");
 			}
-			await receiveEmail(event, env, ctx);
+			await receiveEmail(event, env, lines);
 		} catch (e) {
-			log.error("inbound.failed", errorFields(e));
+			await lines.error("inbound.failed", errorFields(e));
 			// Thrown only before the original is stored (modules/mail/worker/arrival.ts): Podbay has not
-			// taken the message, and the sending server must not be told that it has.
-			throw e;
+			// taken the message, and the sending server is told to try again. The platform may write
+			// down what is thrown, unmasked, so it is a fixed text and never the failure itself, which
+			// can quote an address.
+			throw new Error("The message was not taken");
 		}
 	},
 	/**

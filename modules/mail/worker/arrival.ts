@@ -3,7 +3,7 @@
 //     https://opensource.org/licenses/Apache-2.0
 // Modified by the Podbay contributors.
 
-import { errorFields, log } from "@podbay/platform/log";
+import { errorFields, type Lines } from "@podbay/platform/log";
 /**
  * A message arrives (ADR-0015, decision 5; ADR-0030, decision 4). The steps, in this order and
  * no other:
@@ -28,6 +28,10 @@ import { errorFields, log } from "@podbay/platform/log";
  *
  * A row always comes before the object it names (c before d), so nothing is ever in the bucket
  * that no row of the mailbox names.
+ *
+ * No line is written here: the platform adds the event's fields to a handler's lines, and this
+ * event names the sender and the recipient. Each is handed to `lines`, which writes it in an
+ * event of its own (rule S7, #282; `pnpm static inbound`).
  */
 import { type InboundEnvelope, routeInbound } from "../shared/inbound";
 import { MAX_ORIGINAL_BYTES } from "../shared/original";
@@ -65,11 +69,7 @@ async function readExactly(stream: ReadableStream, size: number): Promise<Uint8A
 	return result;
 }
 
-export async function receiveEmail(
-	event: InboundEnvelope,
-	env: Env,
-	_ctx: ExecutionContext,
-): Promise<void> {
+export async function receiveEmail(event: InboundEnvelope, env: Env, lines: Lines): Promise<void> {
 	// a. Route by the envelope recipient, before the body is read. The `To:` header is the
 	// sender's text: it is missing for Bcc and names the list for list mail. The recipient may be
 	// the mailbox's own address or one of its aliases (ADR-0036, decision 4): either only picks a
@@ -100,13 +100,13 @@ export async function receiveEmail(
 	try {
 		await stub.identify(mailbox.id, mailbox.address);
 	} catch (error) {
-		log.error("mailbox.identify_failed", errorFields(error));
+		await lines.error("mailbox.identify_failed", errorFields(error));
 	}
 	// A mailbox reached by an alias whose own address has no row gets it again (ADR-0036).
 	try {
 		await ensureOwnAddress(env.DB, mailbox);
 	} catch (error) {
-		log.error("mailbox.own_address_failed", errorFields(error));
+		await lines.error("mailbox.own_address_failed", errorFields(error));
 	}
 	const id = crypto.randomUUID();
 	const rawKey = newRawKey(mailbox.id);
@@ -140,7 +140,7 @@ export async function receiveEmail(
 		begun = "full";
 	}
 	if (begun === "full") {
-		log.warn("inbound.mailbox_full", { mailbox: mailbox.id });
+		await lines.warn("inbound.mailbox_full", { mailbox: mailbox.id });
 		event.setReject(FULL_REASON);
 		return;
 	}
@@ -158,7 +158,7 @@ export async function receiveEmail(
 			await env.BUCKET.delete(rawKey);
 			await stub.dropArrival(id);
 		} catch (cleanup) {
-			log.error("inbound.cleanup_failed", { emailId: id, ...errorFields(cleanup) });
+			await lines.error("inbound.cleanup_failed", { emailId: id, ...errorFields(cleanup) });
 		}
 		throw error;
 	}
@@ -168,13 +168,13 @@ export async function receiveEmail(
 	try {
 		await stub.arrived(id);
 	} catch (error) {
-		log.error("inbound.ring_failed", { emailId: id, ...errorFields(error) });
+		await lines.error("inbound.ring_failed", { emailId: id, ...errorFields(error) });
 	}
 	// What the instance has seen of the address (ADR-0036, decision 12): mail arrived for it
 	// today. Only a day is kept, and a failure to note it changes nothing about the message.
 	try {
 		await noteArrived(env.DB, decision.address, Date.now());
 	} catch (error) {
-		log.warn("address.not_noted", errorFields(error));
+		await lines.warn("address.not_noted", errorFields(error));
 	}
 }
