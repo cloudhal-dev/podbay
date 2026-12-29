@@ -126,7 +126,13 @@ Each entry: the date, the step or line of section 4, what was done, what was see
 - The logs held 25 lines, all of them Podbay's own (`live.opened`, `live.closed`, `live.gone`, `bulk.begun`, `bulk.undone`, `empty.batch`), and each was opened: none holds an address. The three written inside a request to a mailbox (`bulk.begun`, `bulk.undone`, `empty.batch`) carry its URL, with the id in it. This is what #234 asked to see.
 - **Not seen:** a query string taken out (`redact_query_string`: no line came from a request that has one) and a line written while mail arrives (#282).
 - **Found:** the zone puts the script of its web analytics (`static.cloudflareinsights.com/beacon.min.js`) into Podbay's page. The page's content policy blocks it, so it does not run and sends nothing. Turning it off for the host is a setting of the account.
-- **Found:** the home page of an instance with `EMAIL_ADDRESSES` linked to a mailbox by its address, so a link opened in a new tab sent it in a request. It links by the id since the change that wrote this line; the live instance has it from its next deployment.
+- **Found:** the home page of an instance with `EMAIL_ADDRESSES` linked to a mailbox by its address, so a link opened in a new tab sent it in a request. It links by the id since the change that wrote this line; the live instance has it since its fourth deployment, below.
+
+**2026-12-29, main deployed a fourth time** (version `c300f4f7`, commit `a19e3e4`, whose CI was green; before it `f12d3625`):
+- No migration and no change of configuration: the only change of the app is its home page, which links to a mailbox by its id.
+- The page and sign-in answered 200 on each of 14 requests over about a minute, and so did `/api/health`, with the schema the code expects. Without a session a mailbox answered 401.
+- The app that is served is the one that was built: the page, and 17 files compared three times. In a first comparison, right after the deploy, one small file (`pictures-BlGZ8sUw.js`) came back different. What came back was not kept, so the cause is not known; it was the same as the built one in the seven readings after that.
+- Signed in, the home page showed three links to mailboxes, each with an id and none with an address. The test mailbox opened from its link under its id, and none of the 21 requests the page had made by then has an address in it.
 
 **2026-12-01, step 2, the public part** (public DNS and one request to the developer site's home page, nothing in the account):
 - `cloudhal.dev` has a null MX, an SPF record `v=spf1 -all` and a DMARC record `p=reject; sp=reject; adkim=s; aspf=s`.
