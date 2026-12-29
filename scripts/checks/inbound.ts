@@ -21,7 +21,11 @@ import { type Check, read, repoFiles } from "./lib.ts";
 export const PRODUCER = "modules/mail/worker/durableObject/ringing.ts";
 /** The one file that parses mail: the inbound queue's consumer. */
 export const CONSUMER = "modules/mail/worker/filing.ts";
-/** The one file that runs in the event of a message that arrives, and so writes no line itself. */
+/**
+ * Mail's code that runs in the event of a message that arrives, and so writes no line itself. What
+ * it calls runs there too; `test/workerd/arrival-lines.test.ts` holds that nothing is written by it
+ * when each of its steps fails.
+ */
 export const ARRIVAL = "modules/mail/worker/arrival.ts";
 
 const SHIPPED = /^(apps\/[^/]+\/(app|workers|shared)|packages|modules)\/.*\.(ts|tsx)$/;

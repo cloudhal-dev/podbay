@@ -11,8 +11,10 @@
 import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import worker from "../../apps/podbay/workers/app.ts";
+import { STORAGE_LIMIT_KEY } from "../../packages/contract/storage-limit.ts";
+import { seamOf, sizeAt } from "./full-helpers.ts";
 import { inbound } from "./helpers.ts";
-import { MAILBOX, plain, prepare, real, type TestEnv } from "./original-helpers.ts";
+import { MAILBOX, plain, prepare, real, stoppedAt, type TestEnv } from "./original-helpers.ts";
 
 const SENDER = "ada@sender.test";
 
@@ -84,6 +86,26 @@ const brokenIndex = withBinding("DB", {
 	},
 });
 
+/** The index, with the statements that hold this text, or are bound to this value, refused. */
+function indexWithout(part: string): TestEnv {
+	const index = real.DB;
+	return withBinding("DB", {
+		prepare(query: string) {
+			if (query.includes(part)) throw quoting();
+			const statement = index.prepare(query);
+			return {
+				bind: (...values: unknown[]) => {
+					if (values.includes(part)) throw quoting();
+					return statement.bind(...values);
+				},
+				first: () => statement.first(),
+				all: () => statement.all(),
+				run: () => statement.run(),
+			};
+		},
+	});
+}
+
 /** A line of the mailbox object, which has an event of its own. */
 const ofTheObject = (line: string) => line.includes('"inbound.queued"');
 
@@ -106,6 +128,49 @@ describe("S7: the lines about a message that arrives", () => {
 			"error inbound.failed",
 		]);
 		expect(seen.written).toEqual([]);
+	});
+
+	it("are handed over whichever step fails, and the message is taken or not as before", async () => {
+		const steps: [string, TestEnv, string[], boolean][] = [
+			["the mailbox is told who it is", stoppedAt("identify"), ["mailbox.identify_failed"], true],
+			[
+				"the own address is written",
+				indexWithout('insert or ignore into "mailbox_addresses"'),
+				["mailbox.own_address_failed"],
+				true,
+			],
+			["the limit is read", indexWithout(STORAGE_LIMIT_KEY), ["inbound.failed"], false],
+			["the row is written", stoppedAt("beginArrival"), ["inbound.failed"], false],
+			["the mailbox is told", stoppedAt("arrived"), ["inbound.ring_failed"], true],
+			["the day is noted", indexWithout('set "arrived_on"'), ["address.not_noted"], true],
+		];
+		for (const [step, env, events, taken] of steps) {
+			const seen = await arrive(env);
+			expect(
+				seen.handed.map((line) => line.event),
+				step,
+			).toEqual(events);
+			expect(
+				seen.written.filter((line) => !ofTheObject(line)),
+				step,
+			).toEqual([]);
+			expect(seen.threw === null, step).toBe(taken);
+			expect(seen.rejections, step).toEqual([]);
+			vi.restoreAllMocks();
+		}
+	});
+
+	it("are handed over when the mailbox is full, and the message is refused", async () => {
+		await sizeAt(MAILBOX, 95);
+		try {
+			const seen = await arrive(real);
+			expect(seen.handed.map((line) => `${line.level} ${line.event}`)).toEqual([
+				"warn inbound.mailbox_full",
+			]);
+			expect(seen).toMatchObject({ written: [], threw: null, rejections: ["Mailbox full"] });
+		} finally {
+			await seamOf(MAILBOX, { size: null });
+		}
 	});
 
 	it("are handed over when not even the mailbox can be found", async () => {
