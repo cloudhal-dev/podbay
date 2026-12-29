@@ -7,7 +7,13 @@
  * (scripts/checks/inbound.ts).
  */
 import { describe, expect, it } from "vitest";
-import { CONSUMER, check, inboundProblems, PRODUCER } from "../../scripts/checks/inbound.ts";
+import {
+	ARRIVAL,
+	CONSUMER,
+	check,
+	inboundProblems,
+	PRODUCER,
+} from "../../scripts/checks/inbound.ts";
 
 const SEND = "await object.env.INBOUND.send(pointer, { contentType: 'json' });";
 const PARSE = 'import PostalMime, { type Email } from "postal-mime";';
@@ -33,6 +39,25 @@ describe("pnpm static inbound", () => {
 				`${file}: reads the inbound queue; only ${PRODUCER} may (ADR-0030, B8)`,
 			]);
 		}
+	});
+
+	it("lets the arrival write no line itself: its event names the sender and the recipient", () => {
+		expect(ARRIVAL).toBe("modules/mail/worker/arrival.ts");
+		expect(
+			inboundProblems(
+				ARRIVAL,
+				'import { errorFields, type Lines } from "@podbay/platform/log";\nawait lines.warn("a.b");',
+			),
+		).toEqual([]);
+		for (const writes of [
+			'import { errorFields, log } from "@podbay/platform/log";',
+			'import { log as other } from "@podbay/platform/log";',
+			'console.warn("x");',
+		]) {
+			expect(inboundProblems(ARRIVAL, writes), writes).toHaveLength(1);
+		}
+		// Everywhere else a line is the log module's business, and the lint's.
+		expect(inboundProblems(CONSUMER, `${PARSE}\nlog.warn("a.b");`)).toEqual([]);
 	});
 
 	it("lets the consumer import the parser once, and nothing else import it at all", () => {

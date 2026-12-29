@@ -64,3 +64,12 @@ export const log = {
 		console.error(logLine("error", event, fields));
 	},
 };
+
+/**
+ * Lines written somewhere else than where they are said, for code that must not write one itself:
+ * the platform adds the fields of the event to a line, and the event of a message that arrives
+ * names its sender and its recipient. Each resolves once its line is written, and never rejects.
+ */
+export type Lines = {
+	readonly [level in LogLevel]: (event: string, fields?: LogFields) => Promise<void>;
+};
