@@ -134,6 +134,14 @@ Each entry: the date, the step or line of section 4, what was done, what was see
 - The app that is served is the one that was built: the page, and 17 files compared three times. In a first comparison, right after the deploy, one small file (`pictures-BlGZ8sUw.js`) came back different. What came back was not kept, so the cause is not known; it was the same as the built one in the seven readings after that.
 - Signed in, the home page showed three links to mailboxes, each with an id and none with an address. The test mailbox opened from its link under its id, and none of the 21 requests the page had made by then has an address in it.
 
+**2026-12-29, what a line carries while mail arrives** (#282; with the lead's yes, a temporary Worker `podbay-log-check` with an address of its own, `logcheck@cloudhal.dev`, the log settings of Podbay and the same way of handing a line over; Podbay itself was not changed):
+- Two messages were sent to it from `test1@cloudhal.dev` in the app. The second one's subject made the handler throw. Ten lines were written, and each was opened.
+- **A line written in the `email` handler** (four of them) carries the recipient and the envelope sender, the sender twice. For mail from Cloudflare's own sending service that sender is a bounce address; for other mail it is the address the sending server gives.
+- **A line handed to the Worker's own entrypoint** (four) carries no address: its event is the call's (`jsrpc`), with the name of the method. This is what Podbay does since the change for #282.
+- **An error the handler throws** (two) gets a line from the platform, with the error's text and stack and the same two addresses, though invocation logs are off. Podbay throws a fixed text and cannot keep that line from being written: throwing is how the sending server is told to try again.
+- The message whose handler threw was tried again after 12 and 67 seconds, and taken once the Worker was changed to accept it.
+- The Worker and its routing rule were deleted right after; the rules for `test1`, `test2` and `test3` are as they were. Its lines stay in the account's logs until they expire. The two messages are in the test mailbox's Sent.
+
 **2026-12-01, step 2, the public part** (public DNS and one request to the developer site's home page, nothing in the account):
 - `cloudhal.dev` has a null MX, an SPF record `v=spf1 -all` and a DMARC record `p=reject; sp=reject; adkim=s; aspf=s`.
 - Because an SPF record exists, onboarding will not add one: Cloudflare's `include:` is added to it by hand in step 7 (`runtime.email_routing.dns_records`), or the record says no host may send for the apex and receivers reject what Podbay sends. The DMARC record is kept as it is. Its strict alignment means a message passes DMARC only by a DKIM signature of `cloudhal.dev` itself; what the receiving end says is recorded in section 4's "Mail out".
