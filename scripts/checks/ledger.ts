@@ -4,7 +4,7 @@
  * and a quote from it. This check fails when:
  *
  * - an entry is malformed (see `entryProblems`);
- * - `wrangler.jsonc` uses a configuration key, a binding kind or a compatibility flag that no
+ * - `wrangler.jsonc`, or the documentation site's, uses a configuration key, a binding kind or a compatibility flag that no
  *   entry covers, or the ledger has a `wrangler.*` entry for something the file no longer uses.
  *
  * Staleness is a report, not a failure:
@@ -16,6 +16,8 @@ import { type Check, read } from "./lib.ts";
 
 export const LEDGER_PATH = "docs/cloudflare/ledger.json";
 export const WRANGLER_PATH = "wrangler.jsonc";
+/** The documentation site's own configuration (ADR-0050), held to the same ledger. */
+export const SITE_WRANGLER_PATH = "apps/docs/wrangler.jsonc";
 export const MAX_EVIDENCE = 200;
 export const MAX_AGE_DAYS = 90;
 export const UNVERIFIED_PREFIX = "needs verification:";
@@ -240,22 +242,32 @@ export function expectedWranglerIds(config: unknown): string[] {
 	return [...ids].sort();
 }
 
-/** Configuration without a ledger entry, and `wrangler.*` entries without configuration. */
-export function wranglerProblems(config: unknown, ids: readonly string[]): string[] {
-	const expected = expectedWranglerIds(config);
+/**
+ * Configuration without a ledger entry, and `wrangler.*` entries without configuration, over
+ * every configuration file, by its path.
+ */
+export function wranglerProblems(
+	configs: Readonly<Record<string, unknown>>,
+	ids: readonly string[],
+): string[] {
 	const have = new Set(ids);
+	const used = new Set<string>();
 	const problems: string[] = [];
-	for (const id of expected) {
-		if (have.has(id)) continue;
-		const surface = id.slice("wrangler.".length);
-		problems.push(
-			`${WRANGLER_PATH}: ${surface} has no ledger entry; add "${id}" to ${LEDGER_PATH} (rule V5)`,
-		);
+	for (const [path, config] of Object.entries(configs)) {
+		for (const id of expectedWranglerIds(config)) {
+			used.add(id);
+			if (have.has(id)) continue;
+			const surface = id.slice("wrangler.".length);
+			problems.push(
+				`${path}: ${surface} has no ledger entry; add "${id}" to ${LEDGER_PATH} (rule V5)`,
+			);
+		}
 	}
 	for (const id of [...have].sort()) {
-		if (!id.startsWith("wrangler.") || expected.includes(id)) continue;
+		if (!id.startsWith("wrangler.") || used.has(id)) continue;
+		const files = Object.keys(configs).join(" or ");
 		problems.push(
-			`${LEDGER_PATH}: "${id}" matches nothing in ${WRANGLER_PATH}; remove or rename the entry`,
+			`${LEDGER_PATH}: "${id}" matches nothing in ${files}; remove or rename the entry`,
 		);
 	}
 	return problems;
@@ -298,12 +310,16 @@ export const check: Check = {
 		const { ledger, problems } = readLedger();
 		if (problems.length > 0) return problems;
 		problems.push(...ledgerProblems(ledger, existsSync));
-		if (!existsSync(WRANGLER_PATH)) return [...problems, `${WRANGLER_PATH}: is missing`];
-		try {
-			problems.push(...wranglerProblems(parseJsonc(read(WRANGLER_PATH)), ledgerIds(ledger)));
-		} catch (error) {
-			problems.push(`${WRANGLER_PATH}: cannot be parsed (${(error as Error).message})`);
+		const configs: Record<string, unknown> = {};
+		for (const path of [WRANGLER_PATH, SITE_WRANGLER_PATH]) {
+			if (!existsSync(path)) return [...problems, `${path}: is missing`];
+			try {
+				configs[path] = parseJsonc(read(path));
+			} catch (error) {
+				return [...problems, `${path}: cannot be parsed (${(error as Error).message})`];
+			}
 		}
+		problems.push(...wranglerProblems(configs, ledgerIds(ledger)));
 		return problems;
 	},
 };

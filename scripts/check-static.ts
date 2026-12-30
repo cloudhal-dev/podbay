@@ -32,6 +32,7 @@ import { check as ratchets } from "./checks/ratchets.ts";
 import { check as schemas } from "./checks/schemas.ts";
 import { check as secrets } from "./checks/secrets.ts";
 import { check as sender } from "./checks/sender.ts";
+import { check as site } from "./checks/site.ts";
 import { check as storage } from "./checks/storage.ts";
 import { check as urls } from "./checks/urls.ts";
 import { check as vendored } from "./checks/vendored-skills.ts";
@@ -80,6 +81,7 @@ const ALL: Check[] = [
 	dialogs,
 	messages,
 	hosts,
+	site,
 	workflows,
 	headers,
 	generated,

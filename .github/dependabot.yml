@@ -47,6 +47,9 @@ updates:
         patterns: ["@tanstack/*"]
       editor:
         patterns: ["@tiptap/*"]
+      # The documentation site's own: the theme names the versions of the others it works with.
+      docs-site:
+        patterns: ["astro", "@astrojs/*"]
       tooling:
         patterns:
           [

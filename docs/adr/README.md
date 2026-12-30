@@ -53,3 +53,4 @@ Decisions are immutable once accepted. A later ADR supersedes an earlier one; th
 | [0047](0047-storage-shown-is-what-is-kept.md) | The storage a mailbox shows is all it keeps, files in the bucket included, and the bar is only for the part with a limit (amends ADR-0027, decisions 1, 10 and 11) | Proposed, 2026-12-28 |
 | [0048](0048-tools-say-nothing-of-authentication.md) | A tool answers a message's headers without those that state its authentication (amends ADR-0015, decision 21) | Proposed, 2026-12-28 |
 | [0049](0049-the-api-names-a-mailbox-by-its-id.md) | The API names a mailbox by its id, and no address or word of mail is in a request's URL (amends ADR-0036, decision 13, and ADR-0029, decision 4) | Accepted, 2026-12-28 |
+| [0050](0050-the-documentation-site.md) | The documentation site is built from `docs/` and served by a Worker of its own that holds only files | Proposed, 2026-12-31 |

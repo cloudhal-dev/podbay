@@ -444,6 +444,12 @@ describe("hosts", () => {
 		);
 	});
 
+	it("rejects one in the configuration of a package", () => {
+		expect(
+			hostProblems("apps/docs/wrangler.jsonc", '"pattern": "podbay.cloudhal.com"'),
+		).toHaveLength(1);
+	});
+
 	it("rejects one in a workflow", () => {
 		expect(
 			hostProblems(".github/workflows/deploy.yml", "url: https://Mail.CloudHal.com"),

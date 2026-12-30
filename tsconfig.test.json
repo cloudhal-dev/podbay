@@ -18,6 +18,8 @@
 		"packages/**/*",
 		"modules/**/*",
 		"scripts/**/*",
+		"apps/docs/site/**/*",
+		"apps/docs/astro.config.ts",
 		"worker-configuration.d.ts"
 	],
 	"exclude": [

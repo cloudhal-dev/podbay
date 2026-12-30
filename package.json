@@ -26,6 +26,8 @@
 		"test": "vitest run",
 		"e2e": "playwright test --config apps/podbay/test/e2e/playwright.config.ts",
 		"test:workerd": "node scripts/test-workerd.ts",
+		"docs:build": "node apps/docs/site/build.ts",
+		"docs:dev": "node apps/docs/site/build.ts --pages && ASTRO_TELEMETRY_DISABLED=1 pnpm --dir apps/docs exec astro dev",
 		"check": "pnpm lint && pnpm static && pnpm typecheck && pnpm test && pnpm build && node scripts/budgets.ts",
 		"pins": "node scripts/pins.ts --check",
 		"pins:outdated": "node scripts/pins.ts --outdated",
@@ -95,6 +97,7 @@
 		"wrangler": "catalog:"
 	},
 	"pinExceptions": {
+		"@astrojs/starlight": "2026-12-31: 0.x, no stable release exists; builds the project's documentation site only, never part of Podbay's Worker or app",
 		"@cloudflare/ai-chat": "2026-11-17: 0.x, no stable release exists; the agent is optional and off by default",
 		"agents": "2026-11-17: 0.x, no stable release exists; the agent is optional and off by default",
 		"drizzle-orm": "2026-11-17: 0.x, no stable release exists",
