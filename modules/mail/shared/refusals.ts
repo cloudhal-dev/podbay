@@ -20,6 +20,7 @@ import { RULE_CODES } from "./rules.ts";
 import { SEND_CODES } from "./sending.ts";
 import { SNOOZE_CODES } from "./snooze.ts";
 import { STORAGE_CODES } from "./storage.ts";
+import { TRUSTED_SENDER_CODES } from "./trusted-senders.ts";
 
 /** The codes of mail's refusals that are not named in a record of their own. */
 export const MAIL_CODES = {
@@ -70,6 +71,7 @@ export const MAIL_REFUSALS = [
 		...Object.values(SNOOZE_CODES),
 		...Object.values(RULE_CODES),
 		...Object.values(IMAGE_SENDER_CODES),
+		...Object.values(TRUSTED_SENDER_CODES),
 		...Object.values(STORAGE_CODES),
 		...Object.values(EXPORT_CODES),
 		DELETE_UNFINISHED_CODE,

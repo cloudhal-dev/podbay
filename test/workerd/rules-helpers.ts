@@ -82,10 +82,17 @@ export async function signedInAgain(who: string): Promise<Browser> {
  */
 export async function deliver(
 	raw: string,
-	options: { to?: string; from?: string; env?: Record<string, unknown> } = {},
+	options: {
+		to?: string;
+		from?: string;
+		env?: Record<string, unknown>;
+		/** What the platform's `headers` hold; without it, none of the message's fields. */
+		headers?: Headers | "from-raw";
+	} = {},
 ): Promise<{ rejections: string[]; threw: unknown }> {
 	const { message, rejections } = inbound(options.to ?? DESK, raw, {
 		from: options.from ?? "ada@sender.test",
+		headers: options.headers,
 	});
 	const ctx = createExecutionContext();
 	let threw: unknown = null;

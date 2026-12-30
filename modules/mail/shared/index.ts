@@ -98,3 +98,4 @@ export * from "./snooze.ts";
 export * from "./storage.ts";
 export * from "./templates.ts";
 export * from "./text-style.ts";
+export * from "./trusted-senders.ts";

@@ -26,13 +26,16 @@ import {
 import { placeName } from "../lib/places";
 import { timeWords } from "../lib/sending-words";
 import { offersTrash } from "../lib/storage";
+import { wholeWords } from "../lib/whole-words";
 import { useInvalidateEmailData, useMoveEmail } from "../queries/emails";
 import { useFolders } from "../queries/folders";
 import { useLabels } from "../queries/labels";
+import { useMailbox } from "../queries/mailboxes";
 import { useMailboxStorage } from "../queries/storage";
 import api, { ApiError } from "../services/api";
 import type { Email, Folder, Label } from "../types/index";
 import { useDisplay } from "./useDisplay";
+import { useTrust } from "./useTrust";
 import { useUIStore } from "./useUIStore";
 
 /**
@@ -84,6 +87,8 @@ interface Did {
 	changed: number;
 	/** Lines that were left out: not there any more, or not changeable this way where they are. */
 	left: number;
+	/** The sender of the one message moved to the Inbox, when it could be trusted (ADR-0035). */
+	proven?: string;
 }
 
 const isMove = (target: string): target is BulkMove => MOVES.some((move) => move === target);
@@ -139,6 +144,8 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 	const { data: folders = [] } = useFolders(mailboxId) as { data?: Folder[] };
 	const { data: labels = [] } = useLabels(mailboxId);
 	const { data: storage } = useMailboxStorage(mailboxId);
+	const { data: mailbox } = useMailbox(mailboxId);
+	const { trust } = useTrust(mailboxId);
 
 	const inTrash = folder === Folders.TRASH;
 	/** A line in Sent goes only to Trash (ADR-0014, decision 5). */
@@ -158,9 +165,10 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 
 	/**
 	 * Says what was done and offers to take it back, on the note and, while the note is there,
-	 * with `z`.
+	 * with `z`. `proven` is a sender the note also offers to trust (ADR-0035, decision 6): the
+	 * offer is a sentence that names the address, since Kumo cuts a long button off.
 	 */
-	function offerUndo(title: string, undo: () => void, description?: string) {
+	function offerUndo(title: string, undo: () => void, description?: string, proven?: string) {
 		const forget = () => {
 			if (useUIStore.getState().lastUndo === run) useUIStore.setState({ lastUndo: null });
 		};
@@ -171,8 +179,25 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 		};
 		const toast: string = toasts.add({
 			title,
-			description,
-			actions: [{ children: t("Undo"), variant: "ghost", onClick: run }],
+			description:
+				proven === undefined
+					? description
+					: wholeWords(t("Trust mail proven to be from {address}?", { address: proven })),
+			actions: [
+				...(proven === undefined
+					? []
+					: [
+							{
+								children: t("Trust"),
+								variant: "ghost" as const,
+								onClick: () => {
+									toasts.close(toast);
+									void trust(proven);
+								},
+							},
+						]),
+				{ children: t("Undo"), variant: "ghost", onClick: run },
+			],
 		});
 		useUIStore.setState({ lastUndo: run });
 		setTimeout(forget, UNDO_FOR_MS);
@@ -220,6 +245,7 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 				did.left += not_found + place + label_limit;
 				// The lines in which the mailbox changed something: what the note counts.
 				did.changed += answer.conversations;
+				did.proven = answer.proven_sender;
 			}
 		}
 	}
@@ -237,6 +263,9 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 		const sent = parts.filter((part) => part.lines.length > 0);
 		if (!mailboxId || (sent.length === 0 && !also)) return false;
 		const box = mailboxId;
+		// One line and no more: many are sent in parts, and the last part may hold one alone.
+		const lines = sent.flatMap((part) => part.lines);
+		const fromSpam = lines.length === 1 && lines.every((one) => placeOf(one) === Folders.SPAM);
 		void (async () => {
 			const did: Did = { deeds: [], changed: 0, left: 0 };
 			try {
@@ -262,6 +291,9 @@ export function useConversationActions(mailboxId: string | undefined, folder?: s
 					if (did.deeds.length > 0) void takeBack(box, did.deeds);
 				},
 				left,
+				// Offered to an owner, for one message that came out of Spam: a list of trusted
+				// senders decides where everyone's mail goes.
+				mailbox?.role === "owner" && fromSpam ? did.proven : undefined,
 			);
 		})();
 		return true;

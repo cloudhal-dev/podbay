@@ -130,6 +130,9 @@ export const ABOUT: Readonly<
 	// message from one of them is answered with another field: an open message is read again.
 	addImageSender: ["settings", "mail"],
 	removeImageSender: ["settings", "mail"],
+	// Trusted senders (ADR-0035) act on mail that arrives later: no message is answered otherwise.
+	addTrustedSender: ["settings"],
+	removeTrustedSender: ["settings"],
 	// An arrival before it is filed, and a file before its bytes are there, are not mail yet.
 	beginArrival: NOTHING,
 	dropArrival: NOTHING,

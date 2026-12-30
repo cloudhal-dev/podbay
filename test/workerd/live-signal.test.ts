@@ -496,6 +496,10 @@ describe("what is told", () => {
 			ok(put("/image-senders", blocked, method), code);
 		await step("an image sender added", ["settings", "mail"], images("POST", 201));
 		await step("an image sender removed", ["settings", "mail"], images("DELETE", 204));
+		const trusted = (method: string, code: number) => () =>
+			ok(put("/trusted-senders", blocked, method), code);
+		await step("a trusted sender added", ["settings"], trusted("POST", 201));
+		await step("a trusted sender removed", ["settings"], trusted("DELETE", 204));
 		await step("the automatic reply saved", ["settings"], () =>
 			ok(put("/auto-reply", { ...reply, subject: MARK, textBody: MARK })),
 		);

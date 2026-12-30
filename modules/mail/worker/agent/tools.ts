@@ -80,6 +80,12 @@ export const RULE_METHODS: readonly string[] = [
 	"getImageSenders",
 	"addImageSender",
 	"removeImageSender",
+	// ADR-0035, decision 10: no tool reads or changes the trusted senders, nor asks what the
+	// platform proved about a message's sender.
+	"getTrustedSenders",
+	"addTrustedSender",
+	"removeTrustedSender",
+	"provenSender",
 	"beginArrival",
 	"fileArrival",
 	// ADR-0030: the queue's consumer claims, reads, files and removes an arrival, and the handler

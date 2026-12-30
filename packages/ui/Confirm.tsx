@@ -72,7 +72,10 @@ export function ConfirmProvider({
 				}}
 			>
 				<LayerDialog.Content size="sm">
-					<LayerDialog.Title>{question?.title ?? ""}</LayerDialog.Title>
+					{/* A title often names an address, and a long one has no place to break by itself. */}
+					<LayerDialog.Title>
+						<span className="wrap-anywhere">{question?.title ?? ""}</span>
+					</LayerDialog.Title>
 					<LayerDialog.Body>
 						<div className="text-sm text-kumo-strong">{question?.body}</div>
 					</LayerDialog.Body>

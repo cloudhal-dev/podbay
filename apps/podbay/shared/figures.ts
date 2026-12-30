@@ -58,6 +58,9 @@ export const NOT_COUNTED_KINDS = [
 	"mailbox.known_addresses_forgotten",
 	"mailbox.image_sender_added",
 	"mailbox.image_sender_removed",
+	// ADR-0035: trusting a sender is done inside a mailbox, as blocking one is.
+	"mailbox.trusted_sender_added",
+	"mailbox.trusted_sender_removed",
 	// ADR-0034: reporting a message as phishing, and taking the mark off, are done inside a
 	// mailbox, so by the same rule they are never counted.
 	"mailbox.phishing_reported",

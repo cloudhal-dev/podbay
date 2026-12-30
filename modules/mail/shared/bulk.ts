@@ -148,6 +148,11 @@ export interface BulkStepAnswer {
 	skipped: BulkSkipped;
 	/** Whether the deed has more to do: call `…/bulk/:deedId/run` again. */
 	more: boolean;
+	/**
+	 * Only when one message was moved to the Inbox: its sender, when the platform proved it and
+	 * it is not a trusted sender yet (ADR-0035, decision 6). What "Not spam" offers to trust.
+	 */
+	proven_sender?: string;
 }
 
 /** The answer to a request with a filter: what was counted. Nothing was changed. */

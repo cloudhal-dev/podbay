@@ -716,6 +716,7 @@ describe("the lists these controls rest on", () => {
 			"POST /blocked-senders",
 			"PUT /auto-reply",
 			"POST /image-senders",
+			"POST /trusted-senders",
 		]);
 		for (const [method, route] of ADDS_DATA) {
 			expect(

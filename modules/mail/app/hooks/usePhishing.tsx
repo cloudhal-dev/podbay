@@ -6,9 +6,9 @@ import { type ReactNode, useState } from "react";
 import { Folders, isAddress } from "../../shared/index";
 import { t } from "../i18n/index";
 import { useInvalidateEmailData } from "../queries/emails";
-import { useBlockSender } from "../queries/rules";
 import api, { refusalWords } from "../services/api";
 import type { Email, Mailbox } from "../types/index";
+import { useTrust } from "./useTrust";
 
 /** What a message's menu and its warning offer about phishing. Each is left out where it does not apply. */
 export interface PhishingActions {
@@ -37,7 +37,7 @@ export function usePhishing(
 	const mayChange = mailbox?.role === "owner" || mailbox?.role === "sender";
 	const own = mailbox?.email?.toLowerCase();
 	const invalidate = useInvalidateEmailData();
-	const blockSender = useBlockSender();
+	const { block: blockSender } = useTrust(mailboxId);
 	const toasts = useKumoToastManager();
 	const [asking, setAsking] = useState<Email | null>(null);
 	const [block, setBlock] = useState(false);
@@ -61,17 +61,18 @@ export function usePhishing(
 			});
 			return;
 		}
+		// The question is answered before the block may ask one of its own: a trusted sender is
+		// taken off that list first (ADR-0035).
+		setBusy(false);
+		setAsking(null);
 		let blocked = false;
 		if (mayBlock && block) {
 			try {
-				await blockSender.mutateAsync({ mailboxId, sender: address, kind: "address" });
-				blocked = true;
+				blocked = await blockSender(address, "address");
 			} catch {
 				toasts.add({ title: t("The sender could not be blocked."), variant: "error" });
 			}
 		}
-		setBusy(false);
-		setAsking(null);
 		invalidate(mailboxId);
 		toasts.add({
 			title: t("Reported as phishing and moved to Spam."),

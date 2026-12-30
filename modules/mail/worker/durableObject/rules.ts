@@ -33,12 +33,15 @@ import {
 	shownRule,
 } from "../../shared/rules";
 import { placeOfArrival } from "../../shared/snooze";
+import { trustedFor } from "../../shared/trusted-senders";
+import { provenDomainOf } from "../lib/original";
 import * as alarm from "./alarm";
 import * as autoReply from "./auto-reply";
 import * as identity from "./identity";
 import * as mute from "./mute";
 import * as originals from "./originals";
 import * as snooze from "./snooze";
+import * as trustedSenders from "./trusted-senders";
 
 interface Storage {
 	sql: SqlStorage;
@@ -118,11 +121,12 @@ export function replace(
 	});
 }
 
-export type Blocked = { blocked: BlockedSender; made: boolean } | "limit";
+export type Blocked = { blocked: BlockedSender; made: boolean } | "limit" | "trusted";
 
 /**
  * Blocks a sender (decision 4): a rule of its own kind. `sender` is an address or `@domain`
- * as `blockedSenderOf` gives it. Blocking one that is blocked changes nothing.
+ * as `blockedSenderOf` gives it. Blocking one that is blocked changes nothing. An address that
+ * is a trusted sender is refused (ADR-0035, decision 4): it is taken off that list first.
  */
 export function block(storage: Storage, sender: string, by: string, now: number): Blocked {
 	const { sql } = storage;
@@ -133,6 +137,7 @@ export function block(storage: Storage, sender: string, by: string, now: number)
 		if (held !== undefined) {
 			return { blocked: { sender: held.sender, created_at: held.set_at }, made: false };
 		}
+		if (trustedSenders.holds(sql, sender)) return "trusted";
 		const count = Number(
 			[...sql.exec(`SELECT COUNT(*) AS n FROM rules WHERE kind = 'block'`)][0]?.n ?? 0,
 		);
@@ -164,6 +169,7 @@ const INBOX: Outcome = {
 	starred: false,
 	labels: [],
 	blocked: false,
+	trusted: false,
 	matched: 0,
 	skipped: 0,
 };
@@ -171,13 +177,21 @@ const INBOX: Outcome = {
 /**
  * What the rules decide for a message with these facts. Never throws: when the rules cannot
  * be read the message goes to the Inbox, and the failure is logged without a word of it.
+ * `proven` is the domain the platform proved for the message, or `null` (ADR-0035).
  */
-export function outcomeFor(sql: SqlStorage, facts: MessageFacts, mailbox: string): Outcome {
+export function outcomeFor(
+	sql: SqlStorage,
+	facts: MessageFacts,
+	mailbox: string,
+	proven: string | null,
+): Outcome {
 	try {
+		const trusted = trustedSenders.list(sql).map((one) => one.sender);
 		const outcome = evaluate(
 			blockedOf(sql).map((one) => one.sender),
 			storedFilters(sql).map((one) => one.body),
 			facts,
+			trustedFor(trusted, facts.from, proven),
 		);
 		if (outcome.skipped > 0) log.warn("rules.skipped", { mailbox, skipped: outcome.skipped });
 		return outcome;
@@ -285,7 +299,12 @@ export async function file(
 	const own = identity.ownAddress(ctx);
 	const addresses = addressesOfArrival(own, filed);
 	const quiet = quietOf(storage.sql, filed, id, mailbox, addresses);
-	const ruled = outcomeFor(storage.sql, facts, mailbox);
+	// Only a message that was read has a `From`: the envelope sender of any other proves nothing.
+	const proven =
+		filed.kind === "parsed" && filed.facts !== undefined
+			? provenDomainOf(filed.auth_results, filed.email.raw_headers)
+			: null;
+	const ruled = outcomeFor(storage.sql, facts, mailbox, proven);
 	const outcome = { ...ruled, place: placeOfArrival(ruled.place, quiet.muted, quiet.direct) };
 	const stored = originals.fileArrival(storage, id, filed, now, { ...outcome, muted: quiet.muted });
 	if (stored === "filed" && quiet.conversation !== null && outcome.place === "inbox") {
@@ -298,8 +317,8 @@ export async function file(
 			log.error("snooze.not_woken", { mailbox, ...errorFields(error) });
 		}
 	}
-	const result: Filing =
-		stored === "filed" && (outcome.blocked || outcome.place !== "inbox") ? "filed_away" : stored;
+	const away = outcome.place !== "inbox" || (outcome.blocked && !outcome.trusted);
+	const result: Filing = stored === "filed" && away ? "filed_away" : stored;
 	// Only a message that was read can be answered: of any other nothing is known.
 	if (stored !== "filed" || filed.kind !== "parsed" || filed.facts === undefined) return result;
 	try {

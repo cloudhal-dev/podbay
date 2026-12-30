@@ -166,6 +166,7 @@ describe("actions (decision 3) and the order of rules (decision 5)", () => {
 			starred: false,
 			labels: [],
 			blocked: false,
+			trusted: false,
 			matched: 0,
 			skipped: 0,
 		});

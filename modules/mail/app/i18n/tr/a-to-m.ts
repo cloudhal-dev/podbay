@@ -33,10 +33,14 @@ export const trAtoM: Readonly<Record<string, string>> = {
 		"Bir posta kutusunun en çok {filters} filtresi olabilir.",
 	"A mailbox shows images always for at most {images} senders.":
 		"Bir posta kutusu en çok {images} gönderenin görsellerini her zaman gösterebilir.",
+	"A mailbox trusts at most {trusted} senders.":
+		"Bir posta kutusu en çok {trusted} gönderene güvenebilir.",
 	"A mailbox with that address already exists.": "Bu adresle bir posta kutusu zaten var.",
 	"A place, such as the inbox": "Gelen Kutusu gibi bir yer",
 	"After a day, written as 2026-01-31": "Bir günden sonra, 2026-01-31 biçiminde",
 	"Add a signature": "İmza ekle",
+	"An address cannot be trusted and blocked. Take it off the other list first.":
+		"Bir adres hem güvenilen hem engellenen olamaz. Önce onu öteki listeden çıkarın.",
 	"An automatic reply that is on needs a message.":
 		"Açık olan bir otomatik yanıtın bir iletisi olmalıdır.",
 	"An export of this mailbox is being made. Wait until it is ready.":
@@ -392,8 +396,12 @@ export const trAtoM: Readonly<Record<string, string>> = {
 	Mail: "Posta",
 	"Mail from a blocked sender goes to Spam when it arrives. Nobody is told that they are blocked. {count} of {limit}.":
 		"Engellenen bir gönderenin postası geldiği anda Spam'e gider. Kimseye engellendiği bildirilmez. {count} / {limit}.",
+	"Mail from these addresses is not sent to Spam for a block of their whole domain. Only mail the receiving platform proved to be from the domain (DMARC) is trusted, so a domain without a DMARC policy never can be. {count} of {limit}.":
+		"Bu adreslerden gelen posta, alan adlarının tamamı engellendi diye Spam'e gitmez. Yalnızca alıcı platformun o alan adından geldiğini kanıtladığı (DMARC) postaya güvenilir; DMARC politikası olmayan bir alan adına bu yüzden hiç güvenilemez. {count} / {limit}.",
 	"Mail from this address will go to Spam when it arrives, for everyone who uses this mailbox. Mail that is already here stays where it is, and the sender is not told.":
 		"Bu adresten gelen posta, bu posta kutusunu kullanan herkes için geldiği anda Spam'e gidecek. Zaten burada olan posta yerinde kalır ve gönderene bildirilmez.",
+	"Mail proven to be from {address} is trusted":
+		"{address} adresinden geldiği kanıtlanan postaya güveniliyor",
 	"Mail sent to this address arrives here.": "Bu adrese gönderilen postalar buraya gelir.",
 	"Mail that arrives from now on is no longer filed by it. No mail is deleted or moved.":
 		"Bundan sonra gelen posta artık bu filtreyle yerine konmaz. Hiçbir posta silinmez ya da taşınmaz.",

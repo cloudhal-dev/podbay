@@ -64,6 +64,8 @@ export const trNtoS: Readonly<Record<string, string>> = {
 		"Bu bağlantıyı {email} adresine gönderin. Bir kez çalışır ve yalnızca şimdi gösterilir.",
 	Sender: "Gönderen",
 	"Sender blocked": "Gönderen engellendi",
+	"Sender no longer trusted": "Gönderen güvenilenlerden çıkarıldı",
+	"Sender trusted": "Gönderen güvenilenlere eklendi",
 	"Sender unblocked": "Gönderenin engeli kaldırıldı",
 	"Set it up": "Kurulumu yapın",
 	"Set the password": "Parolayı belirle",

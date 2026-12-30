@@ -7,6 +7,9 @@
  * - a filter is made in the settings, files mail that arrives from then on, and is deleted;
  * - "Block the sender" on a message sends that sender's next mail to Spam, and unblocking in
  *   the settings ends it;
+ * - "Not spam" offers to trust a sender the platform proved (ADR-0035), to an owner, for one
+ *   message; a trusted sender's proven mail then passes a block of the whole domain, and an
+ *   address is taken off the one list before it goes on the other;
  * - "Filter messages like this" opens a new filter that starts with the sender;
  * - the automatic reply is turned on in the settings, answers a person once in the mailbox's
  *   own name, and stops when it is turned off;
@@ -34,8 +37,20 @@ let sequence = 0;
 const unique = (word: string) => `${word}${Date.now().toString(36)}${++sequence}`;
 
 /** Delivers a message to the mailbox of these tests. `envelope` is who a reply would go to. */
-async function arrives(message: { from: string; subject: string; envelope?: string }) {
+async function arrives(message: {
+	from: string;
+	subject: string;
+	envelope?: string;
+	/** What the platform says of DMARC, for this domain, in the field it puts in front. */
+	dmarc?: { result: "pass" | "fail"; domain: string };
+}) {
+	const { dmarc } = message;
 	const raw = [
+		...(dmarc === undefined
+			? []
+			: [
+					`Authentication-Results: mx.cloudflare.net; dkim=${dmarc.result} header.d=${dmarc.domain}; dmarc=${dmarc.result} header.from=${dmarc.domain} policy.dmarc=none; arc=none`,
+				]),
 		`From: ${message.from}`,
 		`To: ${MAILBOX}`,
 		`Subject: ${message.subject}`,
@@ -79,6 +94,15 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterEach(async ({ page }) => {
+	const list = (await (await page.request.get(api("/trusted-senders"))).json()) as {
+		senders?: { sender: string }[];
+	};
+	for (const one of list.senders ?? []) {
+		await page.request.delete(api("/trusted-senders"), {
+			data: { sender: one.sender },
+			headers: { origin: BASE },
+		});
+	}
 	// What a test made is taken back, so the next starts with a mailbox without rules.
 	const held = (await (await page.request.get(api("/rules"))).json()) as {
 		rules?: unknown[];
@@ -196,6 +220,86 @@ test("blocking the sender of a message sends their next mail to Spam, and unbloc
 	await expect(blocked.getByText("Everyone at blocked.test")).toBeVisible();
 	await arrives({ from: `Someone <other-${word}@blocked.test>`, subject: `${word} fourth` });
 	await expect.poll(() => subjects(page, "spam")).toContain(`${word} fourth`);
+
+	expect(await app.contacted(), "hosts the browser tried to reach").toEqual([]);
+});
+
+test("“Not spam” offers to trust a proven sender, whose mail then passes a block of the domain", async ({
+	page,
+	app,
+}) => {
+	await app.signIn();
+	const word = unique("partner");
+	const domain = "partner.test";
+	const ilse = `ilse-${word}@${domain}`;
+	const pass = { result: "pass", domain } as const;
+	const offer = page.getByText(`Trust mail proven to be from ${ilse}?`);
+	const trust = page.getByRole("button", { name: "Trust", exact: true });
+	const blocking = await page.request.post(api("/blocked-senders"), {
+		data: { sender: domain },
+		headers: { origin: BASE },
+	});
+	expect(blocking.status()).toBe(201);
+	await arrives({ from: `Ilse <${ilse}>`, subject: `${word} proven`, dmarc: pass });
+	const fail = { result: "fail", domain } as const;
+	await arrives({ from: `Ilse <${ilse}>`, subject: `${word} unproven`, dmarc: fail });
+	await expect.poll(() => subjects(page, "spam")).toContain(`${word} proven`);
+	await expect.poll(() => subjects(page, "spam")).toContain(`${word} unproven`);
+
+	// A message nothing is proven about is moved, and nothing is offered.
+	const notSpam = async (subject: string) => {
+		await page.goto(place("spam"));
+		await row(page, subject).click();
+		await page.getByRole("button", { name: "Not spam" }).first().click();
+		await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+	};
+	await notSpam(`${word} unproven`);
+	await expect(offer).toHaveCount(0);
+	await expect(trust).toHaveCount(0);
+
+	// The proven one offers it beside Undo, and taking it says what is trusted.
+	await notSpam(`${word} proven`);
+	await expect(offer).toBeVisible();
+	await trust.click();
+	await expect(page.getByText(`Mail proven to be from ${ilse} is trusted`)).toBeVisible();
+
+	// Her proven mail reaches the Inbox though her domain is blocked; what is not proven does not.
+	await arrives({ from: `Ilse <${ilse}>`, subject: `${word} next`, dmarc: pass });
+	await arrives({ from: `Ilse <${ilse}>`, subject: `${word} forged`, dmarc: fail });
+	await expect.poll(() => subjects(page, "inbox")).toContain(`${word} next`);
+	await expect.poll(() => subjects(page, "spam")).toContain(`${word} forged`);
+
+	// The settings list her. Blocking her address asks to take her off that list first.
+	await page.goto(settings("filters"));
+	const trusted = page.getByRole("region", { name: "Trusted senders" });
+	const blocked = page.getByRole("region", { name: "Blocked senders" });
+	await expect(trusted.getByText(ilse)).toBeVisible();
+	const block = async () => {
+		await blocked.getByLabel("An address or a domain").fill(ilse);
+		await blocked.getByRole("button", { name: "Block", exact: true }).click();
+	};
+	const asking = page.getByRole("alertdialog", { name: `Stop trusting ${ilse} and block it?` });
+	await block();
+	await asking.getByRole("button", { name: "Cancel" }).click();
+	await expect(trusted.getByText(ilse)).toBeVisible();
+	await block();
+	await asking.getByRole("button", { name: "Stop trusting and block" }).click();
+	await expect(blocked.getByText(ilse)).toBeVisible();
+	await expect(trusted.getByText("This mailbox trusts no sender.")).toBeVisible();
+
+	// The other way round the app asks as well; then she is taken off with Remove.
+	await arrives({ from: `Ilse <${ilse}>`, subject: `${word} again`, dmarc: pass });
+	await expect.poll(() => subjects(page, "spam")).toContain(`${word} again`);
+	await notSpam(`${word} again`);
+	await expect(offer).toBeVisible();
+	await trust.click();
+	const unblocking = page.getByRole("alertdialog", { name: `Unblock ${ilse} and trust it?` });
+	await unblocking.getByRole("button", { name: "Unblock and trust" }).click();
+	await expect(page.getByText(`Mail proven to be from ${ilse} is trusted`)).toBeVisible();
+	await page.goto(settings("filters"));
+	await expect(blocked.getByText(ilse)).toHaveCount(0);
+	await trusted.getByRole("button", { name: "Remove" }).click();
+	await expect(trusted.getByText("This mailbox trusts no sender.")).toBeVisible();
 
 	expect(await app.contacted(), "hosts the browser tried to reach").toEqual([]);
 });

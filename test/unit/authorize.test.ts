@@ -233,6 +233,9 @@ describe("route table", () => {
 			"GET /api/v1/mailboxes/:mailboxId/image-senders mailbox.read",
 			"POST /api/v1/mailboxes/:mailboxId/image-senders mailbox.manage",
 			"DELETE /api/v1/mailboxes/:mailboxId/image-senders mailbox.manage",
+			"GET /api/v1/mailboxes/:mailboxId/trusted-senders mailbox.read",
+			"POST /api/v1/mailboxes/:mailboxId/trusted-senders mailbox.manage",
+			"DELETE /api/v1/mailboxes/:mailboxId/trusted-senders mailbox.manage",
 		]);
 	});
 

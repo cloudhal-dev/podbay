@@ -46,7 +46,8 @@ import type { AttachmentData, EmailData, GetEmailsOptions } from "./shapes";
 import * as snooze from "./snooze";
 import * as storing from "./storing";
 import * as submissions from "./submissions";
-import { threadOf, threadOfReferences, threadOfSubject } from "./threads";
+import { messagesOf, threadOf, threadOfReferences, threadOfSubject } from "./threads";
+import * as trustedSenders from "./trusted-senders";
 
 /** What a method answers for a message that waits to leave: nothing else changes it. */
 const SCHEDULED = "scheduled" as const;
@@ -243,42 +244,7 @@ export class MailboxDO extends DurableObject<Env> {
 
 	/** A thread's messages with their bodies and files, in two queries rather than one a message. */
 	async getThreadEmails(threadId: string) {
-		const emailRows = [
-			...this.ctx.storage.sql.exec(
-				`SELECT * FROM emails WHERE thread_id = ?1 ORDER BY date ASC`,
-				threadId,
-			),
-		];
-
-		if (emailRows.length === 0) return [];
-
-		const emailIds = emailRows.map((e) => e.id as string);
-
-		// Batch-fetch all attachments for the thread in a single query
-		const placeholders = emailIds.map((_, i) => `?${i + 1}`).join(",");
-		const attachmentRows = [
-			...this.ctx.storage.sql.exec(
-				`SELECT * FROM attachments WHERE email_id IN (${placeholders}) AND uploading_since IS NULL`,
-				...emailIds,
-			),
-		];
-
-		// Group attachments by email_id
-		const attachmentsByEmail = new Map<string, Record<string, SqlStorageValue>[]>();
-		for (const att of attachmentRows) {
-			const emailId = String(att.email_id);
-			const list = attachmentsByEmail.get(emailId) || [];
-			list.push(att);
-			attachmentsByEmail.set(emailId, list);
-		}
-
-		const list = emailRows.map((email) => ({
-			...originals.shownMessage(email),
-			read: !!email.read,
-			starred: !!email.starred,
-			attachments: attachmentsByEmail.get(String(email.id)) || [],
-		}));
-		return this.#shown(list);
+		return this.#shown(messagesOf(this.ctx.storage.sql, threadId));
 	}
 
 	async updateEmail(id: string, { read, starred }: { read?: boolean; starred?: boolean }) {
@@ -518,6 +484,20 @@ export class MailboxDO extends DurableObject<Env> {
 	}
 	async removeImageSender(sender: string) {
 		return imageSenders.remove(this.ctx.storage.sql, sender);
+	}
+	// The addresses whose proven mail is trusted (ADR-0035, ./trusted-senders): no tool's either.
+	async getTrustedSenders() {
+		return trustedSenders.list(this.ctx.storage.sql);
+	}
+	async addTrustedSender(sender: string, by: string) {
+		return trustedSenders.add(this.ctx.storage, sender, by, Date.now());
+	}
+	async removeTrustedSender(sender: string) {
+		return trustedSenders.remove(this.ctx.storage.sql, sender);
+	}
+	/** The sender of a message the platform proved, for the offer after "Not spam" (decision 6). */
+	async provenSender(emailId: string) {
+		return trustedSenders.provenSender(this.ctx.storage.sql, emailId);
 	}
 
 	// ── Snooze and mute (ADR-0010, ./snooze, ./mute) ───────────────

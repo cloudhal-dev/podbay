@@ -283,6 +283,11 @@ export const ROUTE_TABLE: readonly RouteEntry[] = [
 	{ method: "GET", path: `${M}/image-senders`, right: "mailbox.read" },
 	{ method: "POST", path: `${M}/image-senders`, right: "mailbox.manage" },
 	{ method: "DELETE", path: `${M}/image-senders`, right: "mailbox.manage" },
+	// Trusted senders (ADR-0035, decision 7): as blocked senders, since in a shared mailbox the
+	// list decides where everyone's mail goes.
+	{ method: "GET", path: `${M}/trusted-senders`, right: "mailbox.read" },
+	{ method: "POST", path: `${M}/trusted-senders`, right: "mailbox.manage" },
+	{ method: "DELETE", path: `${M}/trusted-senders`, right: "mailbox.manage" },
 ];
 
 /** The table entry of a matched route, or undefined when the route is not in the table. */
