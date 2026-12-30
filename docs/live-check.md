@@ -134,6 +134,12 @@ Each entry: the date, the step or line of section 4, what was done, what was see
 - The app that is served is the one that was built: the page, and 17 files compared three times. In a first comparison, right after the deploy, one small file (`pictures-BlGZ8sUw.js`) came back different. What came back was not kept, so the cause is not known; it was the same as the built one in the seven readings after that.
 - Signed in, the home page showed three links to mailboxes, each with an id and none with an address. The test mailbox opened from its link under its id, and none of the 21 requests the page had made by then has an address in it.
 
+**2026-12-29, main deployed a fifth time** (version `5d934db8`, commit `d182b63`, whose CI was green; before it `c300f4f7`):
+- No migration and no change of configuration. The `email` handler writes no log line itself since then (#282): it hands each to the Worker's own entrypoint, as the temporary Worker below did.
+- The page, sign-in and `/api/health` answered 200 on each of 14 requests over about a minute, with the schema the code expects; a mailbox without a session answered 401. The page and all 17 files that are served are the ones that were built.
+- A message sent from `test1@cloudhal.dev` in the app was in the inbox of `test2@cloudhal.dev` when it was opened less than a minute later. The six lines this version wrote around it (`live.opened`, `live.gone`, `send.left`, `inbound.queued`) were opened: none holds an address, and none was written in the event of the `email` handler.
+- **Not seen at this version:** a line of an arrival that fails, which is what the entrypoint is for. The temporary Worker below showed what such a line carries.
+
 **2026-12-29, what a line carries while mail arrives** (#282; with the lead's yes, a temporary Worker `podbay-log-check` with an address of its own, `logcheck@cloudhal.dev`, the log settings of Podbay and the same way of handing a line over; Podbay itself was not changed):
 - Two messages were sent to it from `test1@cloudhal.dev` in the app. The second one's subject made the handler throw. Ten lines were written, and each was opened.
 - **A line written in the `email` handler** (four of them) carries the recipient and the envelope sender, the sender twice. For mail from Cloudflare's own sending service that sender is a bounce address; for other mail it is the address the sending server gives.
