@@ -22,7 +22,7 @@ catalog:
   "@ai-sdk/react": 4.0.216
   # Starlight 0.43 brings @astrojs/markdown-satteri 0.4, and from 8.2 @astrojs/mdx asks for 0.5:
   # this is its newest version that fits. It moves when Starlight takes 0.5.
-  "@astrojs/mdx": 8.1.6
+  "@astrojs/mdx": 8.2.1
   "@astrojs/starlight": 0.43.4
   "@better-auth/passkey": 1.7.32
   "@biomejs/biome": 2.6.12
