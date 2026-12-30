@@ -185,17 +185,18 @@ export function authenticationOf(stored: string | null | undefined): Authenticat
 }
 
 /**
- * How a statement begins when it proves something: the platform's identifier, then nothing but
- * DKIM and ARC results, then `dmarc=pass header.from=<domain>`. The SPF results, whose comments
- * hold the envelope sender as the sender wrote it, stand after that in every field seen
- * (docs/cloudflare/ledger.json), and nothing after it can change what this says. What comes
- * before holds a signature's domain and selector, the sender's words too: so no value and no
- * comment there may hold a bracket, a quote inside it, a backslash or a semicolon, by which a
- * comment could be closed early or the platform's own result be swallowed by one.
+ * How a statement begins when it proves something: the identifier, which `statementIn` compared
+ * with the platform's before anything gets here, then nothing but DKIM and ARC results, then
+ * `dmarc=pass header.from=<domain>`. The SPF results, whose comments hold the envelope sender as
+ * the sender wrote it, stand after that in every field seen (docs/cloudflare/ledger.json), and
+ * nothing after it can change what this says. What comes before holds a signature's domain and
+ * selector, the sender's words too: so no value and no comment there may hold a bracket, a quote
+ * inside it, a backslash or a semicolon, by which a comment could be closed early or the
+ * platform's own result be swallowed by one.
  */
 const PROOF = new RegExp(
 	[
-		`^${PLATFORM_IDENTIFIER.replaceAll(".", "\\.")}(?:\\s+\\d+)?\\s*;`,
+		String.raw`^[^\s;]+(?:\s+\d+)?\s*;`,
 		String.raw`(?:\s*(?:dkim|arc)=[a-z]+(?:\s+\([^()"\\;]*\))?(?:\s+[a-z.-]+=(?:[^\s()"\\;]+|"[^()"\\;]*"))*\s*;)*`,
 		String.raw`\s*dmarc=pass\s+header\.from=([A-Za-z0-9.-]+)(?=[\s;]|$)`,
 	].join(""),
