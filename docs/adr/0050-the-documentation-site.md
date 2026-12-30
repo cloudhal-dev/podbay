@@ -64,6 +64,7 @@ Option D.
 ## Consequences
 
 - Two packages of the site are to be looked at with every update: Starlight is a 0.x package (a dated exception in `package.json`), and `@astrojs/mdx` is held at the newest version that fits the Markdown processor Starlight brings.
+- `svgo`, which Astro brings, names versions of `css-select` and `css-what` with known vulnerabilities, and no newer Astro or `svgo` mends that. Both are forced to the mended versions (`overrides` in `pnpm-workspace.yaml`, which the pins check reads and allows only as "catalog:"), until `svgo` moves on.
 - A push that changes documents does not change the site until someone publishes.
 - Attaching the hostname makes a DNS record and a certificate, and the certificate's name is in public logs. Taking the site down leaves the certificate, which is removed by hand.
 

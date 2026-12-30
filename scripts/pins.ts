@@ -45,7 +45,10 @@ export function allPins(workspace: Workspace): [string, string][] {
 export function checkPins(workspace: Workspace, packages: ReadonlyMap<string, Manifest>): string[] {
 	const problems: string[] = [];
 	const names = new Set([...packages.values()].map((one) => one.name).filter(Boolean));
-	const used = new Set<string>();
+	const used = new Set<string>(workspace.overrides);
+	for (const name of used) {
+		if (!(name in workspace.catalog)) problems.push(`overrides: ${name} is not in the catalog`);
+	}
 	for (const [dir, manifest] of packages) {
 		for (const field of FIELDS) {
 			for (const [name, spec] of Object.entries(manifest[field] ?? {})) {
