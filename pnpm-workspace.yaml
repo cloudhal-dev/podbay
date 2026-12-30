@@ -35,7 +35,7 @@ catalog:
   "@phosphor-icons/react": 2.1.10
   "@playwright/test": 1.66.0
   "@tailwindcss/vite": 4.3.5
-  "@tanstack/react-query": 5.108.9
+  "@tanstack/react-query": 5.109.0
   "@tanstack/react-router": 1.172.1
   "@tiptap/extension-color": 3.35.3
   "@tiptap/extension-highlight": 3.35.3
