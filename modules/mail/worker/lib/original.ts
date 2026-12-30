@@ -108,7 +108,10 @@ function withoutComments(part: string): string {
  * never closes), or the identifier is not exactly the platform's, nothing is kept.
  */
 export function platformStatement(headers: Headers | undefined): string | null {
-	const value = headers?.get("authentication-results") ?? null;
+	return statementIn(headers?.get("authentication-results") ?? null);
+}
+
+function statementIn(value: string | null): string | null {
 	if (value === null) return null;
 	const whole = scanPlain(value);
 	if (whole.unclosedFrom !== null) return null;
@@ -179,6 +182,74 @@ export function authenticationOf(stored: string | null | undefined): Authenticat
 	// quoted string that never closed.
 	const whole = cut === null && stored.length < AUTH_RESULTS_MAX;
 	return { identifier, results, whole };
+}
+
+/**
+ * How a statement begins when it proves something: the identifier, which `statementIn` compared
+ * with the platform's before anything gets here, then nothing but DKIM and ARC results, then
+ * `dmarc=pass header.from=<domain>`. The SPF results, whose comments hold the envelope sender as
+ * the sender wrote it, stand after that in every field seen (docs/cloudflare/ledger.json), and
+ * nothing after it can change what this says. What comes before holds a signature's domain and
+ * selector, the sender's words too: so no value and no comment there may hold a bracket, a quote
+ * inside it, a backslash or a semicolon, by which a comment could be closed early or the
+ * platform's own result be swallowed by one.
+ */
+const PROOF = new RegExp(
+	[
+		String.raw`^[^\s;]+(?:\s+\d+)?\s*;`,
+		String.raw`(?:\s*(?:dkim|arc)=[a-z]+(?:\s+\([^()"\\;]*\))?(?:\s+[a-z.-]+=(?:[^\s()"\\;]+|"[^()"\\;]*"))*\s*;)*`,
+		String.raw`\s*dmarc=pass\s+header\.from=([A-Za-z0-9.-]+)(?=[\s;]|$)`,
+	].join(""),
+);
+
+/**
+ * The domain one statement of the platform says passed DMARC, or `null`. This is asked before
+ * something is decided by it (ADR-0035), so it is stricter than `authenticationOf`, which only
+ * shows what is written: the field is read to its end, begins as `PROOF` says, has one DMARC
+ * result and no other, and names one domain in it. Where the platform's words and a sender's
+ * cannot be told apart, nothing is proven.
+ */
+function provenDomainIn(statement: string | null): string | null {
+	const proof = statement === null ? null : PROOF.exec(statement);
+	if (statement === null || proof === null) return null;
+	// Podbay cut the field here, so the domain may be the start of a longer one.
+	if (proof[0].length >= AUTH_RESULTS_MAX) return null;
+	const { mask, unclosedFrom } = scanPlain(statement);
+	if (unclosedFrom !== null) return null;
+	const found = splitPlain(statement, mask, ";")
+		.map(withoutComments)
+		.filter((part) => /^dmarc\s*=/i.test(part));
+	if (found.length !== 1 || found[0]?.split(/\sheader\.from\s*=/i).length !== 2) return null;
+	return proof[1]?.toLowerCase() ?? null;
+}
+
+/**
+ * The domain the platform proved for a message by DMARC, or `null` when it proved none
+ * (ADR-0035, decision 2). Two readings of the platform's field must say the same:
+ *
+ * - `kept`, the statement taken from `message.headers` when the message arrived (ADR-0015,
+ *   decision 18);
+ * - the first `Authentication-Results` field of the message itself, from `rawHeaders`: the list
+ *   of header fields the parser found, in their order, as the row keeps it. The platform's page
+ *   asks for this one before anything is decided, because `headers` joins fields of one name
+ *   into one text (docs/cloudflare/ledger.json, `runtime.email.authentication_results`). A
+ *   later field is never looked at.
+ */
+export function provenDomainOf(kept: unknown, rawHeaders: unknown): string | null {
+	if (typeof kept !== "string" || typeof rawHeaders !== "string") return null;
+	let fields: unknown;
+	try {
+		fields = JSON.parse(rawHeaders);
+	} catch {
+		return null;
+	}
+	if (!Array.isArray(fields)) return null;
+	const first = (fields as ({ key?: unknown; value?: unknown } | null)[]).find(
+		(field) => field?.key === "authentication-results",
+	);
+	if (typeof first?.value !== "string") return null;
+	const proven = provenDomainIn(statementIn(kept));
+	return proven !== null && proven === provenDomainIn(statementIn(first.value)) ? proven : null;
 }
 
 // ── The first bytes of an original as text (decision 14) ──

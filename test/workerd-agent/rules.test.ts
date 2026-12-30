@@ -9,8 +9,9 @@
  * - the environment the tools run with cannot reach the methods of the mailbox that hold the
  *   rules, nor the ones by which mail arrives: filing an arrival is what the automatic reply
  *   answers, so a tool that could file one could make the mailbox send;
- * - nor the addresses whose remote images are shown (ADR-0021, decision 12);
- * - a program's key opens none of the nine routes.
+ * - nor the addresses whose remote images are shown (ADR-0021, decision 12), nor the trusted
+ *   senders and what the platform proved about a message's sender (ADR-0035, decision 10);
+ * - a program's key opens none of the twelve routes.
  *
  * No test here calls a model, and the send binding is the test's own.
  */
@@ -40,7 +41,7 @@ import { type FakeSender, fakeSender, inMailbox, letLeave } from "../workerd/sen
 
 const MAILBOX = "ruled@example.com";
 const M = `/api/v1/mailboxes/{${MAILBOX}}`;
-const ABOUT_RULES = /rule|filter|block|auto.?reply|vacation|away|respond/i;
+const ABOUT_RULES = /rule|filter|block|trust|proven|auto.?reply|vacation|away|respond/i;
 
 const owner = new Browser();
 let token = "";
@@ -96,6 +97,7 @@ describe("the environment the tools run with", () => {
 	it("cannot reach the rules of a mailbox, nor file an arrival", async () => {
 		expect([...RULE_METHODS].sort()).toEqual([
 			"addImageSender",
+			"addTrustedSender",
 			"arrivalOf",
 			"arrived",
 			"beginArrival",
@@ -108,7 +110,10 @@ describe("the environment the tools run with", () => {
 			"getAutoReply",
 			"getImageSenders",
 			"getRules",
+			"getTrustedSenders",
+			"provenSender",
 			"removeImageSender",
+			"removeTrustedSender",
 			"reportPhishing",
 			"setAutoReply",
 			"setRules",
@@ -118,7 +123,8 @@ describe("the environment the tools run with", () => {
 		await inMailbox(MAILBOX, (sql) =>
 			sql.exec(
 				`INSERT INTO rules (id, kind, position, sender, body, set_at, set_by)
-				 VALUES ('img_listed', 'images', 0, 'listed@elsewhere.test', '{}', '2026-11-29T00:00:00.000Z', 'owner')`,
+				 VALUES ('img_listed', 'images', 0, 'listed@elsewhere.test', '{}', '2026-11-29T00:00:00.000Z', 'owner'),
+				        ('tru_listed', 'trusted', 0, 'trusted@elsewhere.test', '{}', '2026-12-31T00:00:00.000Z', 'owner')`,
 			),
 		);
 		const before = { rules: await rulesOf(), mail: await mailOf() };
@@ -194,6 +200,11 @@ describe("the environment the tools run with", () => {
 				["getImageSenders", handle.getImageSenders?.()],
 				["addImageSender", handle.addImageSender?.("tracker@elsewhere.test", "a-tool")],
 				["removeImageSender", handle.removeImageSender?.("listed@elsewhere.test")],
+				// ADR-0035, decision 10: the trusted senders.
+				["getTrustedSenders", handle.getTrustedSenders?.()],
+				["addTrustedSender", handle.addTrustedSender?.("friend@elsewhere.test", "a-tool")],
+				["removeTrustedSender", handle.removeTrustedSender?.("trusted@elsewhere.test")],
+				["provenSender", handle.provenSender?.("any-message")],
 				// ADR-0034, decision 11: reporting phishing and taking the mark off.
 				["reportPhishing", handle.reportPhishing?.("any-message", "a-tool")],
 				["clearPhishing", handle.clearPhishing?.("any-message")],
@@ -209,7 +220,9 @@ describe("the environment the tools run with", () => {
 		expect({ rules: await rulesOf(), mail: await mailOf() }).toEqual(before);
 		expect(await inMailbox(MAILBOX, (sql) => [...sql.exec(`SELECT * FROM arrivals`)])).toEqual([]);
 		expect(fake.calls).toHaveLength(0);
-		await inMailbox(MAILBOX, (sql) => sql.exec(`DELETE FROM rules WHERE kind = 'images'`));
+		await inMailbox(MAILBOX, (sql) =>
+			sql.exec(`DELETE FROM rules WHERE kind IN ('images', 'trusted')`),
+		);
 	});
 
 	it("control: the mailbox's own handle has those methods, and filing an arrival is answered", async () => {
@@ -220,6 +233,12 @@ describe("the environment the tools run with", () => {
 		});
 		expect(await real.getImageSenders?.()).toMatchObject([{ sender: "asker@elsewhere.test" }]);
 		expect(await real.removeImageSender?.("asker@elsewhere.test")).toBe(true);
+		expect(await real.addTrustedSender?.("asker@elsewhere.test", "the-owner")).toMatchObject({
+			made: true,
+		});
+		expect(await real.getTrustedSenders?.()).toMatchObject([{ sender: "asker@elsewhere.test" }]);
+		expect(await real.provenSender?.("no-such-message")).toBeNull();
+		expect(await real.removeTrustedSender?.("asker@elsewhere.test")).toBe(true);
 		expect(await real.getAutoReply?.()).toMatchObject({ reply: { isEnabled: true } });
 		// The handler hands the instance's limit with it (ADR-0027): here the Free plan's.
 		await real.beginArrival?.(
@@ -262,7 +281,7 @@ describe("the environment the tools run with", () => {
 });
 
 describe("a program's key", () => {
-	it("opens none of the routes of the rules or of the image senders, with or without the app's origin", async () => {
+	it("opens none of the routes of the rules or of the lists of senders, with or without the app's origin", async () => {
 		const routes: [string, string][] = [
 			["GET", `${M}/rules`],
 			["PUT", `${M}/rules`],
@@ -273,6 +292,9 @@ describe("a program's key", () => {
 			["GET", `${M}/image-senders`],
 			["POST", `${M}/image-senders`],
 			["DELETE", `${M}/image-senders`],
+			["GET", `${M}/trusted-senders`],
+			["POST", `${M}/trusted-senders`],
+			["DELETE", `${M}/trusted-senders`],
 		];
 		for (const [method, path] of routes) {
 			for (const origin of [ORIGIN, undefined]) {

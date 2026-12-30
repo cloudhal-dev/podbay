@@ -8,6 +8,7 @@ import type {
 	ImageSendersAnswer,
 	Rule,
 	RulesAnswer,
+	TrustedSendersAnswer,
 } from "../../shared/index";
 import api from "../services/api";
 import { queryKeys } from "./keys";
@@ -36,20 +37,56 @@ export function useSaveRules() {
 	});
 }
 
-export function useBlockSender() {
+/** A sender for one of two lists; `offOther` takes it off the other one first (ADR-0035). */
+interface ForOneList {
+	mailboxId: string;
+	sender: string;
+	offOther?: boolean;
+}
+
+/** Both lists are read again, whatever became of it: one may have changed and not the other. */
+function useOneList<T extends ForOneList>(change: (asked: T) => Promise<unknown>) {
 	const client = useQueryClient();
 	return useMutation({
-		mutationFn: ({
-			mailboxId,
-			sender,
-			kind,
-		}: {
-			mailboxId: string;
-			sender: string;
-			kind?: "address" | "domain";
-		}) => api.blockSender(mailboxId, sender, kind),
-		onSuccess: (_data, { mailboxId }) =>
-			client.invalidateQueries({ queryKey: queryKeys.rules.list(mailboxId), exact: true }),
+		mutationFn: change,
+		onSettled: (_data, _error, { mailboxId }) =>
+			Promise.all([
+				client.invalidateQueries({ queryKey: queryKeys.rules.list(mailboxId), exact: true }),
+				client.invalidateQueries({ queryKey: queryKeys.rules.trustedSenders(mailboxId) }),
+			]),
+	});
+}
+
+export const useBlockSender = () =>
+	useOneList(
+		async ({ mailboxId, sender, kind, offOther }: ForOneList & { kind?: "address" | "domain" }) => {
+			if (offOther) await api.removeTrustedSender(mailboxId, sender);
+			await api.blockSender(mailboxId, sender, kind);
+		},
+	);
+
+/** Puts an address on the trusted senders of a mailbox (ADR-0035). */
+export const useTrustSender = () =>
+	useOneList(async ({ mailboxId, sender, offOther }: ForOneList) => {
+		if (offOther) await api.unblockSender(mailboxId, sender);
+		try {
+			await api.addTrustedSender(mailboxId, sender);
+		} catch (caught) {
+			// Not trusted after all: a block that was taken off for it goes back on.
+			if (offOther) await api.blockSender(mailboxId, sender, "address");
+			throw caught;
+		}
+	});
+
+/** Takes an address off them. */
+export const useRemoveTrustedSender = () =>
+	useOneList(({ mailboxId, sender }: ForOneList) => api.removeTrustedSender(mailboxId, sender));
+
+/** The addresses whose proven mail the mailbox trusts (ADR-0035). */
+export function useTrustedSenders(mailboxId: string) {
+	return useQuery<TrustedSendersAnswer>({
+		queryKey: queryKeys.rules.trustedSenders(mailboxId),
+		queryFn: () => api.getTrustedSenders(mailboxId),
 	});
 }
 

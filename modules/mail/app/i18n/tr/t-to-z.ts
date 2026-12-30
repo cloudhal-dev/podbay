@@ -105,6 +105,7 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"The sender contains {value}": "Gönderen şunu içeriyor: {value}",
 	"The sender could not be blocked.": "Gönderen engellenemedi.",
 	"The sender could not be taken off the list.": "Gönderen listeden çıkarılamadı.",
+	"The sender could not be trusted.": "Gönderen, güvenilen gönderenlere eklenemedi.",
 	"The sender could not be unblocked": "Gönderenin engeli kaldırılamadı",
 	"The sender is {value}": "Gönderen: {value}",
 	"The settings were changed in the meantime. Try again.":
@@ -131,6 +132,10 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"They will be gone from this mailbox for good. This cannot be undone.":
 		"Bu posta kutusundan tümüyle silinirler. Bu işlem geri alınamaz.",
 	"Thinking...": "Düşünüyor...",
+	"This address is a trusted sender. A sender is never both blocked and trusted.":
+		"Bu adres güvenilen bir gönderen. Bir gönderen aynı anda hem engellenen hem güvenilen olamaz.",
+	"This address is blocked. A sender is never both blocked and trusted.":
+		"Bu adres engelli. Bir gönderen aynı anda hem engellenen hem güvenilen olamaz.",
 	"This attachment can do harm when opened. It is downloaded only when you ask for it.":
 		"Bu ek açıldığında zarar verebilir. Yalnızca siz istediğinizde indirilir.",
 	"This browser does not allow notifications for Podbay. Allow them in the browser's settings for this site, then choose again.":
@@ -181,6 +186,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"Bu posta kutusu ya da ileti alabileceği kadar etikete sahip.",
 	"This mailbox remembers the addresses mail was sent to from it, and offers them to everyone who writes from it while an address is typed. Mail that arrives teaches it nothing.":
 		"Bu posta kutusu, buradan posta gönderilen adresleri hatırlar ve adres yazılırken bunları buradan yazan herkese önerir. Gelen postalardan hiçbir şey öğrenmez.",
+	"This mailbox trusts no sender. It is offered when you say that a message is not spam.":
+		"Bu posta kutusunun güvendiği bir gönderen yok. Bir iletinin spam olmadığını söylediğinizde önerilir.",
 	"This mailbox will no longer offer the addresses it has written to while an address is typed. No mail is deleted, and an address is remembered again when a message is sent to it. This cannot be undone.":
 		"Bu posta kutusu, adres yazılırken daha önce yazdığı adresleri artık önermeyecek. Hiçbir posta silinmez; bir adrese yeniden ileti gönderildiğinde o adres yine hatırlanır. Bu işlem geri alınamaz.",
 	"This message arrived before Podbay kept originals, so it has none. These are the header fields that were stored.":
@@ -199,15 +206,22 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"This screen has no room for a reading pane, so a conversation opens in place of the list.":
 		"Bu ekranda okuma bölmesine yer yok; bu yüzden yazışma listenin yerine açılır.",
 	"This sender is not blocked.": "Bu gönderen engelli değil.",
+	"This sender is not trusted.": "Bu gönderen güvenilen bir gönderen değil.",
 	"This signature is too long to save.": "Bu imza kaydedilemeyecek kadar uzun.",
 	"This was taken back and does not run again.": "Bu geri alındı ve yeniden çalışmaz.",
 	To: "Kime",
 	"Toggle agent panel": "Asistan panelini aç ya da kapat",
 	"Trash is empty": "Çöp Kutusu boş",
+	Trust: "Güven",
+	"Trust mail proven to be from {address}?":
+		"{address} adresinden geldiği kanıtlanan postaya güvenilsin mi?",
+	"Trusted senders": "Güvenilen gönderenler",
 	"Type something to search by subject, sender or content.":
 		"Konuya, gönderene ya da içeriğe göre aramak için bir şey yazın.",
 	Unblock: "Engeli kaldır",
+	"Unblock and trust": "Engeli kaldır ve güven",
 	"Unblock the sender": "Gönderenin engelini kaldır",
+	"Unblock {address} and trust it?": "{address} adresinin engeli kaldırılsın ve ona güvenilsin mi?",
 	"Under the list": "Listenin altında",
 	Underline: "Altı çizili",
 	Undo: "Geri al",

@@ -245,6 +245,8 @@ export interface Outcome {
 	labels: string[];
 	/** Whether the sender is blocked. */
 	blocked: boolean;
+	/** Whether the block is of the sender's domain, and the message is from a trusted sender. */
+	trusted: boolean;
 	/** Rules that matched. */
 	matched: number;
 	/** Rules that could not be evaluated: skipped, and counted. */
@@ -372,11 +374,18 @@ export function shownRule(id: string, body: unknown): Rule | null {
  * What the rules of a mailbox decide for a message (decisions 5 and 6): blocked senders
  * first, then every rule in order. All matching rules apply. It reads nothing but its
  * arguments and never throws: a rule that cannot be evaluated is skipped and counted.
+ *
+ * `trusted` says that the message is from a trusted sender, whose domain the platform proved
+ * (`trustedFor`, ADR-0035). It keeps a block of the sender's whole domain from filing the message
+ * in Spam, and does nothing else: an address that is blocked itself stays blocked, every filter
+ * applies, and the outcome still says `blocked`, so the automatic reply answers nobody it did not
+ * answer before.
  */
 export function evaluate(
 	blocked: readonly string[],
 	rules: readonly unknown[],
 	facts: MessageFacts,
+	trusted = false,
 ): Outcome {
 	const outcome: Outcome = {
 		place: "inbox",
@@ -384,6 +393,7 @@ export function evaluate(
 		starred: false,
 		labels: [],
 		blocked: false,
+		trusted: false,
 		matched: 0,
 		skipped: 0,
 	};
@@ -402,7 +412,8 @@ export function evaluate(
 		};
 		if (isBlocked(blocked, message.from)) {
 			outcome.blocked = true;
-			to("spam");
+			outcome.trusted = trusted && !blocked.includes(message.from);
+			if (!outcome.trusted) to("spam");
 		}
 	} catch {
 		// Facts that are not facts: nothing can be matched, and the message stays in the Inbox.

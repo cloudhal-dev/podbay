@@ -32,6 +32,8 @@ import type {
 	Rule,
 	RulesAnswer,
 	SendAnswer,
+	TrustedSender,
+	TrustedSendersAnswer,
 } from "../../shared/index";
 import type { Template, TemplatesAnswer } from "../../shared/templates";
 import { t } from "../i18n/index";
@@ -476,6 +478,13 @@ export const api = {
 		post<ImageSender>(at`/api/v1/mailboxes/${mailboxId}/image-senders`, { sender }),
 	removeImageSender: (mailboxId: string, sender: string) =>
 		del<void>(at`/api/v1/mailboxes/${mailboxId}/image-senders`, { sender }),
+	// The addresses whose proven mail is trusted (ADR-0035), named in the body as well.
+	getTrustedSenders: (mailboxId: string) =>
+		get<TrustedSendersAnswer>(at`/api/v1/mailboxes/${mailboxId}/trusted-senders`),
+	addTrustedSender: (mailboxId: string, sender: string) =>
+		post<TrustedSender>(at`/api/v1/mailboxes/${mailboxId}/trusted-senders`, { sender }),
+	removeTrustedSender: (mailboxId: string, sender: string) =>
+		del<void>(at`/api/v1/mailboxes/${mailboxId}/trusted-senders`, { sender }),
 
 	// Search: what is searched for is in the body, never in the request's address (ADR-0049).
 	searchEmails: (

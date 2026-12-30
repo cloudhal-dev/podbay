@@ -229,6 +229,18 @@ beforeAll(async () => {
 			})
 		).status,
 	).toBe(204);
+	// Trusted senders (ADR-0035): recorded in the same way.
+	expect(
+		(await as("owner").post(`${M}/trusted-senders`, { sender: "grace@sender.test" })).status,
+	).toBe(201);
+	expect(
+		(
+			await as("owner").fetch(`${M}/trusted-senders`, {
+				method: "DELETE",
+				body: JSON.stringify({ sender: "grace@sender.test" }),
+			})
+		).status,
+	).toBe(204);
 	const reply = await as("owner").fetch(`${M}/auto-reply`, {
 		method: "PUT",
 		body: JSON.stringify({
@@ -355,6 +367,8 @@ describe("what a row says", () => {
 			"mailbox.auto_reply_changed",
 			"mailbox.image_sender_added",
 			"mailbox.image_sender_removed",
+			"mailbox.trusted_sender_added",
+			"mailbox.trusted_sender_removed",
 			"mailbox.bulk",
 			"mailbox.bulk_undone",
 			"mailbox.known_addresses_forgotten",

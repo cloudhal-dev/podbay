@@ -38,6 +38,8 @@ export const KIND_LABEL: Record<AuditKind, string> = {
 	"mailbox.auto_reply_changed": m("Automatic reply changed"),
 	"mailbox.image_sender_added": m("Images always shown for a sender"),
 	"mailbox.image_sender_removed": m("Images no longer always shown for a sender"),
+	"mailbox.trusted_sender_added": m("Sender trusted"),
+	"mailbox.trusted_sender_removed": m("Sender no longer trusted"),
 	"mailbox.phishing_reported": m("Message reported as phishing"),
 	"mailbox.phishing_cleared": m("Phishing mark taken off"),
 	"mailbox.bulk": m("Many conversations changed"),
@@ -180,6 +182,10 @@ export function auditSentence(row: AuditRow): string {
 				by,
 				mailbox,
 			});
+		case "mailbox.trusted_sender_added":
+			return t("{by} made a sender trusted in {mailbox}", { by, mailbox });
+		case "mailbox.trusted_sender_removed":
+			return t("{by} took a sender off the trusted senders of {mailbox}", { by, mailbox });
 		case "mailbox.phishing_reported":
 			return t("{by} reported a message in {mailbox} as phishing", { by, mailbox });
 		case "mailbox.phishing_cleared":

@@ -46,6 +46,8 @@ export const AUDIT_KINDS = [
 	"mailbox.auto_reply_changed",
 	"mailbox.image_sender_added",
 	"mailbox.image_sender_removed",
+	"mailbox.trusted_sender_added",
+	"mailbox.trusted_sender_removed",
 	// A message reported as phishing, and the mark taken off (ADR-0034): the mailbox and the
 	// person, never an address, a subject or the message's id.
 	"mailbox.phishing_reported",

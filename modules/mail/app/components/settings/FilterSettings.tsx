@@ -6,30 +6,39 @@ import { ArrowDownIcon, ArrowUpIcon, PlusIcon } from "@phosphor-icons/react";
 import { useConfirm } from "@podbay/ui/confirm";
 import IconButton from "@podbay/ui/icon-button";
 import { type FormEvent, useState } from "react";
-import { blockedSenderOf, IMAGE_SENDER_LIMIT, RULE_LIMITS, type Rule } from "../../../shared/index";
+import {
+	blockedSenderOf,
+	IMAGE_SENDER_LIMIT,
+	RULE_LIMITS,
+	type Rule,
+	TRUSTED_SENDER_LIMIT,
+} from "../../../shared/index";
+import { useTrust } from "../../hooks/useTrust";
 import { t } from "../../i18n/index";
 import { actionWords, blockedWords, conditionWords } from "../../lib/rule-words";
 import { useLabels } from "../../queries/labels";
 import {
-	useBlockSender,
 	useImageSenders,
 	useRemoveImageSender,
+	useRemoveTrustedSender,
 	useRules,
 	useSaveRules,
+	useTrustedSenders,
 	useUnblockSender,
 } from "../../queries/rules";
 import { refusalWords } from "../../services/api";
 import FilterDialog from "../rules/FilterDialog";
+import SenderList from "./SenderList";
 
 /** A domain that is nobody's, to show what the field takes. It is not a word of any language. */
 const EXAMPLE_DOMAIN = "example.com";
 
 /**
  * The rules of the mailbox for its incoming mail (ADR-0008): its filters, in the order they
- * run, and its blocked senders; and the senders whose remote images it shows (ADR-0021,
- * decision 9), each taken off here. Everyone who reads the mailbox sees them; an owner changes
- * them, because in a shared mailbox a rule decides where everyone's mail goes, and the list of
- * senders what every member's browser contacts.
+ * run, its blocked senders and its trusted senders (ADR-0035, decision 8); and the senders whose
+ * remote images it shows (ADR-0021, decision 9), each taken off here. Everyone who reads the
+ * mailbox sees them; an owner changes them, because in a shared mailbox a rule decides where
+ * everyone's mail goes, and the list of senders what every member's browser contacts.
  */
 export default function FilterSettings({
 	mailboxId,
@@ -42,10 +51,12 @@ export default function FilterSettings({
 	const { data, isError } = useRules(mailboxId);
 	const { data: labels = [] } = useLabels(mailboxId);
 	const saveRules = useSaveRules();
-	const blockSender = useBlockSender();
+	const { block: blockSender, isBlocking } = useTrust(mailboxId);
 	const unblockSender = useUnblockSender();
 	const imageSenders = useImageSenders(mailboxId);
 	const removeImageSender = useRemoveImageSender();
+	const trustedSenders = useTrustedSenders(mailboxId);
+	const removeTrustedSender = useRemoveTrustedSender();
 	const confirm = useConfirm();
 	const toasts = useKumoToastManager();
 	const [editing, setEditing] = useState<Rule | "new" | null>(null);
@@ -54,6 +65,7 @@ export default function FilterSettings({
 	const rules = data?.rules ?? [];
 	const blocked = data?.blocked ?? [];
 	const shownFor = imageSenders.data?.senders ?? [];
+	const trusted = trustedSenders.data?.senders ?? [];
 	const labelName = (id: string) => labels.find((label) => label.id === id)?.name;
 
 	async function save(next: Rule[]) {
@@ -93,8 +105,7 @@ export default function FilterSettings({
 			return;
 		}
 		try {
-			await blockSender.mutateAsync({ mailboxId, sender: wanted });
-			setSender("");
+			if (await blockSender(wanted)) setSender("");
 		} catch {
 			setSenderError(t("The sender could not be blocked."));
 		}
@@ -108,9 +119,10 @@ export default function FilterSettings({
 		}
 	}
 
-	async function stopShowing(one: string) {
+	/** Takes a sender off one of the two lists that are only taken from here. */
+	async function takeOff(from: typeof removeImageSender | typeof removeTrustedSender, one: string) {
 		try {
-			await removeImageSender.mutateAsync({ mailboxId, sender: one });
+			await from.mutateAsync({ mailboxId, sender: one });
 		} catch (caught) {
 			toasts.add({
 				title: refusalWords(caught, t("The sender could not be taken off the list.")),
@@ -234,7 +246,7 @@ export default function FilterSettings({
 						<Button
 							type="submit"
 							variant="secondary"
-							loading={blockSender.isPending}
+							loading={isBlocking}
 							disabled={sender.trim() === "" || blocked.length >= RULE_LIMITS.blocked}
 						>
 							{t("Block")}
@@ -276,49 +288,35 @@ export default function FilterSettings({
 				)}
 			</section>
 
-			<section aria-labelledby="images-heading">
-				<div className="border-b border-kumo-line pb-4">
-					<h3 id="images-heading" className="m-0 text-sm font-semibold text-kumo-default">
-						{t("Images always shown")}
-					</h3>
-					<p className="m-0 mt-1 text-xs text-kumo-subtle">
-						{t(
-							"Remote images in mail from these senders are shown without asking, for everyone who uses this mailbox, except in Spam. Each sender learns when a message is opened, and from which network. {count} of {limit}.",
-							{ count: shownFor.length, limit: IMAGE_SENDER_LIMIT },
-						)}
-					</p>
-				</div>
-				{imageSenders.isError ? (
-					<p role="alert" className="py-8 text-center text-sm text-kumo-danger">
-						{t("The list could not be loaded.")}
-					</p>
-				) : shownFor.length === 0 ? (
-					<p className="py-8 text-center text-sm text-kumo-subtle">
-						{t("Remote images are shown for no sender without asking.")}
-					</p>
-				) : (
-					<ul className="m-0 list-none p-0">
-						{shownFor.map((one) => (
-							<li
-								key={one.sender}
-								className="flex items-center justify-between gap-3 border-b border-kumo-line py-2 text-sm"
-							>
-								<span className="min-w-0 break-all text-kumo-default">{one.sender}</span>
-								{canChange && (
-									<Button variant="ghost" size="sm" onClick={() => void stopShowing(one.sender)}>
-										{t("Remove")}
-									</Button>
-								)}
-							</li>
-						))}
-					</ul>
+			<SenderList
+				id="trusted-heading"
+				title={t("Trusted senders")}
+				about={t(
+					"Mail from these addresses is not sent to Spam for a block of their whole domain. Only mail the receiving platform proved to be from the domain (DMARC) is trusted, so a domain without a DMARC policy never can be. {count} of {limit}.",
+					{ count: trusted.length, limit: TRUSTED_SENDER_LIMIT },
 				)}
-				{!canChange && (
-					<p className="m-0 pt-4 text-xs text-kumo-subtle">
-						{t("An owner of this mailbox can take a sender off this list.")}
-					</p>
+				empty={t(
+					"This mailbox trusts no sender. It is offered when you say that a message is not spam.",
 				)}
-			</section>
+				senders={trusted}
+				isError={trustedSenders.isError}
+				canChange={canChange}
+				onRemove={(one) => void takeOff(removeTrustedSender, one)}
+			/>
+
+			<SenderList
+				id="images-heading"
+				title={t("Images always shown")}
+				about={t(
+					"Remote images in mail from these senders are shown without asking, for everyone who uses this mailbox, except in Spam. Each sender learns when a message is opened, and from which network. {count} of {limit}.",
+					{ count: shownFor.length, limit: IMAGE_SENDER_LIMIT },
+				)}
+				empty={t("Remote images are shown for no sender without asking.")}
+				senders={shownFor}
+				isError={imageSenders.isError}
+				canChange={canChange}
+				onRemove={(one) => void takeOff(removeImageSender, one)}
+			/>
 
 			<FilterDialog
 				open={editing !== null}

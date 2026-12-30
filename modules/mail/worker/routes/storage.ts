@@ -44,6 +44,7 @@ export const ADDS_DATA: readonly (readonly ["POST" | "PUT", string])[] = [
 	["POST", `${M}/blocked-senders`],
 	["PUT", `${M}/auto-reply`],
 	["POST", `${M}/image-senders`],
+	["POST", `${M}/trusted-senders`],
 ];
 
 /**

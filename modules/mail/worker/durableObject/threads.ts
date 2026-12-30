@@ -13,6 +13,8 @@
  * `Message-ID` could put their mail into someone else's conversation.
  */
 
+import { shownMessage } from "./originals";
+
 const REPLY_PREFIXES = /^(?:(?:re|fwd?|fw|aw|wg|r[eé]f|sv)\s*:\s*)+/i;
 /** A query takes at most 100 bound parameters (docs/cloudflare/ledger.json). */
 const MOST_IDS = 50;
@@ -98,4 +100,32 @@ export function threadOfSubject(
 export function threadOf(sql: SqlStorage, emailId: string): string | null {
 	const name = [...sql.exec(`SELECT thread_id FROM emails WHERE id = ?1`, emailId)][0]?.thread_id;
 	return name == null ? null : String(name);
+}
+
+/**
+ * A conversation's messages as they are answered, oldest first, with their bodies and files, in
+ * two queries rather than one a message. A file whose bytes have not arrived is left out
+ * (ADR-0011).
+ */
+export function messagesOf(sql: SqlStorage, threadId: string) {
+	const messages = [
+		...sql.exec(`SELECT * FROM emails WHERE thread_id = ?1 ORDER BY date ASC`, threadId),
+	];
+	if (messages.length === 0) return [];
+	const ids = messages.map((email) => email.id as string);
+	const placeholders = ids.map((_, i) => `?${i + 1}`).join(",");
+	const files = new Map<string, Record<string, SqlStorageValue>[]>();
+	for (const file of sql.exec(
+		`SELECT * FROM attachments WHERE email_id IN (${placeholders}) AND uploading_since IS NULL`,
+		...ids,
+	)) {
+		const emailId = String(file.email_id);
+		files.set(emailId, [...(files.get(emailId) ?? []), file]);
+	}
+	return messages.map((email) => ({
+		...shownMessage(email),
+		read: !!email.read,
+		starred: !!email.starred,
+		attachments: files.get(String(email.id)) ?? [],
+	}));
 }

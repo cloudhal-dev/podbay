@@ -245,6 +245,8 @@ export const trNtoS: Readonly<Record<string, string>> = {
 	"Stop this key working?": "Bu anahtar çalışmaz olsun mu?",
 	Strikethrough: "Üstü çizili",
 	Subject: "Konu",
+	"Stop trusting and block": "Çıkar ve engelle",
+	"Stop trusting {address} and block it?": "{address} güvenilenlerden çıkarılıp engellensin mi?",
 	"Subject only": "Yalnızca konu",
 	"Subject:": "Konu:",
 	"Swiping a line": "Satırı kaydırma",

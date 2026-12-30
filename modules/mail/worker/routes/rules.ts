@@ -12,6 +12,9 @@ import { writeAudit } from "@podbay/auth/store";
  * - `GET …/auto-reply` answers the automatic reply; `PUT` saves it.
  * - `GET …/image-senders` answers the addresses whose remote images are shown (ADR-0021);
  *   `POST` puts one on the list and `DELETE` takes it off, named in the body, one whole address.
+ * - `GET …/trusted-senders` answers the addresses whose proven mail is trusted (ADR-0035);
+ *   `POST` and `DELETE` change them in the same way. An address is never trusted and blocked:
+ *   the second of the two is refused with 409.
  * - `POST …/emails/:emailId/phishing` reports a message as phishing (ADR-0034); `DELETE` takes
  *   the mark off. They are here, beside blocking, because a report offers the block.
  *
@@ -38,7 +41,13 @@ import {
 	parseImageSender,
 	parseRules,
 	parseSender,
+	parseTrustedSender,
 } from "../../shared/rules-schema";
+import {
+	TRUSTED_SENDER_CODES,
+	TRUSTED_SENDER_LIMIT,
+	type TrustedSendersAnswer,
+} from "../../shared/trusted-senders";
 import type { MailContext } from "../context";
 import { bodyWithin } from "../lib/body";
 import { AUTO_REPLY_RIGHT, standingOf } from "../standing";
@@ -52,6 +61,15 @@ const INVALID = { error: "Invalid request.", code: RULE_CODES.invalid } as const
 const NO_SENDER = {
 	error: "Give an address, or a domain such as example.com.",
 	code: RULE_CODES.invalid,
+} as const;
+/** An address is never on both lists (ADR-0035, decision 4), whichever it is to be put on. */
+const TRUSTED = {
+	error: "This address is a trusted sender. Take it off that list before blocking it.",
+	code: TRUSTED_SENDER_CODES.both,
+} as const;
+const BLOCKED = {
+	error: "This address is blocked. Unblock it before trusting it.",
+	code: TRUSTED_SENDER_CODES.both,
 } as const;
 const NO_ADDRESS = { error: "Give one whole address.", code: RULE_CODES.invalid } as const;
 
@@ -111,6 +129,7 @@ rules.post(`${M}/blocked-senders`, async (c) => {
 			409,
 		);
 	}
+	if (made === "trusted") return c.json(TRUSTED, 409);
 	if (made.made) {
 		await writeAudit(c.env.DB, {
 			actorUserId: c.var.user.id,
@@ -242,6 +261,56 @@ rules.delete(`${M}/image-senders`, async (c) => {
 	await writeAudit(c.env.DB, {
 		actorUserId: c.var.user.id,
 		action: "mailbox.image_sender_removed",
+		target: c.var.mailbox.address,
+	});
+	return c.body(null, 204);
+});
+
+// ── Trusted senders (ADR-0035, decisions 1, 4, 7, 9 and 10) ──
+// Being on the list proves nothing: when mail arrives, only a message whose sender's domain the
+// platform proved is trusted (`trustedFor`). The record names the mailbox, never the address.
+
+rules.get(`${M}/trusted-senders`, async (c) => {
+	const answer: TrustedSendersAnswer = { senders: await c.var.mailboxStub.getTrustedSenders() };
+	return c.json(answer);
+});
+
+rules.post(`${M}/trusted-senders`, async (c) => {
+	const sender = parseTrustedSender(await bodyOf(c.req.raw));
+	if (sender === null) return c.json(NO_ADDRESS, 400);
+	const made = await c.var.mailboxStub.addTrustedSender(sender, c.var.user.id);
+	if (made === "blocked") return c.json(BLOCKED, 409);
+	if (made === "limit") {
+		return c.json(
+			{
+				error: `A mailbox trusts at most ${TRUSTED_SENDER_LIMIT} senders.`,
+				code: TRUSTED_SENDER_CODES.limit,
+			},
+			409,
+		);
+	}
+	if (made.made) {
+		await writeAudit(c.env.DB, {
+			actorUserId: c.var.user.id,
+			action: "mailbox.trusted_sender_added",
+			target: c.var.mailbox.address,
+		});
+	}
+	return c.json(made.added, made.made ? 201 : 200);
+});
+
+rules.delete(`${M}/trusted-senders`, async (c) => {
+	const sender = parseTrustedSender(await bodyOf(c.req.raw));
+	if (sender === null) return c.json(NO_ADDRESS, 400);
+	if (!(await c.var.mailboxStub.removeTrustedSender(sender))) {
+		return c.json(
+			{ error: "This sender is not trusted.", code: TRUSTED_SENDER_CODES.notListed },
+			404,
+		);
+	}
+	await writeAudit(c.env.DB, {
+		actorUserId: c.var.user.id,
+		action: "mailbox.trusted_sender_removed",
 		target: c.var.mailbox.address,
 	});
 	return c.body(null, 204);

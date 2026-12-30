@@ -16,6 +16,7 @@ import {
 	type MailRefusal,
 	RECIPIENT_NAME_LIMITS,
 	RULE_LIMITS,
+	TRUSTED_SENDER_LIMIT,
 } from "../../shared/index";
 import { m, t } from "../i18n/index";
 
@@ -68,6 +69,12 @@ export const MAIL_REFUSAL_WORDS: Readonly<Record<MailRefusal, string>> = {
 	NOT_BLOCKED: m("This sender is not blocked."),
 	IMAGE_SENDERS_LIMIT: m("A mailbox shows images always for at most {images} senders."),
 	NOT_AN_IMAGE_SENDER: m("Images from this sender are not always shown."),
+	// Trusted senders (ADR-0035).
+	TRUSTED_SENDERS_LIMIT: m("A mailbox trusts at most {trusted} senders."),
+	NOT_A_TRUSTED_SENDER: m("This sender is not trusted."),
+	TRUSTED_AND_BLOCKED: m(
+		"An address cannot be trusted and blocked. Take it off the other list first.",
+	),
 	// A mailbox that fills up (ADR-0027, ADR-0040).
 	MAILBOX_FULL: m(
 		"This mailbox is full. Delete messages for good, or empty Trash and Spam, to make room.",
@@ -100,6 +107,7 @@ const VALUES = {
 	filters: RULE_LIMITS.rules,
 	blocked: RULE_LIMITS.blocked,
 	images: IMAGE_SENDER_LIMIT,
+	trusted: TRUSTED_SENDER_LIMIT,
 	characters: RECIPIENT_NAME_LIMITS.name,
 	aliases: ALIAS_LIMITS.perMailbox,
 };

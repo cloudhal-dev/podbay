@@ -113,6 +113,15 @@ bulk.post(`${M}/bulk`, async (c) => {
 		conversations: done.conversations,
 		messages: done.messages,
 	});
+	// One message that went to the Inbox alone is the one the line was named by. Whether its
+	// sender can be trusted is the platform's statement about it, asked here and in no other
+	// answer: the mailbox's own reads, which the tools use, say nothing of it.
+	const [only] = ids ?? [];
+	if (only !== undefined && ids?.length === 1 && change.move === "inbox" && done.messages === 1) {
+		// The move is done and written: an offer that cannot be made never turns it into an error.
+		const sender = await c.var.mailboxStub.provenSender(only).catch(() => null);
+		if (sender !== null) return c.json({ ...done, proven_sender: sender });
+	}
 	return c.json(done);
 });
 

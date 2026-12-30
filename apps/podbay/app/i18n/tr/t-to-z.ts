@@ -190,6 +190,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 	"{by} made a key for programs that reads and writes drafts":
 		"{by}, programlar için okuyup taslak yazabilen bir anahtar oluşturdu",
 	"{by} made a recovery link for {person}": "{by}, {person} için bir kurtarma bağlantısı oluşturdu",
+	"{by} made a sender trusted in {mailbox}":
+		"{by}, {mailbox} posta kutusunda bir göndereni güvenilenlere ekledi",
 	"{by} made themselves a member": "{by} kendisini üye yaptı",
 	"{by} made themselves a member of {mailbox}": "{by} kendisini {mailbox} için üye yaptı",
 	"{by} made themselves a reader": "{by} kendisini okuyucu yaptı",
@@ -222,6 +224,8 @@ export const trTtoZ: Readonly<Record<string, string>> = {
 		"{by}, {count} iletiyle {mailbox} posta kutusunun dışa aktarmasını başlattı",
 	"{by} stopped always showing images from a sender in {mailbox}":
 		"{by}, {mailbox} posta kutusunda bir gönderenin görsellerini her zaman göstermeyi bıraktı",
+	"{by} took a sender off the trusted senders of {mailbox}":
+		"{by}, {mailbox} posta kutusunda bir göndereni güvenilenlerden çıkardı",
 	"{by} took back a change to {count} conversation in {mailbox}":
 		"{by}, {mailbox} posta kutusunda {count} yazışmadaki bir değişikliği geri aldı",
 	"{by} took back a change to {count} conversations in {mailbox}":

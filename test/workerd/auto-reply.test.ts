@@ -196,6 +196,23 @@ describe("who never gets one (decision 9; RFC 3834)", () => {
 		expect(answered()).toEqual(["dee@sender.test"]);
 	});
 
+	it("a trusted sender at a blocked domain, whose proven mail is in the Inbox (ADR-0035)", async () => {
+		for (const [route, sender] of [
+			["blocked-senders", "northwind.test"],
+			["trusted-senders", "ilse@northwind.test"],
+		]) {
+			expect((await as("owner").post(`${M}/${route}`, { sender })).status).toBe(201);
+		}
+		const proof =
+			"mx.cloudflare.net; dkim=pass header.d=northwind.test; dmarc=pass header.from=northwind.test";
+		const raw = `Authentication-Results: ${proof}\r\n${mime({ From: "ilse@northwind.test", To: DESK, Subject: "From the trusted" })}`;
+		// The envelope sender is blocked by nothing: only the block of the domain in From refuses.
+		await deliver(raw, { from: "bounce@relay.test", headers: "from-raw" });
+		expect(await stored("From the trusted")).toMatchObject({ folder_id: "inbox" });
+		await letLeave(DESK);
+		expect(fake.calls).toEqual([]);
+	});
+
 	it("mail from a blocked sender, and mail a rule filed in Spam or Trash", async () => {
 		expect(
 			(await as("owner").post(`${M}/blocked-senders`, { sender: "ada@sender.test" })).status,

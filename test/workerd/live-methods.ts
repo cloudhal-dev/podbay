@@ -34,9 +34,11 @@ export const READS = [
 	"getRules",
 	"getThreadEmails",
 	"getThreadedEmails",
+	"getTrustedSenders",
 	"holdsFiles",
 	"messageKeys",
 	"originalOf",
+	"provenSender",
 	// How full the mailbox is (ADR-0027): its size, read, and what it remembers, in memory.
 	"room",
 	"rowsLeft",
@@ -100,6 +102,9 @@ export const WRITES: Record<string, LiveKind[]> = {
 	// The addresses whose remote images are shown (ADR-0021): a setting, and what a message says
 	addImageSender: ["settings", "mail"],
 	removeImageSender: ["settings", "mail"],
+	// Trusted senders (ADR-0035): a setting, for mail that arrives later
+	addTrustedSender: ["settings"],
+	removeTrustedSender: ["settings"],
 	// Rows no read of mail shows
 	arrived: [],
 	beginArrival: [],
@@ -147,6 +152,8 @@ export const READ_CALLS: Record<string, unknown[]> = {
 	getImageSenders: [],
 	getLabels: [],
 	getRules: [],
+	getTrustedSenders: [],
+	provenSender: ["seed-1"],
 	getThreadEmails: ["seed-thread"],
 	getThreadedEmails: [{ folder: "inbox" }],
 	holdsFiles: ["seed-draft"],

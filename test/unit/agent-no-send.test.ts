@@ -367,6 +367,7 @@ describe("the environment the assistant's tools run with", () => {
 		>;
 		expect([...RULE_METHODS].sort()).toEqual([
 			"addImageSender",
+			"addTrustedSender",
 			"arrivalOf",
 			"arrived",
 			"beginArrival",
@@ -379,7 +380,10 @@ describe("the environment the assistant's tools run with", () => {
 			"getAutoReply",
 			"getImageSenders",
 			"getRules",
+			"getTrustedSenders",
+			"provenSender",
 			"removeImageSender",
+			"removeTrustedSender",
 			"reportPhishing",
 			"setAutoReply",
 			"setRules",

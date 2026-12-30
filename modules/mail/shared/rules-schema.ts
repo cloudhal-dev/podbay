@@ -4,7 +4,7 @@
 /**
  * The strict half of the rules of a mailbox (ADR-0008): what `PUT …/rules`, `POST` and
  * `DELETE …/blocked-senders` and `PUT …/auto-reply` take, and the address `POST` and `DELETE
- * …/image-senders` name (ADR-0021) (rule D2). A key the vocabulary does not have refuses the
+ * …/image-senders` (ADR-0021) and `…/trusted-senders` (ADR-0035) name (rule D2). A key the vocabulary does not have refuses the
  * whole request: nothing is stored that the one pure function of `shared/rules.ts` does not know.
  *
  * Only the Worker loads this module: the app takes its types from `shared/rules.ts`, so the
@@ -29,6 +29,7 @@ import {
 	type RuleActions,
 	type RuleConditions,
 } from "./rules";
+import { trustedSenderOf } from "./trusted-senders";
 
 /** Longer than a condition may be once it is cleaned, so that spaces around it are not refused. */
 const text = z.string().max(RULE_LIMITS.condition * 2);
@@ -137,7 +138,7 @@ export function parseSender(body: unknown): string | null {
 	return sender;
 }
 
-const ImageSenderBodySchema = z.strictObject({ sender: z.string().max(FACT_LIMITS.address) });
+const OneAddressBodySchema = z.strictObject({ sender: z.string().max(FACT_LIMITS.address) });
 
 /**
  * The address a request to `POST` or `DELETE …/image-senders` names (ADR-0021, decision 11),
@@ -145,8 +146,14 @@ const ImageSenderBodySchema = z.strictObject({ sender: z.string().max(FACT_LIMIT
  * or any other key refuses the request.
  */
 export function parseImageSender(body: unknown): string | null {
-	const parsed = ImageSenderBodySchema.safeParse(body);
+	const parsed = OneAddressBodySchema.safeParse(body);
 	return parsed.success ? imageSenderOf(parsed.data.sender) : null;
+}
+
+/** The address a request to `POST` or `DELETE …/trusted-senders` names, in the same way. */
+export function parseTrustedSender(body: unknown): string | null {
+	const parsed = OneAddressBodySchema.safeParse(body);
+	return parsed.success ? trustedSenderOf(parsed.data.sender) : null;
 }
 
 const instant = z.union([z.null(), z.string().max(40)]);

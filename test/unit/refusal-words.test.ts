@@ -86,6 +86,7 @@ describe("the words of a refusal", () => {
 					filters: 100,
 					blocked: 500,
 					images: 500,
+					trusted: 500,
 					characters: 120,
 					templates: 50,
 					aliases: 20,

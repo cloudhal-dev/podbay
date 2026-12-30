@@ -7,15 +7,16 @@ import { type ReactNode, useState } from "react";
 import { Folders, isAddress, type RuleConditions } from "../../shared/index";
 import FilterDialog from "../components/rules/FilterDialog";
 import { t } from "../i18n/index";
+import { wholeWords } from "../lib/whole-words";
 import {
 	useAddImageSender,
-	useBlockSender,
 	useRemoveImageSender,
 	useRules,
 	useUnblockSender,
 } from "../queries/rules";
 import { refusalWords } from "../services/api";
 import type { Email, Mailbox } from "../types/index";
+import { useTrust } from "./useTrust";
 
 /** What a message's menu offers about its sender (ADR-0008). Each is left out where it does not apply. */
 export interface SenderRuleActions {
@@ -39,7 +40,7 @@ export function useSenderRules(
 ): { actionsFor: (message: Email) => SenderRuleActions; dialog: ReactNode } {
 	const isOwner = mailbox?.role === "owner";
 	const { data } = useRules(mailboxId, isOwner);
-	const blockSender = useBlockSender();
+	const { block: blockSender } = useTrust(mailboxId);
 	const unblockSender = useUnblockSender();
 	const addImageSender = useAddImageSender();
 	const removeImageSender = useRemoveImageSender();
@@ -60,8 +61,9 @@ export function useSenderRules(
 		if (!sure) return;
 		try {
 			// This address and nothing more: the Worker refuses anything that is not one.
-			await blockSender.mutateAsync({ mailboxId, sender: address, kind: "address" });
-			toasts.add({ title: t("{address} is blocked", { address }) });
+			if (await blockSender(address, "address")) {
+				toasts.add({ title: wholeWords(t("{address} is blocked", { address })) });
+			}
 		} catch {
 			toasts.add({ title: t("The sender could not be blocked."), variant: "error" });
 		}
