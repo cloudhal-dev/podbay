@@ -3067,7 +3067,7 @@
 		{
 			"id": "wrangler.routes",
 			"kind": "config",
-			"relies": "The live instance is served on a Custom Domain, which makes its own DNS record and certificate.",
+			"relies": "The live instance and the documentation site are each served on a Custom Domain, which makes its own DNS record and certificate.",
 			"source": "https://developers.cloudflare.com/workers/configuration/routing/custom-domains/",
 			"pageUpdated": "2026-11-12",
 			"verifiedAt": "2026-12-01",
@@ -3198,6 +3198,38 @@
 			"evidence": "When you delete a Custom Domain, the associated Advanced Certificate is **not** automatically deleted.",
 			"code": ["docs/adr/0050-the-documentation-site.md"],
 			"note": "The same page: \"That hostname can appear in public Certificate Transparency (CT) logs, even if you already have a wildcard certificate.\""
+		},
+		{
+			"id": "runtime.zone.web_analytics",
+			"kind": "runtime",
+			"relies": "A zone with Web Analytics on automatic setup adds Cloudflare's script to the HTML of every hostname under it, the documentation site's too; there the content policy stops it, and turning it off is a setting of the zone.",
+			"source": "https://developers.cloudflare.com/web-analytics/get-started/",
+			"pageUpdated": "2026-12-09",
+			"verifiedAt": "2026-12-31",
+			"evidence": "Your website is now using Web Analytics through the automatic setup, which is enabled by default.",
+			"code": ["apps/docs/site/headers.ts", "docs/status.md"],
+			"note": "Seen at podbay.cloudhal.dev on 2026-12-31 with a browser's user agent; curl's own gets the file unchanged. The same page: a `Cache-Control` of `public, no-transform` keeps the script out. The page on cache control (cache/concepts/cache-control/): \"Compression is disabled when the `no-transform` directive is present.\" So the site does not set it."
+		},
+		{
+			"id": "runtime.zone.always_use_https",
+			"kind": "runtime",
+			"relies": "A request over http is sent to https only when the zone says so; a Worker of files alone has no code that could do it.",
+			"source": "https://developers.cloudflare.com/ssl/edge-certificates/additional-options/always-use-https/",
+			"pageUpdated": "2026-08-14",
+			"verifiedAt": "2026-12-31",
+			"evidence": "Always Use HTTPS redirects all your visitor requests from `http` to `https`, for all subdomains and hosts in your application.",
+			"code": ["docs/status.md"],
+			"note": "Seen on 2026-12-31: http://podbay.cloudhal.dev/ answers 200."
+		},
+		{
+			"id": "runtime.zone.nel",
+			"kind": "runtime",
+			"relies": "The platform adds a `NEL` header of its own to answers of the zone, by which a browser reports failed connections to Cloudflare; a setting of the zone turns it off.",
+			"source": "https://developers.cloudflare.com/network-error-logging/",
+			"pageUpdated": "2026-05-07",
+			"verifiedAt": "2026-12-31",
+			"evidence": "Reports are sent to Cloudflare's infrastructure and are not shared with third parties.",
+			"code": ["docs/status.md"]
 		}
 	]
 }
