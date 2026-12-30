@@ -291,8 +291,8 @@ catalogs:
       specifier: 31.0.1
       version: 31.0.1
     postal-mime:
-      specifier: 4.3.0
-      version: 4.3.0
+      specifier: 4.3.1
+      version: 4.3.1
     react:
       specifier: 19.3.1
       version: 19.3.1
@@ -445,7 +445,7 @@ importers:
         version: 6.3.1
       postal-mime:
         specifier: 'catalog:'
-        version: 4.3.0
+        version: 4.3.1
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -602,7 +602,7 @@ importers:
         version: 4.13.26
       postal-mime:
         specifier: 'catalog:'
-        version: 4.3.0
+        version: 4.3.1
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -4318,8 +4318,8 @@ packages:
   postal-mime@2.7.6:
     resolution: {integrity: sha512-UUlyE2KlxmvwMGq060onF/VWU3zD6dVW31FwokQ5v26jWd35fbs2MoTFzh+jXnPwAyV2MULMKXcBInGOl5TO6Q==}
 
-  postal-mime@4.3.0:
-    resolution: {integrity: sha512-RWFFAuKoC0VT8o13xIEwZSUO96xF3/H0Ig1rZ9hJX/RVU4BTWihTYrSR7zGbZHzIfEJPutFb6ideC7n+w3oA+A==}
+  postal-mime@4.3.1:
+    resolution: {integrity: sha512-O254tjdWcKUUEtZ6M0/PlXnxIoPMjDMfOnxiKS6Ag8/BPqPQUFuZ7O6HJRG8/0fItz6pZH5pwL/2w28osfe2fQ==}
     engines: {node: '>=20'}
 
   postcss-nested@7.0.2:
@@ -8656,7 +8656,7 @@ snapshots:
 
   postal-mime@2.7.6: {}
 
-  postal-mime@4.3.0: {}
+  postal-mime@4.3.1: {}
 
   postcss-nested@7.0.2(postcss@8.5.35):
     dependencies:
