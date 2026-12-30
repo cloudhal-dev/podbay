@@ -1,0 +1,15 @@
+{
+	"name": "@podbay/docs",
+	"version": "0.0.0",
+	"private": true,
+	"description": "Podbay's documentation site: built from docs/, served as static files only",
+	"license": "Apache-2.0",
+	"type": "module",
+	"dependencies": {
+		"@astrojs/mdx": "catalog:",
+		"@astrojs/starlight": "catalog:",
+		"@podbay/platform": "workspace:*",
+		"astro": "catalog:",
+		"jsdom": "catalog:"
+	}
+}

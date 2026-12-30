@@ -1,0 +1,49 @@
+/* The site in the app's own colours: neutral greys and one blue. System fonts, nothing fetched. */
+:root {
+	--sl-color-accent-low: #10264d;
+	--sl-color-accent: #1f6fff;
+	--sl-color-accent-high: #a9c8ff;
+	--sl-color-gray-1: #ededed;
+	--sl-color-gray-2: #c6c6c6;
+	--sl-color-gray-3: #969696;
+	--sl-color-gray-4: #5c5c5c;
+	--sl-color-gray-5: #383838;
+	--sl-color-gray-6: #242424;
+	--sl-color-black: #171717;
+	--sl-content-width: 50rem;
+}
+
+:root[data-theme="light"] {
+	--sl-color-accent-low: #dbe7ff;
+	--sl-color-accent: #0b5fff;
+	--sl-color-accent-high: #0a3a94;
+	--sl-color-gray-1: #1f1f1f;
+	--sl-color-gray-2: #333333;
+	--sl-color-gray-3: #595959;
+	--sl-color-gray-4: #8a8a8a;
+	--sl-color-gray-5: #c4c4c4;
+	--sl-color-gray-6: #ececec;
+	--sl-color-gray-7: #f5f5f5;
+	--sl-color-black: #ffffff;
+}
+
+/* The home page shows the app in the reader's own theme. */
+.home-pictures img {
+	border: 1px solid var(--sl-color-hairline-light);
+	border-radius: 0.75rem;
+}
+:root[data-theme="light"] .home-pictures .dark-only,
+:root:not([data-theme="light"]) .home-pictures .light-only {
+	display: none;
+}
+
+/* The documents' tables are wide and hold long code names: a word may break, a page never scrolls. */
+.sl-markdown-content :is(td, th) {
+	vertical-align: top;
+}
+.sl-markdown-content :is(td, th):not(:first-child) {
+	min-width: 7rem;
+}
+.sl-markdown-content :is(td, li, p) > code {
+	overflow-wrap: anywhere;
+}

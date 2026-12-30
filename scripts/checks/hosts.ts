@@ -6,7 +6,8 @@
 import { existsSync } from "node:fs";
 import { type Check, read, repoFiles } from "./lib.ts";
 
-const DEPLOYMENT_FILE = /^(wrangler[^/]*\.(jsonc|json|toml)|\.github\/workflows\/[^/]+\.ya?ml)$/;
+const DEPLOYMENT_FILE =
+	/^((?:.*\/)?wrangler[^/]*\.(jsonc|json|toml)|\.github\/workflows\/[^/]+\.ya?ml)$/;
 const FORBIDDEN_HOST = /(^|[^a-z0-9.-])((?:[a-z0-9-]+\.)*cloudhal\.com)(?![a-z0-9-]|\.[a-z0-9])/gi;
 
 export function hostProblems(file: string, text: string): string[] {

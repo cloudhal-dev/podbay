@@ -4,7 +4,7 @@ import { API_HEADERS } from "../../packages/platform/security-headers.ts";
 import { accountProblems } from "../../scripts/checks/account.ts";
 import { compatProblems, MAX_AGE_DAYS } from "../../scripts/checks/compat.ts";
 import { dialogProblems } from "../../scripts/checks/dialogs.ts";
-import { MOVED, resolvedLink } from "../../scripts/checks/docs.ts";
+import { MOVED, resolvedLink, unevenRows } from "../../scripts/checks/docs.ts";
 import { headersProblems } from "../../scripts/checks/headers.ts";
 import { htmlProblems } from "../../scripts/checks/html.ts";
 import { secretProblems } from "../../scripts/checks/secrets.ts";
@@ -199,5 +199,19 @@ describe("links in the documents", () => {
 		// A record's link to a file that is gone and was not moved still fails.
 		expect(resolvedLink("docs/adr/0005-x.md", "../../shared/nothing.ts", exists)).toBeNull();
 		expect(resolvedLink("docs/adr/0005-x.md", "../status.md", exists)).toBe("docs/status.md");
+	});
+});
+
+describe("tables in documents", () => {
+	it("finds the row whose cell holds a bare |, in code too", () => {
+		const table = "| A | B |\n|---|---|\n| one | two |\n";
+		expect(unevenRows(table)).toEqual([]);
+		expect(unevenRows(`${table}| a \`|\` b | two |\n`)).toEqual([4]);
+		expect(unevenRows(`${table}| a \`\\|\` b | two |\n`)).toEqual([]);
+	});
+
+	it("reads each table by its own header and leaves code blocks alone", () => {
+		expect(unevenRows("| A |\n|---|\n\n| A | B |\n|---|---|\n| 1 | 2 |\n")).toEqual([]);
+		expect(unevenRows("```\n| A |\n| 1 | 2 |\n```\n")).toEqual([]);
 	});
 });

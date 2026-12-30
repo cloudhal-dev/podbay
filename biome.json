@@ -36,6 +36,7 @@
 			}
 		},
 		"domains": {
+			"astro": "recommended",
 			"drizzle": "recommended",
 			"playwright": "recommended",
 			"react": "recommended",

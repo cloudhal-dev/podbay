@@ -1,0 +1,50 @@
+---
+title: Podbay
+description: Self-hosted mail that runs entirely in your own Cloudflare account. Early development, not ready for real mail.
+tableOfContents: false
+editUrl: https://github.com/cloudhal-dev/podbay/edit/main/apps/docs/src/content/docs/index.mdx
+sidebar:
+  hidden: true
+head:
+  - tag: title
+    content: "Podbay: self-hosted mail in your own Cloudflare account"
+---
+
+import { Image } from "astro:assets";
+import inbox from "../../../../../docs/images/inbox.png";
+import writing from "../../../../../docs/images/writing-dark.png";
+
+Self-hosted mail that runs entirely in your own Cloudflare account. Email Routing brings mail in, the send binding sends it out, each mailbox is a Durable Object, and messages and files stay in your account's own storage.
+
+:::caution[Not ready for real mail]
+Podbay is in early development. It has no release yet, and no full security audit has run. Version 0.1 waits for one: the [security records](/security/) will hold it, and the [status](/status/) says what is still open.
+:::
+
+<div class="home-pictures">
+	<Image src={inbox} alt="The inbox: places on the left, a list of conversations on the right" widths={[480, 960, 1440]} sizes="(min-width: 72rem) 45rem, 100vw" loading="eager" class="light-only" />
+	<Image src={writing} alt="The window a message is written in, with its formatting bar, in the dark theme" widths={[480, 960, 1440]} sizes="(min-width: 72rem) 45rem, 100vw" loading="eager" class="dark-only" />
+</div>
+
+## Where to begin
+
+- **What it is.** The [architecture](/architecture/) says how Podbay is built on Cloudflare and what it will not do. The [feature scope](/feature-scope/) lists what its mail does, phase by phase.
+- **Who can read what.** [Sign-in and access](/auth-and-access/) explains accounts, roles and mailbox memberships. An administrator does not read other people's mail.
+- **Where it stands.** The [roadmap](/roadmap/) gives the order of the work, and the [status](/status/) names the check behind each rule and what has none yet.
+- **Why it is this way.** Each [decision](/adr/) that changes a contract, a stored format or the direction has a record, with its status.
+
+## Try it on your machine
+
+No Cloudflare account is needed. Local development uses simulated mail and never sends anything. You need Node 24 or newer and pnpm 12.
+
+```bash
+git clone https://github.com/cloudhal-dev/podbay.git
+cd podbay
+pnpm install
+pnpm dev
+```
+
+Then open `http://localhost:5173/setup` with the setup token that `pnpm dev` wrote to `.dev.vars`.
+
+## Take part
+
+Read [how to contribute](https://github.com/cloudhal-dev/podbay/blob/main/CONTRIBUTING.md) before opening a pull request. Report a vulnerability privately, as the [security policy](https://github.com/cloudhal-dev/podbay/blob/main/SECURITY.md) says, never in a public issue. Podbay is under the [Apache 2.0 licence](https://github.com/cloudhal-dev/podbay/blob/main/LICENSE).

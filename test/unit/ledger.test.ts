@@ -213,12 +213,12 @@ describe("wrangler coverage", () => {
 	});
 
 	it("passes when every surface has an entry; other entries are not its concern", () => {
-		expect(wranglerProblems(config, [...ids, "runtime.r2.head"])).toEqual([]);
+		expect(wranglerProblems({ "wrangler.jsonc": config }, [...ids, "runtime.r2.head"])).toEqual([]);
 	});
 
 	it("fails on a binding kind without an entry", () => {
 		const withQueue = { ...(config as object), queues: { producers: [] } };
-		expect(wranglerProblems(withQueue, ids)).toEqual([
+		expect(wranglerProblems({ "wrangler.jsonc": withQueue }, ids)).toEqual([
 			'wrangler.jsonc: queues has no ledger entry; add "wrangler.queues" to docs/cloudflare/ledger.json (rule V5)',
 		]);
 	});
@@ -229,7 +229,9 @@ describe("wrangler coverage", () => {
 			assets: { html_handling: "none" },
 			migrations: [{ tag: "v4", deleted_classes: ["EmailMCP"] }],
 		};
-		expect(wranglerProblems(more, ["wrangler.compatibility_flags.nodejs_compat"])).toEqual([
+		expect(
+			wranglerProblems({ "wrangler.jsonc": more }, ["wrangler.compatibility_flags.nodejs_compat"]),
+		).toEqual([
 			expect.stringContaining('add "wrangler.assets.html_handling"'),
 			expect.stringContaining('add "wrangler.compatibility_flags.global_fetch_strictly_public"'),
 			expect.stringContaining('add "wrangler.migrations.deleted_classes"'),
@@ -242,9 +244,28 @@ describe("wrangler coverage", () => {
 	});
 
 	it("fails on an entry whose key is no longer in the configuration", () => {
-		expect(wranglerProblems(config, [...ids, "wrangler.kv_namespaces"])).toEqual([
+		expect(
+			wranglerProblems({ "wrangler.jsonc": config }, [...ids, "wrangler.kv_namespaces"]),
+		).toEqual([
 			'docs/cloudflare/ledger.json: "wrangler.kv_namespaces" matches nothing in wrangler.jsonc; remove or rename the entry',
 		]);
+	});
+});
+
+describe("wranglerProblems over the documentation site's configuration too", () => {
+	const app = { name: "podbay", main: "app.ts" };
+	const site = { name: "podbay-docs", assets: { directory: "./dist" } };
+	const configs = { "wrangler.jsonc": app, "apps/docs/wrangler.jsonc": site };
+
+	it("asks an entry for what only the site uses, and names its file", () => {
+		expect(wranglerProblems(configs, ["wrangler.name", "wrangler.main"])).toEqual([
+			'apps/docs/wrangler.jsonc: assets.directory has no ledger entry; add "wrangler.assets.directory" to docs/cloudflare/ledger.json (rule V5)',
+		]);
+	});
+
+	it("keeps an entry that only one of them uses", () => {
+		const ids = ["wrangler.name", "wrangler.main", "wrangler.assets.directory"];
+		expect(wranglerProblems(configs, ids)).toEqual([]);
 	});
 });
 

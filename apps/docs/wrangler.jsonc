@@ -1,0 +1,15 @@
+{
+	// The documentation site at podbay.cloudhal.dev (ADR-0003, ADR-0050): static files and nothing
+	// else. It has no Worker script, no binding, no variable and no secret, and shares nothing with
+	// the Podbay Worker of the root's wrangler.jsonc. `pnpm static site` refuses any other key.
+	"$schema": "../../node_modules/wrangler/config-schema.json",
+	"name": "podbay-docs",
+	"compatibility_date": "2026-11-16",
+	"workers_dev": false,
+	"preview_urls": false,
+	"routes": [{ "pattern": "podbay.cloudhal.dev", "custom_domain": true }],
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "404-page"
+	}
+}

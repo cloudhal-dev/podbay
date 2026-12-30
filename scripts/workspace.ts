@@ -5,8 +5,9 @@
  * refuses a setting it does not know in `pnpm-workspace.yaml` (ERR_PNPM_UNRECOGNIZED_WORKSPACE_SETTINGS).
  *
  * `pnpm-workspace.yaml` is read line by line, not as YAML, and only in the shape this repository
- * writes it: top-level keys; under `packages`, list items; under `catalog` and `allowBuilds`, one
- * `name: value` per line. A line in another shape is refused, so a version
+ * writes it: top-level keys; under `packages`, list items; under `catalog`, `allowBuilds` and
+ * `overrides`, one `name: value` per line. An override, which forces a version on a package that
+ * another one brings, is "catalog:" and nothing else, so its version is held like any other. A line in another shape is refused, so a version
  * cannot hide in a form the rules do not read (a second, named catalog, say). A package is a
  * directory listed under `packages` as itself (`.`) or as the directories of one folder
  * (`packages/*`).
@@ -19,6 +20,8 @@ export interface Workspace {
 	packages: string[];
 	/** Every version of the workspace, by package name. */
 	catalog: Record<string, string>;
+	/** Packages another one brings, whose version is forced to the catalog's; absent when none. */
+	overrides?: string[];
 	/** A 0.x package, or one held back on purpose, with the dated reason. */
 	pinExceptions: Record<string, string>;
 }
@@ -34,7 +37,7 @@ export interface Manifest {
 }
 
 /** Keys whose lines are `name: value`; the others are settings of one line. */
-const MAPS = new Set(["catalog", "allowBuilds"]);
+const MAPS = new Set(["catalog", "allowBuilds", "overrides"]);
 const unquote = (text: string) => text.trim().replace(/^(["'])(.*)\1$/, "$2");
 
 /** Reads the workspace file's text, or says what in it is not read. */
@@ -71,6 +74,12 @@ export function readWorkspace(text: string): Workspace | { problems: string[] } 
 			const name = unquote(entry[1] as string);
 			const value = unquote(entry[2] as string);
 			if (section === "catalog") workspace.catalog[name] = value;
+			if (section === "overrides") {
+				if (value !== "catalog:") {
+					problems.push(`${at}: the override of ${name} is not "catalog:"`);
+				}
+				workspace.overrides = [...(workspace.overrides ?? []), name];
+			}
 			return;
 		}
 		problems.push(`${at}: a line the version rules do not read`);

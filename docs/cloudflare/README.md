@@ -4,7 +4,7 @@ Rule V5 of the [engineering rules](../engineering-rules.md): Cloudflare facts co
 
 A fact is anything Cloudflare decides and Podbay depends on:
 
-- a key, a binding kind or a compatibility flag in `wrangler.jsonc`;
+- a key, a binding kind or a compatibility flag in `wrangler.jsonc`, or in the documentation site's `apps/docs/wrangler.jsonc`;
 - a runtime API the Worker calls (the `email` handler, the send binding, R2, Durable Object storage, Workers AI);
 - a limit or a plan fact that the design cites (a size, a quota, a price, a beta label);
 - a behaviour of the local tooling that the tests or local development depend on.
@@ -41,7 +41,7 @@ An entry that could not be confirmed stays in the ledger with `"verifiedAt": nul
 
 ## Ids for `wrangler.jsonc`
 
-The check derives the ids it expects from the configuration file:
+The check derives the ids it expects from the two configuration files, the root's and the documentation site's:
 
 | In `wrangler.jsonc` | Ledger id |
 |---|---|
@@ -76,8 +76,8 @@ The check derives the ids it expects from the configuration file:
 - `pageUpdated` or `verifiedAt` is neither a `yyyy-mm-dd` date nor `null`;
 - `verifiedAt` is `null` and `evidence` does not start with `needs verification:`, or the other way round;
 - two entries share an id, or a `code` path does not exist;
-- `wrangler.jsonc` uses a key, a binding kind, a compatibility flag, an asset option or a migration directive without an entry;
-- a `wrangler.*` entry matches nothing in `wrangler.jsonc`.
+- one of the two configuration files uses a key, a binding kind, a compatibility flag, an asset option or a migration directive without an entry;
+- a `wrangler.*` entry matches nothing in either.
 
 Age is a report, not a failure. This lists the entries that are unverified or were verified more than 90 days ago:
 

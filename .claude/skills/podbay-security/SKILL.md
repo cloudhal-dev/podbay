@@ -32,7 +32,7 @@ Find the paths you changed. A path may sit on more than one boundary.
 | The inbound queue (ADR-0030): its one producer `modules/mail/worker/durableObject/ringing.ts`, its consumer `modules/mail/worker/filing.ts`, its message's strict schema `modules/mail/worker/lib/inbound-pointer.ts`, the `queue` handler in `apps/podbay/workers/app.ts`, `queues` in `wrangler.jsonc`, `scripts/checks/inbound.ts`; the export of a mailbox (ADR-0032): `modules/mail/worker/durableObject/exports.ts` and `export-steps.ts`, `modules/mail/worker/lib/zip.ts` and `lib/rebuilt.ts`, `modules/mail/worker/routes/exports.ts`, `modules/mail/app/lib/exports.ts`, and the report of a deleted mailbox (`modules/mail/worker/routes/mailboxes.ts`, `durableObject/deletion.ts`); later the scheduled handler | B8 |
 | `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `copies.json`, `NOTICE`, `.claude/skills/security-audit/` | B9 |
 | `.github/`, `scripts/check-static.ts`, `scripts/checks/`, `ratchets.json`, `biome.json`, `.claude/settings.json`, `.claude/agents/`, the release workflow (`.github/workflows/release.yml`) and its manifest (`scripts/release-manifest.ts`, ADR-0045) | B10 |
-| Any hostname in a `wrangler` configuration or a workflow | B11 |
+| Any hostname in a `wrangler` configuration or a workflow, the documentation site (`apps/docs/`, ADR-0050) | B11 |
 
 Unsure? Treat it as a boundary change. A new entry point (a route, a tool, a handler, a consumer, a binding) is always one.
 
@@ -52,7 +52,7 @@ State on 2026-11-17: accounts, sign-in, memberships, the MCP keys, the content p
 | B8 | Queues and exports | S1, S2, S3, S5, S13, D2 | Partly: the inbound queue is built (ADR-0030): one producer and one parser, held by `pnpm static inbound`; every message read through a strict schema, held by `pnpm static inputs`; its tests in the Workers runtime ran on 2026-11-30. Exports are built (ADR-0032, 2026-11-30): an owner's, with fresh proof, reached by the person who asked alone, expiring after 72 hours, made in steps by the mailbox's alarm; their tests in Node and in the Workers runtime ran on 2026-11-30, the browser test is written and not run |
 | B9 | Dependencies and original work | V1, V2, V3, V6, S15, S17, S18 | Yes: five static checks, four with unit tests; weekly update pull requests |
 | B10 | CI and releases | S6, S12, S16, S18, D11 | Partly: the jobs of the checks (the commits of a pull request, the dependency review, checks, browser tests in Chrome and, for the policy and the mail frame, in Firefox and WebKit, and the repository's settings against their record on `main`); the commit check has unit tests, `pnpm static workflows` reads the workflows (pins, permissions, triggers, runners, secrets, expressions in commands), and `pnpm static outward` holds every request the Worker can make off the machine to one list. The release workflow is built and has not run: one build of a commit on `main` from a tag `v*` in the environment `release`, attested and signed keylessly by a job of its own, left as a draft; the two jobs that write are the only ones `pnpm static workflows` allows, and they run no code of the repository. Only someone who may create a tag `v*` can start one; the ruleset that limits that to the lead is recorded and not yet applied, and no audit record gates a release yet |
-| B11 | Where the project hosts things | ADR-0003, S11 | Yes: a static check with unit tests |
+| B11 | Where the project hosts things | ADR-0003, S11 | Yes: two static checks with unit tests, and the documentation site's own build |
 
 Each boundary below has the same five lines: what crosses it, the invariant, the code, the proof, and what is open.
 
@@ -143,8 +143,9 @@ Each boundary below has the same five lines: what crosses it, the invariant, the
 
 - **Crosses:** the browser's same-site line. Every subdomain of one registrable domain is the same site, so a Podbay instance shares cookies' site scope and same-site requests with its neighbours. A test mail domain also shares a domain's sending reputation.
 - **Invariant:** no running Podbay instance is served from `cloudhal.com` or a subdomain of it ([ADR-0003](../../../docs/adr/0003-project-home-on-cloudhal-dev.md)). The project's site, demos, trial instances and test mail domains live under `cloudhal.dev`. Cookies are host-only.
-- **Code today:** `scripts/checks/hosts.ts`.
-- **Proof today:** `pnpm static hosts` and the `hosts` tests in `test/unit/checks.test.ts`.
+- **The documentation site** (ADR-0050, proposed; built, not published) is one site with an instance under `cloudhal.dev`, so what could act on its pages is held twice: its Worker holds files alone (no script, binding, variable or secret); a document's markup is shown as words (`escapeMarkup`, which keeps words words and is not the control); and the build reads the finished pages and stops at an inline script whose hash is not in the committed `SCRIPTS`, at a frame, a form, `<meta http-equiv>` or an event attribute, and at an element or a `url()` that loads from another host. The content policy allows exactly the listed hashes. **Never make that list from the pages**: a script in a document would then allow itself. The site is built in CI and never in the release. `'unsafe-inline'` is there for style attributes only (the colours of code samples), and `'wasm-unsafe-eval'` for the search, which runs in the page.
+- **Code today:** `scripts/checks/hosts.ts`, `scripts/checks/site.ts`, `apps/docs/site/` (`convert.ts`, `check.ts`, `headers.ts`), `apps/docs/wrangler.jsonc`.
+- **Proof today:** `pnpm static hosts` and the `hosts` tests in `test/unit/checks.test.ts`; `pnpm static site`, `pnpm docs:build` and `test/unit/docs-site.test.ts`.
 - **Open:** the cookie attributes, which land with sign-in (B3).
 
 ## 3. Guidance mode: a normal change

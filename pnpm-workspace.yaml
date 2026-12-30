@@ -1,5 +1,6 @@
 packages:
   - "."
+  - "apps/docs"
   - "packages/*"
   - "modules/*"
 
@@ -19,6 +20,10 @@ allowBuilds:
 catalog:
   "@ai-sdk/provider": 4.0.43
   "@ai-sdk/react": 4.0.216
+  # Starlight 0.43 brings @astrojs/markdown-satteri 0.4, and from 8.2 @astrojs/mdx asks for 0.5:
+  # this is its newest version that fits. It moves when Starlight takes 0.5.
+  "@astrojs/mdx": 8.1.6
+  "@astrojs/starlight": 0.43.4
   "@better-auth/passkey": 1.7.32
   "@biomejs/biome": 2.6.12
   "@cloudflare/ai-chat": 0.12.6
@@ -49,7 +54,10 @@ catalog:
   "@vitejs/plugin-react": 6.4.0
   agents: 0.38.1
   ai: 7.1.20
+  astro: 7.5.3
   better-auth: 1.7.32
+  css-select: 7.0.0
+  css-what: 8.1.0
   dompurify: 3.5.2
   drizzle-orm: 0.45.4
   # ADR-0019: the charts of figures, through Kumo's TimeseriesChart, loaded only by one lazy
@@ -71,3 +79,10 @@ catalog:
   wrangler: 4.177.0
   zod: 4.6.7
   zustand: 5.1.1
+
+# A version forced on a package that another one brings. Only "catalog:", so the version is above.
+# svgo 4.1, which Astro brings to the documentation site, names versions of these two with known
+# vulnerabilities (GHSA-42h4-gpjh-8xhf, GHSA-4x64-245j-54h4 and others): gone when svgo moves on.
+overrides:
+  css-select: "catalog:"
+  css-what: "catalog:"

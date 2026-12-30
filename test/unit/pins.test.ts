@@ -107,7 +107,24 @@ describe("the workspace file", () => {
 		});
 	});
 
+	it("counts a version forced by an override as used, and holds it to the catalog", () => {
+		const text = 'packages:\n  - "."\ncatalog:\n  a: 1.2.3\noverrides:\n  a: "catalog:"\n';
+		const read = readWorkspace(text);
+		if ("problems" in read) throw new Error(read.problems.join("; "));
+		expect(read.overrides).toEqual(["a"]);
+		const none = new Map([[".", { name: "root" }]]);
+		expect(checkPins(read, none)).toEqual([]);
+		expect(checkPins({ ...read, overrides: [] }, none)).toEqual([
+			"catalog: a is used by no package",
+		]);
+		expect(checkPins({ ...read, catalog: {} }, none)).toEqual([
+			"overrides: a is not in the catalog",
+		]);
+	});
+
 	it.each([
+		["an override with a version of its own", "overrides:\n  a: 1.0.0\n"],
+		["an override to a range", 'overrides:\n  a: "^1.0.0"\n'],
 		["a named catalog", "catalogs:\n  react18:\n    react: 18.0.0\n"],
 		["a catalog written on one line", "catalog: { a: 1.0.0 }\n"],
 		["an entry the reader does not read", "catalog:\n    a: 1.0.0\n"],

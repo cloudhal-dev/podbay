@@ -90,6 +90,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      # The documentation site (ADR-0050). Not part of `pnpm check`, which the release runs too:
+      # the site's build tools never run beside a build that is signed.
+      - run: pnpm docs:build
       - run: pnpm test:workerd
 
   e2e:
