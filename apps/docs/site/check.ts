@@ -5,58 +5,51 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { JSDOM } from "jsdom";
 import { SCRIPTS, scriptHash } from "./headers.ts";
 import { REPOSITORY, SITE } from "./pages.ts";
-
-const TAG =
-	/<([a-zA-Z][\w:-]*)((?:[\s/]+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*\/?>/g;
-const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
-const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script[^>]*>/gi;
 
 export interface Tag {
 	readonly name: string;
 	readonly attributes: ReadonlyMap<string, string>;
+	/** The text inside the element, for a script. */
+	readonly text: string;
 }
 
-const decode = (value: string) =>
-	value
-		.replace(/&#x([0-9a-f]+);/gi, (_, hex: string) =>
-			String.fromCodePoint(Number.parseInt(hex, 16)),
-		)
-		.replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
-		.replace(/&quot;/g, '"')
-		.replace(/&lt;/g, "<")
-		.replace(/&gt;/g, ">")
-		.replace(/&amp;/g, "&");
-
-/** Every element of a page, what is inside a script not read as one. */
+/**
+ * Every element of a page as an HTML parser reads it, what a `<template>` holds with it. Nothing of
+ * the page runs or loads: the parser is given neither scripts nor resources.
+ */
 export function tagsOf(html: string): Tag[] {
-	const markup = html.replace(SCRIPT, "<script$1></script>").replace(/<!--[\s\S]*?-->/g, "");
-	return [...markup.matchAll(TAG)].map((match) => ({
-		name: (match[1] ?? "").toLowerCase(),
-		attributes: new Map(
-			[...(match[2] ?? "").matchAll(ATTRIBUTE)].map((one) => [
-				(one[1] ?? "").toLowerCase(),
-				decode(one[2] ?? one[3] ?? one[4] ?? ""),
-			]),
-		),
-	}));
+	const tags: Tag[] = [];
+	const waiting: ParentNode[] = [new JSDOM(html).window.document];
+	for (let root = waiting.pop(); root !== undefined; root = waiting.pop()) {
+		for (const element of root.querySelectorAll("*")) {
+			const name = element.localName.toLowerCase();
+			if (name === "template" && "content" in element) waiting.push(element.content as ParentNode);
+			tags.push({
+				name,
+				attributes: new Map(
+					[...element.attributes].map((one) => [one.name.toLowerCase(), one.value]),
+				),
+				text: name === "script" ? (element.textContent ?? "") : "",
+			});
+		}
+	}
+	return tags;
 }
 
-/** The text of every inline script that runs; data (`application/ld+json`) does not. */
-export function inlineScripts(html: string): string[] {
-	return [...html.matchAll(SCRIPT)]
-		.filter(([, attributes = ""]) => !/\ssrc\s*=/.test(attributes))
-		.filter(([, attributes = ""]) => {
-			const type = /\stype\s*=\s*["']?([^"'\s>]+)/.exec(attributes)?.[1];
-			return type === undefined || type === "module" || type === "text/javascript";
-		})
-		.map((match) => match[2] ?? "");
+/** The text of every inline script; data (`application/ld+json`) is not one. */
+export function inlineScripts(tags: readonly Tag[]): string[] {
+	return tags
+		.filter(({ name, attributes }) => name === "script" && !attributes.has("src"))
+		.filter(({ attributes }) => attributes.get("type") !== "application/ld+json")
+		.map((tag) => tag.text);
 }
 
-/** A site as the check reads it: the text of each page, and every file, by path from its root. */
+/** A site as the check reads it: the elements of each page, and every file, by path from its root. */
 export interface Built {
-	readonly pages: ReadonlyMap<string, string>;
+	readonly pages: ReadonlyMap<string, readonly Tag[]>;
 	readonly files: ReadonlySet<string>;
 	/** Whether a path is in the repository, for the links to it on GitHub. */
 	inRepository(path: string): boolean;
@@ -75,8 +68,8 @@ export function scriptProblems(
 ): string[] {
 	const problems = new Set<string>();
 	const found = new Set<string>();
-	for (const [page, html] of site.pages) {
-		for (const script of inlineScripts(html)) {
+	for (const [page, tags] of site.pages) {
+		for (const script of inlineScripts(tags)) {
 			const hash = scriptHash(script);
 			found.add(hash);
 			if (listed.includes(hash)) continue;
@@ -95,12 +88,14 @@ export function scriptProblems(
 const REFUSED = new Set(["style", "iframe", "frame", "object", "embed", "base", "form", "portal"]);
 
 export function siteProblems(site: Built): string[] {
-	const tags = new Map([...site.pages].map(([path, html]) => [path, tagsOf(html)]));
 	const ids = new Map(
-		[...tags].map(([path, all]) => [path, new Set(all.map((tag) => tag.attributes.get("id")))]),
+		[...site.pages].map(([path, all]) => [
+			path,
+			new Set(all.map((tag) => tag.attributes.get("id"))),
+		]),
 	);
 	const problems: string[] = [];
-	for (const [page, all] of tags) {
+	for (const [page, all] of site.pages) {
 		const wrong = (what: string) => problems.push(`${page}: ${what}`);
 		for (const tag of all) {
 			// The page of a missing address is served at that address and has none of its own.
@@ -110,7 +105,7 @@ export function siteProblems(site: Built): string[] {
 			}
 			if (REFUSED.has(tag.name)) wrong(`a <${tag.name}> element`);
 			if (tag.name === "meta" && tag.attributes.has("http-equiv")) wrong("a <meta http-equiv>");
-			const addresses = ["href", "src", "poster", "data"]
+			const addresses = ["href", "xlink:href", "src", "poster", "data"]
 				.map((name) => tag.attributes.get(name))
 				.concat(
 					(tag.attributes.get("srcset") ?? "").split(",").map((one) => one.trim().split(/\s/)[0]),
@@ -158,7 +153,7 @@ function addressProblem(
 
 /** What a style sheet loads from another host. */
 export function styleProblems(file: string, css: string): string[] {
-	const found = [...css.matchAll(/(?:url\(|@import)\s*["']?\s*((?:https?:)?\/\/[^"')\s]+)/gi)];
+	const found = [...css.matchAll(/(?:url\(|@import)[\s"']*((?:https?:)?\/\/[^"')\s]+)/gi)];
 	return found.map((match) => `${file}: loads ${match[1]} from another place`);
 }
 
@@ -170,7 +165,7 @@ export function readSite(dir: string): Built {
 	const html = files.filter((name) => name.endsWith(".html"));
 	return {
 		files: new Set(files),
-		pages: new Map(html.map((name) => [name, readFileSync(join(dir, name), "utf8")])),
+		pages: new Map(html.map((name) => [name, tagsOf(readFileSync(join(dir, name), "utf8"))])),
 		inRepository: existsSync,
 	};
 }

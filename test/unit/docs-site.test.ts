@@ -6,6 +6,7 @@ import {
 	scriptProblems,
 	siteProblems,
 	styleProblems,
+	tagsOf,
 } from "../../apps/docs/site/check.ts";
 import {
 	convertBody,
@@ -137,8 +138,8 @@ function site(body: string): Built {
 	return {
 		files: new Set(["index.html", "roadmap/index.html", "a.css", "a.js"]),
 		pages: new Map([
-			["index.html", body],
-			["roadmap/index.html", '<h2 id="next">Next</h2>'],
+			["index.html", tagsOf(body)],
+			["roadmap/index.html", tagsOf('<h2 id="next">Next</h2>')],
 		]),
 		inRepository: (path) => path === "docs/roadmap.md",
 	};
@@ -178,6 +179,35 @@ describe("the built site", () => {
 		expect(siteProblems(site(html)).join("\n")).toContain(words);
 	});
 
+	it("reads a page as a browser does, not as text", () => {
+		const onload = (html: string) => siteProblems(site(html)).join("\n");
+		// A comment ends where the parser ends it, and what follows one is an element.
+		expect(onload("<!--><img src=x onerror=a()>-->")).toContain("an onerror attribute");
+		expect(onload("<!-- a --!><img src=x onerror=a()> -->")).toContain("an onerror attribute");
+		expect(onload("<!-<!-- a -->- <img src=x onerror=a()> -->")).toContain("an onerror attribute");
+		expect(onload("<!-- <img src=x onerror=a()> -->")).toBe("");
+		// A character reference in an address is read, and what a template holds is looked at.
+		expect(onload('<a href="java&#115;cript:x">x</a>')).toContain("a link to javascript:x");
+		expect(onload("<template><img src=/a.js onerror=a()></template>")).toContain("onerror");
+		expect(onload('<svg><use xlink:href="https://example.org/a.svg#b"/></svg>')).toContain(
+			"from another place",
+		);
+		expect(inlineScripts(tagsOf('<script data-a=" src=x">a()</script>'))).toEqual(["a()"]);
+		expect(inlineScripts(tagsOf('<script type="text/ecmascript">a()</script>'))).toEqual(["a()"]);
+	});
+
+	it("reads a long hostile tag in a time that follows its length", () => {
+		const time = (repeats: number) => {
+			const html = `<A\t!=${"!/!=".repeat(repeats)}`;
+			const start = performance.now();
+			expect(tagsOf(`${html}><img src=/a.js onerror=a()>`).map((tag) => tag.name)).toContain("img");
+			expect(tagsOf(html).length).toBeLessThan(5);
+			return performance.now() - start;
+		};
+		time(1_000);
+		expect(time(20_000)).toBeLessThan(5_000);
+	});
+
 	it("refuses a style sheet that loads from another host", () => {
 		expect(styleProblems("a.css", '@import "https://x.example.org/a.css";')).toHaveLength(1);
 		expect(styleProblems("a.css", "a{background:url(//x.example.org/a.png)}")).toHaveLength(1);
@@ -189,16 +219,16 @@ describe("the site's headers", () => {
 	it("hashes the scripts that run and no data", () => {
 		const html =
 			'<script>a()</script><script src="/a.js"></script><script type="module">b()</script><script type="application/ld+json">{}</script>';
-		expect(inlineScripts(html)).toEqual(["a()", "b()"]);
+		expect(inlineScripts(tagsOf(html))).toEqual(["a()", "b()"]);
 	});
 
 	it("stops at a script that is not on the list, and at a name no page holds", () => {
-		const pages = new Map([["a.html", "<script>a()</script>"]]);
+		const pages = new Map([["a.html", tagsOf("<script>a()</script>")]]);
 		const a = scriptHash("a()");
 		expect(scriptProblems({ pages }, [a])).toEqual([]);
 		expect(scriptProblems({ pages }, []).join()).toContain(a);
 		expect(scriptProblems({ pages }, [a, scriptHash("b()")])).toHaveLength(1);
-		const other = new Map([["a.html", "<SCRIPT >b()</SCRIPT >"]]);
+		const other = new Map([["a.html", tagsOf("<SCRIPT >b()</SCRIPT >")]]);
 		expect(scriptProblems({ pages: other }, [])).toHaveLength(1);
 	});
 

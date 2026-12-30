@@ -9,6 +9,7 @@
 		"@astrojs/mdx": "catalog:",
 		"@astrojs/starlight": "catalog:",
 		"@podbay/platform": "workspace:*",
-		"astro": "catalog:"
+		"astro": "catalog:",
+		"jsdom": "catalog:"
 	}
 }
