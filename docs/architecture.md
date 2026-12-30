@@ -86,7 +86,7 @@ Podbay can be installed by hand from the docs or by an installer acting for the 
 
 ## 6. Where Podbay is hosted by the project
 
-The project's own site, demos and trial instances live under `cloudhal.dev`, with the home at `podbay.cloudhal.dev`. **No running Podbay instance is served from `cloudhal.com` or a subdomain of it** ([ADR-0003](adr/0003-project-home-on-cloudhal-dev.md)): Podbay renders mail written by strangers, and a browser treats all subdomains of one domain as the same site. The same reasoning applies to anyone who deploys Podbay: give it a hostname on a domain that does not also host services whose sessions you care about, or accept that they share a site.
+The project's own site, demos and trial instances live under `cloudhal.dev`, with the home at `podbay.cloudhal.dev`: the documentation, built from `docs/` and served by a Worker of its own that holds only files ([ADR-0050](adr/0050-the-documentation-site.md), proposed; built, not published). **No running Podbay instance is served from `cloudhal.com` or a subdomain of it** ([ADR-0003](adr/0003-project-home-on-cloudhal-dev.md)): Podbay renders mail written by strangers, and a browser treats all subdomains of one domain as the same site. The same reasoning applies to anyone who deploys Podbay: give it a hostname on a domain that does not also host services whose sessions you care about, or accept that they share a site.
 
 ## 7. Roadmap
 

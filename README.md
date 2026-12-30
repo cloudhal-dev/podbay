@@ -98,7 +98,7 @@ Do not open a public issue for a vulnerability. [`SECURITY.md`](SECURITY.md) say
 
 ## Home
 
-The project's home is `podbay.cloudhal.dev` ([ADR-0003](docs/adr/0003-project-home-on-cloudhal-dev.md)). Nothing is published there yet.
+The project's home is `podbay.cloudhal.dev` ([ADR-0003](docs/adr/0003-project-home-on-cloudhal-dev.md)). Nothing is published there yet: the documentation site that will be is built from [`docs/`](docs/) by `pnpm docs:build` ([ADR-0050](docs/adr/0050-the-documentation-site.md), proposed).
 
 ## Origin
 
