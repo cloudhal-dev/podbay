@@ -77,12 +77,16 @@ catalog:
   vite: 8.4.6
   vitest: 5.1.2
   wrangler: 4.177.0
+  ws: 8.23.4
   zod: 4.6.7
   zustand: 5.1.1
 
 # A version forced on a package that another one brings. Only "catalog:", so the version is above.
 # svgo 4.1, which Astro brings to the documentation site, names versions of these two with known
 # vulnerabilities (GHSA-42h4-gpjh-8xhf, GHSA-4x64-245j-54h4 and others): gone when svgo moves on.
+# miniflare, which wrangler and the Vite and Vitest plugins bring to this machine and CI only, names
+# ws 8.23.1 exactly (GHSA-w7p6-25gg-jppr): gone when miniflare moves on.
 overrides:
   css-select: "catalog:"
   css-what: "catalog:"
+  ws: "catalog:"
