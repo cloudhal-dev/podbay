@@ -159,6 +159,13 @@ Each entry: the date, the step or line of section 4, what was done, what was see
 - After it, `cloudhal.dev`, `mail.cloudhal.dev` and `podbay.cloudhal.dev` each answered 301 to the same address under `https`, path and query kept, and following it ended in 200 after one redirect.
 - **Found:** Podbay does not redirect by itself, so an instance under another domain depends on this setting of its zone.
 
+**2026-12-31, main deployed a seventh time** (version `078c9670`, commit `7867bd9`, whose CI was green; before it `726a68e0`):
+- No migration and no change of configuration. What is new is dependencies: Hono 5.0.6, on which the guard and every route stand, `ws` 8.23.4 for a published advisory, and the rest of the December round.
+- The page, sign-in and `/api/health` answered 200. Without a session the mailboxes answered 401, a route that does not exist 404, and a request to make a mailbox without the app's origin 403. The page is the built one, and all 17 files that are served are the ones that were built.
+- Signed in, the folders, the list, the labels and the trusted senders of all three mailboxes answered 200, a mailbox the person is no member of 404, and an inbox opened on the screen without an error. The connection that tells an open tab of news opened for such a mailbox and was refused for one the person is no member of. Nothing was changed there.
+- **Not seen:** mail in or out on this version. No message was sent or received for it.
+- **Found:** two comparisons that asked for many files at once lost connections and named files as different. Asked one after another, every file was equal.
+
 **2026-12-01, step 2, the public part** (public DNS and one request to the developer site's home page, nothing in the account):
 - `cloudhal.dev` has a null MX, an SPF record `v=spf1 -all` and a DMARC record `p=reject; sp=reject; adkim=s; aspf=s`.
 - Because an SPF record exists, onboarding will not add one: Cloudflare's `include:` is added to it by hand in step 7 (`runtime.email_routing.dns_records`), or the record says no host may send for the apex and receivers reject what Podbay sends. The DMARC record is kept as it is. Its strict alignment means a message passes DMARC only by a DKIM signature of `cloudhal.dev` itself; what the receiving end says is recorded in section 4's "Mail out".
