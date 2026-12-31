@@ -35,6 +35,7 @@ import { isMailboxId } from "@podbay/contract/mailbox-id";
 import { errorFields, log } from "@podbay/platform/log";
 import type { Context, Next } from "hono";
 import { createMiddleware } from "hono/factory";
+import { matchedRoutes } from "hono/route";
 import {
 	type Action,
 	type Actor,
@@ -264,7 +265,7 @@ async function guard<Bindings extends GuardEnv, Extra extends object>(
 	// module's own part.
 	const own = c as unknown as Context<ApiContext<Bindings>>;
 	const method = c.req.method;
-	const pattern = matchedPattern(method, c.req.matchedRoutes);
+	const pattern = matchedPattern(method, matchedRoutes(c));
 	const entry = pattern === undefined ? undefined : entryFor(method, pattern);
 	const right = entry?.right;
 	if (right === undefined) return c.json({ error: "Not found", code: "NOT_FOUND" }, 404);
