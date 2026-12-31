@@ -163,7 +163,8 @@ Each entry: the date, the step or line of section 4, what was done, what was see
 - No migration and no change of configuration. What is new is dependencies: Hono 5.0.6, on which the guard and every route stand, `ws` 8.23.4 for a published advisory, and the rest of the December round.
 - The page, sign-in and `/api/health` answered 200. Without a session the mailboxes answered 401, a route that does not exist 404, and a request to make a mailbox without the app's origin 403. The page is the built one, and all 17 files that are served are the ones that were built.
 - Signed in, the folders, the list, the labels and the trusted senders of all three mailboxes answered 200, a mailbox the person is no member of 404, and an inbox opened on the screen without an error. The connection that tells an open tab of news opened for such a mailbox and was refused for one the person is no member of. Nothing was changed there.
-- **Not seen:** mail in or out on this version. No message was sent or received for it.
+- A message sent from `test1@cloudhal.dev` in the app, with the lead's yes, was in the inbox of `test2@cloudhal.dev` about twenty seconds after Send was pressed. Its subject and text, with Turkish letters and an emoji, were read as they were written, its original is kept, it stands in Sent, and nothing was left waiting.
+- **Not seen:** mail from outside the instance, and a message with a file, on this version.
 - **Found:** two comparisons that asked for many files at once lost connections and named files as different. Asked one after another, every file was equal.
 
 **2026-12-01, step 2, the public part** (public DNS and one request to the developer site's home page, nothing in the account):
