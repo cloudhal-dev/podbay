@@ -148,6 +148,17 @@ Each entry: the date, the step or line of section 4, what was done, what was see
 - The message whose handler threw was tried again after 12 and 67 seconds, and taken once the Worker was changed to accept it.
 - The Worker and its routing rule were deleted right after; the rules for `test1`, `test2` and `test3` are as they were. Its lines stay in the account's logs until they expire. The two messages are in the test mailbox's Sent.
 
+**2026-12-31, main deployed a sixth time** (version `726a68e0`, commit `a415055`, whose CI was green; before it `5d934db8`):
+- No migration and no change of configuration. What is new is the list of trusted senders (ADR-0035, #54).
+- The page, sign-in and `/api/health` answered 200 when each was asked once. Without a session the mailboxes and a mailbox's trusted senders answered 401, and adding one without the app's origin 403. The page names the built files, and all 17 files that are served are the ones that were built.
+- Signed in, the settings of `test2@cloudhal.dev` showed the new list, empty, and its request answered 200. Nothing was changed there.
+- **Not seen:** trust at work on the platform. No sender was trusted, and no mail was sent for it, so the offer after "Not spam" and a trusted address passing a block of its domain are proven by the tests only.
+
+**2026-12-31, plain `http`** (with the lead's yes, "Always Use HTTPS" was turned on for the zone `cloudhal.dev`):
+- Before it, `http://mail.cloudhal.dev` answered 200 with the page itself. Browsers do not ask that way for a name under `.dev`, but another program can.
+- After it, `cloudhal.dev`, `mail.cloudhal.dev` and `podbay.cloudhal.dev` each answered 301 to the same address under `https`, path and query kept, and following it ended in 200 after one redirect.
+- **Found:** Podbay does not redirect by itself, so an instance under another domain depends on this setting of its zone.
+
 **2026-12-01, step 2, the public part** (public DNS and one request to the developer site's home page, nothing in the account):
 - `cloudhal.dev` has a null MX, an SPF record `v=spf1 -all` and a DMARC record `p=reject; sp=reject; adkim=s; aspf=s`.
 - Because an SPF record exists, onboarding will not add one: Cloudflare's `include:` is added to it by hand in step 7 (`runtime.email_routing.dns_records`), or the record says no host may send for the apex and receivers reject what Podbay sends. The DMARC record is kept as it is. Its strict alignment means a message passes DMARC only by a DKIM signature of `cloudhal.dev` itself; what the receiving end says is recorded in section 4's "Mail out".
