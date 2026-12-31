@@ -5,7 +5,7 @@
 - Decided by: not yet: the project lead accepts or changes it
 - Proposed by: the coding agent. The project lead asked for the site on 2026-12-31: Starlight, from the repository's `docs/` and its decision records, at `podbay.cloudhal.dev`.
 - Takes up: [ADR-0003](0003-project-home-on-cloudhal-dev.md), decision 1 (the home is `podbay.cloudhal.dev`: "the project site, the documentation and the setup guide"), and [ADR-0018](0018-one-workspace-one-worker-many-modules.md), which left "a second Worker" for later. Both are accepted and not edited; ADR-0018 still holds for the product, which stays one Worker.
-- Sources: read on 2026-12-31 on `main` at 11c81ef, and in the pages listed at the end, whose facts are in the [ledger](../cloudflare/ledger.json). The site is built beside this record. It is not published.
+- Sources: read on 2026-12-31 on `main` at 11c81ef, and in the pages listed at the end, whose facts are in the [ledger](../cloudflare/ledger.json). The site was built beside this record, and published on 2026-12-31 with the lead's word, which is not an answer to the questions below.
 
 ## Context
 
