@@ -19,23 +19,23 @@ allowBuilds:
 # here once, exactly; a package names it as "catalog:". scripts/pins.ts holds both.
 catalog:
   "@ai-sdk/provider": 4.0.43
-  "@ai-sdk/react": 4.0.216
+  "@ai-sdk/react": 4.0.217
   # Starlight 0.43 brings @astrojs/markdown-satteri 0.4, and from 8.2 @astrojs/mdx asks for 0.5:
   # this is its newest version that fits. It moves when Starlight takes 0.5.
   "@astrojs/mdx": 8.1.6
   "@astrojs/starlight": 0.43.4
   "@better-auth/passkey": 1.7.32
   "@biomejs/biome": 2.6.12
-  "@cloudflare/ai-chat": 0.12.6
+  "@cloudflare/ai-chat": 0.13.0
   "@cloudflare/kumo": 2.22.0
   "@cloudflare/vite-plugin": 1.72.4
   "@cloudflare/vitest-plugin": 1.13.2
   "@modelcontextprotocol/sdk": 1.32.2
   "@modelcontextprotocol/server": 2.6.0
   "@phosphor-icons/react": 2.1.10
-  "@playwright/test": 1.66.0
+  "@playwright/test": 1.66.1
   "@tailwindcss/vite": 4.3.5
-  "@tanstack/react-query": 5.108.9
+  "@tanstack/react-query": 5.109.0
   "@tanstack/react-router": 1.172.1
   "@tiptap/extension-color": 3.35.3
   "@tiptap/extension-highlight": 3.35.3
@@ -53,7 +53,7 @@ catalog:
   "@types/react-dom": 19.3.0
   "@vitejs/plugin-react": 6.4.0
   agents: 0.38.1
-  ai: 7.1.20
+  ai: 7.1.21
   astro: 7.5.3
   better-auth: 1.7.32
   css-select: 7.0.0
@@ -65,8 +65,8 @@ catalog:
   echarts: 6.1.0
   hono: 4.13.26
   jose: 6.3.1
-  jsdom: 31.0.1
-  postal-mime: 4.3.0
+  jsdom: 31.3.0
+  postal-mime: 4.3.1
   react: 19.3.1
   react-dom: 19.3.1
   react-markdown: 10.1.0
