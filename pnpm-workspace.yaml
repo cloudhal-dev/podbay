@@ -30,7 +30,7 @@ catalog:
   "@cloudflare/kumo": 2.22.0
   "@cloudflare/vite-plugin": 1.72.4
   "@cloudflare/vitest-plugin": 1.13.2
-  "@modelcontextprotocol/sdk": 1.32.2
+  "@modelcontextprotocol/sdk": 1.32.3
   "@modelcontextprotocol/server": 2.6.0
   "@phosphor-icons/react": 2.1.10
   "@playwright/test": 1.66.1
